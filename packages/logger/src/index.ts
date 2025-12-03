@@ -1,5 +1,5 @@
-import { config } from "dotenv"
 import { Logtail } from "@logtail/node"
+import { config } from "dotenv"
 
 config({ path: "../.env" })
 
@@ -28,22 +28,26 @@ class Logger {
 
   private detectEnvironment(): Environment {
     const nodeEnv = process.env.NODE_ENV?.toLowerCase()
-    
+
     // Check for common staging indicators
-    if (nodeEnv === "staging" || 
-        process.env.VERCEL_ENV === "preview" ||
-        process.env.RAILWAY_ENVIRONMENT === "staging" ||
-        process.env.APP_ENV === "staging") {
+    if (
+      nodeEnv === "staging" ||
+      process.env.VERCEL_ENV === "preview" ||
+      process.env.RAILWAY_ENVIRONMENT === "staging" ||
+      process.env.APP_ENV === "staging"
+    ) {
       return "staging"
     }
-    
+
     // Check for production
-    if (nodeEnv === "production" || 
-        process.env.VERCEL_ENV === "production" ||
-        process.env.RAILWAY_ENVIRONMENT === "production") {
+    if (
+      nodeEnv === "production" ||
+      process.env.VERCEL_ENV === "production" ||
+      process.env.RAILWAY_ENVIRONMENT === "production"
+    ) {
       return "production"
     }
-    
+
     // Default to development
     return "development"
   }
@@ -68,14 +72,14 @@ class Logger {
   private initializeBetterStack() {
     const sourceToken = process.env.BETTERSTACK_SOURCE_TOKEN
     const ingestionHost = process.env.BETTERSTACK_INGESTING_HOST || "in.logs.betterstack.com"
-    
+
     // Only initialize if remote logging is enabled or token is explicitly provided
     if (sourceToken && (this.enableRemoteLogging || this.environment === "development")) {
       try {
         this.logtail = new Logtail(sourceToken, {
           endpoint: `https://${ingestionHost}`,
         })
-        
+
         if (this.environment === "development") {
           console.info(`[Logger] BetterStack initialized for ${this.environment} environment`)
         }
@@ -86,7 +90,9 @@ class Logger {
       }
     } else if (this.enableRemoteLogging && !sourceToken) {
       if (this.enableConsoleLogging) {
-        console.warn(`[Logger] BetterStack token missing in ${this.environment} environment - remote logging disabled`)
+        console.warn(
+          `[Logger] BetterStack token missing in ${this.environment} environment - remote logging disabled`,
+        )
       }
     }
   }
@@ -124,7 +130,7 @@ class Logger {
           level: levelName.toLowerCase(),
           timestamp,
           environment: this.environment,
-          ...(args.length > 0 && { data: args })
+          ...(args.length > 0 && { data: args }),
         }
 
         switch (level) {
@@ -218,4 +224,4 @@ const logger = new Logger(level)
 
 // Support both CommonJS and ESM
 export default logger
-export { Logger, LogLevel, type Environment, logger }
+export { Logger, logger, LogLevel, type Environment }

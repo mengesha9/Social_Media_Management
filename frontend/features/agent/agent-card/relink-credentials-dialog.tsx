@@ -1,6 +1,7 @@
 "use client"
 
-import React, { useState } from "react"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 import {
   Dialog,
   DialogContent,
@@ -9,14 +10,13 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog"
-import { Button } from "@/components/ui/button"
-import { LinkIcon, MailIcon, UserIcon, AlertCircle } from "lucide-react"
+import { updateAgentCredentials } from "@/mutations/credentials/updateAgentCredentials"
 import { AgentInfo } from "@/types/agent"
 import { UserInfo } from "@/types/user"
-import { updateAgentCredentials } from "@/mutations/credentials/updateAgentCredentials"
 import { toast } from "@/utils/toast"
-import { Badge } from "@/components/ui/badge"
+import { AlertCircle, LinkIcon, MailIcon, UserIcon } from "lucide-react"
 import { useRouter } from "next/navigation"
+import React, { useState } from "react"
 
 export default function RelinkCredentialsDialog({
   agent,
@@ -41,7 +41,7 @@ export default function RelinkCredentialsDialog({
 
   // Get platform-specific credentials
   const platformCredentials = user.credentials.filter(
-    (credential) => credential.client === agent.client
+    (credential) => credential.client === agent.client,
   )
 
   const handleLinkCredential = async () => {
@@ -49,7 +49,7 @@ export default function RelinkCredentialsDialog({
 
     setIsLoading(true)
     const { foundCredentials, error } = await updateAgentCredentials(agent.id, selectedCredentialId)
-    
+
     if (error || !foundCredentials) {
       toast({
         title: "Error",
@@ -77,9 +77,7 @@ export default function RelinkCredentialsDialog({
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
-      <DialogTrigger asChild>
-        {triggerButton}
-      </DialogTrigger>
+      <DialogTrigger asChild>{triggerButton}</DialogTrigger>
       <DialogContent className="sm:max-w-[500px]">
         <DialogHeader>
           <DialogTitle>Link Credentials to Agent</DialogTitle>
@@ -91,8 +89,8 @@ export default function RelinkCredentialsDialog({
         <div className="space-y-4">
           {platformCredentials.length === 0 ? (
             <div className="rounded-lg border border-dashed p-6 text-center">
-              <AlertCircle className="mx-auto h-8 w-8 text-muted-foreground" />
-              <p className="mt-2 text-sm text-muted-foreground">
+              <AlertCircle className="text-muted-foreground mx-auto h-8 w-8" />
+              <p className="text-muted-foreground mt-2 text-sm">
                 No {getPlatformDisplayName(agent.client)} accounts found.
               </p>
               <Button
@@ -112,40 +110,31 @@ export default function RelinkCredentialsDialog({
               {platformCredentials.map((credential) => {
                 const isSelected = credential.id === selectedCredentialId
                 const dataClient = credential.data.client
-                
+
                 return (
                   <div
                     key={credential.id}
                     onClick={() => setSelectedCredentialId(credential.id)}
-                    className={`
-                      flex w-full cursor-pointer items-start gap-3 rounded-md border px-3 py-3 
-                      transition-all duration-75
-                      ${isSelected 
-                        ? "bg-primary/10 border-primary" 
+                    className={`flex w-full cursor-pointer items-start gap-3 rounded-md border px-3 py-3 transition-all duration-75 ${
+                      isSelected
+                        ? "bg-primary/10 border-primary"
                         : "hover:bg-muted bg-background-elevated"
-                      }
-                      ${isLoading ? "pointer-events-none opacity-50" : ""}
-                    `}
+                    } ${isLoading ? "pointer-events-none opacity-50" : ""} `}
                   >
                     <div
-                      className={`
-                        mt-1 h-4 w-4 flex-shrink-0 rounded-full border-2 transition-colors
-                        ${isSelected 
-                          ? "bg-primary border-primary" 
-                          : "border-muted-foreground"
-                        }
-                      `}
+                      className={`mt-1 h-4 w-4 flex-shrink-0 rounded-full border-2 transition-colors ${
+                        isSelected ? "bg-primary border-primary" : "border-muted-foreground"
+                      } `}
                     />
                     <div className="flex-1">
                       <div className="flex items-center gap-2">
                         <span className="flex items-center gap-1 text-sm font-medium">
                           <UserIcon className="h-4 w-4" />
-                          {dataClient === "twitter" 
-                            ? `@${credential.data.username}` 
+                          {dataClient === "twitter"
+                            ? `@${credential.data.username}`
                             : dataClient === "reddit"
-                            ? `u/${(credential.data as any).username}`
-                            : (credential.data as any).name
-                          }
+                              ? `u/${(credential.data as any).username}`
+                              : (credential.data as any).name}
                         </span>
                         {credential.lastError && (
                           <Badge variant="destructive" className="text-xs">
@@ -153,7 +142,7 @@ export default function RelinkCredentialsDialog({
                           </Badge>
                         )}
                       </div>
-                      <span className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
+                      <span className="text-muted-foreground mt-1 flex items-center gap-1 text-xs">
                         <MailIcon className="h-3 w-3" />
                         {(credential.data as any).email || "N/A"}
                       </span>
@@ -166,11 +155,7 @@ export default function RelinkCredentialsDialog({
 
           {platformCredentials.length > 0 && (
             <div className="flex justify-end gap-2">
-              <Button
-                variant="outline"
-                onClick={() => setIsOpen(false)}
-                disabled={isLoading}
-              >
+              <Button variant="outline" onClick={() => setIsOpen(false)} disabled={isLoading}>
                 Cancel
               </Button>
               <Button

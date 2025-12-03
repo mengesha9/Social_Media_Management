@@ -12,7 +12,7 @@ export async function GET(request: Request) {
     if (!token) {
       logger.warn("Email verification attempted without token", {
         route: "/api/auth/verify",
-        method: "GET"
+        method: "GET",
       })
       redirect("/auth/verify?error=no-token")
     }
@@ -22,7 +22,7 @@ export async function GET(request: Request) {
     logger.info("Processing email verification", {
       route: "/api/auth/verify",
       method: "GET",
-      userId
+      userId,
     })
 
     // Verify the token corresponds to a valid user in our database
@@ -34,7 +34,7 @@ export async function GET(request: Request) {
       logger.warn("Invalid token for email verification", {
         route: "/api/auth/verify",
         method: "GET",
-        userId
+        userId,
       })
       redirect("/auth/verify?error=invalid-token")
     }
@@ -43,21 +43,18 @@ export async function GET(request: Request) {
       logger.info("Email already verified", {
         route: "/api/auth/verify",
         method: "GET",
-        userId
+        userId,
       })
       redirect("/auth/verify/success?already=true")
     }
 
     // Update the user's email verification status in the database
-    await db
-      .update(usersTable)
-      .set({ emailVerified: true })
-      .where(eq(usersTable.id, token))
+    await db.update(usersTable).set({ emailVerified: true }).where(eq(usersTable.id, token))
 
     logger.info("Email verification status updated in database", {
       route: "/api/auth/verify",
       method: "GET",
-      userId
+      userId,
     })
 
     // Try to update Supabase auth metadata if user is signed in
@@ -72,24 +69,24 @@ export async function GET(request: Request) {
       logger.info("Supabase auth metadata updated", {
         route: "/api/auth/verify",
         method: "GET",
-        userId
+        userId,
       })
     }
 
     logger.info("Email verification successful", {
       route: "/api/auth/verify",
       method: "GET",
-      userId
+      userId,
     })
 
     redirect("/auth/verify/success")
   } catch (error) {
-    logger.error("Failed to process email verification", { 
-      route: "/api/auth/verify", 
-      method: "GET", 
+    logger.error("Failed to process email verification", {
+      route: "/api/auth/verify",
+      method: "GET",
       userId,
       error: error instanceof Error ? error.message : "Unknown error",
-      stack: error instanceof Error ? error.stack : undefined
+      stack: error instanceof Error ? error.stack : undefined,
     })
     redirect("/auth/verify?error=failed")
   }

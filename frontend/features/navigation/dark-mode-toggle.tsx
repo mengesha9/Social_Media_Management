@@ -1,6 +1,4 @@
 "use client"
-import React, { useEffect, useState } from "react"
-import { MoonIcon, SettingsIcon, SunIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -8,6 +6,8 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { MoonIcon, SettingsIcon, SunIcon } from "lucide-react"
+import { useEffect, useState } from "react"
 
 export default function DarkModeToggle({
   size = "icon",
@@ -24,22 +24,22 @@ export default function DarkModeToggle({
     if (savedTheme) {
       setTheme(savedTheme as "light" | "dark" | "system")
     }
-    
+
     // Update actual theme based on current state
     const updateActualTheme = () => {
       const isDark = document.documentElement.classList.contains("dark")
       setActualTheme(isDark ? "dark" : "light")
     }
-    
+
     updateActualTheme()
-    
+
     // Watch for changes to dark class
     const observer = new MutationObserver(updateActualTheme)
     observer.observe(document.documentElement, {
       attributes: true,
       attributeFilter: ["class"],
     })
-    
+
     return () => observer.disconnect()
   }, [])
 
@@ -70,7 +70,11 @@ export default function DarkModeToggle({
       <DropdownMenuTrigger asChild>
         {size === "icon" && (
           <Button variant="outline" size="icon" className={className}>
-            {actualTheme === "light" ? <SunIcon className="size-4" /> : <MoonIcon className="size-4" />}
+            {actualTheme === "light" ? (
+              <SunIcon className="size-4" />
+            ) : (
+              <MoonIcon className="size-4" />
+            )}
           </Button>
         )}
       </DropdownMenuTrigger>

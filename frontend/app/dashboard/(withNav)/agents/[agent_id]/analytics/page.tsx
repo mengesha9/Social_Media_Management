@@ -1,4 +1,5 @@
 import HoverArrow from "@/components/custom/hover-arrow"
+import { OAuthMigrationProvider } from "@/components/oauth-migration-provider"
 import AnalyticsProvider from "@/features/NEW_analytics/analytics-provider"
 import AnalyticsTabSelector from "@/features/NEW_analytics/body/analytics-tab-selector"
 import AnalyticsHeader from "@/features/NEW_analytics/header/analytics-header"
@@ -6,15 +7,19 @@ import { getAgentInfo } from "@/fetches/agent/getAgentInfo"
 import getAnalyticsChartData from "@/fetches/agent/getAnalyticsChartData"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { AgentInfo } from "@/types/agent"
-import Link from "next/link"
-import React from "react"
-import { OAuthMigrationProvider } from "@/components/oauth-migration-provider"
 import { InferSelectModel, charactersTable } from "@squib/db"
+import Link from "next/link"
 
 export default async function page({ params }: { params: Promise<{ agent_id: string }> }) {
   const agentId = (await params).agent_id
   const [user, agentData, chartData] = await Promise.all([
-    getUserInfo({ withPreferences: true, withCredentials: true, withCharacters: true, withAgents: true, withMetadata: true }),
+    getUserInfo({
+      withPreferences: true,
+      withCredentials: true,
+      withCharacters: true,
+      withAgents: true,
+      withMetadata: true,
+    }),
     getAgentInfo(agentId, {
       withSettings: true,
       withCredentials: true,
@@ -32,23 +37,31 @@ export default async function page({ params }: { params: Promise<{ agent_id: str
     return <div>Error: {agentData.error}</div>
   }
   if (!agentData.data.characterId) {
-    return <div>Opps! No character found. If you believe this is an error, please contact support.</div>
+    return (
+      <div>Opps! No character found. If you believe this is an error, please contact support.</div>
+    )
   }
 
-  const characters = user.data.characters.filter((char: InferSelectModel<typeof charactersTable>) => char.agentId === agentId)
+  const characters = user.data.characters.filter(
+    (char: InferSelectModel<typeof charactersTable>) => char.agentId === agentId,
+  )
 
   return (
-    <OAuthMigrationProvider agents={user.data.agents as AgentInfo<{ withCredentials: true }>[] | undefined}>
+    <OAuthMigrationProvider
+      agents={user.data.agents as AgentInfo<{ withCredentials: true }>[] | undefined}
+    >
       <AnalyticsProvider
         userInfo={user.data}
-        agentInfo={agentData.data as AgentInfo<{
-          withSettings: true
-          withCredentials: true
-          withLogs: true
-          withCharacter: true
-          withImages: true
-          withDocuments: true
-        }>}
+        agentInfo={
+          agentData.data as AgentInfo<{
+            withSettings: true
+            withCredentials: true
+            withLogs: true
+            withCharacter: true
+            withImages: true
+            withDocuments: true
+          }>
+        }
         initialCharacters={characters}
         chartData={chartData.data}
       >
@@ -64,7 +77,7 @@ export default async function page({ params }: { params: Promise<{ agent_id: str
           <div className="flex items-center justify-end">
             <Link
               href={`/dashboard/agents/${agentId}/settings/growth`}
-              className="text-sm border rounded-md px-3 py-1 hover:bg-accent transition-colors"
+              className="hover:bg-accent rounded-md border px-3 py-1 text-sm transition-colors"
             >
               Follower farming
             </Link>

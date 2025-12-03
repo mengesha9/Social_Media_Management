@@ -1,4 +1,4 @@
-import { pgTable, text, timestamp, uuid, jsonb, pgEnum, integer } from "drizzle-orm/pg-core"
+import { integer, jsonb, pgEnum, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core"
 
 // Enum for audit status
 export const brandAuditStatusEnum = pgEnum("brand_audit_status", [
@@ -18,15 +18,15 @@ export const brandAuditsTable = pgTable("brand_audits", {
   platform: brandAuditPlatformEnum("platform").notNull(),
   profileUrl: text("profile_url").notNull(),
   email: text("email"), // Optional email for follow-up
-  
+
   // Status tracking
   status: brandAuditStatusEnum("status").notNull().default("pending"),
   error: text("error"),
-  
+
   // Scraped profile data
   profileData: jsonb("profile_data"), // Raw scraped profile data
   postsData: jsonb("posts_data"), // Raw scraped posts data
-  
+
   // Analysis results
   analysisResults: jsonb("analysis_results").$type<{
     voiceConsistency: {
@@ -81,11 +81,11 @@ export const brandAuditsTable = pgTable("brand_audits", {
       actionItems: string[]
     }
   }>(),
-  
+
   // Timestamps
   createdAt: timestamp("created_at", { mode: "date" }).defaultNow().notNull(),
   completedAt: timestamp("completed_at", { mode: "date" }),
-  
+
   // Job tracking
   scrapingJobId: text("scraping_job_id"), // For BrightData/scraping job tracking
 })
@@ -97,16 +97,18 @@ export type NewBrandAudit = typeof brandAuditsTable.$inferInsert
 // Brand audit analytics table (for tracking conversions)
 export const brandAuditAnalyticsTable = pgTable("brand_audit_analytics", {
   id: uuid("id").primaryKey().defaultRandom(),
-  auditId: uuid("audit_id").notNull().references(() => brandAuditsTable.id),
-  
+  auditId: uuid("audit_id")
+    .notNull()
+    .references(() => brandAuditsTable.id),
+
   // User actions
   viewedResults: timestamp("viewed_results", { mode: "date" }),
   clickedCTA: timestamp("clicked_cta", { mode: "date" }),
   bookedDemo: timestamp("booked_demo", { mode: "date" }),
-  
+
   // Engagement metrics
   timeSpentSeconds: integer("time_spent_seconds"),
   shareClicked: timestamp("share_clicked", { mode: "date" }),
-  
+
   createdAt: timestamp("created_at", { mode: "date" }).defaultNow().notNull(),
 })

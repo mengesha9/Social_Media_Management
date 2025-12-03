@@ -1,8 +1,8 @@
 "use server"
 
 import { getUserInfo } from "@/fetches/user/getUserInfo"
-import { getPrivateEnv } from "@/utils/getPrivateEnv"
 import { formatFirstName } from "@/utils/formatFirstName"
+import { getPrivateEnv } from "@/utils/getPrivateEnv"
 import { headers } from "next/headers"
 
 export async function sendVerificationEmail(email: string) {

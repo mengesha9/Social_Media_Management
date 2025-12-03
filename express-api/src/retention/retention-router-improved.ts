@@ -1,12 +1,12 @@
+import { db, eq, sql, usersTable } from "@squib/db"
+import logger from "@squib/logger"
 import { Router } from "express"
+import { DistributedLock } from "./distributed-lock"
+import { emailBulkRateLimiter, emailTestRateLimiter } from "./rate-limiter"
+import { checkAndSendPostApprovalReminders } from "./sendPostApprovalReminderEmail"
 import { checkAndSendRetentionEmails } from "./sendRetentionEmails"
 import { sendWeeklySchedulingReminder } from "./sendWeeklySchedulingReminder"
-import { checkAndSendPostApprovalReminders } from "./sendPostApprovalReminderEmail"
 import { TimezoneAwareScheduler } from "./timezone-aware-scheduler"
-import { DistributedLock } from "./distributed-lock"
-import { db, eq, and, usersTable, sql, ne } from "@squib/db"
-import logger from "@squib/logger"
-import { emailTestRateLimiter, emailBulkRateLimiter } from "./rate-limiter"
 
 const retentionRouter = Router()
 
@@ -19,17 +19,17 @@ retentionRouter.get("/health", (req, res) => {
 retentionRouter.post("/scheduled-check", async (req, res) => {
   try {
     logger.info("[retention-router] Scheduled retention email check started")
-    
+
     const results = {
       retention: { totalUsers: 0, successCount: 0, errorCount: 0 },
       postApproval: { totalUsers: 0, successCount: 0, errorCount: 0 },
       weekly: { totalUsers: 0, successCount: 0, errorCount: 0 },
       locked: [] as string[],
     }
-    
+
     // Use distributed locks to prevent duplicate processing
-    const timestamp = new Date().toISOString().split('T')[0] // Daily lock
-    
+    const timestamp = new Date().toISOString().split("T")[0] // Daily lock
+
     // 1. Process regular retention emails (no agent after 5 days, draft incomplete after 3 days)
     const retentionLock = await DistributedLock.acquire(`retention-emails-${timestamp}`, {
       ttlSeconds: 3600,
@@ -54,7 +54,7 @@ retentionRouter.post("/scheduled-check", async (req, res) => {
       results.locked.push("retention-emails")
       logger.info("[retention-router] Retention emails already being processed by another instance")
     }
-    
+
     // 2. Process post approval reminders
     const approvalLock = await DistributedLock.acquire(`post-approval-${timestamp}`, {
       ttlSeconds: 3600,
@@ -77,9 +77,11 @@ retentionRouter.post("/scheduled-check", async (req, res) => {
       }
     } else {
       results.locked.push("post-approval")
-      logger.info("[retention-router] Post approval reminders already being processed by another instance")
+      logger.info(
+        "[retention-router] Post approval reminders already being processed by another instance",
+      )
     }
-    
+
     // 3. Process timezone-aware weekly reminders
     const weeklyResult = await TimezoneAwareScheduler.checkWeeklyRemindersForCurrentHour()
     results.weekly = {
@@ -87,12 +89,18 @@ retentionRouter.post("/scheduled-check", async (req, res) => {
       successCount: weeklyResult.sent,
       errorCount: weeklyResult.errors,
     }
-    
-    const totalEmailsSent = results.retention.successCount + results.postApproval.successCount + results.weekly.successCount
-    const totalErrors = results.retention.errorCount + results.postApproval.errorCount + results.weekly.errorCount
-    
-    logger.info(`[retention-router] Scheduled check completed. Total emails sent: ${totalEmailsSent}, Total errors: ${totalErrors}`)
-    
+
+    const totalEmailsSent =
+      results.retention.successCount +
+      results.postApproval.successCount +
+      results.weekly.successCount
+    const totalErrors =
+      results.retention.errorCount + results.postApproval.errorCount + results.weekly.errorCount
+
+    logger.info(
+      `[retention-router] Scheduled check completed. Total emails sent: ${totalEmailsSent}, Total errors: ${totalErrors}`,
+    )
+
     res.json({
       success: true,
       message: `Scheduled check completed. Total emails sent: ${totalEmailsSent}`,
@@ -117,33 +125,33 @@ retentionRouter.post("/test/:emailType/:userId", async (req, res) => {
   try {
     const { emailType, userId } = req.params
     const { force = false } = req.body
-    
+
     // Apply rate limiting
     if (!emailTestRateLimiter.isAllowed(userId)) {
-      return res.status(429).json({ 
-        error: "Too many requests", 
-        retryAfter: Math.ceil((emailTestRateLimiter.getResetTime(userId) - Date.now()) / 1000)
+      return res.status(429).json({
+        error: "Too many requests",
+        retryAfter: Math.ceil((emailTestRateLimiter.getResetTime(userId) - Date.now()) / 1000),
       })
     }
-    
+
     // Validate user exists and has valid email
     const user = await db.query.usersTable.findFirst({
-      where: eq(usersTable.id, userId)
+      where: eq(usersTable.id, userId),
     })
-    
+
     if (!user) {
       return res.status(404).json({ error: "User not found" })
     }
-    
+
     // Check email preferences
-    const emailPrefs = user.emailPreferences as any || { retention: true }
+    const emailPrefs = (user.emailPreferences as any) || { retention: true }
     if (!emailPrefs.retention && !force) {
-      return res.status(400).json({ 
+      return res.status(400).json({
         error: "User has opted out of retention emails",
-        hint: "Use force=true to override"
+        hint: "Use force=true to override",
       })
     }
-    
+
     // Check for bounced email
     const bounceCheck = await db.execute(sql`
       SELECT COUNT(*) as bounce_count 
@@ -152,39 +160,39 @@ retentionRouter.post("/test/:emailType/:userId", async (req, res) => {
       AND bounce_type = 'hard'
       AND bounced_at > NOW() - INTERVAL '30 days'
     `)
-    
+
     if ((bounceCheck[0] as any)?.bounce_count > 0 && !force) {
-      return res.status(400).json({ 
+      return res.status(400).json({
         error: "User email has hard bounced recently",
-        hint: "Use force=true to override"
+        hint: "Use force=true to override",
       })
     }
-    
+
     let result
     switch (emailType) {
-      case 'weekly':
+      case "weekly":
         result = await sendWeeklySchedulingReminder(userId)
         break
-      case 'retention':
+      case "retention":
         result = await checkAndSendRetentionEmails(force)
         break
-      case 'approval':
+      case "approval":
         result = await checkAndSendPostApprovalReminders()
         break
       default:
         return res.status(400).json({ error: "Invalid email type" })
     }
-    
-    res.json({ 
-      success: true, 
+
+    res.json({
+      success: true,
       message: `Test ${emailType} email processed`,
-      result 
+      result,
     })
   } catch (error) {
     logger.error("[retention-router] Test email error:", error)
-    res.status(500).json({ 
-      success: false, 
-      error: "Failed to send test email" 
+    res.status(500).json({
+      success: false,
+      error: "Failed to send test email",
     })
   }
 })
@@ -193,15 +201,15 @@ retentionRouter.post("/test/:emailType/:userId", async (req, res) => {
 retentionRouter.get("/unsubscribe", async (req, res) => {
   try {
     const { userId, email, type = "all" } = req.query
-    
+
     if (!userId || !email) {
       return res.status(400).send("Missing required parameters")
     }
-    
+
     // Redirect to the frontend unsubscribe page
     const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://heysquib.com"
     const unsubscribeUrl = `${appUrl}/unsubscribe?userId=${encodeURIComponent(String(userId))}&email=${encodeURIComponent(String(email))}&type=${encodeURIComponent(String(type))}`
-    
+
     res.redirect(302, unsubscribeUrl)
   } catch (error) {
     logger.error("[retention-router] Unsubscribe redirect error:", error)
@@ -214,20 +222,22 @@ retentionRouter.post("/check-and-send", async (req, res) => {
   try {
     logger.info(`[retention-router] Request body:`, req.body)
     const { force = false } = req.body
-    
+
     // Apply stricter rate limiting for bulk operations
-    const clientId = req.ip || 'unknown'
+    const clientId = req.ip || "unknown"
     if (!emailBulkRateLimiter.isAllowed(clientId)) {
-      return res.status(429).json({ 
-        error: "Too many bulk requests", 
-        retryAfter: Math.ceil((emailBulkRateLimiter.getResetTime(clientId) - Date.now()) / 1000)
+      return res.status(429).json({
+        error: "Too many bulk requests",
+        retryAfter: Math.ceil((emailBulkRateLimiter.getResetTime(clientId) - Date.now()) / 1000),
       })
     }
-    
-    logger.info(`[retention-router] Manual retention email check triggered${force ? ' (FORCE MODE)' : ''} - force=${force}`)
-    
+
+    logger.info(
+      `[retention-router] Manual retention email check triggered${force ? " (FORCE MODE)" : ""} - force=${force}`,
+    )
+
     const result = await checkAndSendRetentionEmails(force)
-    
+
     if (result.success) {
       res.json({
         success: true,
@@ -258,7 +268,7 @@ retentionRouter.get("/analytics", async (req, res) => {
     const { days = 7 } = req.query
     const since = new Date()
     since.setDate(since.getDate() - Number(days))
-    
+
     const analytics = await db.execute(sql`
       SELECT 
         email_type,
@@ -271,7 +281,7 @@ retentionRouter.get("/analytics", async (req, res) => {
       GROUP BY email_type, DATE(sent_at)
       ORDER BY send_date DESC, email_type
     `)
-    
+
     const bounces = await db.execute(sql`
       SELECT 
         bounce_type,
@@ -280,7 +290,7 @@ retentionRouter.get("/analytics", async (req, res) => {
       WHERE bounced_at >= ${since}
       GROUP BY bounce_type
     `)
-    
+
     res.json({
       success: true,
       period: `Last ${days} days`,
@@ -289,9 +299,9 @@ retentionRouter.get("/analytics", async (req, res) => {
     })
   } catch (error) {
     logger.error("[retention-router] Analytics error:", error)
-    res.status(500).json({ 
-      success: false, 
-      error: "Failed to fetch analytics" 
+    res.status(500).json({
+      success: false,
+      error: "Failed to fetch analytics",
     })
   }
 })

@@ -6,6 +6,6 @@ export default async function AccountSettingsWrapper() {
   if (error || !data) {
     return <div>Error: {error || "Unknown error"}</div>
   }
-  
+
   return <AccountSettings user={data} />
 }

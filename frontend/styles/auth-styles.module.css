@@ -14,18 +14,8 @@
   z-index: -1;
   pointer-events: none;
   background-position: center center;
-  mask-image: radial-gradient(
-    circle at center,
-    black 0%,
-    black 20%,
-    transparent 40%
-  );
-  -webkit-mask-image: radial-gradient(
-    circle at top center,
-    black 0%,
-    black 20%,
-    transparent 40%
-  );
+  mask-image: radial-gradient(circle at center, black 0%, black 20%, transparent 40%);
+  -webkit-mask-image: radial-gradient(circle at top center, black 0%, black 20%, transparent 40%);
 }
 
 .glassy-gradient-grid::before {
@@ -53,16 +43,8 @@
   position: absolute;
   inset: -20%;
   background:
-    radial-gradient(
-      ellipse at 25% 0%,
-      hsl(280, 100%, 50%, 0.3),
-      transparent 30%
-    ),
-    radial-gradient(
-      circle at 50% -10%,
-      hsl(180, 100%, 50%, 0.3),
-      transparent 25%
-    ),
+    radial-gradient(ellipse at 25% 0%, hsl(280, 100%, 50%, 0.3), transparent 30%),
+    radial-gradient(circle at 50% -10%, hsl(180, 100%, 50%, 0.3), transparent 25%),
     radial-gradient(circle at 85% 5%, hsl(320, 100%, 50%, 0.3), transparent 25%);
   z-index: 0;
   filter: blur(30px);

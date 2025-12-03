@@ -1,7 +1,9 @@
 "use server"
 
-import { uploadManualFollowCandidates } from "@/lib/growth/express-client"
-import { setWhitelist as _setWhitelist } from "@/lib/growth/express-client"
+import {
+  setWhitelist as _setWhitelist,
+  uploadManualFollowCandidates,
+} from "@/lib/growth/express-client"
 
 export async function uploadManualCandidatesAction(payload: {
   agentId: string
@@ -53,7 +55,10 @@ export async function toggleWhitelistAction(payload: {
     return {
       success: false,
       status: res.status,
-      error: res.body && (res.body as any).error ? (res.body as any).error : "Failed to toggle whitelist",
+      error:
+        res.body && (res.body as any).error
+          ? (res.body as any).error
+          : "Failed to toggle whitelist",
     }
   }
   return {
@@ -62,6 +67,3 @@ export async function toggleWhitelistAction(payload: {
     data: res.body,
   }
 }
-
-
-

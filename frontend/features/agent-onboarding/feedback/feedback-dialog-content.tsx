@@ -7,12 +7,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
+import { trackOnboardingStep } from "@/lib/posthog-product-events"
 import { moveUserToFinalOnboardingStep } from "@/mutations/onboarding/moveUserToFinalOnboardingStep"
 import { clearAllOnboardingData } from "@/utils/local-storage"
 import { toast } from "@/utils/toast"
 import { useRouter } from "next/navigation"
-import React, { useState } from "react"
-import { trackOnboardingStep, trackFirstAgentStarted } from "@/lib/posthog-product-events"
+import { useState } from "react"
 
 export default function FeedbackDialogContent({ agentId }: { agentId: string }) {
   const router = useRouter()
@@ -33,8 +33,8 @@ export default function FeedbackDialogContent({ agentId }: { agentId: string }) 
         description: "You have successfully built your agent.",
       })
       // Track completion of curation and feedback steps
-      trackOnboardingStep('curation', 'completed', agentId)
-      trackOnboardingStep('feedback', 'completed', agentId)
+      trackOnboardingStep("curation", "completed", agentId)
+      trackOnboardingStep("feedback", "completed", agentId)
       clearAllOnboardingData()
       router.push("/dashboard/overview")
     }
@@ -55,7 +55,12 @@ export default function FeedbackDialogContent({ agentId }: { agentId: string }) 
             Cancel
           </Button>
         </DialogClose>
-        <Button hoverArrow loading={isLoading} onClick={handleContinue} className="text-primary-foreground">
+        <Button
+          hoverArrow
+          loading={isLoading}
+          onClick={handleContinue}
+          className="text-primary-foreground"
+        >
           Continue to Dashboard
         </Button>
       </DialogFooter>

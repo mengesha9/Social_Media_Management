@@ -1,6 +1,5 @@
 "use client"
 
-import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -8,10 +7,10 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { DownloadIcon, FileTextIcon, FileBarChartIcon, Loader2 } from "lucide-react"
 import { exportCalendarCSV, exportCalendarPDF } from "@/fetches/calendar-export"
 import { toast } from "@/utils/toast"
-import { format, startOfMonth, endOfMonth, addDays, startOfDay, endOfDay } from "date-fns"
+import { DownloadIcon, FileBarChartIcon, FileTextIcon, Loader2 } from "lucide-react"
+import { useState } from "react"
 
 interface CalendarExportButtonProps {
   agentId?: string
@@ -81,7 +80,7 @@ export default function CalendarExportButton({
       }
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : "Failed to export calendar"
-      
+
       // Check if it's the PDF disabled error
       if (errorMessage.includes("jspdf") || errorMessage.includes("501")) {
         toast({
@@ -105,12 +104,7 @@ export default function CalendarExportButton({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button
-          variant="outline"
-          size="sm"
-          disabled={isExporting || !agentId}
-          className="gap-2"
-        >
+        <Button variant="outline" size="sm" disabled={isExporting || !agentId} className="gap-2">
           {isExporting ? (
             <>
               <Loader2 className="h-4 w-4 animate-spin" />
@@ -145,4 +139,3 @@ export default function CalendarExportButton({
     </DropdownMenu>
   )
 }
-

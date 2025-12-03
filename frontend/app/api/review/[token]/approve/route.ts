@@ -29,4 +29,3 @@ export async function POST(
     { status: response.status },
   )
 }
-

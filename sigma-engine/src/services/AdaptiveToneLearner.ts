@@ -1,6 +1,6 @@
-import { db, toneAnalyticsTable, charactersTable, eq, and, gte } from "@squib/db"
+import type { ToneDistribution, ToneLabel } from "@squib/db"
+import { and, charactersTable, db, eq, gte, toneAnalyticsTable } from "@squib/db"
 import { logger } from "@squib/logger"
-import type { ToneLabel, ToneDistribution } from "@squib/db"
 
 type TonePerformanceAnalysis = {
   currentWeights: ToneDistribution
@@ -30,7 +30,10 @@ export class AdaptiveToneLearner {
         : new Date(Date.now() - 30 * 24 * 60 * 60 * 1000)
 
     const analytics = await db.query.toneAnalyticsTable.findMany({
-      where: and(eq(toneAnalyticsTable.agentId, agentId), gte(toneAnalyticsTable.createdAt, startDate)),
+      where: and(
+        eq(toneAnalyticsTable.agentId, agentId),
+        gte(toneAnalyticsTable.createdAt, startDate),
+      ),
     })
 
     if (analytics.length < 10) {
@@ -105,12 +108,12 @@ export class AdaptiveToneLearner {
         )
       }
       if (avgEngagement > 0.05) {
-        reasoning.push(
-          `${tone}: Strong engagement (${(avgEngagement * 100).toFixed(2)}% avg rate)`,
-        )
+        reasoning.push(`${tone}: Strong engagement (${(avgEngagement * 100).toFixed(2)}% avg rate)`)
       }
       if (selectionRate < 0.1 && stats.generated > 3) {
-        reasoning.push(`${tone}: Low selection rate (${(selectionRate * 100).toFixed(0)}%) - consider reducing`)
+        reasoning.push(
+          `${tone}: Low selection rate (${(selectionRate * 100).toFixed(0)}%) - consider reducing`,
+        )
       }
     }
 
@@ -143,7 +146,10 @@ export class AdaptiveToneLearner {
     }
   }
 
-  async applyRecommendedWeights(agentId: string, timeframe: "week" | "month" = "month"): Promise<void> {
+  async applyRecommendedWeights(
+    agentId: string,
+    timeframe: "week" | "month" = "month",
+  ): Promise<void> {
     const analysis = await this.analyzeTonePerformance(agentId, timeframe)
 
     if (!analysis) {
@@ -162,6 +168,3 @@ export class AdaptiveToneLearner {
     })
   }
 }
-
-
-

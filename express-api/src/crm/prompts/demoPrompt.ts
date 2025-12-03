@@ -1,10 +1,10 @@
-import { BasePrompt, MeetingData } from "./basePrompt";
+import { BasePrompt, MeetingData } from "./basePrompt"
 
 // TODO: update the prompt to remove Rb2b and make Rb2b <> Slack <> Hubspot integration
 export class DemoPrompt extends BasePrompt {
   buildPrompt(data: MeetingData): string {
-    const emails = this.extractEmailsFromMeetingData(data);
-    const rawTranscript = this.formatRawTranscript(data);
+    const emails = this.extractEmailsFromMeetingData(data)
+    const rawTranscript = this.formatRawTranscript(data)
 
     return `You are an AI assistant that analyzes DEMO meeting transcripts. This meeting has already been identified as a Demo based on the title.
 
@@ -97,6 +97,6 @@ ANALYSIS APPROACH:
 3. Identify engagement level and buying signals
 4. Select the most appropriate next stage based on the demo results
 
-${this.getResponseFormat()}`;
+${this.getResponseFormat()}`
   }
 }

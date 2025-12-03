@@ -1,14 +1,13 @@
-import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 import { useAgentAnalytics } from "@/features/NEW_analytics/analytics-provider"
-import { fetchWithAuthClient } from "@/lib/fetches/fetchWithAuthClient"
+import { formatInTimezone, useTimezone } from "@/hooks/useTimezone"
+import { trpc } from "@/lib/trpc/react"
 import { toast } from "@/utils/toast"
 import { actionsTable, InferSelectModel } from "@squib/db"
 import { format, formatDistanceToNow } from "date-fns"
-import { ClockIcon, Loader2Icon, XCircle, AlertCircle, RefreshCw } from "lucide-react"
-import { useEffect, useState, useMemo } from "react"
-import { useTimezone, formatInTimezone } from "@/hooks/useTimezone"
-import { trpc } from "@/lib/trpc/react"
+import { ClockIcon, XCircle } from "lucide-react"
+import { useEffect, useMemo, useState } from "react"
 
 export function FeedItemRejected({ rejectionReason }: { rejectionReason: string | null }) {
   return (

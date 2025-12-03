@@ -2,18 +2,18 @@ import {
   actionClassificationsTable,
   actionsTable,
   agentsTable,
+  and,
   CadenceSnapshot,
   cadenceSnapshotsTable,
   db,
-  eq,
-  and,
   desc,
+  eq,
+  inArray,
   isNotNull,
   or,
-  inArray,
-  type AgentClient,
-  type ActionClassification,
   type Action,
+  type ActionClassification,
+  type AgentClient,
 } from "@squib/db"
 import logger from "@squib/logger"
 import { recomputeCadenceSnapshot } from "../analytics/cadence-service"
@@ -74,7 +74,7 @@ export async function autoScheduleAgent(request: AutoScheduleRequest) {
   const rawDuration = Number(request.durationWeeks ?? DEFAULT_DURATION_WEEKS)
   const safeDuration = Number.isFinite(rawDuration) ? rawDuration : DEFAULT_DURATION_WEEKS
   const durationWeeks = Math.max(1, Math.min(8, safeDuration))
-  
+
   // Log the duration to debug timeframe selection
   logger.info("Auto schedule request received", {
     requestedDuration: request.durationWeeks,
@@ -107,13 +107,14 @@ export async function autoScheduleAgent(request: AutoScheduleRequest) {
   const pendingActions = await getPendingActions(agent.id, platform)
 
   const slots = generateSlots(snapshot, durationWeeks, mode)
-  
+
   // Smart generation logic: Only generate synchronously for small calendars to keep it fast
   // For testing: 1 week with ≤5 posts = generate sync (fast, ~10-60s)
   // For larger calendars: use placeholders (instant, content generated async later)
   const slotCount = slots.length
-  const shouldGenerateSync = durationWeeks <= SYNC_GENERATION_THRESHOLD && slotCount <= MAX_SYNC_POSTS
-  
+  const shouldGenerateSync =
+    durationWeeks <= SYNC_GENERATION_THRESHOLD && slotCount <= MAX_SYNC_POSTS
+
   logger.info("Starting auto-schedule with post generation", {
     agentId: agent.id,
     platform,
@@ -123,7 +124,7 @@ export async function autoScheduleAgent(request: AutoScheduleRequest) {
     shouldGenerateSync,
     generationStrategy: shouldGenerateSync ? "synchronous" : "placeholder",
   })
-  
+
   const { scheduled, placeholders, generated } = await assignActionsToSlots(
     agent.id,
     platform,
@@ -166,10 +167,7 @@ async function clearScheduledActions(agentId: string, platform: AgentClient): Pr
           eq(actionsTable.agentId, agentId),
           eq(actionsTable.client, platform),
           isNotNull(actionsTable.postAt),
-          or(
-            eq(actionsTable.status, "scheduled"),
-            eq(actionsTable.status, "pending"),
-          ) as any,
+          or(eq(actionsTable.status, "scheduled"), eq(actionsTable.status, "pending")) as any,
         ),
       )
 
@@ -189,10 +187,7 @@ async function clearScheduledActions(agentId: string, platform: AgentClient): Pr
           eq(actionsTable.agentId, agentId),
           eq(actionsTable.client, platform),
           isNotNull(actionsTable.postAt),
-          or(
-            eq(actionsTable.status, "scheduled"),
-            eq(actionsTable.status, "pending"),
-          ) as any,
+          or(eq(actionsTable.status, "scheduled"), eq(actionsTable.status, "pending")) as any,
         ),
       )
       .returning({ id: actionsTable.id })
@@ -208,9 +203,16 @@ async function clearScheduledActions(agentId: string, platform: AgentClient): Pr
   }
 }
 
-async function getCadenceSnapshot(agentId: string, platform: AgentClient, autoRecompute: boolean = false): Promise<CadenceSnapshot> {
+async function getCadenceSnapshot(
+  agentId: string,
+  platform: AgentClient,
+  autoRecompute: boolean = false,
+): Promise<CadenceSnapshot> {
   const snapshotRow = await db.query.cadenceSnapshotsTable.findFirst({
-    where: and(eq(cadenceSnapshotsTable.agentId, agentId), eq(cadenceSnapshotsTable.platform, platform)),
+    where: and(
+      eq(cadenceSnapshotsTable.agentId, agentId),
+      eq(cadenceSnapshotsTable.platform, platform),
+    ),
   })
 
   if (snapshotRow?.snapshot) {
@@ -269,17 +271,17 @@ async function getCadenceSnapshot(agentId: string, platform: AgentClient, autoRe
   }
 }
 
-async function getPendingActions(agentId: string, platform: AgentClient): Promise<PendingActionWithClassification[]> {
+async function getPendingActions(
+  agentId: string,
+  platform: AgentClient,
+): Promise<PendingActionWithClassification[]> {
   const rows = await db
     .select({
       action: actionsTable,
       classification: actionClassificationsTable,
     })
     .from(actionsTable)
-    .leftJoin(
-      actionClassificationsTable,
-      eq(actionClassificationsTable.actionId, actionsTable.id),
-    )
+    .leftJoin(actionClassificationsTable, eq(actionClassificationsTable.actionId, actionsTable.id))
     .where(
       and(
         eq(actionsTable.agentId, agentId),
@@ -308,13 +310,17 @@ async function getPendingActions(agentId: string, platform: AgentClient): Promis
 
 /**
  * Generate time slots for scheduling posts
- * 
+ *
  * Key behavior: Ensures even distribution with max 1 post per calendar day
  * - Uses preferred days first, then fills other days if needed
  * - Prevents clustering multiple posts on the same day
  * - Distributes posts evenly across available days in the timeframe
  */
-function generateSlots(snapshot: CadenceSnapshot, durationWeeks: number, mode: SchedulingMode): Slot[] {
+function generateSlots(
+  snapshot: CadenceSnapshot,
+  durationWeeks: number,
+  mode: SchedulingMode,
+): Slot[] {
   const now = new Date()
   // Calculate total posts needed: avgPostsPerWeek * durationWeeks
   // Apply cap for testing: limit to MAX_POSTS_PER_WEEK_FOR_TESTING even if cadence is high
@@ -322,18 +328,18 @@ function generateSlots(snapshot: CadenceSnapshot, durationWeeks: number, mode: S
   const cappedPostsPerWeek = Math.min(rawPostsPerWeek, MAX_POSTS_PER_WEEK_FOR_TESTING)
   const basePosts = Math.round(cappedPostsPerWeek * durationWeeks)
   const totalOriginal = Math.max(1, basePosts)
-  
+
   // Calculate engagement actions per week (replies + comments + likes/reposts)
   const rawRepliesPerWeek = snapshot.avgRepliesPerWeek || 0
   const rawEngagementsPerWeek = snapshot.avgEngagementsPerWeek || 0
-  
+
   // Apply same cap for testing consistency
   const cappedRepliesPerWeek = Math.min(rawRepliesPerWeek, MAX_POSTS_PER_WEEK_FOR_TESTING)
   const cappedEngagementsPerWeek = Math.min(rawEngagementsPerWeek, MAX_POSTS_PER_WEEK_FOR_TESTING)
-  
+
   const totalReplies = Math.round(cappedRepliesPerWeek * durationWeeks)
   const totalEngagements = Math.round(cappedEngagementsPerWeek * durationWeeks)
-  
+
   // Use typeDistribution to split engagement types
   const distribution = snapshot.typeDistribution || {
     original: 0.6,
@@ -342,30 +348,34 @@ function generateSlots(snapshot: CadenceSnapshot, durationWeeks: number, mode: S
     repost: 0.05,
     engagement: 0.1,
   }
-  
+
   // Calculate type targets based on weekly averages and distribution
   // Avoid division by zero
   const replyCommentTotal = distribution.reply + distribution.comment
   const repostEngagementTotal = distribution.repost + distribution.engagement
-  
+
   const typeTargets = {
     original: totalOriginal,
     // Split replies and comments from avgRepliesPerWeek using distribution
-    reply: replyCommentTotal > 0 
-      ? Math.round(totalReplies * (distribution.reply / replyCommentTotal))
-      : Math.round(totalReplies * 0.6), // Default 60% reply, 40% comment if no distribution
-    comment: replyCommentTotal > 0
-      ? Math.round(totalReplies * (distribution.comment / replyCommentTotal))
-      : Math.round(totalReplies * 0.4),
+    reply:
+      replyCommentTotal > 0
+        ? Math.round(totalReplies * (distribution.reply / replyCommentTotal))
+        : Math.round(totalReplies * 0.6), // Default 60% reply, 40% comment if no distribution
+    comment:
+      replyCommentTotal > 0
+        ? Math.round(totalReplies * (distribution.comment / replyCommentTotal))
+        : Math.round(totalReplies * 0.4),
     // Split repost and engagement from avgEngagementsPerWeek
-    repost: repostEngagementTotal > 0
-      ? Math.round(totalEngagements * (distribution.repost / repostEngagementTotal))
-      : Math.round(totalEngagements * 0.3), // Default 30% repost, 70% engagement if no distribution
-    engagement: repostEngagementTotal > 0
-      ? Math.round(totalEngagements * (distribution.engagement / repostEngagementTotal))
-      : Math.round(totalEngagements * 0.7),
+    repost:
+      repostEngagementTotal > 0
+        ? Math.round(totalEngagements * (distribution.repost / repostEngagementTotal))
+        : Math.round(totalEngagements * 0.3), // Default 30% repost, 70% engagement if no distribution
+    engagement:
+      repostEngagementTotal > 0
+        ? Math.round(totalEngagements * (distribution.engagement / repostEngagementTotal))
+        : Math.round(totalEngagements * 0.7),
   }
-  
+
   // Ensure at least 1 original post if mode is engagement_max
   if (mode === "engagement_max") {
     typeTargets.original = Math.max(1, typeTargets.original)
@@ -374,9 +384,14 @@ function generateSlots(snapshot: CadenceSnapshot, durationWeeks: number, mode: S
     typeTargets.comment = Math.round(typeTargets.comment * 1.5)
     typeTargets.engagement = Math.round(typeTargets.engagement * 1.5)
   }
-  
-  const totalSlots = typeTargets.original + typeTargets.reply + typeTargets.comment + typeTargets.repost + typeTargets.engagement
-  
+
+  const totalSlots =
+    typeTargets.original +
+    typeTargets.reply +
+    typeTargets.comment +
+    typeTargets.repost +
+    typeTargets.engagement
+
   logger.info("Generating slots", {
     rawAvgPostsPerWeek: snapshot.avgPostsPerWeek,
     rawAvgRepliesPerWeek: snapshot.avgRepliesPerWeek,
@@ -391,7 +406,7 @@ function generateSlots(snapshot: CadenceSnapshot, durationWeeks: number, mode: S
     distribution,
     capped: rawPostsPerWeek > MAX_POSTS_PER_WEEK_FOR_TESTING,
   })
-  
+
   if (totalSlots === 0) return []
 
   const slots: Slot[] = []
@@ -400,11 +415,12 @@ function generateSlots(snapshot: CadenceSnapshot, durationWeeks: number, mode: S
   const quietHours = snapshot.quietHours
 
   const dayWeights = preferredDays.length > 0 ? preferredDays : [{ day: "tuesday", weight: 1 }]
-  const hourWeights = preferredHours.length > 0 ? preferredHours : [{ startHour: 9, endHour: 12, weight: 1 }]
+  const hourWeights =
+    preferredHours.length > 0 ? preferredHours : [{ startHour: 9, endHour: 12, weight: 1 }]
 
   // Create type queue with mixed action types based on typeTargets
   const typeQueue: Slot["type"][] = []
-  
+
   // Add each type to the queue based on targets
   for (let i = 0; i < typeTargets.original; i++) {
     typeQueue.push("original")
@@ -421,46 +437,53 @@ function generateSlots(snapshot: CadenceSnapshot, durationWeeks: number, mode: S
   for (let i = 0; i < typeTargets.engagement; i++) {
     typeQueue.push("engagement")
   }
-  
+
   // Shuffle to distribute types evenly across the timeframe
   const shuffledQueue = shuffle(typeQueue)
 
   const endDate = new Date(now.getTime() + durationWeeks * 7 * 24 * 60 * 60 * 1000)
-  
+
   logger.info("Slot generation date range", {
     startDate: now.toISOString(),
     endDate: endDate.toISOString(),
     durationWeeks,
     daysSpan: Math.round((endDate.getTime() - now.getTime()) / (24 * 60 * 60 * 1000)),
   })
-  
+
   // Track which days already have slots to ensure even distribution across all weeks
   // This prevents clustering multiple posts on the same calendar day
   const usedDays = new Set<string>() // Format: "YYYY-MM-DD"
-  
+
   let weekOffset = 0
   let slotsCreated = 0
-  
+
   while (slotsCreated < totalSlots && weekOffset < durationWeeks) {
     const weekStart = new Date(now.getTime() + weekOffset * 7 * 24 * 60 * 60 * 1000)
     const weekEnd = new Date(weekStart.getTime() + 7 * 24 * 60 * 60 * 1000)
     const effectiveWeekEnd = weekEnd.getTime() > endDate.getTime() ? endDate : weekEnd
-    
+
     // Calculate how many slots to create this week
     // Use combined rate: posts + replies + engagements per week
-    const totalSlotsPerWeek = Math.round(cappedPostsPerWeek + cappedRepliesPerWeek + cappedEngagementsPerWeek)
+    const totalSlotsPerWeek = Math.round(
+      cappedPostsPerWeek + cappedRepliesPerWeek + cappedEngagementsPerWeek,
+    )
     const slotsThisWeek = Math.min(totalSlotsPerWeek, totalSlots - slotsCreated)
-    
+
     // FIXED: Distribute slots evenly across available days with max 1 slot per day
     // Strategy: Use preferred days first, but if we need more slots than preferred days,
     // distribute across all 7 days of the week to avoid clustering
     const numPreferredDays = dayWeights.length
     const maxPostsPerDay = 1 // Limit to 1 post per day to ensure even distribution
-    
+
     // Build list of candidate days for this week
     // Start with preferred days, then fill with other days if needed
-    const candidateDays: Array<{ dayIndex: number; dayName: string; isPreferred: boolean; weight: number }> = []
-    
+    const candidateDays: Array<{
+      dayIndex: number
+      dayName: string
+      isPreferred: boolean
+      weight: number
+    }> = []
+
     // Add preferred days first
     for (const dayPref of dayWeights) {
       const dayIndex = DAY_MAP[dayPref.day.toLowerCase()]
@@ -473,13 +496,13 @@ function generateSlots(snapshot: CadenceSnapshot, durationWeeks: number, mode: S
         })
       }
     }
-    
+
     // If we need more days than preferred days, add all other days of the week
     if (slotsThisWeek > numPreferredDays) {
-      const preferredDayIndices = new Set(candidateDays.map(d => d.dayIndex))
+      const preferredDayIndices = new Set(candidateDays.map((d) => d.dayIndex))
       for (let dayIdx = 0; dayIdx < 7; dayIdx++) {
         if (!preferredDayIndices.has(dayIdx)) {
-          const dayName = Object.keys(DAY_MAP).find(k => DAY_MAP[k] === dayIdx) || ""
+          const dayName = Object.keys(DAY_MAP).find((k) => DAY_MAP[k] === dayIdx) || ""
           candidateDays.push({
             dayIndex: dayIdx,
             dayName,
@@ -489,50 +512,50 @@ function generateSlots(snapshot: CadenceSnapshot, durationWeeks: number, mode: S
         }
       }
     }
-    
+
     // Sort by preference (preferred first, then by weight)
     candidateDays.sort((a, b) => {
       if (a.isPreferred !== b.isPreferred) return a.isPreferred ? -1 : 1
       return b.weight - a.weight
     })
-    
+
     // Distribute slots across candidate days, max 1 per day
     let postIdx = 0
     let attempts = 0
     const maxAttempts = candidateDays.length * 2 // Allow multiple passes through candidate days
-    
+
     while (slotsCreated < totalSlots && postIdx < slotsThisWeek && attempts < maxAttempts) {
       const candidateDay = candidateDays[attempts % candidateDays.length]
       attempts++
-      
+
       const dayDate = getUpcomingDate(weekStart, candidateDay.dayIndex)
-      
+
       // Skip if beyond end date
       if (dayDate.getTime() > endDate.getTime() || dayDate.getTime() > effectiveWeekEnd.getTime()) {
         continue
       }
-      
+
       // Check if this day already has a slot (format: "YYYY-MM-DD")
-      const month = String(dayDate.getMonth() + 1).padStart(2, '0')
-      const day = String(dayDate.getDate()).padStart(2, '0')
+      const month = String(dayDate.getMonth() + 1).padStart(2, "0")
+      const day = String(dayDate.getDate()).padStart(2, "0")
       const dayKey = `${dayDate.getFullYear()}-${month}-${day}`
       if (usedDays.has(dayKey)) {
         continue // Skip days that already have a post
       }
-      
+
       // Pick ONE random hour block from preferred hours (weighted)
       // Try up to 5 times to find a valid hour that's not in quiet hours
       let slotDate: Date | null = null
       let hourAttempts = 0
       const maxHourAttempts = 5
-      
+
       while (!slotDate && hourAttempts < maxHourAttempts) {
         hourAttempts++
-        
+
         const totalHourWeight = hourWeights.reduce((sum, h) => sum + h.weight, 0)
         let randomHour = Math.random() * totalHourWeight
         let selectedHourBlock = hourWeights[0]
-        
+
         for (const block of hourWeights) {
           randomHour -= block.weight
           if (randomHour <= 0) {
@@ -542,7 +565,10 @@ function generateSlots(snapshot: CadenceSnapshot, durationWeeks: number, mode: S
         }
 
         // Pick random hour within the selected block
-        const baseHour = randomInt(selectedHourBlock.startHour, Math.min(selectedHourBlock.endHour - 1, 22))
+        const baseHour = randomInt(
+          selectedHourBlock.startHour,
+          Math.min(selectedHourBlock.endHour - 1, 22),
+        )
         const candidateDate = new Date(dayDate)
         candidateDate.setHours(baseHour, randomInt(0, 59), 0, 0)
 
@@ -557,18 +583,19 @@ function generateSlots(snapshot: CadenceSnapshot, durationWeeks: number, mode: S
           const quietEnd = parseHour(quietHours.end)
           const hour = candidateDate.getHours()
           // Handle quiet hours that span midnight (e.g., 22:00 to 08:00)
-          const isInQuietHours = quietStart < quietEnd
-            ? (hour >= quietStart && hour < quietEnd)
-            : (hour >= quietStart || hour < quietEnd)
-          
+          const isInQuietHours =
+            quietStart < quietEnd
+              ? hour >= quietStart && hour < quietEnd
+              : hour >= quietStart || hour < quietEnd
+
           if (isInQuietHours) {
             continue // Try another hour
           }
         }
-        
+
         slotDate = candidateDate
       }
-      
+
       // If we couldn't find a valid hour after multiple attempts, skip this day
       if (!slotDate) {
         continue
@@ -590,29 +617,30 @@ function generateSlots(snapshot: CadenceSnapshot, durationWeeks: number, mode: S
       if (slotDate.getTime() < now.getTime()) {
         slotDate.setTime(now.getTime() + MINUTES_BETWEEN_SLOTS * 60 * 1000)
       }
-      
+
       // Re-check quiet hours after spacing adjustment
       if (quietHours && slotDate) {
         const quietStart = parseHour(quietHours.start)
         const quietEnd = parseHour(quietHours.end)
         const hour = slotDate.getHours()
-        const isInQuietHours = quietStart < quietEnd
-          ? (hour >= quietStart && hour < quietEnd)
-          : (hour >= quietStart || hour < quietEnd)
-        
+        const isInQuietHours =
+          quietStart < quietEnd
+            ? hour >= quietStart && hour < quietEnd
+            : hour >= quietStart || hour < quietEnd
+
         if (isInQuietHours) {
           // Adjust to just after quiet hours
           // If quiet hours end at midnight (0), move to next day at that hour
           const quietEndHour = quietEnd
           const adjustedDate = new Date(slotDate)
           adjustedDate.setHours(quietEndHour, 0, 0, 0)
-          
+
           // If we moved to next day, make sure it's still within bounds
           if (adjustedDate.getTime() > endDate.getTime()) {
             // Skip this day if adjusting would push beyond end date
             continue
           }
-          
+
           slotDate = adjustedDate
         }
       }
@@ -621,13 +649,13 @@ function generateSlots(snapshot: CadenceSnapshot, durationWeeks: number, mode: S
         scheduledAt: slotDate,
         type: slotType,
       })
-      
+
       // Mark this day as used
       usedDays.add(dayKey)
       slotsCreated++
       postIdx++
     }
-    
+
     // Log distribution for this week
     if (slotsThisWeek > 0) {
       logger.info("Week slot distribution", {
@@ -638,9 +666,9 @@ function generateSlots(snapshot: CadenceSnapshot, durationWeeks: number, mode: S
         preferredDaysCount: numPreferredDays,
       })
     }
-    
+
     weekOffset++
-    
+
     // Safety check
     if (weekOffset > durationWeeks * 2) {
       logger.warn("Slot generation exceeded expected weeks, stopping", {
@@ -669,7 +697,7 @@ async function assignActionsToSlots(
 
   const actionPools = new Map<Slot["type"], PendingActionWithClassification[]>()
   // Initialize pools for all slot types
-  const slotTypes = new Set(slots.map(s => s.type))
+  const slotTypes = new Set(slots.map((s) => s.type))
   slotTypes.forEach((slotType) => {
     if (!actionPools.has(slotType)) {
       actionPools.set(slotType, [])
@@ -706,7 +734,7 @@ async function assignActionsToSlots(
     // For engagement actions (reply, comment, repost, engagement), always create placeholders
     // They don't have pre-existing content and don't need generation - just time slot allocation
     const isEngagementSlot = slot.type !== "original"
-    
+
     if (isEngagementSlot) {
       // Create placeholder immediately for engagement actions
       const placeholder = await createPlaceholderForSlot(agentId, platform, slot)
@@ -715,7 +743,7 @@ async function assignActionsToSlots(
       // For original (post) slots: try to assign existing post or generate
       const pool = actionPools.get(slot.type)
       const candidate = pool && pool.length > 0 ? pool.shift() : undefined
-      
+
       if (candidate) {
         // Assign existing post to slot
         // Keep status as "pending" so posts go to approval queue
@@ -831,13 +859,13 @@ function buildPlaceholderActionData(
   // For engagement actions (reply, comment, repost, like), these are time slot allocations
   // No content generation needed - target will be discovered at execution time
   const isEngagementAction = slotType !== "original"
-  
+
   const placeholderEnvelope = {
     client: platform,
     placeholder: true,
     slotType,
     actionType,
-    note: isEngagementAction 
+    note: isEngagementAction
       ? "Auto-scheduled engagement slot - target to be discovered at execution time"
       : "Auto-schedule placeholder",
   }
@@ -897,7 +925,10 @@ export async function callSigmaCreatePost(
     if (!response.ok) {
       const errorText = await response.text()
       logger.error(`[callSigmaCreatePost] Failed to generate post: ${response.status} ${errorText}`)
-      return { success: false, error: `Sigma engine returned status ${response.status}: ${errorText}` }
+      return {
+        success: false,
+        error: `Sigma engine returned status ${response.status}: ${errorText}`,
+      }
     }
 
     return { success: true }
@@ -947,7 +978,7 @@ async function generatePostForSlot(
     platform,
     scheduledAt: scheduledAt.toISOString(),
   })
-  
+
   const result = await callSigmaCreatePost(agentId, platform, placeholderAction.id, subreddit)
 
   if (!result.success) {
@@ -967,10 +998,10 @@ async function generatePostForSlot(
   const maxWaitTime = 30000 // 30 seconds (reduced from 60 for faster testing)
   const pollInterval = 1500 // Check every 1.5 seconds (was 2) for faster detection
   const startTime = Date.now()
-  
+
   while (Date.now() - startTime < maxWaitTime) {
     await new Promise((resolve) => setTimeout(resolve, pollInterval))
-    
+
     // Check if action was updated with content
     const updatedAction = await db.query.actionsTable.findFirst({
       where: eq(actionsTable.id, placeholderAction.id),
@@ -978,8 +1009,9 @@ async function generatePostForSlot(
 
     if (updatedAction) {
       // Check if content was generated (has content field and not placeholder)
-      const hasContent = updatedAction.data && 
-        typeof updatedAction.data === 'object' &&
+      const hasContent =
+        updatedAction.data &&
+        typeof updatedAction.data === "object" &&
         !isPlaceholderAction(updatedAction.data) &&
         (updatedAction.data as any).content !== undefined
 
@@ -1037,5 +1069,3 @@ async function createPlaceholderForSlot(
 
   return placeholderAction
 }
-
-

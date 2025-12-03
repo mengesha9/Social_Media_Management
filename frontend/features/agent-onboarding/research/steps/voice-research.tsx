@@ -1,23 +1,23 @@
 "use client"
-import { useForm, UseFormReturn } from "react-hook-form"
-import { zodResolver } from "@hookform/resolvers/zod"
-import { Form, FormLabel, FormItem, FormField, FormMessage } from "@/components/ui/form"
-import { z } from "zod"
-import { Separator } from "@/components/ui/separator"
-import TextareaWithLimit from "@/components/ui/textarea-with-limit"
-import { useResearch } from "../research-provider"
-import {
-  researchVoiceAndToneSchema,
-  getVoiceSchemaForPlatform,
-} from "@/schemas/onboarding/research-schemas"
 import ArrayInput from "@/components/ui/array-input"
-import PersonalitySliders from "./personality-sliders"
 import { Button } from "@/components/ui/button"
-import { ArrowRightIcon, ChevronLeftIcon, ChevronRightIcon } from "lucide-react"
+import { Form, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form"
+import { Separator } from "@/components/ui/separator"
 import { Slider } from "@/components/ui/slider"
-import PlatformFieldWrapper from "../../configuration/platform-field-wrapper"
+import TextareaWithLimit from "@/components/ui/textarea-with-limit"
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
+import {
+  getVoiceSchemaForPlatform,
+  researchVoiceAndToneSchema,
+} from "@/schemas/onboarding/research-schemas"
+import { zodResolver } from "@hookform/resolvers/zod"
+import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react"
+import { useForm, UseFormReturn } from "react-hook-form"
+import { z } from "zod"
 import { getPlatformConfig } from "../../configuration/platform-config"
-import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from "@/components/ui/tooltip"
+import PlatformFieldWrapper from "../../configuration/platform-field-wrapper"
+import { useResearch } from "../research-provider"
+import PersonalitySliders from "./personality-sliders"
 
 export default function VoiceResearch({
   defaultValues,

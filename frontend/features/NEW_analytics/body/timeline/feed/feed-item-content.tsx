@@ -1,12 +1,17 @@
+import { EditableText } from "@/components/custom/editable-text"
 import HoverArrow from "@/components/custom/hover-arrow"
 import { useAgentAnalytics } from "@/features/NEW_analytics/analytics-provider"
+import { uploadUserMediaFiles } from "@/lib/upload-user-media"
+import { updateActionContent } from "@/mutations/agent/updateActionContent"
+import { processTextContent } from "@/utils/text"
+import { toast } from "@/utils/toast"
 import {
   actionsTable,
   InferSelectModel,
-  LinkedInCredentials,
   LinkedInAction,
-  TwitterCredentials,
+  LinkedInCredentials,
   Tweet,
+  TwitterCredentials,
 } from "@squib/db"
 import {
   ExternalLinkIcon,
@@ -16,14 +21,9 @@ import {
   UserIcon,
   UsersIcon,
 } from "lucide-react"
-import React, { useState } from "react"
-import { EditableText } from "@/components/custom/editable-text"
-import { toast } from "@/utils/toast"
-import { updateActionContent } from "@/mutations/agent/updateActionContent"
-import { uploadUserMediaFiles } from "@/lib/upload-user-media"
+import { useState } from "react"
 import EnhancedMediaUploadButton from "./enhanced-media-upload-button"
 import ImagePreviewGrid from "./image-preview-grid"
-import { processTextContent } from "@/utils/text"
 
 const formatNumber = (number: number) => {
   if (number >= 1000000) {
@@ -58,31 +58,29 @@ export default function FeedItemContent({
             </div>
             <span className="text-muted-foreground">Liked a post</span>
           </div>
-          
+
           {/* Display the original LinkedIn post */}
           {likedPost && (
-            <div className="border-l-2 border-muted pl-3">
-              <div className="flex items-center gap-2 mb-2">
+            <div className="border-muted border-l-2 pl-3">
+              <div className="mb-2 flex items-center gap-2">
                 <div className="bg-muted text-muted-foreground flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold">
                   {likedPost.authorName.charAt(0)}
                 </div>
                 <div className="flex flex-col">
                   <span className="text-sm font-medium">{likedPost.authorName}</span>
-                  <span className="text-xs text-muted-foreground">{likedPost.authorTitle}</span>
+                  <span className="text-muted-foreground text-xs">{likedPost.authorTitle}</span>
                 </div>
               </div>
-              <div className="text-sm text-foreground whitespace-pre-wrap">
-                {likedPost.content}
-              </div>
-              <div className="text-xs text-muted-foreground mt-1">
+              <div className="text-foreground text-sm whitespace-pre-wrap">{likedPost.content}</div>
+              <div className="text-muted-foreground mt-1 text-xs">
                 {new Date(likedPost.postedAt).toLocaleDateString()}
               </div>
             </div>
           )}
-          
+
           {/* Display reasoning */}
           {action.data.reasoning && (
-            <div className="text-xs text-muted-foreground bg-muted/30 p-2 rounded">
+            <div className="text-muted-foreground bg-muted/30 rounded p-2 text-xs">
               <strong>AI Reasoning:</strong> {action.data.reasoning}
             </div>
           )}
@@ -109,26 +107,26 @@ export default function FeedItemContent({
           {/* Display the original LinkedIn post being replied to */}
           {originalPost && (
             <div className="bg-background-secondary rounded-md border p-3">
-              <div className="flex items-center gap-2 mb-2">
+              <div className="mb-2 flex items-center gap-2">
                 <div className="bg-muted text-muted-foreground flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold">
                   {originalPost.authorName.charAt(0)}
                 </div>
                 <div className="flex flex-col">
                   <span className="text-sm font-medium">{originalPost.authorName}</span>
-                  <span className="text-xs text-muted-foreground">{originalPost.authorTitle}</span>
+                  <span className="text-muted-foreground text-xs">{originalPost.authorTitle}</span>
                 </div>
               </div>
-              <div className="text-sm text-foreground whitespace-pre-wrap">
+              <div className="text-foreground text-sm whitespace-pre-wrap">
                 {originalPost.content}
               </div>
-              <div className="text-xs text-muted-foreground mt-1">
+              <div className="text-muted-foreground mt-1 text-xs">
                 {new Date(originalPost.postedAt).toLocaleDateString()}
               </div>
             </div>
           )}
-          
+
           <span className="text-muted-foreground text-xs">And replied with</span>
-          
+
           {/* Display the reply content */}
           <div className="bg-background-secondary flex flex-col gap-4 rounded-md border p-3">
             {(agentData.credentials?.data as LinkedInCredentials)?.name ? (
@@ -149,14 +147,12 @@ export default function FeedItemContent({
                 </span>
               </div>
             ) : null}
-            
-            <div className="text-sm whitespace-pre-wrap">
-              {action.data.content}
-            </div>
-            
+
+            <div className="text-sm whitespace-pre-wrap">{action.data.content}</div>
+
             {/* Display reasoning */}
             {action.data.reasoning && (
-              <div className="text-xs text-muted-foreground bg-muted/30 p-2 rounded">
+              <div className="text-muted-foreground bg-muted/30 rounded p-2 text-xs">
                 <strong>AI Reasoning:</strong> {action.data.reasoning}
               </div>
             )}
@@ -187,40 +183,40 @@ export default function FeedItemContent({
             </div>
             <span className="text-muted-foreground">Reposted</span>
           </div>
-          
+
           {/* Display the original LinkedIn post */}
           {repostedPost && (
-            <div className="border-l-2 border-muted pl-3">
-              <div className="flex items-center gap-2 mb-2">
+            <div className="border-muted border-l-2 pl-3">
+              <div className="mb-2 flex items-center gap-2">
                 <div className="bg-muted text-muted-foreground flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold">
                   {repostedPost.authorName.charAt(0)}
                 </div>
                 <div className="flex flex-col">
                   <span className="text-sm font-medium">{repostedPost.authorName}</span>
-                  <span className="text-xs text-muted-foreground">{repostedPost.authorTitle}</span>
+                  <span className="text-muted-foreground text-xs">{repostedPost.authorTitle}</span>
                 </div>
               </div>
-              <div className="text-sm text-foreground whitespace-pre-wrap">
+              <div className="text-foreground text-sm whitespace-pre-wrap">
                 {repostedPost.content}
               </div>
-              <div className="text-xs text-muted-foreground mt-1">
+              <div className="text-muted-foreground mt-1 text-xs">
                 {new Date(repostedPost.postedAt).toLocaleDateString()}
               </div>
             </div>
           )}
-          
+
           {/* Display commentary if provided */}
           {action.data.commentary && (
-            <div className="border-l-2 border-primary pl-3">
-              <div className="text-sm text-foreground whitespace-pre-wrap">
+            <div className="border-primary border-l-2 pl-3">
+              <div className="text-foreground text-sm whitespace-pre-wrap">
                 {action.data.commentary}
               </div>
             </div>
           )}
-          
+
           {/* Display reasoning */}
           {action.data.reasoning && (
-            <div className="text-xs text-muted-foreground bg-muted/30 p-2 rounded">
+            <div className="text-muted-foreground bg-muted/30 rounded p-2 text-xs">
               <strong>AI Reasoning:</strong> {action.data.reasoning}
             </div>
           )}
@@ -291,36 +287,38 @@ export default function FeedItemContent({
             </span>
           </div>
         ) : null}
-        {'type' in action.data && action.data.type === 'post' && (
+        {"type" in action.data && action.data.type === "post" && (
           <EditableText
             value={getContentText((action.data as any).content)}
             onSave={async (newValue) => {
-            const { data, error } = await updateActionContent(
-              action.id,
-              newValue,
-              "post", // LinkedIn posts are always type "post"
-            )
-            if (error || !data) {
+              const { data, error } = await updateActionContent(
+                action.id,
+                newValue,
+                "post", // LinkedIn posts are always type "post"
+              )
+              if (error || !data) {
+                toast({
+                  title: "Error",
+                  description: error || "Failed to update content",
+                  variant: "destructive",
+                })
+                throw new Error(error || "Failed to update content")
+              }
               toast({
-                title: "Error",
-                description: error || "Failed to update content",
-                variant: "destructive",
+                title: "Content updated",
+                description: "The post content has been updated successfully.",
               })
-              throw new Error(error || "Failed to update content")
-            }
-            toast({
-              title: "Content updated",
-              description: "The post content has been updated successfully.",
-            })
-          }}
-          className="w-full text-sm break-words whitespace-pre-wrap"
+            }}
+            className="w-full text-sm break-words whitespace-pre-wrap"
             disabled={action.status === "approved" || action.status === "flagged"}
           />
         )}
         <ImagePreviewGrid
           images={action.status === "approved" || action.status === "flagged" ? [] : uploadedImages}
           imageUrls={
-            action.status === "approved" || action.status === "flagged" ? (action.data as any).imageData || [] : []
+            action.status === "approved" || action.status === "flagged"
+              ? (action.data as any).imageData || []
+              : []
           }
           onRemoveImage={(index) => {
             setUploadedImages((prev) => prev.filter((_, i) => i !== index))
@@ -336,9 +334,11 @@ export default function FeedItemContent({
             onUpload={handleUpload}
             disabled={action.status === "approved" || action.status === "flagged"}
           />
-          {((action.data as LinkedInAction).posted?.url || (action.data as LinkedInAction).url) ? (
+          {(action.data as LinkedInAction).posted?.url || (action.data as LinkedInAction).url ? (
             <a
-              href={(action.data as LinkedInAction).posted?.url || (action.data as LinkedInAction).url}
+              href={
+                (action.data as LinkedInAction).posted?.url || (action.data as LinkedInAction).url
+              }
               target="_blank"
               className="text-muted-foreground hover:text-foreground group/arrow ml-auto flex items-center gap-1 text-xs"
             >
@@ -390,7 +390,7 @@ export default function FeedItemContent({
           target="_blank"
           className="group/arrow flex w-fit items-center gap-2 text-sm"
         >
-          <div className="bg-muted text-muted-foreground group-hover/arrow:text-foreground flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold overflow-hidden">
+          <div className="bg-muted text-muted-foreground group-hover/arrow:text-foreground flex h-8 w-8 items-center justify-center overflow-hidden rounded-full text-sm font-bold">
             {(agentData.credentials?.data as any).profileImageUrl ? (
               <img
                 src={(agentData.credentials?.data as any).profileImageUrl}
@@ -398,15 +398,17 @@ export default function FeedItemContent({
                 className="h-8 w-8 rounded-full object-cover"
                 onError={(e) => {
                   const target = e.currentTarget as HTMLImageElement
-                  target.style.display = 'none'
+                  target.style.display = "none"
                   const fallback = target.nextElementSibling as HTMLElement
-                  fallback.style.display = 'flex'
+                  fallback.style.display = "flex"
                 }}
               />
             ) : null}
-            <div 
+            <div
               className="hidden h-8 w-8 items-center justify-center"
-              style={{ display: (agentData.credentials?.data as any).profileImageUrl ? 'none' : 'flex' }}
+              style={{
+                display: (agentData.credentials?.data as any).profileImageUrl ? "none" : "flex",
+              }}
             >
               {(agentData.credentials?.data as TwitterCredentials).username?.charAt(0) || (
                 <UserIcon className="size-4" />
@@ -441,7 +443,9 @@ export default function FeedItemContent({
         <ImagePreviewGrid
           images={action.status === "approved" || action.status === "flagged" ? [] : uploadedImages}
           imageUrls={
-            action.status === "approved" || action.status === "flagged" ? (action.data as any).imageData || [] : []
+            action.status === "approved" || action.status === "flagged"
+              ? (action.data as any).imageData || []
+              : []
           }
           onRemoveImage={(index) => {
             setUploadedImages((prev) => prev.filter((_, i) => i !== index))
@@ -480,16 +484,15 @@ export default function FeedItemContent({
   if (action.data.type === "repost" || action.data.type === "like") {
     const tweetData =
       action.data.type === "repost" ? action.data.repostedTweet : action.data.likedTweet
-    
+
     // If tweetData is undefined, render a fallback message
     if (!tweetData) {
       return (
         <div className="bg-background-secondary flex flex-col gap-4 rounded-md border p-3">
           <p className="text-muted-foreground text-sm">
-            {action.data.type === "repost" 
+            {action.data.type === "repost"
               ? "⚠️ The original post is no longer available. It may have been deleted or made private."
-              : "⚠️ The original post is no longer available. It may have been deleted or made private."
-            }
+              : "⚠️ The original post is no longer available. It may have been deleted or made private."}
           </p>
           <p className="text-muted-foreground text-xs">
             This {action.data.type === "repost" ? "repost" : "like"} action cannot be completed.
@@ -497,35 +500,35 @@ export default function FeedItemContent({
         </div>
       )
     }
-    
+
     return (
       <div className="bg-background-secondary flex flex-col gap-4 rounded-md border p-3">
         <a
-          href={`https://x.com/${tweetData.username || 'unknown'}`}
+          href={`https://x.com/${tweetData.username || "unknown"}`}
           target="_blank"
           className="group/arrow flex w-fit items-center gap-2 text-sm"
         >
           {tweetData.userAvatar ? (
-            <img 
-              src={tweetData.userAvatar} 
-              className="bg-muted h-8 w-8 rounded-full object-cover" 
+            <img
+              src={tweetData.userAvatar}
+              className="bg-muted h-8 w-8 rounded-full object-cover"
               onError={(e) => {
                 const target = e.currentTarget as HTMLImageElement
-                target.style.display = 'none'
+                target.style.display = "none"
                 const fallback = target.nextElementSibling as HTMLElement
-                if (fallback) fallback.style.display = 'flex'
+                if (fallback) fallback.style.display = "flex"
               }}
             />
           ) : null}
-          <div 
+          <div
             className="bg-muted text-muted-foreground group-hover/arrow:text-foreground flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold"
-            style={{ display: tweetData.userAvatar ? 'none' : 'flex' }}
+            style={{ display: tweetData.userAvatar ? "none" : "flex" }}
           >
             {tweetData.username?.charAt(0) || <UserIcon className="size-4" />}
           </div>
           <div className="flex flex-col">
             <span className="text-muted-foreground group-hover/arrow:text-foreground flex items-center gap-1">
-              {`@${tweetData.username || 'unknown'}`}
+              {`@${tweetData.username || "unknown"}`}
               <HoverArrow overrideGroupName />
             </span>
 
@@ -538,7 +541,9 @@ export default function FeedItemContent({
           </div>
         </a>
         <div className="flex flex-col gap-1">
-          <p className="w-full text-sm break-words whitespace-pre-wrap">{processTextContent(tweetData.text)}</p>
+          <p className="w-full text-sm break-words whitespace-pre-wrap">
+            {processTextContent(tweetData.text)}
+          </p>
           <div className="flex items-center gap-2">
             {tweetData.photos.slice(0, 4).map((photo: Tweet["photos"][0]) => (
               <a
@@ -578,7 +583,7 @@ export default function FeedItemContent({
             </span>
           ) : undefined}
           <a
-            href={`https://x.com/${tweetData.username || 'unknown'}/status/${tweetData.id}`}
+            href={`https://x.com/${tweetData.username || "unknown"}/status/${tweetData.id}`}
             target="_blank"
             className="text-muted-foreground hover:text-foreground group/arrow ml-auto flex items-center gap-1 text-xs"
           >
@@ -623,7 +628,7 @@ export default function FeedItemContent({
     }
     const tweetData =
       action.data.type === "quote" ? action.data.quotedTweet : action.data.replyingTo
-    
+
     // If tweetData is undefined, render a fallback message
     if (!tweetData) {
       return (
@@ -639,135 +644,148 @@ export default function FeedItemContent({
         </div>
       )
     }
-    
+
     return (
       <div className="flex flex-col gap-2">
         {/* Thread-like visual indicator */}
         <div className="relative">
           {/* Vertical connecting line */}
-          <div className={`absolute left-4 top-0 bottom-0 w-0.5 ${
-            action.data.type === "reply" 
-              ? "bg-blue-200 dark:bg-blue-800" 
-              : "bg-purple-200 dark:bg-purple-800"
-          }`} style={{ top: '50%', height: 'calc(100% + 1rem)' }} />
-          
+          <div
+            className={`absolute top-0 bottom-0 left-4 w-0.5 ${
+              action.data.type === "reply"
+                ? "bg-blue-200 dark:bg-blue-800"
+                : "bg-purple-200 dark:bg-purple-800"
+            }`}
+            style={{ top: "50%", height: "calc(100% + 1rem)" }}
+          />
+
           {/* Parent tweet card with thread styling */}
-          <div className={`bg-background-secondary flex flex-col gap-4 rounded-md border p-3 ${
+          <div
+            className={`bg-background-secondary flex flex-col gap-4 rounded-md border p-3 ${
+              action.data.type === "reply"
+                ? "border-l-4 border-l-blue-300 dark:border-l-blue-700"
+                : "border-l-4 border-l-purple-300 dark:border-l-purple-700"
+            }`}
+          >
+            <a
+              href={`https://x.com/${tweetData.username || "unknown"}`}
+              target="_blank"
+              className="group/arrow flex w-fit items-center gap-2 text-sm"
+            >
+              {tweetData.userAvatar ? (
+                <img
+                  src={tweetData.userAvatar}
+                  className="bg-muted h-8 w-8 rounded-full object-cover"
+                  onError={(e) => {
+                    const target = e.currentTarget as HTMLImageElement
+                    target.style.display = "none"
+                    const fallback = target.nextElementSibling as HTMLElement
+                    if (fallback) fallback.style.display = "flex"
+                  }}
+                />
+              ) : null}
+              <div
+                className="bg-muted text-muted-foreground group-hover/arrow:text-foreground flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold"
+                style={{ display: tweetData.userAvatar ? "none" : "flex" }}
+              >
+                {tweetData.username?.charAt(0) || <UserIcon className="size-4" />}
+              </div>
+              <div className="flex flex-col">
+                <span className="text-muted-foreground group-hover/arrow:text-foreground flex items-center gap-1">
+                  {`@${tweetData.username || "unknown"}`}
+                  <HoverArrow overrideGroupName />
+                </span>
+
+                {tweetData.userFollowers && (
+                  <span className="text-muted-foreground flex items-center gap-1 text-xs">
+                    <UsersIcon className="size-3" />
+                    {formatNumber(tweetData.userFollowers)}
+                  </span>
+                )}
+              </div>
+            </a>
+            <div className="flex flex-col gap-1">
+              <p className="w-full text-sm break-words whitespace-pre-wrap">
+                {processTextContent(tweetData.text)}
+              </p>
+              <div className="flex items-center gap-2">
+                {tweetData.photos.slice(0, 4).map((photo: Tweet["photos"][0]) => (
+                  <a
+                    key={photo.url}
+                    href={photo.url}
+                    target="_blank"
+                    className="group/photo group/photo relative flex items-center justify-center overflow-hidden rounded-md"
+                  >
+                    <div className="bg-foreground/50 absolute inset-0 z-10 flex items-center justify-center opacity-0 transition-opacity duration-75 group-hover/photo:opacity-100">
+                      <ExternalLinkIcon className="text-background size-4" />
+                    </div>
+                    <img
+                      src={photo.url}
+                      className="z-0 h-24 w-24 rounded-md object-contain object-center"
+                    />
+                  </a>
+                ))}
+              </div>
+            </div>
+            <div className="text-muted-foreground flex items-center gap-4">
+              {tweetData.replies !== undefined ? (
+                <span className="text-muted-foreground flex items-center gap-1 text-xs">
+                  <MessagesSquareIcon className="size-3 text-blue-800 dark:text-blue-300" />
+                  {tweetData.replies}
+                </span>
+              ) : undefined}
+              {tweetData.retweets !== undefined ? (
+                <span className="text-muted-foreground flex items-center gap-1 text-xs">
+                  <RepeatIcon className="size-3 text-green-800 dark:text-green-300" />
+                  {formatNumber(tweetData.retweets)}
+                </span>
+              ) : undefined}
+              {tweetData.likes !== undefined ? (
+                <span className="text-muted-foreground flex items-center gap-1 text-xs">
+                  <HeartIcon className="size-3 text-red-800 dark:text-red-300" />
+                  {formatNumber(tweetData.likes)}
+                </span>
+              ) : undefined}
+              <a
+                href={`https://x.com/${tweetData.username || "unknown"}/status/${tweetData.id}`}
+                target="_blank"
+                className="text-muted-foreground hover:text-foreground group/arrow ml-auto flex items-center gap-1 text-xs"
+              >
+                View on X
+                <HoverArrow overrideGroupName />
+              </a>
+            </div>
+          </div>
+        </div>
+
+        {/* Thread connector label with icon */}
+        <div className="flex items-center gap-2 pl-4">
+          <div
+            className={`h-8 w-0.5 ${
+              action.data.type === "reply"
+                ? "bg-blue-200 dark:bg-blue-800"
+                : "bg-purple-200 dark:bg-purple-800"
+            }`}
+          />
+          <span
+            className={`text-xs font-medium ${
+              action.data.type === "reply"
+                ? "text-blue-600 dark:text-blue-400"
+                : "text-purple-600 dark:text-purple-400"
+            }`}
+          >
+            {action.data.type === "quote" ? "↳ And said" : "↳ And replied with"}
+          </span>
+        </div>
+
+        {/* Your response card with thread styling */}
+        <div
+          className={`bg-background-secondary flex flex-col gap-4 rounded-md border p-3 ${
             action.data.type === "reply"
               ? "border-l-4 border-l-blue-300 dark:border-l-blue-700"
               : "border-l-4 border-l-purple-300 dark:border-l-purple-700"
-          }`}>
-          <a
-            href={`https://x.com/${tweetData.username || 'unknown'}`}
-            target="_blank"
-            className="group/arrow flex w-fit items-center gap-2 text-sm"
-          >
-            {tweetData.userAvatar ? (
-              <img 
-                src={tweetData.userAvatar} 
-                className="bg-muted h-8 w-8 rounded-full object-cover" 
-                onError={(e) => {
-                  const target = e.currentTarget as HTMLImageElement
-                  target.style.display = 'none'
-                  const fallback = target.nextElementSibling as HTMLElement
-                  if (fallback) fallback.style.display = 'flex'
-                }}
-              />
-            ) : null}
-            <div 
-              className="bg-muted text-muted-foreground group-hover/arrow:text-foreground flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold"
-              style={{ display: tweetData.userAvatar ? 'none' : 'flex' }}
-            >
-              {tweetData.username?.charAt(0) || <UserIcon className="size-4" />}
-            </div>
-            <div className="flex flex-col">
-              <span className="text-muted-foreground group-hover/arrow:text-foreground flex items-center gap-1">
-                {`@${tweetData.username || 'unknown'}`}
-                <HoverArrow overrideGroupName />
-              </span>
-
-              {tweetData.userFollowers && (
-                <span className="text-muted-foreground flex items-center gap-1 text-xs">
-                  <UsersIcon className="size-3" />
-                  {formatNumber(tweetData.userFollowers)}
-                </span>
-              )}
-            </div>
-          </a>
-          <div className="flex flex-col gap-1">
-            <p className="w-full text-sm break-words whitespace-pre-wrap">{processTextContent(tweetData.text)}</p>
-            <div className="flex items-center gap-2">
-              {tweetData.photos.slice(0, 4).map((photo: Tweet["photos"][0]) => (
-                <a
-                  key={photo.url}
-                  href={photo.url}
-                  target="_blank"
-                  className="group/photo group/photo relative flex items-center justify-center overflow-hidden rounded-md"
-                >
-                  <div className="bg-foreground/50 absolute inset-0 z-10 flex items-center justify-center opacity-0 transition-opacity duration-75 group-hover/photo:opacity-100">
-                    <ExternalLinkIcon className="text-background size-4" />
-                  </div>
-                  <img
-                    src={photo.url}
-                    className="z-0 h-24 w-24 rounded-md object-contain object-center"
-                  />
-                </a>
-              ))}
-            </div>
-          </div>
-          <div className="text-muted-foreground flex items-center gap-4">
-            {tweetData.replies !== undefined ? (
-              <span className="text-muted-foreground flex items-center gap-1 text-xs">
-                <MessagesSquareIcon className="size-3 text-blue-800 dark:text-blue-300" />
-                {tweetData.replies}
-              </span>
-            ) : undefined}
-            {tweetData.retweets !== undefined ? (
-              <span className="text-muted-foreground flex items-center gap-1 text-xs">
-                <RepeatIcon className="size-3 text-green-800 dark:text-green-300" />
-                {formatNumber(tweetData.retweets)}
-              </span>
-            ) : undefined}
-            {tweetData.likes !== undefined ? (
-              <span className="text-muted-foreground flex items-center gap-1 text-xs">
-                <HeartIcon className="size-3 text-red-800 dark:text-red-300" />
-                {formatNumber(tweetData.likes)}
-              </span>
-            ) : undefined}
-            <a
-              href={`https://x.com/${tweetData.username || 'unknown'}/status/${tweetData.id}`}
-              target="_blank"
-              className="text-muted-foreground hover:text-foreground group/arrow ml-auto flex items-center gap-1 text-xs"
-            >
-              View on X
-              <HoverArrow overrideGroupName />
-            </a>
-          </div>
-        </div>
-        </div>
-        
-        {/* Thread connector label with icon */}
-        <div className="flex items-center gap-2 pl-4">
-          <div className={`h-8 w-0.5 ${
-            action.data.type === "reply" 
-              ? "bg-blue-200 dark:bg-blue-800" 
-              : "bg-purple-200 dark:bg-purple-800"
-          }`} />
-          <span className={`text-xs font-medium ${
-            action.data.type === "reply"
-              ? "text-blue-600 dark:text-blue-400"
-              : "text-purple-600 dark:text-purple-400"
-          }`}>
-            {action.data.type === "quote" ? "↳ And said" : "↳ And replied with"}
-        </span>
-        </div>
-        
-        {/* Your response card with thread styling */}
-        <div className={`bg-background-secondary flex flex-col gap-4 rounded-md border p-3 ${
-          action.data.type === "reply"
-            ? "border-l-4 border-l-blue-300 dark:border-l-blue-700"
-            : "border-l-4 border-l-purple-300 dark:border-l-purple-700"
-        }`}>
+          }`}
+        >
           {agentData.credentials && (
             <a
               href={`https://x.com/${(agentData.credentials?.data as TwitterCredentials).username}`}
@@ -810,9 +828,13 @@ export default function FeedItemContent({
             disabled={action.status === "approved" || action.status === "flagged"}
           />
           <ImagePreviewGrid
-            images={action.status === "approved" || action.status === "flagged" ? [] : uploadedImages}
+            images={
+              action.status === "approved" || action.status === "flagged" ? [] : uploadedImages
+            }
             imageUrls={
-              action.status === "approved" || action.status === "flagged" ? (action.data as any).imageData || [] : []
+              action.status === "approved" || action.status === "flagged"
+                ? (action.data as any).imageData || []
+                : []
             }
             onRemoveImage={(index) => {
               setUploadedImages((prev) => prev.filter((_, i) => i !== index))

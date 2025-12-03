@@ -1,24 +1,24 @@
 "use client"
-import { useForm } from "react-hook-form"
-import { zodResolver } from "@hookform/resolvers/zod"
-import { Form, FormLabel, FormItem, FormField, FormMessage } from "@/components/ui/form"
-import { z } from "zod"
+import ArrayInput from "@/components/ui/array-input"
+import { Button } from "@/components/ui/button"
+import { Form, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form"
+import { Input } from "@/components/ui/input"
 import { Separator } from "@/components/ui/separator"
 import TextareaWithLimit from "@/components/ui/textarea-with-limit"
-import { useResearch } from "../research-provider"
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import {
   researchReferencesSchema,
   twitterUsernameSchema,
   websiteSchema,
 } from "@/schemas/onboarding/research-schemas"
-import ArrayInput from "@/components/ui/array-input"
-import { Button } from "@/components/ui/button"
+import { zodResolver } from "@hookform/resolvers/zod"
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react"
-import { Input } from "@/components/ui/input"
-import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip"
-import ResearchFileUpload from "./research-file-upload"
-import PlatformFieldWrapper from "../../configuration/platform-field-wrapper"
+import { useForm } from "react-hook-form"
+import { z } from "zod"
 import { getPlatformConfig } from "../../configuration/platform-config"
+import PlatformFieldWrapper from "../../configuration/platform-field-wrapper"
+import { useResearch } from "../research-provider"
+import ResearchFileUpload from "./research-file-upload"
 
 export default function ReferencesResearch({
   defaultValues,

@@ -1,8 +1,8 @@
 "use client"
-import { useState } from "react"
 import { UserInfo } from "@/types/user"
-import AgentsSearch from "./agents-search"
+import { useState } from "react"
 import AgentListClient from "./agent-list-client"
+import AgentsSearch from "./agents-search"
 
 interface AgentsPageWrapperProps {
   user: UserInfo<{ withAgents: true; withCredentials: true }>
@@ -16,25 +16,19 @@ export default function AgentsPageWrapper({ user, searchComponent }: AgentsPageW
   return (
     <>
       <div className="space-y-4">
-        <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4">
-          <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">
-            <AgentsSearch 
-              searchValue={searchTerm} 
+        <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
+            <AgentsSearch
+              searchValue={searchTerm}
               onSearchChange={setSearchTerm}
               selectedStatuses={selectedStatuses}
               onStatusFilterChange={setSelectedStatuses}
             />
           </div>
-          <div className="flex-shrink-0">
-            {searchComponent}
-          </div>
+          <div className="flex-shrink-0">{searchComponent}</div>
         </div>
       </div>
-      <AgentListClient 
-        user={user} 
-        searchTerm={searchTerm}
-        selectedStatuses={selectedStatuses}
-      />
+      <AgentListClient user={user} searchTerm={searchTerm} selectedStatuses={selectedStatuses} />
     </>
   )
 }

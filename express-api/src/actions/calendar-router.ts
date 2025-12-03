@@ -1,29 +1,39 @@
 import {
-  actionsTable,
   actionClassificationsTable,
+  actionsTable,
+  agentClientEnum,
   agentsTable,
+  and,
   db,
   eq,
-  and,
-  or,
   gte,
-  lte,
-  isNotNull,
   inArray,
-  agentClientEnum,
   InferSelectModel,
+  isNotNull,
+  lte,
+  or,
   type AgentClient,
 } from "@squib/db"
-import { Router } from "express"
 import logger from "@squib/logger"
-import { SQL, asc, desc, count, isNull } from "drizzle-orm"
+import { asc, count, desc, isNull, SQL } from "drizzle-orm"
+import { Router } from "express"
 import { callSigmaCreatePost, isPlaceholderAction } from "./auto-scheduler"
 
 const router = Router()
 
 // GET /calendar/entries?agentId=xxx&startDate=xxx&endDate=xxx&platform=xxx&type=xxx&status=xxx
 router.get("/entries", async (req, res) => {
-  const { agentId, startDate, endDate, platform, type, status, limit: limitQuery, offset: offsetQuery, includeCount } = req.query
+  const {
+    agentId,
+    startDate,
+    endDate,
+    platform,
+    type,
+    status,
+    limit: limitQuery,
+    offset: offsetQuery,
+    includeCount,
+  } = req.query
 
   if (!agentId) {
     return res.status(400).json({ error: "agentId is required" })
@@ -96,7 +106,10 @@ router.get("/entries", async (req, res) => {
     // - When fetching "pending" status WITHOUT date range, exclude actions with postAt set
     //   This is the "Actions to Schedule" use case - only show unscheduled pending actions
     if (status && !startDate && !endDate) {
-      const statuses = String(status).split(",").map((s) => s.trim()).filter((s) => s.length > 0)
+      const statuses = String(status)
+        .split(",")
+        .map((s) => s.trim())
+        .filter((s) => s.length > 0)
       // If fetching "pending" status without date range (Actions to Schedule), exclude auto-scheduled
       if (statuses.includes("pending") && statuses.length === 1) {
         conditions.push(isNull(actionsTable.postAt))
@@ -107,9 +120,12 @@ router.get("/entries", async (req, res) => {
     // only show actions that have a postAt timestamp (assigned to time slots)
     // This ensures auto-scheduled "pending" actions with postAt appear in calendar
     if (startDate && endDate && status) {
-      const statuses = String(status).split(",").map((s) => s.trim()).filter((s) => s.length > 0)
+      const statuses = String(status)
+        .split(",")
+        .map((s) => s.trim())
+        .filter((s) => s.length > 0)
       // If fetching scheduled/pending actions for calendar with date range, require postAt
-      if (statuses.some(s => s === "scheduled" || s === "pending")) {
+      if (statuses.some((s) => s === "scheduled" || s === "pending")) {
         conditions.push(isNotNull(actionsTable.postAt))
       }
     }
@@ -123,7 +139,10 @@ router.get("/entries", async (req, res) => {
         classification: actionClassificationsTable,
       })
       .from(actionsTable)
-      .leftJoin(actionClassificationsTable, eq(actionClassificationsTable.actionId, actionsTable.id))
+      .leftJoin(
+        actionClassificationsTable,
+        eq(actionClassificationsTable.actionId, actionsTable.id),
+      )
       .where(whereClause)
       .orderBy(asc(actionsTable.postAt), desc(actionsTable.createdAt))
       .limit(limit)
@@ -131,10 +150,7 @@ router.get("/entries", async (req, res) => {
 
     let totalCount: number | undefined
     if (shouldIncludeCount) {
-      const countResult = await db
-        .select({ value: count() })
-        .from(actionsTable)
-        .where(whereClause)
+      const countResult = await db.select({ value: count() }).from(actionsTable).where(whereClause)
       totalCount = Number(countResult[0]?.value ?? 0)
     }
 
@@ -291,15 +307,15 @@ router.post("/entries/:id/generate", async (req, res) => {
         actionId: id,
         error: result.error,
       })
-      return res.status(500).json({ 
-        error: result.error || "Failed to trigger post generation" 
+      return res.status(500).json({
+        error: result.error || "Failed to trigger post generation",
       })
     }
 
     logger.info("Post generation triggered successfully", { actionId: id })
 
     // Return immediately - sigma-engine will update the action asynchronously
-    res.json({ 
+    res.json({
       message: "Post generation started",
       actionId: id,
     })
@@ -428,7 +444,9 @@ router.post("/entries/:id/approve", async (req, res) => {
     }
 
     if (action.status !== "pending") {
-      return res.status(400).json({ error: `Action is not pending (current status: ${action.status})` })
+      return res
+        .status(400)
+        .json({ error: `Action is not pending (current status: ${action.status})` })
     }
 
     const [updated] = await db
@@ -469,7 +487,9 @@ router.post("/entries/:id/reject", async (req, res) => {
     }
 
     if (action.status !== "pending") {
-      return res.status(400).json({ error: `Action is not pending (current status: ${action.status})` })
+      return res
+        .status(400)
+        .json({ error: `Action is not pending (current status: ${action.status})` })
     }
 
     const [updated] = await db
@@ -521,7 +541,9 @@ router.post("/entries/:id/schedule", async (req, res) => {
     }
 
     if (action.status !== "approved" && action.status !== "pending") {
-      return res.status(400).json({ error: `Action must be approved or pending (current status: ${action.status})` })
+      return res
+        .status(400)
+        .json({ error: `Action must be approved or pending (current status: ${action.status})` })
     }
 
     const [updated] = await db
@@ -572,7 +594,7 @@ router.get("/export/csv", async (req, res) => {
         conditions.push(lte(actionsTable.postAt ?? actionsTable.createdAt, end))
       }
     }
-    
+
     // Only export actions that have a postAt (scheduled actions)
     // This ensures we only export actions that are actually scheduled
     conditions.push(isNotNull(actionsTable.postAt))
@@ -591,7 +613,10 @@ router.get("/export/csv", async (req, res) => {
         classification: actionClassificationsTable,
       })
       .from(actionsTable)
-      .leftJoin(actionClassificationsTable, eq(actionClassificationsTable.actionId, actionsTable.id))
+      .leftJoin(
+        actionClassificationsTable,
+        eq(actionClassificationsTable.actionId, actionsTable.id),
+      )
       .where(and(...conditions))
       .orderBy(asc(actionsTable.postAt), desc(actionsTable.createdAt))
     // No limit() - export all matching records
@@ -602,9 +627,22 @@ router.get("/export/csv", async (req, res) => {
       try {
         const d = new Date(date)
         if (isNaN(d.getTime())) return ""
-        
+
         // Format: "Nov 22, 2025 7:39 AM"
-        const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+        const months = [
+          "Jan",
+          "Feb",
+          "Mar",
+          "Apr",
+          "May",
+          "Jun",
+          "Jul",
+          "Aug",
+          "Sep",
+          "Oct",
+          "Nov",
+          "Dec",
+        ]
         const month = months[d.getMonth()]
         const day = d.getDate()
         const year = d.getFullYear()
@@ -613,7 +651,7 @@ router.get("/export/csv", async (req, res) => {
         const ampm = hours >= 12 ? "PM" : "AM"
         const displayHours = hours % 12 || 12
         const displayMinutes = minutes.toString().padStart(2, "0")
-        
+
         return `${month} ${day}, ${year} ${displayHours}:${displayMinutes} ${ampm}`
       } catch {
         return ""
@@ -656,12 +694,12 @@ router.get("/export/csv", async (req, res) => {
       if (data?.note && !data?.placeholder) {
         const note = String(data.note)
         // Skip any placeholder-related notes - keep empty if it's a placeholder note
-        const isPlaceholderNote = 
-          note.includes("Auto-schedule") || 
-          note.includes("placeholder") || 
+        const isPlaceholderNote =
+          note.includes("Auto-schedule") ||
+          note.includes("placeholder") ||
           note.includes("target to be discovered") ||
           note.includes("Auto-scheduled engagement")
-        
+
         if (!isPlaceholderNote && note.trim()) {
           tag = note
         }
@@ -715,7 +753,8 @@ router.get("/export/pdf", async (req, res) => {
         error: importError instanceof Error ? importError.message : String(importError),
       })
       return res.status(501).json({
-        error: "PDF export requires jspdf and jspdf-autotable packages. Please install them: pnpm add jspdf jspdf-autotable",
+        error:
+          "PDF export requires jspdf and jspdf-autotable packages. Please install them: pnpm add jspdf jspdf-autotable",
       })
     }
 
@@ -754,7 +793,10 @@ router.get("/export/pdf", async (req, res) => {
         classification: actionClassificationsTable,
       })
       .from(actionsTable)
-      .leftJoin(actionClassificationsTable, eq(actionClassificationsTable.actionId, actionsTable.id))
+      .leftJoin(
+        actionClassificationsTable,
+        eq(actionClassificationsTable.actionId, actionsTable.id),
+      )
       .where(and(...conditions))
       .orderBy(asc(actionsTable.postAt), desc(actionsTable.createdAt))
 
@@ -765,7 +807,20 @@ router.get("/export/pdf", async (req, res) => {
         const d = new Date(date)
         if (isNaN(d.getTime())) return ""
 
-        const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+        const months = [
+          "Jan",
+          "Feb",
+          "Mar",
+          "Apr",
+          "May",
+          "Jun",
+          "Jul",
+          "Aug",
+          "Sep",
+          "Oct",
+          "Nov",
+          "Dec",
+        ]
         const month = months[d.getMonth()]
         const day = d.getDate()
         const year = d.getFullYear()
@@ -828,7 +883,7 @@ router.get("/export/pdf", async (req, res) => {
 
     // Create PDF
     const doc = new jsPDF({ orientation: "landscape", unit: "mm" })
-    
+
     // Add title
     doc.setFontSize(16)
     doc.text("Calendar Export", 14, 15)
@@ -890,4 +945,3 @@ router.get("/export/pdf", async (req, res) => {
 })
 
 export default router
-

@@ -1,11 +1,11 @@
-import { db, eq, and, isNull, gte, incomingRepliesTable, actionsTable } from "@squib/db"
+import { actionsTable, and, db, eq, gte, incomingRepliesTable } from "@squib/db"
 import logger from "@squib/logger"
-import { ReplyMonitoringService } from "./ReplyMonitoringService"
-import { AutoResponseService } from "./AutoResponseService"
-import { UserPreferenceTracker } from "./UserPreferenceTracker"
-import { classifyReply } from "../engagement/replyClassifier"
 import { SigmaRuntime } from "../core/SigmaRuntime"
+import { classifyReply } from "../engagement/replyClassifier"
 import getAgentById from "../utils/getAgentById"
+import { AutoResponseService } from "./AutoResponseService"
+import { ReplyMonitoringService } from "./ReplyMonitoringService"
+import { UserPreferenceTracker } from "./UserPreferenceTracker"
 
 export class AutoReplyOrchestrator {
   private replyMonitor: ReplyMonitoringService
@@ -47,16 +47,22 @@ export class AutoReplyOrchestrator {
         logger.info(`[AutoReply] Monitoring platforms for new replies to agent ${agent.name}`)
         await this.monitorPlatformReplies(agentId, runtime)
       } else {
-        logger.warn(`[AutoReply] No runtime provided for agent ${agent.name}, skipping platform monitoring`)
+        logger.warn(
+          `[AutoReply] No runtime provided for agent ${agent.name}, skipping platform monitoring`,
+        )
       }
 
       // 2. Get unprocessed replies
       const unprocessedReplies = await db
         .select()
         .from(incomingRepliesTable)
-        .where(and(eq(incomingRepliesTable.agentId, agentId), eq(incomingRepliesTable.processed, false)))
+        .where(
+          and(eq(incomingRepliesTable.agentId, agentId), eq(incomingRepliesTable.processed, false)),
+        )
 
-      logger.info(`[AutoReply] Found ${unprocessedReplies.length} unprocessed replies for agent ${agent.name}`)
+      logger.info(
+        `[AutoReply] Found ${unprocessedReplies.length} unprocessed replies for agent ${agent.name}`,
+      )
 
       // 3. Process each reply
       for (const reply of unprocessedReplies) {
@@ -103,10 +109,7 @@ export class AutoReplyOrchestrator {
   /**
    * Process a single incoming reply
    */
-  private async processSingleReply(
-    reply: any,
-    agent: any
-  ): Promise<void> {
+  private async processSingleReply(reply: any, agent: any): Promise<void> {
     try {
       // 1. Check user preferences
       const shouldRespond = await this.preferenceTracker.shouldAutoRespond({
@@ -135,7 +138,11 @@ export class AutoReplyOrchestrator {
       }
 
       // 3. Classify reply
-      const classification = await classifyReply(reply.replyContent, agent.character, parentPostContent)
+      const classification = await classifyReply(
+        reply.replyContent,
+        agent.character,
+        parentPostContent,
+      )
 
       // 4. Update moderation flags
       await db
@@ -150,7 +157,7 @@ export class AutoReplyOrchestrator {
       // 5. Skip if inappropriate
       if (!classification.shouldAutoRespond) {
         logger.info(
-          `Reply ${reply.platformReplyId} classified as inappropriate/spam/irrelevant, skipping auto-response`
+          `Reply ${reply.platformReplyId} classified as inappropriate/spam/irrelevant, skipping auto-response`,
         )
         await this.markAsProcessedWithoutResponse(reply.id)
         return
@@ -160,14 +167,14 @@ export class AutoReplyOrchestrator {
       const minConfidence = (agent.settings?.settings as any)?.minConfidence || 0.6 // Default 0.6
       if (classification.topicSimilarity < minConfidence) {
         logger.info(
-          `Reply ${reply.platformReplyId} skipped due to low confidence (similarity: ${classification.topicSimilarity.toFixed(2)}, threshold: ${minConfidence.toFixed(2)})`
+          `Reply ${reply.platformReplyId} skipped due to low confidence (similarity: ${classification.topicSimilarity.toFixed(2)}, threshold: ${minConfidence.toFixed(2)})`,
         )
         await this.markAsProcessedWithoutResponse(reply.id)
         return
       }
 
       logger.info(
-        `Reply ${reply.platformReplyId} passed confidence check (similarity: ${classification.topicSimilarity.toFixed(2)}, threshold: ${minConfidence.toFixed(2)})`
+        `Reply ${reply.platformReplyId} passed confidence check (similarity: ${classification.topicSimilarity.toFixed(2)}, threshold: ${minConfidence.toFixed(2)})`,
       )
 
       // 7. Check agent-wide daily reply cap
@@ -182,20 +189,20 @@ export class AutoReplyOrchestrator {
           and(
             eq(incomingRepliesTable.agentId, reply.agentId),
             eq(incomingRepliesTable.responseGenerated, true),
-            gte(incomingRepliesTable.createdAt, today)
-          )
+            gte(incomingRepliesTable.createdAt, today),
+          ),
         )
 
       if (todayRepliesCount.length >= dailyCap) {
         logger.info(
-          `Reply ${reply.platformReplyId} skipped due to daily cap (${todayRepliesCount.length}/${dailyCap} replies today)`
+          `Reply ${reply.platformReplyId} skipped due to daily cap (${todayRepliesCount.length}/${dailyCap} replies today)`,
         )
         await this.markAsProcessedWithoutResponse(reply.id)
         return
       }
 
       logger.info(
-        `Reply ${reply.platformReplyId} within daily cap (${todayRepliesCount.length}/${dailyCap} replies today)`
+        `Reply ${reply.platformReplyId} within daily cap (${todayRepliesCount.length}/${dailyCap} replies today)`,
       )
 
       // 8. Apply reply rate percentage (random sampling)
@@ -204,14 +211,14 @@ export class AutoReplyOrchestrator {
 
       if (randomRoll > replyRate) {
         logger.info(
-          `Reply ${reply.platformReplyId} skipped by reply rate filter (rate: ${(replyRate * 100).toFixed(0)}%, roll: ${(randomRoll * 100).toFixed(0)}%)`
+          `Reply ${reply.platformReplyId} skipped by reply rate filter (rate: ${(replyRate * 100).toFixed(0)}%, roll: ${(randomRoll * 100).toFixed(0)}%)`,
         )
         await this.markAsProcessedWithoutResponse(reply.id)
         return
       }
 
       logger.info(
-        `Reply ${reply.platformReplyId} passed reply rate filter (rate: ${(replyRate * 100).toFixed(0)}%, roll: ${(randomRoll * 100).toFixed(0)}%)`
+        `Reply ${reply.platformReplyId} passed reply rate filter (rate: ${(replyRate * 100).toFixed(0)}%, roll: ${(randomRoll * 100).toFixed(0)}%)`,
       )
 
       // 9. Generate and create auto-response
@@ -244,8 +251,8 @@ export class AutoReplyOrchestrator {
           and(
             eq(actionsTable.agentId, agentId),
             eq(actionsTable.type, "reply"),
-            eq(actionsTable.status, "approved")
-          )
+            eq(actionsTable.status, "approved"),
+          ),
         )
 
       // Filter out actions that haven't been posted yet
@@ -259,7 +266,9 @@ export class AutoReplyOrchestrator {
         return
       }
 
-      logger.info(`Executing ${autoReplyActions.length} auto-approved responses for agent ${agentId}`)
+      logger.info(
+        `Executing ${autoReplyActions.length} auto-approved responses for agent ${agentId}`,
+      )
 
       if (!runtime) {
         logger.error(`SigmaRuntime not provided for agent ${agentId}`)

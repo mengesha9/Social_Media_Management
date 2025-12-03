@@ -1,10 +1,7 @@
 import { relations } from "drizzle-orm"
-import {
-  leadsTable,
-  leadEnrichmentJobsTable,
-} from "./leads-schema"
-import { agentsTable } from "../sigma/sigma-schema"
 import { charactersTable } from "../character/character-schema"
+import { agentsTable } from "../sigma/sigma-schema"
+import { leadEnrichmentJobsTable, leadsTable } from "./leads-schema"
 
 // Lead relations
 export const leadsRelations = relations(leadsTable, ({ one, many }) => ({
@@ -13,13 +10,13 @@ export const leadsRelations = relations(leadsTable, ({ one, many }) => ({
     fields: [leadsTable.agentId],
     references: [agentsTable.id],
   }),
-  
+
   // May have an enriched character
   character: one(charactersTable, {
     fields: [leadsTable.characterId],
     references: [charactersTable.id],
   }),
-  
+
   // Has enrichment jobs
   enrichmentJobs: many(leadEnrichmentJobsTable),
 }))
@@ -35,12 +32,9 @@ export const characterLeadsRelations = relations(charactersTable, ({ many }) => 
 }))
 
 // Lead enrichment job relations
-export const leadEnrichmentJobsRelations = relations(
-  leadEnrichmentJobsTable,
-  ({ one }) => ({
-    lead: one(leadsTable, {
-      fields: [leadEnrichmentJobsTable.leadId],
-      references: [leadsTable.id],
-    }),
-  })
-)
+export const leadEnrichmentJobsRelations = relations(leadEnrichmentJobsTable, ({ one }) => ({
+  lead: one(leadsTable, {
+    fields: [leadEnrichmentJobsTable.leadId],
+    references: [leadsTable.id],
+  }),
+}))

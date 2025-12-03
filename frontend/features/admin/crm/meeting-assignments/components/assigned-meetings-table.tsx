@@ -1,10 +1,14 @@
-"use client";
+"use client"
 
-import { useEffect, useState } from "react";
-import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Loader2 } from "lucide-react";
-import { formatDistanceToNow } from "date-fns";
+import { Badge } from "@/components/ui/badge"
+import { Card } from "@/components/ui/card"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import {
   Table,
   TableBody,
@@ -12,58 +16,54 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/table";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+} from "@/components/ui/table"
+import { formatDistanceToNow } from "date-fns"
+import { Loader2 } from "lucide-react"
+import { useEffect, useState } from "react"
 
 interface Assignment {
-  id: string;
-  status: "pending" | "assigned" | "dismissed";
-  assignmentType: "auto" | "manual" | null;
-  assignedAt: string | null;
-  candidateEmails: string[] | null;
+  id: string
+  status: "pending" | "assigned" | "dismissed"
+  assignmentType: "auto" | "manual" | null
+  assignedAt: string | null
+  candidateEmails: string[] | null
   meeting: {
-    meetingTitle: string;
-    date: string;
-    duration: number;
-  };
+    meetingTitle: string
+    date: string
+    duration: number
+  }
   user?: {
-    fullName: string;
-    email: string;
-  };
+    fullName: string
+    email: string
+  }
 }
 
 export function AssignedMeetingsTable() {
-  const [assignments, setAssignments] = useState<Assignment[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [assignments, setAssignments] = useState<Assignment[]>([])
+  const [loading, setLoading] = useState(true)
+  const [statusFilter, setStatusFilter] = useState<string>("all")
 
   useEffect(() => {
-    fetchAssignments();
-  }, []);
+    fetchAssignments()
+  }, [])
 
   const fetchAssignments = async () => {
     try {
-      const response = await fetch("/api/admin/crm/meeting-assignments/all");
-      const data = await response.json();
+      const response = await fetch("/api/admin/crm/meeting-assignments/all")
+      const data = await response.json()
       if (data.success) {
-        setAssignments(data.data);
+        setAssignments(data.data)
       }
     } catch (error) {
-      console.error("Failed to fetch assignments:", error);
+      console.error("Failed to fetch assignments:", error)
     } finally {
-      setLoading(false);
+      setLoading(false)
     }
-  };
+  }
 
   const filteredAssignments = assignments.filter(
-    assignment => statusFilter === "all" || assignment.status === statusFilter
-  );
+    (assignment) => statusFilter === "all" || assignment.status === statusFilter,
+  )
 
   const getStatusBadge = (status: string, type: string | null) => {
     if (status === "assigned") {
@@ -71,13 +71,13 @@ export function AssignedMeetingsTable() {
         <Badge variant={type === "auto" ? "default" : "secondary"}>
           {type === "auto" ? "Auto-Assigned" : "Manual"}
         </Badge>
-      );
+      )
     } else if (status === "pending") {
-      return <Badge variant="outline">Pending</Badge>;
+      return <Badge variant="outline">Pending</Badge>
     } else {
-      return <Badge variant="destructive">Dismissed</Badge>;
+      return <Badge variant="destructive">Dismissed</Badge>
     }
-  };
+  }
 
   if (loading) {
     return (
@@ -86,15 +86,13 @@ export function AssignedMeetingsTable() {
           <Loader2 className="h-8 w-8 animate-spin" />
         </div>
       </Card>
-    );
+    )
   }
 
   return (
     <div className="space-y-4">
-      <div className="flex justify-between items-center">
-        <p className="text-sm text-muted-foreground">
-          {filteredAssignments.length} assignments
-        </p>
+      <div className="flex items-center justify-between">
+        <p className="text-muted-foreground text-sm">{filteredAssignments.length} assignments</p>
         <Select value={statusFilter} onValueChange={setStatusFilter}>
           <SelectTrigger className="w-40">
             <SelectValue placeholder="Filter by status" />
@@ -124,13 +122,11 @@ export function AssignedMeetingsTable() {
               <TableRow key={assignment.id}>
                 <TableCell className="font-medium">
                   {assignment.meeting.meetingTitle}
-                  <div className="text-sm text-muted-foreground">
+                  <div className="text-muted-foreground text-sm">
                     {assignment.meeting.duration} minutes
                   </div>
                 </TableCell>
-                <TableCell>
-                  {new Date(assignment.meeting.date).toLocaleDateString()}
-                </TableCell>
+                <TableCell>{new Date(assignment.meeting.date).toLocaleDateString()}</TableCell>
                 <TableCell>
                   {getStatusBadge(assignment.status, assignment.assignmentType)}
                 </TableCell>
@@ -138,12 +134,12 @@ export function AssignedMeetingsTable() {
                   {assignment.user ? (
                     <div>
                       <div className="font-medium">{assignment.user.fullName}</div>
-                      <div className="text-sm text-muted-foreground whitespace-normal">
+                      <div className="text-muted-foreground text-sm whitespace-normal">
                         {assignment.user.email}
                       </div>
                     </div>
                   ) : assignment.candidateEmails ? (
-                    <div className="text-sm text-muted-foreground whitespace-normal">
+                    <div className="text-muted-foreground text-sm whitespace-normal">
                       {assignment.candidateEmails.join(", ")}
                     </div>
                   ) : (
@@ -165,5 +161,5 @@ export function AssignedMeetingsTable() {
         </Table>
       </Card>
     </div>
-  );
+  )
 }

@@ -1,17 +1,17 @@
-import logger from "@squib/logger"
-import { MemoryAdapter } from "../../../memory/MemoryAdapter"
-import { FullTwitterAgent } from "../../../types/agent"
 import callLLM from "@squib/llm"
+import logger from "@squib/logger"
 import { ANTHROPIC_KEY } from "../../../index"
 import {
   KnowledgeBaseAdapter,
-  KnowledgeSnippet,
   KnowledgeRetrievalMode,
+  KnowledgeSnippet,
 } from "../../../knowledge/KnowledgeBaseAdapter"
+import { MemoryAdapter } from "../../../memory/MemoryAdapter"
+import { FullTwitterAgent } from "../../../types/agent"
 
 /**
  * Get memory instructions for Twitter post generation V3
- * 
+ *
  * This module retrieves relevant memories and consolidates them using a small LLM
  * to create concise, actionable guidance for post generation.
  */
@@ -37,57 +37,60 @@ export async function getMemoryInstructions(
     logger.info("📚 MEMORY RETRIEVAL STARTED")
     logger.info("=".repeat(80))
     logger.info(`[Twitter V3] Agent: ${agentData.id}`)
-    logger.info(`[Twitter V3] Topic: ${selectedTopic || 'any'}`)
-    logger.info(`[Twitter V3] Adjective: ${selectedAdjective || 'any'}`)
+    logger.info(`[Twitter V3] Topic: ${selectedTopic || "any"}`)
+    logger.info(`[Twitter V3] Adjective: ${selectedAdjective || "any"}`)
 
     // Build topic query only if we have topic/adjective
-    const topicQuery = selectedTopic && selectedAdjective 
-      ? `Tweet about ${selectedTopic} with a ${selectedAdjective} tone`
-      : selectedTopic
-      ? `Tweet about ${selectedTopic}`
-      : selectedAdjective
-      ? `Tweet with a ${selectedAdjective} tone`
-      : undefined
+    const topicQuery =
+      selectedTopic && selectedAdjective
+        ? `Tweet about ${selectedTopic} with a ${selectedAdjective} tone`
+        : selectedTopic
+          ? `Tweet about ${selectedTopic}`
+          : selectedAdjective
+            ? `Tweet with a ${selectedAdjective} tone`
+            : undefined
 
     // Build document query only if we have topic/adjective
-    const docQuery = selectedTopic && selectedAdjective
-      ? `${selectedTopic} ${selectedAdjective} insights`
-      : selectedTopic
-      ? `${selectedTopic} insights`
-      : selectedAdjective
-      ? `${selectedAdjective} content insights`
-      : "general knowledge insights"
+    const docQuery =
+      selectedTopic && selectedAdjective
+        ? `${selectedTopic} ${selectedAdjective} insights`
+        : selectedTopic
+          ? `${selectedTopic} insights`
+          : selectedAdjective
+            ? `${selectedAdjective} content insights`
+            : "general knowledge insights"
 
-    logger.info(`[Twitter V3] Post Query: "${topicQuery || 'none'}"`)
+    logger.info(`[Twitter V3] Post Query: "${topicQuery || "none"}"`)
     logger.info(`[Twitter V3] Document Query: "${docQuery}"`)
     logger.info("-".repeat(80))
 
     // Fetch all memory categories in parallel
-    const [fiveRecentTweets, fiveRejectedTweets, fiveRelevantTweets] =
-      await Promise.all([
-        // Recent tweets to avoid repetition
-        memoryAdapter.searchMemories({
-          agentId: agentData.id,
-          action: "post",
-          limit: 5,
-          orderBy: "recency",
-        }),
-        // Rejected tweets to learn from feedback
-        memoryAdapter.searchMemories({
-          agentId: agentData.id,
-          action: "post",
-          limit: 10,
-          status: "rejected",
-        }),
-        // Topic-relevant tweets for style consistency (only if we have a query)
-        topicQuery ? memoryAdapter.searchMemories({
-          agentId: agentData.id,
-          action: "post",
-          limit: 5,
-          orderBy: "relevance",
-          query: topicQuery,
-        }) : { memories: [], totalCount: 0, queryTimeMs: 0 },
-      ])
+    const [fiveRecentTweets, fiveRejectedTweets, fiveRelevantTweets] = await Promise.all([
+      // Recent tweets to avoid repetition
+      memoryAdapter.searchMemories({
+        agentId: agentData.id,
+        action: "post",
+        limit: 5,
+        orderBy: "recency",
+      }),
+      // Rejected tweets to learn from feedback
+      memoryAdapter.searchMemories({
+        agentId: agentData.id,
+        action: "post",
+        limit: 10,
+        status: "rejected",
+      }),
+      // Topic-relevant tweets for style consistency (only if we have a query)
+      topicQuery
+        ? memoryAdapter.searchMemories({
+            agentId: agentData.id,
+            action: "post",
+            limit: 5,
+            orderBy: "relevance",
+            query: topicQuery,
+          })
+        : { memories: [], totalCount: 0, queryTimeMs: 0 },
+    ])
 
     const knowledgeMode = options.knowledgeMode ?? "loose"
     let knowledgeSnippets: KnowledgeSnippet[] = []
@@ -122,7 +125,9 @@ export async function getMemoryInstructions(
       logger.info("-".repeat(80))
 
       if (documentKnowledgeResult.snippets.length === 0 && knowledgeMode === "strict") {
-        logger.warn("⚠️  Strict knowledge mode requested but no snippets found during memory retrieval")
+        logger.warn(
+          "⚠️  Strict knowledge mode requested but no snippets found during memory retrieval",
+        )
       }
     }
 
@@ -175,10 +180,12 @@ ${fiveRecentTweets.memories.map((memory) => memory.content).join("\n")}
         const feedbackReason = memory.feedback?.reason
           ? memory.feedback.reason.toUpperCase()
           : "AVOID THIS PATTERN"
-        const keywords = Array.isArray(memory.feedback?.keywords) && memory.feedback.keywords.length > 0
-          ? ` KEYWORDS: ${memory.feedback.keywords.map((kw) => kw.toUpperCase()).join(", ")}`
-          : ""
-        let sanitizedContent = typeof memory.content === "string" ? memory.content : JSON.stringify(memory.content)
+        const keywords =
+          Array.isArray(memory.feedback?.keywords) && memory.feedback.keywords.length > 0
+            ? ` KEYWORDS: ${memory.feedback.keywords.map((kw) => kw.toUpperCase()).join(", ")}`
+            : ""
+        let sanitizedContent =
+          typeof memory.content === "string" ? memory.content : JSON.stringify(memory.content)
         sanitizedContent = sanitizedContent.replace(/\s+/g, " ").trim()
         if (sanitizedContent.length > 180) {
           sanitizedContent = `${sanitizedContent.slice(0, 177)}...`
@@ -233,7 +240,7 @@ ${fiveRelevantTweets.memories.map((memory) => memory.content).join("\n")}
     logger.info(`[Twitter V3] Built ${memorySections.length} memory sections for consolidation`)
     logger.info("📝 MEMORY SECTIONS TO CONSOLIDATE:")
     memorySections.forEach((section, index) => {
-      const firstLine = section.split('\n')[0]
+      const firstLine = section.split("\n")[0]
       logger.info(`   Section ${index + 1}: ${firstLine}`)
       logger.info(`   Length: ${section.length} chars`)
     })
@@ -251,7 +258,7 @@ ${fiveRelevantTweets.memories.map((memory) => memory.content).join("\n")}
       logger.info("🤖 LLM MEMORY CONSOLIDATION STARTED")
       logger.info("=".repeat(80))
       logger.info(`[Twitter V3] Raw memory input: ${rawMemoryLength} chars`)
-      
+
       const memoryPrompt = `You are consolidating Twitter memory into brief guidance.
 
 INPUT: Recent tweets, rejected tweets, relevant tweets, and optional knowledge.
@@ -291,24 +298,26 @@ ${memorySections.join("\n\n")}`
         },
       })
 
-      const summarisedRelevant = typeof consolidatedMemory === "string"
-        ? consolidatedMemory.trim()
-        : "RELEVANT:\n- KEEP: NONE"
+      const summarisedRelevant =
+        typeof consolidatedMemory === "string"
+          ? consolidatedMemory.trim()
+          : "RELEVANT:\n- KEEP: NONE"
 
       logger.info("=".repeat(80))
       logger.info("✅ MEMORY CONSOLIDATION COMPLETE")
       logger.info("=".repeat(80))
       logger.info(`   Input: ${rawMemoryLength} chars`)
       logger.info(`   Output: ${summarisedRelevant.length} chars`)
-      logger.info(`   Compression: ${((1 - summarisedRelevant.length / rawMemoryLength) * 100).toFixed(1)}%`)
+      logger.info(
+        `   Compression: ${((1 - summarisedRelevant.length / rawMemoryLength) * 100).toFixed(1)}%`,
+      )
       logger.info("-".repeat(80))
       logger.info("📋 CONSOLIDATED (RELEVANT) GUIDANCE:")
       logger.info(`   "${summarisedRelevant}"`)
       logger.info("=".repeat(80))
 
-      const avoidBlock = hardConstraintLines.length > 0
-        ? hardConstraintLines.join("\n")
-        : "- HARD AVOID: NONE"
+      const avoidBlock =
+        hardConstraintLines.length > 0 ? hardConstraintLines.join("\n") : "- HARD AVOID: NONE"
 
       let relevantBlock = summarisedRelevant
       if (!relevantBlock.startsWith("RELEVANT:")) {
@@ -332,14 +341,11 @@ ${memorySections.join("\n\n")}`
   }
 
   logger.info("[Twitter V3] No memories to consolidate, returning default guidance")
-  const avoidBlock = hardConstraintLines.length > 0
-    ? hardConstraintLines.join("\n")
-    : "- HARD AVOID: NONE"
+  const avoidBlock =
+    hardConstraintLines.length > 0 ? hardConstraintLines.join("\n") : "- HARD AVOID: NONE"
   let defaultGuidance = `AVOID:\n${avoidBlock}\n\nRELEVANT:\n- KEEP: NONE`
   if (hasKnowledgeDirective) {
     defaultGuidance += `\n\nWhen using factual statements, remember to cite [KB#] markers from the approved knowledge.`
   }
   return defaultGuidance
 }
-
-

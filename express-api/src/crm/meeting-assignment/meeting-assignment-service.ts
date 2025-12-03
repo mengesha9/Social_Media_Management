@@ -1,17 +1,16 @@
 import {
+  assignmentStatusEnum,
+  crmContactsTable,
   db,
+  MeetingAssignment,
   meetingAssignmentsTable,
   meetingsTable,
   usersTable,
-  crmContactsTable,
-  MeetingAssignment,
-  NewMeetingAssignment,
-  assignmentStatusEnum,
 } from "@squib/db"
+import logger from "@squib/logger"
+import { and, eq, inArray, sql } from "drizzle-orm"
 
 type AssignmentStatus = (typeof assignmentStatusEnum.enumValues)[number]
-import { eq, and, inArray, sql } from "drizzle-orm"
-import logger from "@squib/logger"
 
 interface ProcessingResult {
   success: boolean
@@ -43,7 +42,7 @@ interface UserOrContact {
   id: string
   email: string
   fullName: string
-  type: 'user' | 'contact'
+  type: "user" | "contact"
 }
 
 interface Meeting {
@@ -135,7 +134,7 @@ export class MeetingAssignmentService {
           assignedAt: new Date(),
         }
 
-        if (userOrContact.type === 'user') {
+        if (userOrContact.type === "user") {
           assignmentValues.userId = userOrContact.id
         } else {
           assignmentValues.contactId = userOrContact.id
@@ -153,9 +152,14 @@ export class MeetingAssignmentService {
         })
 
         assignedEmails.add(userOrContact.email.toLowerCase())
-        logger.info(`Auto-assigned meeting ${meetingId} to ${userOrContact.type} ${userOrContact.email}`)
+        logger.info(
+          `Auto-assigned meeting ${meetingId} to ${userOrContact.type} ${userOrContact.email}`,
+        )
       } catch (error) {
-        logger.error(`Error assigning meeting to ${userOrContact.type} ${userOrContact.email}:`, error)
+        logger.error(
+          `Error assigning meeting to ${userOrContact.type} ${userOrContact.email}:`,
+          error,
+        )
       }
     }
 
@@ -217,18 +221,18 @@ export class MeetingAssignmentService {
     })
 
     // Convert to unified format
-    const usersFormatted: UserOrContact[] = users.map(user => ({
+    const usersFormatted: UserOrContact[] = users.map((user) => ({
       id: user.id,
       email: user.email,
       fullName: user.fullName,
-      type: 'user' as const
+      type: "user" as const,
     }))
 
-    const contactsFormatted: UserOrContact[] = contacts.map(contact => ({
+    const contactsFormatted: UserOrContact[] = contacts.map((contact) => ({
       id: contact.id,
       email: contact.email,
-      fullName: `${contact.firstName || ''} ${contact.lastName || ''}`.trim() || contact.email,
-      type: 'contact' as const
+      fullName: `${contact.firstName || ""} ${contact.lastName || ""}`.trim() || contact.email,
+      type: "contact" as const,
     }))
 
     // Combine and deduplicate by email (users take precedence over contacts)
@@ -280,7 +284,7 @@ export class MeetingAssignmentService {
    */
   async assignMeetingToMultipleTargets(
     assignmentId: string,
-    targets: Array<{ id: string; type: 'user' | 'contact' }>,
+    targets: Array<{ id: string; type: "user" | "contact" }>,
     assignedBy: string,
   ): Promise<MeetingAssignment[]> {
     // First, get the pending assignment to find the meeting ID
@@ -312,7 +316,7 @@ export class MeetingAssignmentService {
           reviewedBy: assignedBy,
         }
 
-        if (target.type === 'user') {
+        if (target.type === "user") {
           assignmentValues.userId = target.id
         } else {
           assignmentValues.contactId = target.id
@@ -343,7 +347,9 @@ export class MeetingAssignmentService {
       })
       .where(eq(meetingAssignmentsTable.id, assignmentId))
 
-    logger.info(`Dismissed pending assignment ${assignmentId} after creating ${createdAssignments.length} assignments`)
+    logger.info(
+      `Dismissed pending assignment ${assignmentId} after creating ${createdAssignments.length} assignments`,
+    )
 
     return createdAssignments
   }
@@ -354,13 +360,13 @@ export class MeetingAssignmentService {
   async assignMeetingToUserOrContact(
     assignmentId: string,
     targetId: string,
-    targetType: 'user' | 'contact',
+    targetType: "user" | "contact",
     assignedBy: string,
   ): Promise<MeetingAssignment> {
     const result = await this.assignMeetingToMultipleTargets(
       assignmentId,
       [{ id: targetId, type: targetType }],
-      assignedBy
+      assignedBy,
     )
 
     if (result.length === 0) {
@@ -378,7 +384,7 @@ export class MeetingAssignmentService {
     userId: string,
     assignedBy: string,
   ): Promise<MeetingAssignment> {
-    return this.assignMeetingToUserOrContact(assignmentId, userId, 'user', assignedBy)
+    return this.assignMeetingToUserOrContact(assignmentId, userId, "user", assignedBy)
   }
 
   /**

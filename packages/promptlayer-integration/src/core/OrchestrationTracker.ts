@@ -10,7 +10,9 @@ export type OrchestrationConfig = {
 }
 
 export class OrchestrationTracker {
-  constructor(private trackMetadata: (requestId: number, metadata: Record<string, any>) => Promise<void>) {}
+  constructor(
+    private trackMetadata: (requestId: number, metadata: Record<string, any>) => Promise<void>,
+  ) {}
 
   async linkToFlow(requestId: number, config: OrchestrationConfig) {
     try {
@@ -28,6 +30,3 @@ export class OrchestrationTracker {
     }
   }
 }
-
-
-

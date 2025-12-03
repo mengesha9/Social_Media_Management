@@ -31,4 +31,3 @@ export async function GET(
 
   return NextResponse.json(response.body, { status: response.status })
 }
-

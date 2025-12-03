@@ -16,6 +16,3 @@ export type UserContext = {
   deviceType?: string
   additionalMetadata?: Record<string, any>
 }
-
-
-

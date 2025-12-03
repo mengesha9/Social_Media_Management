@@ -1,8 +1,8 @@
-import { router, publicProcedure } from "@squib/trpc"
+import { publicProcedure, router } from "@squib/trpc"
 import { actionsRouter } from "./routers/actions-router"
 import { adminRouter } from "./routers/admin-router"
-import { sigmaRouter } from "./routers/sigma-router"
 import { deltaRouter } from "./routers/delta-router"
+import { sigmaRouter } from "./routers/sigma-router"
 
 /**
  * Main tRPC router

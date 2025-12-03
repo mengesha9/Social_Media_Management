@@ -1,4 +1,4 @@
-import { MemoryAction, MemoryStatus, MemoryFeedback } from "@squib/db"
+import { MemoryAction, MemoryFeedback, MemoryStatus } from "@squib/db"
 
 export interface Memory {
   id: string

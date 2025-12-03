@@ -1,8 +1,8 @@
 "use server"
 
-import { credentialsTable, db, eq, agentsTable, agentUserLogsTable, usersTable } from "@squib/db"
 import { createClient } from "@/lib/supabase/server"
 import { createServerTRPCClient } from "@/lib/trpc/server"
+import { agentsTable, agentUserLogsTable, credentialsTable, db, eq, usersTable } from "@squib/db"
 
 export async function removeAllPlatforms() {
   try {

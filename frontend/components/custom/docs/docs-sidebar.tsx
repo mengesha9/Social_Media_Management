@@ -1,24 +1,19 @@
-import Link from "next/link"
-import { cn } from "@/utils/ui/utils"
 import { getAllDocs } from "@/lib/docs"
+import { cn } from "@/utils/ui/utils"
+import Link from "next/link"
 
 interface DocsSidebarProps {
   currentSlug?: string
   className?: string
 }
 
-export async function DocsSidebar({
-  currentSlug,
-  className,
-}: DocsSidebarProps) {
+export async function DocsSidebar({ currentSlug, className }: DocsSidebarProps) {
   const docs = await getAllDocs()
 
   return (
     <div className={cn("w-full", className)}>
       <div>
-        <h2 className="text-foreground mb-4 text-sm font-semibold tracking-wide">
-          Documentation
-        </h2>
+        <h2 className="text-foreground mb-4 text-sm font-semibold tracking-wide">Documentation</h2>
         <nav className="space-y-1">
           {docs.map((doc) => (
             <Link
@@ -28,7 +23,7 @@ export async function DocsSidebar({
                 "hover:bg-muted block rounded-md px-3 py-2 text-sm transition-colors",
                 currentSlug === doc.slug
                   ? "bg-muted text-foreground font-medium"
-                  : "text-muted-foreground hover:text-foreground"
+                  : "text-muted-foreground hover:text-foreground",
               )}
             >
               {doc.title}

@@ -1,13 +1,13 @@
-import logger from "@squib/logger"
-import { MemoryAdapter } from "../../../memory/MemoryAdapter"
-import { FullTwitterAgent } from "../../../types/agent"
 import callLLM from "@squib/llm"
+import logger from "@squib/logger"
 import { ANTHROPIC_KEY } from "../../../index"
 import { KnowledgeBaseAdapter } from "../../../knowledge/KnowledgeBaseAdapter"
+import { MemoryAdapter } from "../../../memory/MemoryAdapter"
+import { FullTwitterAgent } from "../../../types/agent"
 
 /**
  * Get memory instructions for Twitter reply generation V3
- * 
+ *
  * Similar to post generation but focused on reply-specific memories
  */
 export async function getMemoryInstructions(
@@ -20,52 +20,57 @@ export async function getMemoryInstructions(
   let memorySections: string[] = []
 
   try {
-    logger.info(`[Twitter V3 Reply] Retrieving memories for agent ${agentData.id}, topic: ${selectedTopic || 'any'}, adjective: ${selectedAdjective || 'any'}`)
+    logger.info(
+      `[Twitter V3 Reply] Retrieving memories for agent ${agentData.id}, topic: ${selectedTopic || "any"}, adjective: ${selectedAdjective || "any"}`,
+    )
 
     // Build topic query only if we have topic/adjective
-    const topicQuery = selectedTopic && selectedAdjective 
-      ? `Reply about ${selectedTopic} with a ${selectedAdjective} tone`
-      : selectedTopic
-      ? `Reply about ${selectedTopic}`
-      : selectedAdjective
-      ? `Reply with a ${selectedAdjective} tone`
-      : undefined
+    const topicQuery =
+      selectedTopic && selectedAdjective
+        ? `Reply about ${selectedTopic} with a ${selectedAdjective} tone`
+        : selectedTopic
+          ? `Reply about ${selectedTopic}`
+          : selectedAdjective
+            ? `Reply with a ${selectedAdjective} tone`
+            : undefined
 
     // Build document query only if we have topic/adjective
-    const docQuery = selectedTopic && selectedAdjective
-      ? `${selectedTopic} ${selectedAdjective} insights`
-      : selectedTopic
-      ? `${selectedTopic} insights`
-      : selectedAdjective
-      ? `${selectedAdjective} content insights`
-      : "general knowledge insights"
+    const docQuery =
+      selectedTopic && selectedAdjective
+        ? `${selectedTopic} ${selectedAdjective} insights`
+        : selectedTopic
+          ? `${selectedTopic} insights`
+          : selectedAdjective
+            ? `${selectedAdjective} content insights`
+            : "general knowledge insights"
 
     // Fetch reply-specific memories in parallel
-    const [fiveRecentReplies, fiveRejectedReplies, fiveRelevantReplies] =
-      await Promise.all([
-        // Recent replies to avoid repetition
-        memoryAdapter.searchMemories({
-          agentId: agentData.id,
-          action: "reply",
-          limit: 5,
-          orderBy: "recency",
-        }),
-        // Rejected replies to learn from feedback
-        memoryAdapter.searchMemories({
-          agentId: agentData.id,
-          action: "reply",
-          limit: 10,
-          status: "rejected",
-        }),
-        // Topic-relevant replies for style consistency (only if we have a query)
-        topicQuery ? memoryAdapter.searchMemories({
-          agentId: agentData.id,
-          action: "reply",
-          limit: 5,
-          orderBy: "relevance",
-          query: topicQuery,
-        }) : { memories: [], totalCount: 0, queryTimeMs: 0 },
-      ])
+    const [fiveRecentReplies, fiveRejectedReplies, fiveRelevantReplies] = await Promise.all([
+      // Recent replies to avoid repetition
+      memoryAdapter.searchMemories({
+        agentId: agentData.id,
+        action: "reply",
+        limit: 5,
+        orderBy: "recency",
+      }),
+      // Rejected replies to learn from feedback
+      memoryAdapter.searchMemories({
+        agentId: agentData.id,
+        action: "reply",
+        limit: 10,
+        status: "rejected",
+      }),
+      // Topic-relevant replies for style consistency (only if we have a query)
+      topicQuery
+        ? memoryAdapter.searchMemories({
+            agentId: agentData.id,
+            action: "reply",
+            limit: 5,
+            orderBy: "relevance",
+            query: topicQuery,
+          })
+        : { memories: [], totalCount: 0, queryTimeMs: 0 },
+    ])
 
     const documentKnowledgeResult = await knowledgeAdapter.retrieveKnowledge({
       agentId: agentData.id,
@@ -75,7 +80,7 @@ export async function getMemoryInstructions(
     })
 
     logger.info(
-      `[Twitter V3 Reply] Memory retrieval complete: ${fiveRecentReplies.memories.length} recent, ${fiveRejectedReplies.memories.length} rejected, ${fiveRelevantReplies.memories.length} relevant, ${documentKnowledgeResult.snippets.length} knowledge`
+      `[Twitter V3 Reply] Memory retrieval complete: ${fiveRecentReplies.memories.length} recent, ${fiveRejectedReplies.memories.length} rejected, ${fiveRelevantReplies.memories.length} relevant, ${documentKnowledgeResult.snippets.length} knowledge`,
     )
 
     // Build memory sections for consolidation
@@ -132,8 +137,10 @@ ${docKnowledge}
   // Consolidate memories via LLM
   if (memorySections.length > 0) {
     try {
-      logger.info(`[Twitter V3 Reply] Starting LLM memory consolidation for ${memorySections.join("\n\n").length} chars of raw memory`)
-      
+      logger.info(
+        `[Twitter V3 Reply] Starting LLM memory consolidation for ${memorySections.join("\n\n").length} chars of raw memory`,
+      )
+
       const memoryPrompt = `You are consolidating Twitter reply memory into brief guidance.
 
 INPUT: Recent replies, rejected replies, relevant replies, and optional knowledge.
@@ -170,11 +177,14 @@ ${memorySections.join("\n\n")}`
         },
       })
 
-      const result = typeof consolidatedMemory === "string"
-        ? consolidatedMemory
-        : "No specific memory guidance available."
-      
-      logger.info(`[Twitter V3 Reply] Memory consolidation complete: ${result.length} chars of guidance`)
+      const result =
+        typeof consolidatedMemory === "string"
+          ? consolidatedMemory
+          : "No specific memory guidance available."
+
+      logger.info(
+        `[Twitter V3 Reply] Memory consolidation complete: ${result.length} chars of guidance`,
+      )
       return result
     } catch (error) {
       logger.error("[Twitter V3 Reply] Failed to consolidate memory:", error)
@@ -185,5 +195,3 @@ ${memorySections.join("\n\n")}`
   logger.info("[Twitter V3 Reply] No memories to consolidate, returning default guidance")
   return "No specific memory guidance available."
 }
-
-

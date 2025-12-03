@@ -1,8 +1,8 @@
 import { getUserInfo } from "@/fetches/user/getUserInfo"
-import { actionsTable, agentsTable, db, eq, and } from "@squib/db"
+import { createAdminClient } from "@/lib/supabase/admin"
+import { actionsTable, agentsTable, and, db, eq } from "@squib/db"
 import logger from "@squib/logger"
 import { NextRequest, NextResponse } from "next/server"
-import { createAdminClient } from "@/lib/supabase/admin"
 
 export type MediaItem = {
   id: string
@@ -20,7 +20,7 @@ export type MediaItem = {
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: Promise<{ agentId: string }> }
+  { params }: { params: Promise<{ agentId: string }> },
 ) {
   try {
     const agentId = (await params).agentId
@@ -37,10 +37,7 @@ export async function GET(
         error: userError,
         timestamp: new Date().toISOString(),
       })
-      return NextResponse.json(
-        { error: "User not found", data: null },
-        { status: 401 }
-      )
+      return NextResponse.json({ error: "User not found", data: null }, { status: 401 })
     }
 
     const agent = await db.query.agentsTable.findFirst({
@@ -57,7 +54,7 @@ export async function GET(
       })
       return NextResponse.json(
         { error: "Agent not found or unauthorized", data: null },
-        { status: 404 }
+        { status: 404 },
       )
     }
 
@@ -85,10 +82,15 @@ export async function GET(
       if (actionData.imageData && Array.isArray(actionData.imageData)) {
         for (const media of actionData.imageData) {
           const isVideo = media.mimeType?.startsWith("video/") || false
-          
+
           if (typeFilter === "video" && !isVideo) continue
           if (typeFilter === "image" && isVideo) continue
-          if (!typeFilter || typeFilter === "all" || (typeFilter === "video" && isVideo) || (typeFilter === "image" && !isVideo)) {
+          if (
+            !typeFilter ||
+            typeFilter === "all" ||
+            (typeFilter === "video" && isVideo) ||
+            (typeFilter === "image" && !isVideo)
+          ) {
             let signedUrl = media.url
 
             if (!signedUrl && media.path && supabase.supabase) {
@@ -108,9 +110,10 @@ export async function GET(
                 actionId: action.id,
                 actionType: action.type,
                 actionStatus: action.status,
-                actionContent: typeof actionData.content === "string"
-                  ? actionData.content
-                  : actionData.content?.text || "",
+                actionContent:
+                  typeof actionData.content === "string"
+                    ? actionData.content
+                    : actionData.content?.text || "",
                 createdAt: action.createdAt || new Date(),
                 isVideo,
               })
@@ -142,9 +145,10 @@ export async function GET(
                 actionId: action.id,
                 actionType: action.type,
                 actionStatus: action.status,
-                actionContent: typeof actionData.content === "string"
-                  ? actionData.content
-                  : actionData.content?.text || "",
+                actionContent:
+                  typeof actionData.content === "string"
+                    ? actionData.content
+                    : actionData.content?.text || "",
                 createdAt: action.createdAt || new Date(),
                 isVideo: true,
               })
@@ -159,10 +163,15 @@ export async function GET(
           if (variation.imageData && Array.isArray(variation.imageData)) {
             for (const media of variation.imageData) {
               const isVideo = media.mimeType?.startsWith("video/") || false
-              
+
               if (typeFilter === "video" && !isVideo) continue
               if (typeFilter === "image" && isVideo) continue
-              if (!typeFilter || typeFilter === "all" || (typeFilter === "video" && isVideo) || (typeFilter === "image" && !isVideo)) {
+              if (
+                !typeFilter ||
+                typeFilter === "all" ||
+                (typeFilter === "video" && isVideo) ||
+                (typeFilter === "image" && !isVideo)
+              ) {
                 let signedUrl = media.url
 
                 if (!signedUrl && media.path && supabase.supabase) {
@@ -221,8 +230,7 @@ export async function GET(
         error: "Failed to fetch media",
         data: null,
       },
-      { status: 500 }
+      { status: 500 },
     )
   }
 }
-

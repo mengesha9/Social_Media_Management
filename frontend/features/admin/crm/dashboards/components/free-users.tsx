@@ -1,6 +1,5 @@
 "use client"
 
-import React from "react"
 import { CustomerSegment } from "./customer-segment"
 
 export function FreeUsers() {

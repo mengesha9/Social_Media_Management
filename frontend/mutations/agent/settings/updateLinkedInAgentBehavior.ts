@@ -1,19 +1,19 @@
 "use server"
 
 import { getUserInfo } from "@/fetches/user/getUserInfo"
+import { createServerTRPCClient } from "@/lib/trpc/server"
 import { withUpdateLock } from "@/lib/utils/updateLocks"
 import { linkedinAgentBehaviorSchema } from "@/schemas/analytics/agent-settings-schema"
 import {
-  db,
-  eq,
   agentSettingsTable,
   agentsTable,
   charactersTable,
-  LinkedinAgentSettings,
+  db,
+  eq,
   InferSelectModel,
+  LinkedinAgentSettings,
 } from "@squib/db"
 import z from "zod"
-import { createServerTRPCClient } from "@/lib/trpc/server"
 
 export default async function updateLinkedinAgentBehavior(
   agentId: string,

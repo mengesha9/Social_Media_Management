@@ -3,7 +3,7 @@ import {
   startAdminAgentSchema,
   stopAdminAgentSchema,
 } from "@squib/schemas"
-import { router, adminProcedure } from "@squib/trpc"
+import { adminProcedure, router } from "@squib/trpc"
 import { getAgentStatus, startAgentAdmin, stopAgentAdmin } from "../../admin/admin-utils"
 
 export const adminRouter = router({

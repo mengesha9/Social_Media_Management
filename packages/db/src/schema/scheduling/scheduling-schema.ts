@@ -1,14 +1,23 @@
-import { boolean, integer, jsonb, pgTable, text, timestamp, uuid, pgEnum } from "drizzle-orm/pg-core"
-import { agentClientEnum, actionTypeEnum } from "../shared/enums-schema"
+import {
+  boolean,
+  integer,
+  jsonb,
+  pgEnum,
+  pgTable,
+  text,
+  timestamp,
+  uuid,
+} from "drizzle-orm/pg-core"
+import { actionTypeEnum, agentClientEnum } from "../shared/enums-schema"
 import { agentsTable } from "../sigma/sigma-schema"
 
 // Define the status enum for scheduled posts
 export const scheduledPostStatusEnum = pgEnum("scheduled_post_status", [
   "pending",
-  "executing", 
+  "executing",
   "completed",
   "failed",
-  "cancelled"
+  "cancelled",
 ])
 
 // Persistent scheduling table for automated posting
@@ -33,13 +42,13 @@ export const scheduledPostsTable = pgTable("scheduled_posts", {
 })
 
 export type FrequencyConfig = {
-  maxPerWeek: number    // Actual weekly limit (7 * daily)
-  maxPerDay: number     // Daily limit from slider
-  intervalMs: number    // Milliseconds between posts
+  maxPerWeek: number // Actual weekly limit (7 * daily)
+  maxPerDay: number // Daily limit from slider
+  intervalMs: number // Milliseconds between posts
   randomOffset?: boolean
   quietHours?: {
     start: string // "22:00"
-    end: string   // "08:00"
+    end: string // "08:00"
   }
   timezone?: string
 }

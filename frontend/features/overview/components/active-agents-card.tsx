@@ -4,12 +4,12 @@ interface ActiveAgentsCardProps {
 
 export const ActiveAgentsCard = ({ runningAgentsCount }: ActiveAgentsCardProps) => {
   return (
-    <div className="flex flex-col items-start max-w-[160px]">
-      <span className="text-sm text-muted-foreground mb-1 whitespace-nowrap">Active Agents</span>
-      <div className="bg-success-background/50 text-success border border-success-border/50 rounded-full w-[88px] py-0.5 mt-1 text-center font-medium text-base mb-1">
+    <div className="flex max-w-[160px] flex-col items-start">
+      <span className="text-muted-foreground mb-1 text-sm whitespace-nowrap">Active Agents</span>
+      <div className="bg-success-background/50 text-success border-success-border/50 mt-1 mb-1 w-[88px] rounded-full border py-0.5 text-center text-base font-medium">
         {runningAgentsCount}
       </div>
-      <p className="text-xs text-muted-foreground/80 leading-relaxed">
+      <p className="text-muted-foreground/80 text-xs leading-relaxed">
         Learning & evolving with every interaction
       </p>
     </div>

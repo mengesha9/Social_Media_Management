@@ -14,7 +14,7 @@ class RateLimiter {
   constructor(maxRequests: number = 10, windowMs: number = 60000) {
     this.maxRequests = maxRequests
     this.windowMs = windowMs
-    
+
     // Clean up expired entries every minute
     this.cleanupInterval = setInterval(() => {
       this.cleanup()
@@ -34,7 +34,7 @@ class RateLimiter {
       // Create new entry or reset expired one
       this.limits.set(key, {
         count: 1,
-        resetAt: now + this.windowMs
+        resetAt: now + this.windowMs,
       })
       return true
     }

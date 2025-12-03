@@ -1,7 +1,7 @@
-import { FullRedditAgent } from "../../../types/agent"
-import { MemoryAdapter } from "../../../memory/MemoryAdapter"
 import callLLM from "@squib/llm"
 import logger from "@squib/logger"
+import { MemoryAdapter } from "../../../memory/MemoryAdapter"
+import { FullRedditAgent } from "../../../types/agent"
 
 const ANTHROPIC_KEY = process.env.ANTHROPIC_API_KEY || ""
 
@@ -15,62 +15,65 @@ export async function getMemoryInstructions(
 
   try {
     // PARALLEL MEMORY RETRIEVAL - critical for performance
-    const [fiveRecentComments, fiveRejectedComments, fiveRelevantComments, relevantDocumentKnowledge] =
-      await Promise.all([
-        memoryAdapter.searchMemories({
-          agentId: agentData.id,
-          action: "reply",
-          platform: "reddit",
-          limit: 5,
-          orderBy: "recency",
-        }),
-        memoryAdapter.searchMemories({
-          agentId: agentData.id,
-          action: "reply",
-          platform: "reddit",
-          limit: 10,
-          status: "rejected",
-        }),
-        memoryAdapter.searchMemories({
-          agentId: agentData.id,
-          action: "reply",
-          platform: "reddit",
-          limit: 5,
-          orderBy: "recency",
-          query: selectedTopic && reasoning
-            ? `Comment about ${selectedTopic}: ${reasoning}`
-            : undefined,
-        }),
-        memoryAdapter.searchMemories({
-          agentId: agentData.id,
-          action: "knowledge",
-          platform: "document",
-          limit: 2, // Reddit comments are brief - only 2 most relevant chunks
-          orderBy: "relevance",
-          query: selectedTopic ? `${selectedTopic} casual insights knowledge` : undefined,
-        }),
-      ])
+    const [
+      fiveRecentComments,
+      fiveRejectedComments,
+      fiveRelevantComments,
+      relevantDocumentKnowledge,
+    ] = await Promise.all([
+      memoryAdapter.searchMemories({
+        agentId: agentData.id,
+        action: "reply",
+        platform: "reddit",
+        limit: 5,
+        orderBy: "recency",
+      }),
+      memoryAdapter.searchMemories({
+        agentId: agentData.id,
+        action: "reply",
+        platform: "reddit",
+        limit: 10,
+        status: "rejected",
+      }),
+      memoryAdapter.searchMemories({
+        agentId: agentData.id,
+        action: "reply",
+        platform: "reddit",
+        limit: 5,
+        orderBy: "recency",
+        query:
+          selectedTopic && reasoning ? `Comment about ${selectedTopic}: ${reasoning}` : undefined,
+      }),
+      memoryAdapter.searchMemories({
+        agentId: agentData.id,
+        action: "knowledge",
+        platform: "document",
+        limit: 2, // Reddit comments are brief - only 2 most relevant chunks
+        orderBy: "relevance",
+        query: selectedTopic ? `${selectedTopic} casual insights knowledge` : undefined,
+      }),
+    ])
 
     // Build memory sections with structured tags
     if (fiveRecentComments.memories.length > 0) {
       memorySections.push(
-        `<recent_comments>${fiveRecentComments.memories.map((m) => m.content).join("\n")}</recent_comments>`
+        `<recent_comments>${fiveRecentComments.memories.map((m) => m.content).join("\n")}</recent_comments>`,
       )
     }
 
     if (fiveRejectedComments.memories.length > 0) {
       memorySections.push(
         `<rejected_comments>${fiveRejectedComments.memories
-          .map((m) =>
-            `${m.content}${m.feedback?.reason ? ` Feedback: "${m.feedback.reason}"` : ""}`
+          .map(
+            (m) => `${m.content}${m.feedback?.reason ? ` Feedback: "${m.feedback.reason}"` : ""}`,
           )
-          .join("\n")}</rejected_comments>`
+          .join("\n")}</rejected_comments>`,
       )
     }
 
     if (fiveRelevantComments.memories.length > 0) {
       memorySections.push(
-        `<relevant_comments>${fiveRelevantComments.memories.map((m) => m.content).join("\n")}</relevant_comments>`
+        `<relevant_comments>${fiveRelevantComments.memories.map((m) => m.content).join("\n")}</relevant_comments>`,
       )
     }
 
@@ -78,16 +81,18 @@ export async function getMemoryInstructions(
     if (relevantDocumentKnowledge.memories.length > 0) {
       const docKnowledge = relevantDocumentKnowledge.memories
         .map((memory) => {
-          const importanceTag = memory.tags?.find((tag) => tag.startsWith("importance:"))?.split(":")[1] || "medium"
-          const sourceTag = memory.tags?.find((tag) => tag.startsWith("source:"))?.split(":")[1] || "document"
+          const importanceTag =
+            memory.tags?.find((tag) => tag.startsWith("importance:"))?.split(":")[1] || "medium"
+          const sourceTag =
+            memory.tags?.find((tag) => tag.startsWith("source:"))?.split(":")[1] || "document"
           return `[${importanceTag.toUpperCase()}] ${memory.content} (Source: ${sourceTag})`
         })
         .join("\n")
       memorySections.push(`<document_knowledge>${docKnowledge}</document_knowledge>`)
     }
   } catch (error) {
-    logger.warn("Failed to retrieve memory context", { 
-      error: error instanceof Error ? error.message : String(error)
+    logger.warn("Failed to retrieve memory context", {
+      error: error instanceof Error ? error.message : String(error),
     })
   }
 
@@ -144,8 +149,8 @@ ${memorySections.join("\n\n")}`
         ? consolidatedMemory
         : "No specific memory guidance available."
     } catch (error) {
-      logger.warn("Failed to consolidate memory with LLM", { 
-        error: error instanceof Error ? error.message : String(error)
+      logger.warn("Failed to consolidate memory with LLM", {
+        error: error instanceof Error ? error.message : String(error),
       })
       return "No specific memory guidance available."
     }
@@ -153,4 +158,3 @@ ${memorySections.join("\n\n")}`
 
   return "No specific memory guidance available."
 }
-

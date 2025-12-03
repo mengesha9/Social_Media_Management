@@ -1,7 +1,6 @@
 "use client"
 import AnimatedHamburger from "@/components/custom/animated-hamburger"
 import SquibIcon from "@/components/interface/squib-icon"
-import { Badge } from "@/components/ui/badge"
 import {
   Drawer,
   DrawerContent,
@@ -11,18 +10,19 @@ import {
   DrawerTrigger,
 } from "@/components/ui/drawer"
 import { Separator } from "@/components/ui/separator"
+import { createClient } from "@/lib/supabase/client"
 import {
+  AppWindowMac,
+  BotIcon,
+  BringToFront,
   ChevronDown,
+  Ellipsis,
+  Layers,
   LayoutGridIcon,
   Library,
-  AppWindowMac,
   LogsIcon,
-  BotIcon,
   Settings,
   SquaresExclude,
-  BringToFront,
-  Layers,
-  Ellipsis,
   WrenchIcon,
 } from "lucide-react"
 import Link from "next/link"
@@ -30,7 +30,6 @@ import { usePathname } from "next/navigation"
 import React, { useEffect, useRef, useState } from "react"
 import DarkModeToggle from "../dark-mode-toggle"
 import HelpSupportPopup from "./help-support-mobile-popup"
-import { createClient } from "@/lib/supabase/client"
 
 // !! make sure to update this if you change the height of the main nav
 const ANALYTICS_HEADER_HEIGHT_PX = 55
@@ -119,7 +118,7 @@ const MobileDrawerLinks = ({ setIsOpen }: { setIsOpen: (isOpen: boolean) => void
   }
 
   const [isAgentsOpen, setIsAgentsOpen] = useState(
-    splitPath === "agents" || splitPath === "knowledge" || splitPath === "logs"
+    splitPath === "agents" || splitPath === "knowledge" || splitPath === "logs",
   )
   const [isSettingsOpen, setIsSettingsOpen] = useState(splitPath === "settings")
   const agentsRef = useRef<HTMLDivElement>(null)

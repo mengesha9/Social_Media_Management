@@ -1,6 +1,6 @@
-import { ClaudeTaskRecommendation, MeetingData } from "../prompts/basePrompt"
-import { db, notifiedTasksTable, eq, sql, lt } from "@squib/db"
+import { db, eq, lt, notifiedTasksTable } from "@squib/db"
 import logger from "@squib/logger"
+import { ClaudeTaskRecommendation, MeetingData } from "../prompts/basePrompt"
 
 interface HubSpotTask {
   properties: {

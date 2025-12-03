@@ -1,19 +1,19 @@
-import { db, eq, agentsTable, and, or } from "@squib/db"
+import { agentsTable, and, db, eq, or } from "@squib/db"
 import logger from "@squib/logger"
 import {
+  createPostSchema,
+  generateQuoteVariationsSchema,
+  generateReplyVariationsSchema,
   getAgentStatusSchema,
   restartAgentSchema,
   startAgentSchema,
   stopAgentSchema,
   validateCredentialsSchema,
-  createPostSchema,
-  generateReplyVariationsSchema,
-  generateQuoteVariationsSchema,
 } from "@squib/schemas"
 import { TRPCContext } from "@squib/trpc"
 import { TRPCError } from "@trpc/server"
 import z from "zod"
-import { checkAgentStartEligibility, getFlowgladClient } from "../flowglad"
+import { getFlowgladClient } from "../flowglad"
 
 /**
  * Validates that an agent belongs to the specified user

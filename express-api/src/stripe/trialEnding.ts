@@ -1,9 +1,8 @@
 import { db, eq, usersTable } from "@squib/db"
-import { Request, Response } from "express"
-import Stripe from "stripe"
-import createClient from "../utils/createClient"
-import { trialEndingSchema, TrialEndingPayload } from "./schemas/webhook-schemas"
 import logger from "@squib/logger"
+import { Request, Response } from "express"
+import createClient from "../utils/createClient"
+import { trialEndingSchema } from "./schemas/webhook-schemas"
 
 export default async function handleTrialEnding(req: Request, res: Response) {
   // Validate request body
@@ -12,13 +11,11 @@ export default async function handleTrialEnding(req: Request, res: Response) {
     logger.error("Invalid trial ending payload:", parseResult.error.errors)
     return res.status(400).send({ data: null, error: "Invalid payload" })
   }
-  
+
   const { subscription, eventType } = parseResult.data
-  
+
   const stripeCustomerId =
-    typeof subscription.customer === "string"
-      ? subscription.customer
-      : subscription.customer.id
+    typeof subscription.customer === "string" ? subscription.customer : subscription.customer.id
 
   try {
     // Get user info from the correct table
@@ -36,8 +33,8 @@ export default async function handleTrialEnding(req: Request, res: Response) {
     // You could also update user metadata to track that notification was sent
     const supabase = createClient()
     await supabase.auth.admin.updateUserById(user.id, {
-      user_metadata: { 
-        trial_ending_notification_sent: new Date().toISOString() 
+      user_metadata: {
+        trial_ending_notification_sent: new Date().toISOString(),
       },
     })
 

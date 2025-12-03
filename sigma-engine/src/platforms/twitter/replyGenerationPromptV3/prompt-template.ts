@@ -63,13 +63,19 @@ export function getReplyPromptTemplate(data: ReplyPromptTemplateParams): string 
 
   // Check if there's a matching engagement rule for the current topic
   let engagementGuideline = ""
-  if (data.dailyEngagementRules && data.dailyEngagementRules.length > 0 && data.topicContext.topic) {
+  if (
+    data.dailyEngagementRules &&
+    data.dailyEngagementRules.length > 0 &&
+    data.topicContext.topic
+  ) {
     const matchingRule = data.dailyEngagementRules.find(
-      (rule) => rule.topic.toLowerCase() === data.topicContext.topic.toLowerCase()
+      (rule) => rule.topic.toLowerCase() === data.topicContext.topic.toLowerCase(),
     )
     if (matchingRule) {
       engagementGuideline = matchingRule.guideline
-      logger.info(`✅ REPLY - Found engagement guideline for "${data.topicContext.topic}": "${engagementGuideline}"`)
+      logger.info(
+        `✅ REPLY - Found engagement guideline for "${data.topicContext.topic}": "${engagementGuideline}"`,
+      )
     } else {
       logger.info(`❌ REPLY - No engagement guideline found for "${data.topicContext.topic}"`)
     }

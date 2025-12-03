@@ -1,31 +1,35 @@
 "use client"
-import { useAgentAnalytics } from "@/features/NEW_analytics/analytics-provider"
-import React, { useEffect, useLayoutEffect, useRef, useMemo, useCallback, useState } from "react"
-import FeedItem from "./feed-item-twitter"
-import { Loader2Icon } from "lucide-react"
-import ActionOverview from "./timeline-overview"
-import FeedItemLinkedin from "./feed-item-linkedin"
-import FeedItemReddit from "./feed-item-reddit"
 import AnimatedLogoOutline from "@/components/interface/logo/animated-logo-outline"
-import { actionsTable, InferSelectModel, type LinkedInActionData, type TwitterActionData, type RedditActionData } from "@squib/db"
-import ActionsEmptyState from "./empty-state"
-import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
-import CreateOneOffPost from "../../create/create-one-off-post"
-import { Button } from "@/components/ui/button"
-import { useKeyboardNavigation } from "@/features/NEW_analytics/hooks/useKeyboardNavigation"
 import {
   Pagination,
   PaginationContent,
   PaginationItem,
-  PaginationPrevious,
-  PaginationNext,
   PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
 } from "@/components/ui/pagination"
+import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
+import { useAgentAnalytics } from "@/features/NEW_analytics/analytics-provider"
+import { useKeyboardNavigation } from "@/features/NEW_analytics/hooks/useKeyboardNavigation"
 import { cn } from "@/utils/ui/utils"
+import {
+  actionsTable,
+  InferSelectModel,
+  type LinkedInActionData,
+  type RedditActionData,
+  type TwitterActionData,
+} from "@squib/db"
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
+import { DailyConfigProvider } from "../../agent-daily-config/daily-config-provider"
 import DailyTopics from "../../agent-daily-config/daily-topics"
 import EngagementRules from "../../agent-daily-config/engagement-rules"
-import { DailyConfigProvider } from "../../agent-daily-config/daily-config-provider"
+import CreateOneOffPost from "../../create/create-one-off-post"
 import FilterDropdown from "../filters/filter-dropdown"
+import ActionsEmptyState from "./empty-state"
+import FeedItemLinkedin from "./feed-item-linkedin"
+import FeedItemReddit from "./feed-item-reddit"
+import FeedItem from "./feed-item-twitter"
+import ActionOverview from "./timeline-overview"
 
 export default function AgentTimelineFeed() {
   const { actions, isLoading, user, agentData } = useAgentAnalytics()
@@ -62,7 +66,13 @@ export default function AgentTimelineFeed() {
           agentId={agentData.id}
           agentName={agentData.name}
           isAgentRunning={isAgentRunning}
-          agentClient={agentData.client === "twitter" ? "X" : agentData.client === "linkedin" ? "LinkedIn" : "Reddit"}
+          agentClient={
+            agentData.client === "twitter"
+              ? "X"
+              : agentData.client === "linkedin"
+                ? "LinkedIn"
+                : "Reddit"
+          }
         />
       )}
     </div>
@@ -90,7 +100,7 @@ const ActionList = () => {
   const { focusedIndex, registerItemRef, focusItem } = useKeyboardNavigation(
     actions,
     handleApprove,
-    handleReject
+    handleReject,
   )
 
   useLayoutEffect(() => {
@@ -107,20 +117,18 @@ const ActionList = () => {
       })
     }
 
-
     prevCountRef.current = newCount
     prevHeightRef.current = newHeight
   }, [actions])
-
 
   return (
     <div className="flex flex-col gap-4">
       {actions.map((action, index) => {
         // Ensure action.data exists and has proper structure
-        if (!action.data || typeof action.data !== 'object') {
+        if (!action.data || typeof action.data !== "object") {
           return null
         }
-        
+
         return action.client === "twitter" ? (
           <FeedItem
             key={action.id}
@@ -177,59 +185,57 @@ const ActionList = () => {
 }
 
 const ActionListPagination = () => {
-  const { actionData, page, setPage, limit, setVisiblePages } = useAgentAnalytics();
-  const countWithFilters = actionData.countWithFilters ?? 0;
-  const pageCount = Math.ceil(countWithFilters / limit);
+  const { actionData, page, setPage, limit, setVisiblePages } = useAgentAnalytics()
+  const countWithFilters = actionData.countWithFilters ?? 0
+  const pageCount = Math.ceil(countWithFilters / limit)
 
-  if (pageCount <= 1) return null;
+  if (pageCount <= 1) return null
 
   const getPageNumbers = () => {
     if (pageCount <= 5) {
-      return [...Array(pageCount)].map((_, i) => i);
+      return [...Array(pageCount)].map((_, i) => i)
     }
-    const pages: (number | string)[] = [];
+    const pages: (number | string)[] = []
 
-    pages.push(0);
+    pages.push(0)
 
     if (page > 2) {
-      pages.push("start-ellipsis");
+      pages.push("start-ellipsis")
     }
 
     for (let i = Math.max(1, page - 1); i <= Math.min(pageCount - 2, page + 1); i++) {
       if (i !== 0 && i !== pageCount - 1) {
-        pages.push(i);
+        pages.push(i)
       }
     }
 
     if (page < pageCount - 3) {
-      pages.push("end-ellipsis");
+      pages.push("end-ellipsis")
     }
 
     if (pageCount > 1) {
-      pages.push(pageCount - 1);
+      pages.push(pageCount - 1)
     }
 
-    return pages;
-  };
+    return pages
+  }
 
-  const pageNumbers = getPageNumbers();
-  const visiblePages = useMemo(() => 
-    pageNumbers.filter((p): p is number => typeof p === "number"),
-    [page, pageCount]
+  const pageNumbers = getPageNumbers()
+  const visiblePages = useMemo(
+    () => pageNumbers.filter((p): p is number => typeof p === "number"),
+    [page, pageCount],
   )
 
   useEffect(() => {
-    setVisiblePages(visiblePages);
-  }, [visiblePages, setVisiblePages]);
+    setVisiblePages(visiblePages)
+  }, [visiblePages, setVisiblePages])
 
   return (
     <div className="flex justify-center">
       <Pagination>
         <PaginationContent>
           <PaginationItem className={cn(page === 0 && "pointer-events-none opacity-50")}>
-            <PaginationPrevious
-              onClick={() => setPage(Math.max(0, page - 1))}
-            />
+            <PaginationPrevious onClick={() => setPage(Math.max(0, page - 1))} />
           </PaginationItem>
           {pageNumbers.map((p, i) => (
             <PaginationItem key={i}>
@@ -251,10 +257,10 @@ const ActionListPagination = () => {
               )}
             </PaginationItem>
           ))}
-          <PaginationItem className={cn(page === pageCount - 1 && "pointer-events-none opacity-50")}>
-            <PaginationNext
-              onClick={() => setPage(Math.min(pageCount - 1, page + 1))}
-            />
+          <PaginationItem
+            className={cn(page === pageCount - 1 && "pointer-events-none opacity-50")}
+          >
+            <PaginationNext onClick={() => setPage(Math.min(pageCount - 1, page + 1))} />
           </PaginationItem>
         </PaginationContent>
       </Pagination>

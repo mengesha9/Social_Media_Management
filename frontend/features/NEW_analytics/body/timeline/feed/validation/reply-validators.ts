@@ -2,7 +2,7 @@
  * Validation utilities for Reply actions
  */
 
-import { InferSelectModel, actionsTable, TwitterReplyData } from "@squib/db"
+import { actionsTable, InferSelectModel, TwitterReplyData } from "@squib/db"
 
 export interface ValidationError {
   field?: string
@@ -21,20 +21,42 @@ export interface ValidationResult {
  */
 function analyzeTone(text: string): "positive" | "negative" | "neutral" | "question" {
   const lowerText = text.toLowerCase()
-  
+
   // Question indicators
   if (lowerText.includes("?") || lowerText.match(/\b(why|how|what|when|where|who)\b/)) {
     return "question"
   }
-  
+
   // Positive indicators
-  const positiveWords = ["great", "awesome", "love", "excellent", "amazing", "thank", "congrats", "wonderful", "brilliant", "fantastic"]
-  const positiveCount = positiveWords.filter(word => lowerText.includes(word)).length
-  
+  const positiveWords = [
+    "great",
+    "awesome",
+    "love",
+    "excellent",
+    "amazing",
+    "thank",
+    "congrats",
+    "wonderful",
+    "brilliant",
+    "fantastic",
+  ]
+  const positiveCount = positiveWords.filter((word) => lowerText.includes(word)).length
+
   // Negative indicators
-  const negativeWords = ["bad", "terrible", "hate", "awful", "wrong", "worst", "stupid", "disappointing", "failure", "disagree"]
-  const negativeCount = negativeWords.filter(word => lowerText.includes(word)).length
-  
+  const negativeWords = [
+    "bad",
+    "terrible",
+    "hate",
+    "awful",
+    "wrong",
+    "worst",
+    "stupid",
+    "disappointing",
+    "failure",
+    "disagree",
+  ]
+  const negativeCount = negativeWords.filter((word) => lowerText.includes(word)).length
+
   if (positiveCount > negativeCount && positiveCount > 0) return "positive"
   if (negativeCount > positiveCount && negativeCount > 0) return "negative"
   return "neutral"
@@ -45,7 +67,7 @@ function analyzeTone(text: string): "positive" | "negative" | "neutral" | "quest
  */
 export function validateReply(
   action: InferSelectModel<typeof actionsTable> & { data: TwitterReplyData },
-  content: string
+  content: string,
 ): ValidationResult {
   const errors: ValidationError[] = []
   const { data } = action
@@ -85,16 +107,17 @@ export function validateReply(
   // 4. Tone analysis
   const parentTone = analyzeTone(parentTweet.text || "")
   const replyTone = analyzeTone(content)
-  
+
   // Warn about tone mismatch (especially if replying negatively to a positive tweet)
   if (parentTone === "positive" && replyTone === "negative") {
     errors.push({
       field: "tone",
-      message: "Your reply has a negative tone while the parent tweet is positive. Consider adjusting for better engagement.",
+      message:
+        "Your reply has a negative tone while the parent tweet is positive. Consider adjusting for better engagement.",
       severity: "warning",
     })
   }
-  
+
   if (parentTone === "question" && replyTone !== "neutral" && !content.includes("?")) {
     errors.push({
       field: "tone",
@@ -122,8 +145,8 @@ export function validateReply(
   }
 
   // Determine if valid (only block on errors, not warnings)
-  const hasErrors = errors.some(e => e.severity === "error")
-  
+  const hasErrors = errors.some((e) => e.severity === "error")
+
   return {
     valid: !hasErrors,
     errors,
@@ -135,7 +158,7 @@ export function validateReply(
  */
 export function getToneLabel(text: string): { label: string; color: string } {
   const tone = analyzeTone(text)
-  
+
   switch (tone) {
     case "positive":
       return { label: "Positive", color: "text-green-600 dark:text-green-400" }
@@ -147,4 +170,3 @@ export function getToneLabel(text: string): { label: string; color: string } {
       return { label: "Neutral", color: "text-muted-foreground" }
   }
 }
-

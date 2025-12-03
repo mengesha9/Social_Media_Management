@@ -1,13 +1,13 @@
 "use client"
 
-import { useState, useEffect } from "react"
-import Link from "next/link"
-import { Input } from "@/components/ui/input"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { Search } from "lucide-react"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Input } from "@/components/ui/input"
 import { getLinkedInAuthors } from "@/fetches/linkedin/getLinkedInAuthors"
 import { format } from "date-fns"
+import { Search } from "lucide-react"
+import Link from "next/link"
+import { useEffect, useState } from "react"
 
 interface Author {
   id: string
@@ -125,7 +125,7 @@ export function AuthorList({ onRefresh }: AuthorListProps) {
         ) : (
           <div className="space-y-4">
             {authors.map((author) => (
-              <Card key={author.id} className="border-l-4 border-l-primary">
+              <Card key={author.id} className="border-l-primary border-l-4">
                 <CardContent className="pt-4">
                   <div className="flex items-start justify-between">
                     <div className="flex-1">
@@ -137,7 +137,7 @@ export function AuthorList({ onRefresh }: AuthorListProps) {
                             href={author.authorURL}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="text-sm text-primary underline hover:text-primary/80"
+                            className="text-primary hover:text-primary/80 text-sm underline"
                           >
                             View LinkedIn Profile
                           </Link>

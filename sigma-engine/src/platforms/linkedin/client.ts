@@ -1,31 +1,31 @@
 import {
-  PlatformClient,
-  PlatformPost,
-  PostContent,
-  TimelineOptions,
-  SearchOptions,
-  PlatformUser,
-} from "../PlatformClient"
-import logger from "@squib/logger"
-import { decryptToken } from "@squib/encryption"
-import {
   actionsTable,
   agentsTable,
   db,
   eq,
   InferSelectModel,
+  LinkedInAction,
   LinkedinAgentSettings,
   LinkedInCredentials,
-  LinkedInAction,
   LinkedInSuccessData,
 } from "@squib/db"
-import { LinkedInPostClient } from "./post"
-import { LinkedInInteractionClient } from "./interaction"
-import { FullLinkedinAgent } from "../../types/agent"
+import { decryptToken } from "@squib/encryption"
+import logger from "@squib/logger"
 import { SigmaRuntime } from "../../core/SigmaRuntime"
-import { sendLinkedInPostWithImages, removeLinkedInReaction } from "./utils"
+import { FullLinkedinAgent } from "../../types/agent"
 import { getSupabase } from "../../utils/getSupabase"
 import { sendReauthNotification } from "../../utils/sendReauthNotification"
+import {
+  PlatformClient,
+  PlatformPost,
+  PlatformUser,
+  PostContent,
+  SearchOptions,
+  TimelineOptions,
+} from "../PlatformClient"
+import { LinkedInInteractionClient } from "./interaction"
+import { LinkedInPostClient } from "./post"
+import { removeLinkedInReaction, sendLinkedInPostWithImages } from "./utils"
 
 export class LinkedInClient extends PlatformClient {
   private tokenExpirationCheck: NodeJS.Timeout | null = null
@@ -57,7 +57,7 @@ export class LinkedInClient extends PlatformClient {
       const creds = this.credentials as LinkedInCredentials
       if (!creds.accessToken || !creds.expiresAt) {
         logger.error("Missing required LinkedIn credentials (accessToken or expiresAt)")
-      await this.markReauthRequired("LinkedIn credentials missing access token or expiry")
+        await this.markReauthRequired("LinkedIn credentials missing access token or expiry")
         return false
       }
 
@@ -67,7 +67,7 @@ export class LinkedInClient extends PlatformClient {
 
       if (now >= expiresAt) {
         logger.error(`LinkedIn access token expired at ${expiresAt.toISOString()}`)
-      await this.markReauthRequired("LinkedIn access token expired")
+        await this.markReauthRequired("LinkedIn access token expired")
         return false
       }
 
@@ -75,7 +75,7 @@ export class LinkedInClient extends PlatformClient {
       const decryptedToken = decryptToken(creds.accessToken)
       if (!decryptedToken) {
         logger.error("Failed to decrypt LinkedIn access token")
-      await this.markReauthRequired("Failed to decrypt LinkedIn access token")
+        await this.markReauthRequired("Failed to decrypt LinkedIn access token")
         return false
       }
 
@@ -91,7 +91,7 @@ export class LinkedInClient extends PlatformClient {
       if (!userResponse.ok) {
         const errorBody = await userResponse.text()
         logger.error(`Failed to get user info: ${userResponse.status} ${errorBody}`)
-      await this.markReauthRequired(`LinkedIn token rejected (${userResponse.status})`)
+        await this.markReauthRequired(`LinkedIn token rejected (${userResponse.status})`)
         return false
       }
 
@@ -131,10 +131,13 @@ export class LinkedInClient extends PlatformClient {
         await this.markReauthRequired("LinkedIn access token expired")
       } else if (expiresAt.getTime() - currentTime.getTime() < 24 * 60 * 60 * 1000) {
         logger.warn("LinkedIn access token will expire within 24 hours!")
-        const hoursRemaining = Math.floor((expiresAt.getTime() - currentTime.getTime()) / (1000 * 60 * 60))
-        const timeRemaining = hoursRemaining > 0 
-          ? `${hoursRemaining} ${hoursRemaining === 1 ? 'hour' : 'hours'}`
-          : "less than an hour"
+        const hoursRemaining = Math.floor(
+          (expiresAt.getTime() - currentTime.getTime()) / (1000 * 60 * 60),
+        )
+        const timeRemaining =
+          hoursRemaining > 0
+            ? `${hoursRemaining} ${hoursRemaining === 1 ? "hour" : "hours"}`
+            : "less than an hour"
         await this.sendExpiringSoonNotification(timeRemaining)
       }
     }, checkInterval)
@@ -279,7 +282,12 @@ export class LinkedInClient extends PlatformClient {
     actionId?: string,
     generateAIImages: boolean = false,
     aiImageCount: number = 1,
-    aiImageModel: "dall-e-3" | "gpt-image-1" | "flux-pro" | "flux-dev" | "flux-schnell" = "dall-e-3",
+    aiImageModel:
+      | "dall-e-3"
+      | "gpt-image-1"
+      | "flux-pro"
+      | "flux-dev"
+      | "flux-schnell" = "dall-e-3",
     customImagePrompt: string = "",
     knowledgeGroundingEnabled?: boolean,
     knowledgeGroundingMode: "loose" | "strict" = "loose",

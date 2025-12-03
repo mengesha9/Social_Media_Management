@@ -1,31 +1,31 @@
-import logger from "@squib/logger";
+import logger from "@squib/logger"
 
 export interface MeetingData {
   transcript: {
-    id: string;
-    title: string;
-    date: number;
-    duration: number;
-    transcript_url: string;
-    host_email: string;
-    organizer_email: string;
-    meeting_link: string;
-    participants: string[];
+    id: string
+    title: string
+    date: number
+    duration: number
+    transcript_url: string
+    host_email: string
+    organizer_email: string
+    meeting_link: string
+    participants: string[]
     summary: {
-      short_overview: string | null;
-      bullet_gist: string;
-      gist: string;
-    };
+      short_overview: string | null
+      bullet_gist: string
+      gist: string
+    }
     sentences?: Array<{
-      index: number;
-      speaker_name: string;
-      speaker_id: string;
-      text: string;
-      raw_text: string;
-      start_time: number;
-      end_time: number;
-    }>;
-  };
+      index: number
+      speaker_name: string
+      speaker_id: string
+      text: string
+      raw_text: string
+      start_time: number
+      end_time: number
+    }>
+  }
 }
 
 // Valid options for where the contact found/heard of Squib
@@ -35,114 +35,105 @@ export type FromWhereSource =
   | "In person Event"
   | "Email"
   | "Lead Sourcing Software"
-  | null; // null when Claude cannot determine the source
+  | null // null when Claude cannot determine the source
 
 export interface ClaudeParticipant {
-  email: string;
-  first_name: string;
-  last_name: string;
-  company?: string; // Optional company name extracted from meeting content or email domain
-  from_where?: FromWhereSource; // Where the contact found/heard of Squib
+  email: string
+  first_name: string
+  last_name: string
+  company?: string // Optional company name extracted from meeting content or email domain
+  from_where?: FromWhereSource // Where the contact found/heard of Squib
 }
 
 export interface ClaudeTaskRecommendation {
-  task_type:
-    | "follow_up"
-    | "demo_prep"
-    | "proposal"
-    | "check_in"
-    | "contract_review"
-    | "custom";
-  title: string;
-  notes: string;
-  days_until_reminder: number; // How many days from now to schedule the reminder
-  priority: "low" | "medium" | "high";
+  task_type: "follow_up" | "demo_prep" | "proposal" | "check_in" | "contract_review" | "custom"
+  title: string
+  notes: string
+  days_until_reminder: number // How many days from now to schedule the reminder
+  priority: "low" | "medium" | "high"
 }
 
 export interface ClaudeMeetingAnalysis {
-  participants: ClaudeParticipant[];
-  flow_stage: string;
-  next_possible_stage: string;
-  task_recommendation?: ClaudeTaskRecommendation;
+  participants: ClaudeParticipant[]
+  flow_stage: string
+  next_possible_stage: string
+  task_recommendation?: ClaudeTaskRecommendation
 }
 
 export abstract class BasePrompt {
-  abstract buildPrompt(data: MeetingData): string;
+  abstract buildPrompt(data: MeetingData): string
 
   protected extractEmailsFromMeetingData(data: MeetingData): string[] {
-    const emails = new Set<string>();
+    const emails = new Set<string>()
 
     // Add host and organizer emails
     if (data.transcript.host_email) {
-      emails.add(data.transcript.host_email.toLowerCase().trim());
+      emails.add(data.transcript.host_email.toLowerCase().trim())
     }
     if (data.transcript.organizer_email) {
-      emails.add(data.transcript.organizer_email.toLowerCase().trim());
+      emails.add(data.transcript.organizer_email.toLowerCase().trim())
     }
 
     // Extract emails from participants array
     data.transcript.participants.forEach((participant) => {
       if (typeof participant === "string") {
         participant.split(",").forEach((email) => {
-          const cleanEmail = email.toLowerCase().trim();
+          const cleanEmail = email.toLowerCase().trim()
           if (cleanEmail && cleanEmail.includes("@")) {
-            emails.add(cleanEmail);
+            emails.add(cleanEmail)
           }
-        });
+        })
       }
-    });
+    })
 
-    return Array.from(emails);
+    return Array.from(emails)
   }
 
   protected formatRawTranscript(data: MeetingData): string {
     try {
-      if (
-        !data.transcript.sentences ||
-        data.transcript.sentences.length === 0
-      ) {
-        return "No raw transcript available.";
+      if (!data.transcript.sentences || data.transcript.sentences.length === 0) {
+        return "No raw transcript available."
       }
 
       // Format timestamp from seconds to MM:SS
       const formatTime = (seconds: number): string => {
-        const minutes = Math.floor(seconds / 60);
-        const secs = Math.floor(seconds % 60);
-        return `${minutes.toString().padStart(2, "0")}:${secs.toString().padStart(2, "0")}`;
-      };
+        const minutes = Math.floor(seconds / 60)
+        const secs = Math.floor(seconds % 60)
+        return `${minutes.toString().padStart(2, "0")}:${secs.toString().padStart(2, "0")}`
+      }
 
       // Group sentences by speaker segments to avoid repetitive speaker names
-      const formattedLines: string[] = [];
-      let currentSpeaker = "";
-      let currentSegment = "";
+      const formattedLines: string[] = []
+      let currentSpeaker = ""
+      let currentSegment = ""
 
       data.transcript.sentences.forEach((sentence) => {
-        const timestamp = formatTime(sentence.start_time);
-        const speaker = sentence.speaker_name || "Unknown Speaker";
-        const text = sentence.text || sentence.raw_text || "";
+        const timestamp = formatTime(sentence.start_time)
+        const speaker = sentence.speaker_name || "Unknown Speaker"
+        const text = sentence.text || sentence.raw_text || ""
 
         if (speaker !== currentSpeaker) {
           // New speaker, finish previous segment and start new one
           if (currentSegment) {
-            formattedLines.push(currentSegment);
+            formattedLines.push(currentSegment)
           }
-          currentSpeaker = speaker;
-          currentSegment = `[${timestamp}] ${speaker}: ${text}`;
+          currentSpeaker = speaker
+          currentSegment = `[${timestamp}] ${speaker}: ${text}`
         } else {
           // Same speaker, continue the segment
-          currentSegment += ` ${text}`;
+          currentSegment += ` ${text}`
         }
-      });
+      })
 
       // Add the last segment
       if (currentSegment) {
-        formattedLines.push(currentSegment);
+        formattedLines.push(currentSegment)
       }
 
-      return formattedLines.join("\n");
+      return formattedLines.join("\n")
     } catch (error) {
-      logger.error("Error formatting raw transcript:", error);
-      return "Error formatting raw transcript.";
+      logger.error("Error formatting raw transcript:", error)
+      return "Error formatting raw transcript."
     }
   }
 
@@ -191,6 +182,6 @@ IMPORTANT: For the task_recommendation field:
 - notes: Detailed context from the meeting about what needs to be done and why
 - days_until_reminder: How many days from now to remind (1-30 days, typically 1-7 for urgent, 7-14 for normal follow-ups)
 - priority: "low" for informational, "medium" for standard follow-ups, "high" for urgent/time-sensitive
-- Only include task_recommendation if there's a clear next action item from the meeting`;
+- Only include task_recommendation if there's a clear next action item from the meeting`
   }
 }

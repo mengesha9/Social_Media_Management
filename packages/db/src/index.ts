@@ -1,7 +1,7 @@
+import { config } from "dotenv"
 import { drizzle } from "drizzle-orm/postgres-js"
 import postgres from "postgres"
 import * as schema from "./schema"
-import { config } from "dotenv"
 
 config({ path: "../.env" })
 
@@ -45,7 +45,10 @@ export const db = drizzle({ client: getClient(), schema })
 // Export drizzle-orm functions to ensure same instance is used
 export {
   and,
+  arrayContains,
+  asc,
   between,
+  cosineDistance,
   count,
   desc,
   eq,
@@ -58,14 +61,11 @@ export {
   like,
   lt,
   lte,
+  ne,
   not,
   notInArray,
   or,
-  asc,
   sql,
-  ne,
-  cosineDistance,
-  arrayContains,
   type InferSelectModel,
   type SQL,
 } from "drizzle-orm"
@@ -235,39 +235,39 @@ export type AgentClient = (typeof agentClientEnum.enumValues)[number]
 export type { BusinessFile, ProgressData } from "./schema/onboarding/onboarding-schema"
 
 export type {
-  MeetingAssignment,
-  NewMeetingAssignment,
   AssignmentStatus,
   AssignmentType,
+  MeetingAssignment,
+  NewMeetingAssignment,
 } from "./schema/crm/meeting-assignment-schema"
 
 export type {
-  LinkedinAuthorExperience,
   LinkedinAuthorEducation,
+  LinkedinAuthorExperience,
 } from "./schema/dumps/linkedin-dump-schema"
 
-export type { ContactLink, NewContactLink, ContactType } from "./schema/crm/contact-links-schema"
+export type { ContactLink, ContactType, NewContactLink } from "./schema/crm/contact-links-schema"
 
 export type {
   AgentCredentials,
-  TwitterCredentials,
-  TwitterCredentialsOAuth,
-  LinkedInCredentials,
-  RedditCredentialsOAuth,
   AgentSettings,
-  TwitterAgentSettings,
-  LinkedinAgentSettings,
-  RedditAgentSettings,
-  MemoryAction,
-  MemoryStatus,
-  MemoryFeedback,
   BehaviorEnum,
-  KnowledgeGroundingConfig,
-  KnowledgeGroundingMode,
-  CadenceSnapshot,
   CadenceDayPreference,
   CadenceHourBlockPreference,
+  CadenceSnapshot,
   CadenceTypeDistribution,
+  KnowledgeGroundingConfig,
+  KnowledgeGroundingMode,
+  LinkedinAgentSettings,
+  LinkedInCredentials,
+  MemoryAction,
+  MemoryFeedback,
+  MemoryStatus,
+  RedditAgentSettings,
+  RedditCredentialsOAuth,
+  TwitterAgentSettings,
+  TwitterCredentials,
+  TwitterCredentialsOAuth,
 } from "./schema/sigma/sigma-schema"
 
 export type { ActionClassification } from "./schema/actions/action-classification-schema"
@@ -278,8 +278,8 @@ export type * from "./schema/actions/action-types"
 export type * from "./schema/sigma/sigma-types"
 export type * from "./schema/tracking/slack-invitation-schema"
 
-export type { ImageSummary } from "./schema/images/images-schema"
 export type { DocumentSummary } from "./schema/documents/documents-schema"
+export type { ImageSummary } from "./schema/images/images-schema"
 
 export type { AnalyticsCardViewOptions } from "./schema/user/user-schema"
 
@@ -293,24 +293,24 @@ export type { BrandAudit, NewBrandAudit } from "./schema/lead-magnet/brand-audit
 export type { FrequencyConfig } from "./schema/scheduling/scheduling-schema"
 
 export type {
-  FollowSettings,
-  NewFollowSettings,
   FollowActivity,
-  NewFollowActivity,
   FollowCandidate,
-  NewFollowCandidate,
+  FollowSettings,
   FollowSimilarAccount,
+  NewFollowActivity,
+  NewFollowCandidate,
+  NewFollowSettings,
   NewFollowSimilarAccount,
 } from "./schema/growth/follow-schema"
 
 export type { PooledTweet, RateLimitInfo } from "./schema/timeline/timeline-pool-schema"
 
 export type {
-  ToneLabel,
-  ToneDistribution,
-  ToneAttributes,
-  PlatformOverrides,
   EngagementMetrics,
+  PlatformOverrides,
+  ToneAttributes,
+  ToneDistribution,
+  ToneLabel,
 } from "./schema/tone/tone-schema"
 
 // Add cleanup handler for proper connection closing

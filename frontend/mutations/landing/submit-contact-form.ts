@@ -1,10 +1,7 @@
 "use server"
 
+import { ContactFormData, contactFormSchema } from "@/schemas/landing/contact-form-schema"
 import { db, inboundContactTable } from "@squib/db"
-import {
-  contactFormSchema,
-  ContactFormData,
-} from "@/schemas/landing/contact-form-schema"
 
 export async function submitContactForm(data: ContactFormData) {
   try {

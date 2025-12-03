@@ -1,5 +1,5 @@
-import z from "zod"
 import callLLM from "@squib/llm"
+import z from "zod"
 import { CharacterFileData, GenerationError } from "../client"
 
 const knowledgeResponseSchema = z.array(z.string())
@@ -19,29 +19,108 @@ export default async function generateKnowledge(data: CharacterFileData) {
   if (data.linkedinProfile) {
     const profile = data.linkedinProfile
     // Extract skills from various places in the profile
-    const skillsFromEducation = profile.educations_details?.match(/Skills:.*$/)?.[0]?.replace("Skills:", "").split("|") || []
-    const skillsFromExperience = profile.experience
-      ?.flatMap((exp) => exp.description?.match(/Skills:.*$/)?.[0]?.replace("Skills:", "").split(" · ") || [])
-      .filter(Boolean) || []
-    
+    const skillsFromEducation =
+      profile.educations_details
+        ?.match(/Skills:.*$/)?.[0]
+        ?.replace("Skills:", "")
+        .split("|") || []
+    const skillsFromExperience =
+      profile.experience
+        ?.flatMap(
+          (exp) =>
+            exp.description
+              ?.match(/Skills:.*$/)?.[0]
+              ?.replace("Skills:", "")
+              .split(" · ") || [],
+        )
+        .filter(Boolean) || []
+
     promptData.skills = [...new Set([...skillsFromEducation, ...skillsFromExperience])]
-    
+
     // Extract areas of expertise from experience titles and descriptions
-    promptData.expertise = profile.experience
-      ?.map((exp) => `${exp.title} - ${exp.company}`)
-      .slice(0, 5) || []
+    promptData.expertise =
+      profile.experience?.map((exp) => `${exp.title} - ${exp.company}`).slice(0, 5) || []
   }
 
   // Extract topics from social media posts
   if (data.twitterData || data.linkedinTimeline) {
     const allPosts = [
-      ...(data.twitterData?.flatMap((result) => result.tweets.map((tweet) => tweet.fullText)) || []),
+      ...(data.twitterData?.flatMap((result) => result.tweets.map((tweet) => tweet.fullText)) ||
+        []),
       ...(data.linkedinTimeline?.map((post) => post.post_text).filter(Boolean) || []),
     ]
-    
+
     // This is a simple topic extraction - in production you might want to use NLP
-    const commonWords = new Set(["the", "and", "for", "with", "that", "this", "from", "have", "will", "are", "can", "but", "not", "all", "would", "there", "their", "what", "out", "about", "who", "get", "which", "when", "make", "like", "time", "just", "know", "take", "into", "year", "your", "some", "could", "them", "see", "other", "than", "then", "now", "look", "only", "come", "its", "over", "think", "also", "back", "after", "use", "two", "how", "our", "work", "well", "way", "even", "new", "want", "because", "any", "these", "give", "day", "most", "us"])
-    
+    const commonWords = new Set([
+      "the",
+      "and",
+      "for",
+      "with",
+      "that",
+      "this",
+      "from",
+      "have",
+      "will",
+      "are",
+      "can",
+      "but",
+      "not",
+      "all",
+      "would",
+      "there",
+      "their",
+      "what",
+      "out",
+      "about",
+      "who",
+      "get",
+      "which",
+      "when",
+      "make",
+      "like",
+      "time",
+      "just",
+      "know",
+      "take",
+      "into",
+      "year",
+      "your",
+      "some",
+      "could",
+      "them",
+      "see",
+      "other",
+      "than",
+      "then",
+      "now",
+      "look",
+      "only",
+      "come",
+      "its",
+      "over",
+      "think",
+      "also",
+      "back",
+      "after",
+      "use",
+      "two",
+      "how",
+      "our",
+      "work",
+      "well",
+      "way",
+      "even",
+      "new",
+      "want",
+      "because",
+      "any",
+      "these",
+      "give",
+      "day",
+      "most",
+      "us",
+    ])
+
     const wordFrequency: Record<string, number> = {}
     allPosts.forEach((post) => {
       const words = post?.toLowerCase().match(/\b\w+\b/g) || []
@@ -51,7 +130,7 @@ export default async function generateKnowledge(data: CharacterFileData) {
         }
       })
     })
-    
+
     // Get top frequent words as potential topics
     promptData.topics = Object.entries(wordFrequency)
       .sort(([, a], [, b]) => b - a)

@@ -1,33 +1,45 @@
-import logger from "@squib/logger"
-import { FullTwitterAgent } from "../../types/agent"
 import {
+  actionsTable,
+  agentMetricsTable,
+  agentUserLogsTable,
+  and,
+  db,
+  desc,
+  eq,
+  gte,
+  PostVariation,
+  sql,
   Tweet,
   TwitterAction,
   TwitterActionData,
   TwitterAgentSettings,
   TwitterCredentials,
-  TwitterSuccessData,
-  TwitterReplyData,
   TwitterQuoteData,
-  TwitterLikeData,
-  TwitterRepostData,
-  PostVariation,
-  actionsTable,
-  agentMetricsTable,
-  db,
-  desc,
-  eq,
-  sql,
-  and,
-  gte,
-  agentUserLogsTable,
+  TwitterReplyData,
+  TwitterSuccessData,
 } from "@squib/db"
-import { MemoryAdapter } from "../../memory/MemoryAdapter"
-import { SigmaRuntime } from "../../core/SigmaRuntime"
-import { Memory } from "../../memory/types"
-import { BaseMemoryContext } from "../../memory/context-types"
 import callLLM from "@squib/llm"
+import logger from "@squib/logger"
 import { z } from "zod"
+import { CONFIG } from "../../config"
+import { SigmaRuntime } from "../../core/SigmaRuntime"
+import {
+  buildRelevanceProfileFromAgent,
+  evaluateCandidateRelevance,
+  PersonaRelevanceProfile,
+} from "../../engagement/relevanceGate"
+import { ANTHROPIC_KEY } from "../../index"
+import { BaseMemoryContext } from "../../memory/context-types"
+import { MemoryAdapter } from "../../memory/MemoryAdapter"
+import { Memory } from "../../memory/types"
+import { actionClassificationService } from "../../services/ActionClassificationService"
+import { NotificationService } from "../../services/notification-service"
+import { FullTwitterAgent } from "../../types/agent"
+import { getActiveDailyTopics } from "../../utils/dailyTopics"
+import { AgentProxyConfig } from "../../utils/getAgentProxy"
+import { TwitterClient } from "./client"
+import { TwitterFetchClient } from "./fetch"
+import { buildEnhancedReplyGenerationPromptV3 } from "./replyGenerationPromptV3"
 import {
   formatTweetForPrompt,
   sendLikeToTwitter,
@@ -35,20 +47,6 @@ import {
   sendReplyToTwitter,
   sendRepostToTwitter,
 } from "./utils"
-import { TwitterClient } from "./client"
-import { AgentProxyConfig } from "../../utils/getAgentProxy"
-import { ANTHROPIC_KEY } from "../../index"
-import { CONFIG } from "../../config"
-import { TwitterFetchClient } from "./fetch"
-import { NotificationService } from "../../services/notification-service"
-import { actionClassificationService } from "../../services/ActionClassificationService"
-import { buildEnhancedReplyGenerationPromptV3 } from "./replyGenerationPromptV3"
-import {
-  buildRelevanceProfileFromAgent,
-  evaluateCandidateRelevance,
-  PersonaRelevanceProfile,
-} from "../../engagement/relevanceGate"
-import { getActiveDailyTopics } from "../../utils/dailyTopics"
 
 type ActionType = "like" | "reply" | "repost" | "quote"
 
@@ -448,9 +446,7 @@ export class TwitterInteractionClient {
         .groupBy(actionsTable.type)
 
       // Convert query results to a map for easy lookup
-      const countMap = new Map<string, number>(
-        weeklyActions.map((row) => [row.type, row.count]),
-      )
+      const countMap = new Map<string, number>(weeklyActions.map((row) => [row.type, row.count]))
 
       // Initialize rate limits with actual counts from database
       this.rateLimits = {
@@ -722,19 +718,17 @@ export class TwitterInteractionClient {
             const allowedLanguages = this.settings.allowedLanguages || ["en"]
             const tweetLang = tweetData.tweet.language?.toLowerCase()
             let reason = "Pre-filtered: low quality/spam"
-            
+
             if (tweetLang && !allowedLanguages.includes(tweetLang)) {
               reason = `Pre-filtered: language not allowed`
-            } else if (!tweetData.tweet.language && !this.isTextInAllowedLanguage(tweetData.tweet.text || "", allowedLanguages)) {
+            } else if (
+              !tweetData.tweet.language &&
+              !this.isTextInAllowedLanguage(tweetData.tweet.text || "", allowedLanguages)
+            ) {
               reason = `Pre-filtered: language not allowed`
             }
-            
-            await this.storeDecision(
-              tweetData.memory.platformId!,
-              "none",
-              0,
-              reason,
-            )
+
+            await this.storeDecision(tweetData.memory.platformId!, "none", 0, reason)
           }
         }
       }
@@ -803,23 +797,33 @@ export class TwitterInteractionClient {
                   const activeDailyTopics = getActiveDailyTopics(character.dailyTopics as any)
                   const hasDailyTopics = activeDailyTopics !== null && activeDailyTopics.length > 0
 
-                  logger.info(`🎯 ACTION QUEUED ${hasDailyTopics ? '[WITH DAILY TOPICS]' : '[NO DAILY TOPICS]'}: ${bestAction.type.toUpperCase()} (score: ${bestAction.score})`)
-                  logger.info(`   📝 Tweet: @${tweetData.username}: "${tweetData.text?.substring(0, 80)}..."`)
+                  logger.info(
+                    `🎯 ACTION QUEUED ${hasDailyTopics ? "[WITH DAILY TOPICS]" : "[NO DAILY TOPICS]"}: ${bestAction.type.toUpperCase()} (score: ${bestAction.score})`,
+                  )
+                  logger.info(
+                    `   📝 Tweet: @${tweetData.username}: "${tweetData.text?.substring(0, 80)}..."`,
+                  )
                   if (hasDailyTopics && activeDailyTopics) {
                     logger.info(`   🎲 Daily Topics Active: [${activeDailyTopics.join(", ")}]`)
                   }
                   logger.info(`   💭 AI Reasoning: ${bestAction.reasoning}`)
                   let finalContent = bestAction.content
-                  if (bestAction.type === 'reply' && finalContent && tweetData.username) {
+                  if (bestAction.type === "reply" && finalContent && tweetData.username) {
                     const mention = `@${tweetData.username} `
-                    if (!finalContent.startsWith(mention) && !finalContent.startsWith(`@${tweetData.username}`)) {
+                    if (
+                      !finalContent.startsWith(mention) &&
+                      !finalContent.startsWith(`@${tweetData.username}`)
+                    ) {
                       finalContent = mention + finalContent
                     } else {
                       logger.info(`✅ [BATCH] @mention already present in batch reply`)
                     }
                     if (finalContent.length > 280) {
                       const remainingSpace = 280 - mention.length - 3 // -3 for "..."
-                      finalContent = mention + finalContent.substring(mention.length, mention.length + remainingSpace) + "..."
+                      finalContent =
+                        mention +
+                        finalContent.substring(mention.length, mention.length + remainingSpace) +
+                        "..."
                     }
                   }
 
@@ -910,7 +914,12 @@ export class TwitterInteractionClient {
     // Pre-filtering to reduce LLM calls
     // Skip low-quality tweets before expensive LLM processing
     if (!this.shouldProcessTweet(tweetText, likes, retweets, replies, username, tweetLanguage)) {
-      await this.storeDecision(memory.platformId, "none", 0, "Pre-filtered: low quality signal or language not allowed")
+      await this.storeDecision(
+        memory.platformId,
+        "none",
+        0,
+        "Pre-filtered: low quality signal or language not allowed",
+      )
       return
     }
 
@@ -1146,7 +1155,9 @@ export class TwitterInteractionClient {
       // Check for daily topics (these override normal topic selection)
       const dailyTopics = getActiveDailyTopics(character.dailyTopics as any)
       if (dailyTopics) {
-        logger.info(`✅ Using ${dailyTopics.length} daily topics for interaction scoring: ${dailyTopics.join(", ")}`)
+        logger.info(
+          `✅ Using ${dailyTopics.length} daily topics for interaction scoring: ${dailyTopics.join(", ")}`,
+        )
       } else {
         logger.info("⚠️ No active daily topics found, using normal topic selection")
       }
@@ -1350,20 +1361,32 @@ ${dailyTopics && dailyTopics.length > 0 ? `\n\nIMPORTANT: You have daily topics 
 
       // Check for daily topics (these override normal topic selection)
       let dailyTopics: string[] | null = null
-      logger.info(`🔍 DEBUG: Checking character.dailyTopics for reply generation: ${JSON.stringify(character.dailyTopics)}`)
+      logger.info(
+        `🔍 DEBUG: Checking character.dailyTopics for reply generation: ${JSON.stringify(character.dailyTopics)}`,
+      )
       if (character.dailyTopics) {
-        const dailyTopicsData = character.dailyTopics as { topics: string[]; setAt: string; expiresAt: string } | null
+        const dailyTopicsData = character.dailyTopics as {
+          topics: string[]
+          setAt: string
+          expiresAt: string
+        } | null
         logger.info(`🔍 DEBUG: dailyTopicsData for reply: ${JSON.stringify(dailyTopicsData)}`)
         if (dailyTopicsData && dailyTopicsData.topics && dailyTopicsData.topics.length > 0) {
           // Check if topics are still valid (not expired)
           const now = new Date()
           const expiryDate = new Date(dailyTopicsData.expiresAt)
-          logger.info(`🔍 DEBUG: Reply generation - Current time: ${now.toISOString()}, Expiry time: ${expiryDate.toISOString()}, Is active: ${now <= expiryDate}`)
+          logger.info(
+            `🔍 DEBUG: Reply generation - Current time: ${now.toISOString()}, Expiry time: ${expiryDate.toISOString()}, Is active: ${now <= expiryDate}`,
+          )
           if (now <= expiryDate) {
             dailyTopics = dailyTopicsData.topics
-            logger.info(`✅ Using ${dailyTopics.length} daily topics for reply generation: ${dailyTopics.join(", ")}`)
+            logger.info(
+              `✅ Using ${dailyTopics.length} daily topics for reply generation: ${dailyTopics.join(", ")}`,
+            )
           } else {
-            logger.info("⚠️ Daily topics have expired for reply generation, using normal topic selection")
+            logger.info(
+              "⚠️ Daily topics have expired for reply generation, using normal topic selection",
+            )
           }
         }
       } else {
@@ -1373,9 +1396,14 @@ ${dailyTopics && dailyTopics.length > 0 ? `\n\nIMPORTANT: You have daily topics 
       // Extract daily engagement rules from character
       let dailyEngagementRules: Array<{ topic: string; guideline: string }> | null = null
       if (character.dailyEngagementRules && Array.isArray(character.dailyEngagementRules)) {
-        dailyEngagementRules = character.dailyEngagementRules as Array<{ topic: string; guideline: string }>
+        dailyEngagementRules = character.dailyEngagementRules as Array<{
+          topic: string
+          guideline: string
+        }>
         logger.info(`✅ REPLY - Found ${dailyEngagementRules.length} engagement rules`)
-        logger.info(`📋 REPLY - Engagement rules topics: ${dailyEngagementRules.map(r => r.topic).join(", ")}`)
+        logger.info(
+          `📋 REPLY - Engagement rules topics: ${dailyEngagementRules.map((r) => r.topic).join(", ")}`,
+        )
       } else {
         logger.info(`❌ REPLY - No engagement rules found in character data`)
       }
@@ -1385,7 +1413,10 @@ ${dailyTopics && dailyTopics.length > 0 ? `\n\nIMPORTANT: You have daily topics 
       const topicContext = {
         topic: tweetText.substring(0, 100), // Use first 100 chars as topic
         reasoning: `Replying to @${tweet.username}'s tweet`,
-        keywords: tweetText.split(" ").filter((word) => word.length > 4).slice(0, 5), // Extract 5 keywords
+        keywords: tweetText
+          .split(" ")
+          .filter((word) => word.length > 4)
+          .slice(0, 5), // Extract 5 keywords
       }
 
       // Use V3 reply generation system
@@ -1396,7 +1427,10 @@ ${dailyTopics && dailyTopics.length > 0 ? `\n\nIMPORTANT: You have daily topics 
           authorName: tweet.username || "Unknown",
           authorHandle: tweet.username || "unknown",
           content: tweetText,
-          timestamp: typeof tweet.timestamp === "number" ? new Date(tweet.timestamp) : (tweet.timestamp || new Date()),
+          timestamp:
+            typeof tweet.timestamp === "number"
+              ? new Date(tweet.timestamp)
+              : tweet.timestamp || new Date(),
         },
         topicContext,
         minLength,
@@ -1448,7 +1482,8 @@ ${dailyTopics && dailyTopics.length > 0 ? `\n\nIMPORTANT: You have daily topics 
         logger.warn(`Reply with @mention too long (${finalReply.length} chars), truncating to 280`)
         // Truncate but keep the @mention intact
         const remainingSpace = 280 - mention.length - 3 // -3 for "..."
-        finalReply = mention + finalReply.substring(mention.length, mention.length + remainingSpace) + "..."
+        finalReply =
+          mention + finalReply.substring(mention.length, mention.length + remainingSpace) + "..."
       }
 
       // Generate variations
@@ -1490,14 +1525,20 @@ ${dailyTopics && dailyTopics.length > 0 ? `\n\nIMPORTANT: You have daily topics 
             let variationContent = v.reply
 
             // Ensure each variation also has @mention (safety check)
-            if (!variationContent.startsWith(mention) && !variationContent.startsWith(`@${username}`)) {
+            if (
+              !variationContent.startsWith(mention) &&
+              !variationContent.startsWith(`@${username}`)
+            ) {
               variationContent = mention + variationContent
             }
 
             // Validate variation length with @mention
             if (variationContent.length > 280) {
               const remainingSpace = 280 - mention.length - 3
-              variationContent = mention + variationContent.substring(mention.length, mention.length + remainingSpace) + "..."
+              variationContent =
+                mention +
+                variationContent.substring(mention.length, mention.length + remainingSpace) +
+                "..."
             }
 
             return {
@@ -1530,7 +1571,7 @@ ${dailyTopics && dailyTopics.length > 0 ? `\n\nIMPORTANT: You have daily topics 
           objectives: ["Primary reply following character voice and guidelines"],
           isOriginal: true,
         },
-        ...variations
+        ...variations,
       ]
 
       return {
@@ -1548,12 +1589,14 @@ ${dailyTopics && dailyTopics.length > 0 ? `\n\nIMPORTANT: You have daily topics 
       logger.error("Failed to generate reply:", error)
       return {
         reply: "Thanks for sharing this!",
-        variations: [{
-          content: "Thanks for sharing this!",
-          thought: "Error fallback reply",
-          style: "original",
-          isOriginal: true,
-        }],
+        variations: [
+          {
+            content: "Thanks for sharing this!",
+            thought: "Error fallback reply",
+            style: "original",
+            isOriginal: true,
+          },
+        ],
         originalVersion: {
           content: "Thanks for sharing this!",
           thought: "Error fallback reply",
@@ -1744,7 +1787,7 @@ Return your response in this exact JSON format:
       const stylePost = character.style?.post?.join(", ") || ""
       const styleText = `${styleAll} ${stylePost}`.trim()
 
-      const maxLength = Math.min(character.postLengthConstraints?.max || 280, 280) 
+      const maxLength = Math.min(character.postLengthConstraints?.max || 280, 280)
       const minLength = character.postLengthConstraints?.min || 30
 
       const prompt = `You are ${character.name}, adding your perspective to this tweet via quote tweet. Be insightful but concise.
@@ -1882,7 +1925,7 @@ STYLE REQUIREMENTS:
           objectives: ["Primary quote following character voice and guidelines"],
           isOriginal: true,
         },
-        ...variations
+        ...variations,
       ]
 
       return {
@@ -1900,12 +1943,14 @@ STYLE REQUIREMENTS:
       logger.error("Failed to generate quote:", error)
       return {
         quote: "Great point!",
-        variations: [{
-          content: "Great point!",
-          thought: "Error fallback quote",
-          style: "original",
-          isOriginal: true,
-        }],
+        variations: [
+          {
+            content: "Great point!",
+            thought: "Error fallback quote",
+            style: "original",
+            isOriginal: true,
+          },
+        ],
         originalVersion: {
           content: "Great point!",
           thought: "Error fallback quote",
@@ -2213,14 +2258,19 @@ Return your response in this exact JSON format:
 
     const allowedLanguages = this.settings.allowedLanguages || ["en"]
     const tweetLanguage = action.tweet.language?.toLowerCase()
-    
+
     if (tweetLanguage && !allowedLanguages.includes(tweetLanguage)) {
       logger.debug(`Skipping ${action.type} for tweet ${action.tweetId} - language not allowed`)
       return
     }
-    
-    if (!tweetLanguage && !this.isTextInAllowedLanguage(action.tweet.text || "", allowedLanguages)) {
-      logger.debug(`Skipping ${action.type} for tweet ${action.tweetId} - text doesn't match allowed languages`)
+
+    if (
+      !tweetLanguage &&
+      !this.isTextInAllowedLanguage(action.tweet.text || "", allowedLanguages)
+    ) {
+      logger.debug(
+        `Skipping ${action.type} for tweet ${action.tweetId} - text doesn't match allowed languages`,
+      )
       return
     }
 
@@ -2266,7 +2316,7 @@ Return your response in this exact JSON format:
                 const twitterActionData = this.scoredActionToTwitterAction(action)
                 const result = await this.sendAction(twitterActionData)
                 const finalActionData = this.scoredActionToTwitterAction(action, result)
-                
+
                 const autoActionResult = await db
                   .insert(actionsTable)
                   .values({
@@ -2303,7 +2353,7 @@ Return your response in this exact JSON format:
                 break
               case "approval":
                 const pendingActionData = this.scoredActionToTwitterAction(action)
-                
+
                 const pendingActionResult = await db
                   .insert(actionsTable)
                   .values({
@@ -2336,7 +2386,7 @@ Return your response in this exact JSON format:
                 if (this.notificationService.isEnabled()) {
                   await this.notificationService.notifyActionCreated(
                     pendingActionResult[0],
-                    this.agentData.id
+                    this.agentData.id,
                   )
                 }
 
@@ -2411,7 +2461,7 @@ Return your response in this exact JSON format:
               const bestTwitterActionData = this.scoredActionToTwitterAction(bestAction)
               const result = await this.sendAction(bestTwitterActionData)
               const bestFinalActionData = this.scoredActionToTwitterAction(bestAction, result)
-              
+
               const autoActionResult = await db
                 .insert(actionsTable)
                 .values({
@@ -2447,7 +2497,7 @@ Return your response in this exact JSON format:
 
             case "approval":
               const bestPendingActionData = this.scoredActionToTwitterAction(bestAction)
-              
+
               const pendingActionResult = await db
                 .insert(actionsTable)
                 .values({
@@ -2479,7 +2529,7 @@ Return your response in this exact JSON format:
               if (this.notificationService.isEnabled()) {
                 await this.notificationService.notifyActionCreated(
                   pendingActionResult[0],
-                  this.agentData.id
+                  this.agentData.id,
                 )
               }
               break
@@ -2521,14 +2571,14 @@ Return your response in this exact JSON format:
       if (action.originalVersion) {
         variations.push({
           ...action.originalVersion,
-          isOriginal: true
+          isOriginal: true,
         })
       } else if (action.content) {
         // Fallback if no originalVersion provided
         variations.push({
           content: action.content,
           thought: action.thought || "Original version",
-          isOriginal: true
+          isOriginal: true,
         })
       }
 
@@ -2546,14 +2596,14 @@ Return your response in this exact JSON format:
         content: action.content,
         quotedTweet: action.tweet as Tweet,
         selectedIndex: 0,
-        variations: variations
+        variations: variations,
       }),
 
       ...(action.type === "reply" && {
         content: action.content,
         replyingTo: action.tweet as Tweet,
         selectedIndex: 0,
-        variations: variations
+        variations: variations,
       }),
 
       ...(action.type === "repost" && { repostedTweet: action.tweet as Tweet }),
@@ -2747,7 +2797,8 @@ Return your response in this exact JSON format:
               agentId: this.agentData.id,
               level: "warn",
               data: {
-                message: "Your agent has been taking too many actions and will chill out for a bit. Reply actions are temporarily paused to avoid rate limits.",
+                message:
+                  "Your agent has been taking too many actions and will chill out for a bit. Reply actions are temporarily paused to avoid rate limits.",
                 code: 429,
                 hasAction: false,
                 data: {
@@ -2790,7 +2841,8 @@ Return your response in this exact JSON format:
               agentId: this.agentData.id,
               level: "warn",
               data: {
-                message: "Your agent has been taking too many actions and will chill out for a bit. Quote tweet actions are temporarily paused to avoid rate limits.",
+                message:
+                  "Your agent has been taking too many actions and will chill out for a bit. Quote tweet actions are temporarily paused to avoid rate limits.",
                 code: 429,
                 hasAction: false,
                 data: {
@@ -2896,7 +2948,7 @@ Return your response in this exact JSON format:
     if (text.includes(`@${this.credentials.username}`)) return true
 
     const allowedLanguages = this.settings.allowedLanguages || ["en"]
-    
+
     if (language) {
       const tweetLang = language.toLowerCase()
       if (!allowedLanguages.includes(tweetLang)) {
@@ -2994,16 +3046,18 @@ Return your response in this exact JSON format:
     }
 
     // Check for non-Latin scripts (common indicators of non-English languages)
-    const nonLatinScripts = /[\u4e00-\u9fff\u3040-\u309f\u30a0-\u30ff\u0400-\u04ff\u0590-\u05ff\u0600-\u06ff\u0e00-\u0e7f\u1100-\u11ff\uac00-\ud7af]/
+    const nonLatinScripts =
+      /[\u4e00-\u9fff\u3040-\u309f\u30a0-\u30ff\u0400-\u04ff\u0590-\u05ff\u0600-\u06ff\u0e00-\u0e7f\u1100-\u11ff\uac00-\ud7af]/
     if (nonLatinScripts.test(cleanText)) {
       // Check if any allowed language uses non-Latin scripts
       const nonLatinLanguages = ["ja", "zh", "ko", "th", "ar", "he", "ru", "uk", "bg", "sr", "el"]
-      return allowedLanguages.some(lang => nonLatinLanguages.includes(lang))
+      return allowedLanguages.some((lang) => nonLatinLanguages.includes(lang))
     }
 
     // Check for English if it's in allowed languages
     if (allowedLanguages.includes("en")) {
-      const commonEnglishWords = /\b(the|and|is|are|was|were|this|that|with|from|have|has|had|you|your|they|them|their|what|when|where|why|how|can|could|should|would|will|been|being|been)\b/i
+      const commonEnglishWords =
+        /\b(the|and|is|are|was|were|this|that|with|from|have|has|had|you|your|they|them|their|what|when|where|why|how|can|could|should|would|will|been|being|been)\b/i
       if (commonEnglishWords.test(cleanText)) {
         return true
       }
@@ -3011,7 +3065,8 @@ Return your response in this exact JSON format:
 
     // Check for Spanish if it's in allowed languages
     if (allowedLanguages.includes("es")) {
-      const commonSpanishWords = /\b(el|la|los|las|de|que|y|a|en|un|una|con|por|para|es|son|está|están|tiene|tienen|fue|fueron|ser|estar|haber|tener|hacer|poder|decir|ir|ver|dar|saber|querer|llegar|pasar|deber|poner|parecer|quedar|hablar|llevar|dejar|seguir|encontrar|llamar|venir|pensar|salir|volver|tomar|conocer|vivir|sentir|tratar|mirar|contar|empezar|esperar|buscar|existir|entrar|trabajar|escribir|subir|perder|recibir|recordar|terminar|permitir|aparecer|conseguir|comenzar|servir|sacar|necesitar|mantener|resultar|leer|caer|cambiar|presentar|crear|abrir|considerar|oír|acabar|convertir|ganar|formar|traer|partir|morir|aceptar|realizar|suponer|comprender|lograr|explicar|preguntar|tocar|reconocer|estudiar|alcanzar|nacer|dirigir|romper|utilizar|mostrar|ocurrir|señalar|jugar|elegir|construir|ocurrir)\b/i
+      const commonSpanishWords =
+        /\b(el|la|los|las|de|que|y|a|en|un|una|con|por|para|es|son|está|están|tiene|tienen|fue|fueron|ser|estar|haber|tener|hacer|poder|decir|ir|ver|dar|saber|querer|llegar|pasar|deber|poner|parecer|quedar|hablar|llevar|dejar|seguir|encontrar|llamar|venir|pensar|salir|volver|tomar|conocer|vivir|sentir|tratar|mirar|contar|empezar|esperar|buscar|existir|entrar|trabajar|escribir|subir|perder|recibir|recordar|terminar|permitir|aparecer|conseguir|comenzar|servir|sacar|necesitar|mantener|resultar|leer|caer|cambiar|presentar|crear|abrir|considerar|oír|acabar|convertir|ganar|formar|traer|partir|morir|aceptar|realizar|suponer|comprender|lograr|explicar|preguntar|tocar|reconocer|estudiar|alcanzar|nacer|dirigir|romper|utilizar|mostrar|ocurrir|señalar|jugar|elegir|construir|ocurrir)\b/i
       if (commonSpanishWords.test(cleanText)) {
         return true
       }
@@ -3019,7 +3074,8 @@ Return your response in this exact JSON format:
 
     // Check for French if it's in allowed languages
     if (allowedLanguages.includes("fr")) {
-      const commonFrenchWords = /\b(le|la|les|de|du|des|et|à|un|une|il|elle|nous|vous|ils|elles|être|avoir|faire|aller|venir|voir|savoir|vouloir|pouvoir|dire|parler|prendre|mettre|donner|trouver|connaître|vivre|falloir|penser|devoir|laisser|passer|rester|entendre|sortir|revenir|arriver|porter|montrer|finir|commencer|appeler|arrêter|attendre|chercher|entrer|regarder|comprendre|continuer|couper|descendre|écrire|essayer|fermer|jouer|manger|ouvrir|partir|perdre|plaire|reprendre|reposer|rester|retourner|sentir|servir|sortir|suivre|tenir|tomber|tourner|travailler|tuer|utiliser)\b/i
+      const commonFrenchWords =
+        /\b(le|la|les|de|du|des|et|à|un|une|il|elle|nous|vous|ils|elles|être|avoir|faire|aller|venir|voir|savoir|vouloir|pouvoir|dire|parler|prendre|mettre|donner|trouver|connaître|vivre|falloir|penser|devoir|laisser|passer|rester|entendre|sortir|revenir|arriver|porter|montrer|finir|commencer|appeler|arrêter|attendre|chercher|entrer|regarder|comprendre|continuer|couper|descendre|écrire|essayer|fermer|jouer|manger|ouvrir|partir|perdre|plaire|reprendre|reposer|rester|retourner|sentir|servir|sortir|suivre|tenir|tomber|tourner|travailler|tuer|utiliser)\b/i
       if (commonFrenchWords.test(cleanText)) {
         return true
       }
@@ -3441,10 +3497,10 @@ Return your response in this exact JSON format:
     tweetsData: Array<{ tweet: Tweet; memory: Memory }>,
   ): Array<{ tweet: Tweet; memory: Memory }> {
     const allowedLanguages = this.settings.allowedLanguages || ["en"]
-    
+
     return tweetsData.filter(({ tweet, memory }) => {
       const tweetLanguage = tweet.language?.toLowerCase()
-      
+
       if (tweetLanguage) {
         if (!allowedLanguages.includes(tweetLanguage)) {
           logger.debug(`Filtered tweet ${tweet.id} - language '${tweet.language}' not allowed`)
@@ -3540,7 +3596,7 @@ Return your response in this exact JSON format:
     const contentMatch = memory.content.match(
       /^@(\w+): ([\s\S]*?)\n\[(\d+) likes, (\d+) retweets, (\d+) replies\](\n\[avatar:([^\]]+)\])?$/,
     )
-    
+
     if (contentMatch) {
       username = contentMatch[1]
       tweetText = contentMatch[2]
@@ -3568,16 +3624,21 @@ Return your response in this exact JSON format:
       const langTag = memory.tags.find((tag: string) => tag.startsWith("lang:"))
       if (langTag) {
         tweetLanguage = langTag.replace("lang:", "")
-        logger.info(`Extracted language '${tweetLanguage}' from memory tags for tweet ${memory.platformId}`, {
-          tags: memory.tags,
-          langTag: langTag,
-        })
+        logger.info(
+          `Extracted language '${tweetLanguage}' from memory tags for tweet ${memory.platformId}`,
+          {
+            tags: memory.tags,
+            langTag: langTag,
+          },
+        )
       }
     }
     // Fallback to context if available (for newly created memories)
     if (!tweetLanguage && (memory as any).context?.language) {
       tweetLanguage = (memory as any).context.language
-      logger.info(`Extracted language '${tweetLanguage}' from memory context for tweet ${memory.platformId}`)
+      logger.info(
+        `Extracted language '${tweetLanguage}' from memory context for tweet ${memory.platformId}`,
+      )
     }
 
     // Create Tweet object
@@ -3627,7 +3688,9 @@ Return your response in this exact JSON format:
     // Check for daily topics (these override normal topic selection)
     const dailyTopics = getActiveDailyTopics(character.dailyTopics as any)
     if (dailyTopics) {
-      logger.info(`✅ [BATCH] Using ${dailyTopics.length} daily topics for interaction scoring: ${dailyTopics.join(", ")}`)
+      logger.info(
+        `✅ [BATCH] Using ${dailyTopics.length} daily topics for interaction scoring: ${dailyTopics.join(", ")}`,
+      )
     } else {
       logger.info("⚠️ [BATCH] No active daily topics found, using normal topic selection")
     }
@@ -3639,9 +3702,10 @@ Return your response in this exact JSON format:
       : "No style defined"
 
     // Use daily topics if available, otherwise use normal topics
-    const topicsText = dailyTopics && dailyTopics.length > 0
-      ? dailyTopics.join(", ")
-      : character.topics?.join(", ") || ""
+    const topicsText =
+      dailyTopics && dailyTopics.length > 0
+        ? dailyTopics.join(", ")
+        : character.topics?.join(", ") || ""
 
     const batchPrompt = `You are ${character.name}, analyzing multiple tweets to decide engagement actions.
 
@@ -3981,7 +4045,7 @@ Return analysis for all ${tweetsData.length} tweets in order. Focus on quality e
    */
   async generateReplyVariations(
     actionId: string,
-    existingContent: string
+    existingContent: string,
   ): Promise<{ variations: any[] } | null> {
     try {
       // Get the existing action to extract tweet data
@@ -4035,7 +4099,7 @@ Return analysis for all ${tweetsData.length} tweets in order. Focus on quality e
           objectives: ["Primary reply following character voice and guidelines"],
           isOriginal: true,
         },
-        ...replyResult.variations.slice(1) // Skip the original from generated variations
+        ...replyResult.variations.slice(1), // Skip the original from generated variations
       ]
 
       // Update the existing action with new variations
@@ -4064,7 +4128,7 @@ Return analysis for all ${tweetsData.length} tweets in order. Focus on quality e
    */
   async generateQuoteVariations(
     actionId: string,
-    existingContent: string
+    existingContent: string,
   ): Promise<{ variations: any[] } | null> {
     try {
       // Get the existing action to extract tweet data
@@ -4118,7 +4182,7 @@ Return analysis for all ${tweetsData.length} tweets in order. Focus on quality e
           objectives: ["Primary quote following character voice and guidelines"],
           isOriginal: true,
         },
-        ...quoteResult.variations.slice(1) // Skip the original from generated variations
+        ...quoteResult.variations.slice(1), // Skip the original from generated variations
       ]
 
       // Update the existing action with new variations

@@ -1,6 +1,6 @@
-'use client'
+"use client"
 
-import { useState } from "react"
+import { Button } from "@/components/ui/button"
 import {
   Dialog,
   DialogContent,
@@ -10,15 +10,15 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog"
-import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { fetchWithAuthClient } from "@/lib/fetches/fetchWithAuthClient"
 import { useAgentAnalytics } from "@/features/NEW_analytics/analytics-provider"
+import { fetchWithAuthClient } from "@/lib/fetches/fetchWithAuthClient"
 import { toast } from "@/utils/toast"
-import { Share2Icon, ClipboardIcon } from "lucide-react"
-import { InferSelectModel, actionsTable } from "@squib/db"
 import { cn } from "@/utils/ui/utils"
+import { InferSelectModel, actionsTable } from "@squib/db"
+import { ClipboardIcon, Share2Icon } from "lucide-react"
+import { useState } from "react"
 
 type ShareReviewLinkDialogProps = {
   action: InferSelectModel<typeof actionsTable>
@@ -186,10 +186,7 @@ export function ShareReviewLinkDialog({
   return (
     <Dialog open={isOpen} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
-        <Button
-          size={size}
-          className={cn("gap-2", className)}
-        >
+        <Button size={size} className={cn("gap-2", className)}>
           <Share2Icon className="size-4" />
           {/* Share link */}
         </Button>
@@ -241,7 +238,7 @@ export function ShareReviewLinkDialog({
             />
           </div>
           {shareLink && (
-            <div className="rounded-md border border-border/70 bg-muted/30 p-3 text-xs text-muted-foreground break-all">
+            <div className="border-border/70 bg-muted/30 text-muted-foreground rounded-md border p-3 text-xs break-all">
               {shareLink}
             </div>
           )}
@@ -259,7 +256,12 @@ export function ShareReviewLinkDialog({
                 <ClipboardIcon className="size-4" />
                 Copy link
               </Button>
-              <Button variant="secondary" onClick={handleCreateLink} disabled={isLoading} className="gap-2">
+              <Button
+                variant="secondary"
+                onClick={handleCreateLink}
+                disabled={isLoading}
+                className="gap-2"
+              >
                 <Share2Icon className="size-4" />
                 Create another
               </Button>
@@ -275,4 +277,3 @@ export function ShareReviewLinkDialog({
     </Dialog>
   )
 }
-

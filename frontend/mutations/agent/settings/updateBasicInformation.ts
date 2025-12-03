@@ -1,16 +1,13 @@
 "use server"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
-import { db, agentsTable, onboardingTable, eq, InferSelectModel } from "@squib/db"
 import { researchBasicInformationSchema } from "@/schemas/onboarding/research-schemas"
+import { agentsTable, db, eq, InferSelectModel, onboardingTable } from "@squib/db"
 import { z } from "zod"
 import { partiallyRegenerateCharacter } from "./partiallyRegenerateCharacter"
 
 type BasicInformationInput = z.infer<typeof researchBasicInformationSchema>
 
-export default async function updateBasicInformation(
-  data: BasicInformationInput,
-  agentId: string
-) {
+export default async function updateBasicInformation(data: BasicInformationInput, agentId: string) {
   try {
     const { data: user, error } = await getUserInfo({ withAgents: true })
     if (error || !user) {
@@ -18,7 +15,7 @@ export default async function updateBasicInformation(
     }
 
     const agent = user.agents.find(
-      (agent: InferSelectModel<typeof agentsTable>) => agent.id === agentId
+      (agent: InferSelectModel<typeof agentsTable>) => agent.id === agentId,
     )
     if (!agent) {
       return { error: "Agent not found" }

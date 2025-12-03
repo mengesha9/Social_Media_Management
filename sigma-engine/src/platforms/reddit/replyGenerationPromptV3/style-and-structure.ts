@@ -12,154 +12,154 @@ const replyStructures = [
   "Strong agreement: Express full support with reasoning.",
   "Build on their point: Expand what they said.",
   "Second this: Affirm and maybe add why.",
-  
+
   // Disagreement (respectful)
   "Friendly correction: Point out an error gently.",
   "Respectful disagreement: Share why you see it differently.",
   "Alternative perspective: Offer a different angle to consider.",
   "Nuanced disagreement: Agree partially but push back on part.",
   "Devil's advocate: Present the opposite view fairly.",
-  
+
   // Questions
   "Ask for clarification: Request more details on their point.",
   "Follow-up question: Dig deeper into what they said.",
   "Curious inquiry: Ask about an aspect they didn't cover.",
   "Genuine question: Express real curiosity about something.",
   "Clarifying question: Make sure you understand correctly.",
-  
+
   // Building on ideas
   "Build on idea: Expand their thought in a new direction.",
   "Connect to related topic: Link to something similar.",
   "Practical application: Show how their idea could be used.",
   "Extend the logic: Take their reasoning further.",
   "Add another angle: Introduce a related perspective.",
-  
+
   // Helpful additions
   "Share resource: Link to something relevant they might like.",
   "Provide example: Illustrate their point with a specific case.",
   "Add context: Give background that enriches their comment.",
   "Supplement info: Add details they might have missed.",
   "Provide source: Back up their claim with evidence.",
-  
+
   // Humor & personality
   "Humorous addition: Add a lighthearted joke or observation.",
   "Playful tease: Gentle ribbing in good fun.",
   "Self-deprecating story: Share a relevant failure or mistake.",
   "Witty remark: Make a clever observation.",
   "Funny anecdote: Share a brief amusing story.",
-  
+
   // Personal experiences
   "Share experience: Relate with a similar story.",
   "Personal parallel: Share when you encountered something similar.",
   "Contrasting experience: Share how your experience differed.",
   "Lesson learned: Share what a similar situation taught you.",
   "War story: Share a challenging related experience.",
-  
+
   // Analysis & insight
   "Analyze their point: Break down what makes it work/not work.",
   "Identify pattern: Point out a trend in what they described.",
   "Root cause: Explain why what they noticed happens.",
   "Implications: Discuss what their observation means.",
   "Connect dots: Link their observation to other factors.",
-  
+
   // Corrections & clarifications
   "Gentle correction: Fix a misunderstanding kindly.",
   "Clarify misconception: Clear up a common error.",
   "Add nuance: Make their point more precise.",
   "Important distinction: Point out a subtle but key difference.",
   "Technical correction: Fix a factual error politely.",
-  
+
   // Appreciation & validation
   "Appreciate insight: Thank them for valuable perspective.",
   "Validate experience: Confirm their experience is real/common.",
   "Acknowledge effort: Recognize their contribution.",
   "Express gratitude: Thank them for sharing.",
   "Recognize value: Point out why their comment matters.",
-  
+
   // Comparisons
   "Compare to X: Relate their point to something else.",
   "Contrast with Y: Show how it differs from another case.",
   "Similar situation: Share a parallel scenario.",
   "Different context: Show how it varies elsewhere.",
   "Historical comparison: Relate to a past example.",
-  
+
   // Warnings & cautions
   "Add caveat: Point out an important exception.",
   "Warn about X: Caution about a potential issue.",
   "Note limitation: Point out where their idea might not apply.",
   "Identify risk: Mention a potential downside.",
   "Important consideration: Raise something to think about.",
-  
+
   // Encouragement
   "Encourage them: Support their effort or journey.",
   "Affirm approach: Validate their method.",
   "Boost confidence: Reassure them they're on right track.",
   "Share hope: Offer optimistic perspective.",
   "Motivate continuation: Encourage them to keep going.",
-  
+
   // Skepticism (constructive)
   "Question assumption: Challenge an underlying premise.",
   "Ask for evidence: Request source or proof.",
   "Express doubt: Share why you're skeptical.",
   "Need more info: Say you can't judge without details.",
   "Reservation: Share why you're not fully convinced.",
-  
+
   // Explanations
   "Explain why: Elaborate on reasoning behind something.",
   "Break it down: Simplify a complex point.",
   "ELI5 version: Explain simply for others.",
   "Technical explanation: Provide detailed mechanics.",
   "Contextual background: Give history or context.",
-  
+
   // Recommendations
   "Suggest alternative: Recommend different approach.",
   "Share what worked: Tell them what succeeded for you.",
   "Advise caution: Suggest being careful with something.",
   "Recommend resource: Point to helpful tool/guide.",
   "Better option: Suggest improvement to their approach.",
-  
+
   // Empathy & understanding
   "Empathize: Share that you understand their feeling.",
   "Relate to struggle: Connect with their difficulty.",
   "Validate frustration: Acknowledge their annoyance is fair.",
   "Show understanding: Demonstrate you get their position.",
   "Sympathize: Express compassion for their situation.",
-  
+
   // Quick reactions
   "Express surprise: React to unexpected info.",
   "Show interest: Indicate you find it intriguing.",
   "React emotionally: Share genuine feeling about it.",
   "Quick validation: Brief affirmation.",
   "Short agreement: Concise support.",
-  
+
   // Meta-comments
   "Comment on discussion: Observe the conversation itself.",
   "Note thread quality: Appreciate good discussion.",
   "Acknowledge complexity: Note topic is nuanced.",
   "Appreciate thread: Thank everyone for good convo.",
   "Meta observation: Notice pattern in discussion.",
-  
+
   // Seeking & sharing
   "Ask for recommendation: Request suggestions.",
   "Share tip: Offer helpful advice.",
   "Request elaboration: Ask them to expand.",
   "Offer assistance: Volunteer to help.",
   "Share shortcut: Provide easier method.",
-  
+
   // Updates & follow-ups
   "Provide update: Share recent development.",
   "Follow up: Continue previous point.",
   "New information: Add recently learned fact.",
   "Changed mind: Explain shift in thinking.",
   "Additional thought: Add something you just realized.",
-  
+
   // Observations
   "Notice detail: Point out something subtle.",
   "Identify issue: Highlight a problem.",
   "Spot inconsistency: Note contradiction.",
   "Recognize pattern: See trend in what they said.",
   "Interesting angle: Point out unique aspect.",
-  
+
   // Practical help
   "Troubleshoot: Help solve their problem.",
   "Suggest fix: Recommend solution.",
@@ -171,56 +171,149 @@ const replyStructures = [
 // Reddit-specific comment moods (~105 options for variety)
 const replyMoods = [
   // Supportive & helpful
-  "Supportive", "Helpful", "Encouraging", "Constructive", "Collaborative",
-  "Cooperative", "Friendly", "Welcoming", "Warm", "Kind",
-  
+  "Supportive",
+  "Helpful",
+  "Encouraging",
+  "Constructive",
+  "Collaborative",
+  "Cooperative",
+  "Friendly",
+  "Welcoming",
+  "Warm",
+  "Kind",
+
   // Curious & engaged
-  "Curious", "Inquisitive", "Interested", "Engaged", "Attentive",
-  "Thoughtful", "Wondering", "Exploratory", "Open-minded", "Receptive",
-  
+  "Curious",
+  "Inquisitive",
+  "Interested",
+  "Engaged",
+  "Attentive",
+  "Thoughtful",
+  "Wondering",
+  "Exploratory",
+  "Open-minded",
+  "Receptive",
+
   // Authentic & genuine
-  "Authentic", "Genuine", "Sincere", "Honest", "Transparent",
-  "Real", "Straightforward", "Direct", "Candid", "Frank",
-  
+  "Authentic",
+  "Genuine",
+  "Sincere",
+  "Honest",
+  "Transparent",
+  "Real",
+  "Straightforward",
+  "Direct",
+  "Candid",
+  "Frank",
+
   // Casual & relaxed
-  "Casual", "Relaxed", "Laid-back", "Easygoing", "Conversational",
-  "Informal", "Natural", "Unforced", "Chill", "Comfortable",
-  
+  "Casual",
+  "Relaxed",
+  "Laid-back",
+  "Easygoing",
+  "Conversational",
+  "Informal",
+  "Natural",
+  "Unforced",
+  "Chill",
+  "Comfortable",
+
   // Thoughtful & analytical
-  "Analytical", "Thoughtful", "Reflective", "Contemplative", "Measured",
-  "Reasoned", "Logical", "Systematic", "Methodical", "Careful",
-  
+  "Analytical",
+  "Thoughtful",
+  "Reflective",
+  "Contemplative",
+  "Measured",
+  "Reasoned",
+  "Logical",
+  "Systematic",
+  "Methodical",
+  "Careful",
+
   // Enthusiastic & positive
-  "Enthusiastic", "Excited", "Energetic", "Positive", "Upbeat",
-  "Optimistic", "Cheerful", "Bright", "Animated",
-  
+  "Enthusiastic",
+  "Excited",
+  "Energetic",
+  "Positive",
+  "Upbeat",
+  "Optimistic",
+  "Cheerful",
+  "Bright",
+  "Animated",
+
   // Empathetic & understanding
-  "Empathetic", "Understanding", "Compassionate", "Sympathetic", "Patient",
-  "Considerate", "Sensitive", "Caring", "Gentle",
-  
+  "Empathetic",
+  "Understanding",
+  "Compassionate",
+  "Sympathetic",
+  "Patient",
+  "Considerate",
+  "Sensitive",
+  "Caring",
+  "Gentle",
+
   // Humorous & light
-  "Humorous", "Lighthearted", "Playful", "Witty", "Amusing",
-  "Cheeky", "Tongue-in-cheek", "Self-deprecating", "Droll",
-  
+  "Humorous",
+  "Lighthearted",
+  "Playful",
+  "Witty",
+  "Amusing",
+  "Cheeky",
+  "Tongue-in-cheek",
+  "Self-deprecating",
+  "Droll",
+
   // Respectful & polite
-  "Respectful", "Polite", "Courteous", "Civil", "Gracious",
-  "Diplomatic", "Tactful", "Considerate", "Well-mannered",
-  
+  "Respectful",
+  "Polite",
+  "Courteous",
+  "Civil",
+  "Gracious",
+  "Diplomatic",
+  "Tactful",
+  "Considerate",
+  "Well-mannered",
+
   // Confident & assured
-  "Confident", "Assured", "Certain", "Definitive", "Clear",
-  "Firm", "Strong", "Decisive", "Self-assured",
-  
+  "Confident",
+  "Assured",
+  "Certain",
+  "Definitive",
+  "Clear",
+  "Firm",
+  "Strong",
+  "Decisive",
+  "Self-assured",
+
   // Humble & modest
-  "Humble", "Modest", "Self-aware", "Grounded", "Unpretentious",
-  "Down-to-earth", "Realistic", "Balanced",
-  
+  "Humble",
+  "Modest",
+  "Self-aware",
+  "Grounded",
+  "Unpretentious",
+  "Down-to-earth",
+  "Realistic",
+  "Balanced",
+
   // Skeptical & questioning
-  "Skeptical", "Questioning", "Critical (constructively)", "Doubtful", "Cautious",
-  "Wary", "Discerning", "Judicious",
-  
+  "Skeptical",
+  "Questioning",
+  "Critical (constructively)",
+  "Doubtful",
+  "Cautious",
+  "Wary",
+  "Discerning",
+  "Judicious",
+
   // Passionate & invested
-  "Passionate", "Invested", "Committed", "Dedicated", "Earnest",
-  "Serious", "Focused", "Intent",
+  "Passionate",
+  "Invested",
+  "Committed",
+  "Dedicated",
+  "Earnest",
+  "Serious",
+  "Focused",
+  "Intent",
 ]
 
 export async function getStyleAndStructureInstructions(
@@ -288,12 +381,11 @@ Generate instructions that feel authentic to this character's established style 
       ? styleInstructions
       : "Use varied comment structures and maintain casual, authentic tone with genuine community engagement."
   } catch (error) {
-    logger.warn("Failed to generate style instructions with AI", { 
-      error: error instanceof Error ? error.message : String(error)
+    logger.warn("Failed to generate style instructions with AI", {
+      error: error instanceof Error ? error.message : String(error),
     })
     const fallbackStructures = selectedStructures.slice(0, 3).join(", ")
     const fallbackMoods = selectedMoods.slice(0, 2).join(", ")
     return `Style: ${styleGuidelines || "Casual and authentic"}. Structure: Vary between ${fallbackStructures}. Mood: Incorporate ${fallbackMoods} tones. Keep comments genuine, brief, and conversational.`
   }
 }
-

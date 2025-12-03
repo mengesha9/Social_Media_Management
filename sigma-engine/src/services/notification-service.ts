@@ -10,16 +10,13 @@ export class NotificationService {
 
   async notifyActionCreated(
     action: InferSelectModel<typeof actionsTable>,
-    agentId: string
+    agentId: string,
   ): Promise<void> {
     // SMS notifications disabled
     return
   }
 
-  async handleIncomingSMS(
-    from: string,
-    body: string
-  ): Promise<string> {
+  async handleIncomingSMS(from: string, body: string): Promise<string> {
     return "SMS notifications are not configured"
   }
 
@@ -29,7 +26,7 @@ export class NotificationService {
 
   private extractActionContent(action: InferSelectModel<typeof actionsTable>): string {
     const data = action.data as any
-    
+
     if (typeof data.content === "string") {
       return data.content
     } else if (data.content?.text) {
@@ -37,7 +34,7 @@ export class NotificationService {
     } else if (data.text) {
       return data.text
     }
-    
+
     return "Content unavailable"
   }
 

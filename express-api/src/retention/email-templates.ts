@@ -19,7 +19,7 @@ export const baseEmailTemplate = (data: EmailTemplateData): string => {
     title,
     content,
     footerLinks = [],
-    unsubscribeUrl
+    unsubscribeUrl,
   } = data
 
   return `
@@ -35,48 +35,66 @@ export const baseEmailTemplate = (data: EmailTemplateData): string => {
       <hr style="border: none; border-top: 1px solid #e5e7eb; margin: 30px 0;">
       
       <p style="color: #6b7280; font-size: 14px; text-align: center;">
-        ${footerLinks.map(link => 
-          `<a href="${link.url}" style="color: #8b5cf6; text-decoration: none;">${escape(link.text)}</a>`
-        ).join(' | ')}
+        ${footerLinks
+          .map(
+            (link) =>
+              `<a href="${link.url}" style="color: #8b5cf6; text-decoration: none;">${escape(link.text)}</a>`,
+          )
+          .join(" | ")}
       </p>
       
-      ${unsubscribeUrl ? `
+      ${
+        unsubscribeUrl
+          ? `
         <p style="color: #9ca3af; font-size: 12px; text-align: center; margin-top: 20px;">
           You're receiving this email from Squib. 
           <a href="${unsubscribeUrl}" style="color: #9ca3af;">Unsubscribe</a>
         </p>
-      ` : ''}
+      `
+          : ""
+      }
     </div>
   `
 }
 
-export const featureHighlightBox = (features: Array<{icon: string, title: string, description: string}>): string => {
+export const featureHighlightBox = (
+  features: Array<{ icon: string; title: string; description: string }>,
+): string => {
   return `
     <div style="background-color: #f3f4f6; border-radius: 8px; padding: 20px; margin: 20px 0;">
       <table style="width: 100%;" cellpadding="0" cellspacing="0">
-        ${features.map((feature, idx) => `
+        ${features
+          .map(
+            (feature, idx) => `
           <tr style="margin-bottom: 15px;">
-            <td style="width: 40px; vertical-align: top; ${idx < features.length - 1 ? 'padding-bottom: 15px;' : ''}">
+            <td style="width: 40px; vertical-align: top; ${idx < features.length - 1 ? "padding-bottom: 15px;" : ""}">
               <div style="background-color: #8b5cf6; color: white; border-radius: 50%; width: 32px; height: 32px; text-align: center; line-height: 32px; font-size: 18px;">${feature.icon}</div>
             </td>
-            <td style="vertical-align: top; ${idx < features.length - 1 ? 'padding-bottom: 15px;' : ''}">
+            <td style="vertical-align: top; ${idx < features.length - 1 ? "padding-bottom: 15px;" : ""}">
               <strong style="color: #1a1a1a; display: block; margin-bottom: 4px;">${escape(feature.title)}</strong>
               <span style="color: #6b7280; font-size: 14px;">
                 ${escape(feature.description)}
               </span>
             </td>
           </tr>
-        `).join('')}
+        `,
+          )
+          .join("")}
       </table>
     </div>
   `
 }
 
-export const ctaButton = (text: string, url: string, variant: 'primary' | 'secondary' = 'primary'): string => {
-  const styles = variant === 'primary' 
-    ? 'background-color: #8b5cf6; color: white;'
-    : 'background-color: #1a1a1a; color: white;'
-    
+export const ctaButton = (
+  text: string,
+  url: string,
+  variant: "primary" | "secondary" = "primary",
+): string => {
+  const styles =
+    variant === "primary"
+      ? "background-color: #8b5cf6; color: white;"
+      : "background-color: #1a1a1a; color: white;"
+
   return `
     <div style="text-align: center; margin: 30px 0;">
       <a href="${url}" 
@@ -87,15 +105,18 @@ export const ctaButton = (text: string, url: string, variant: 'primary' | 'secon
   `
 }
 
-export const alertBox = (message: string, type: 'info' | 'warning' | 'success' = 'info'): string => {
+export const alertBox = (
+  message: string,
+  type: "info" | "warning" | "success" = "info",
+): string => {
   const colors = {
-    info: { bg: '#fef3c7', text: '#92400e' },
-    warning: { bg: '#fee2e2', text: '#991b1b' },
-    success: { bg: '#f0fdf4', text: '#065f46' }
+    info: { bg: "#fef3c7", text: "#92400e" },
+    warning: { bg: "#fee2e2", text: "#991b1b" },
+    success: { bg: "#f0fdf4", text: "#065f46" },
   }
-  
+
   const color = colors[type]
-  
+
   return `
     <div style="background-color: ${color.bg}; border-radius: 8px; padding: 20px; margin: 25px 0;">
       <p style="color: ${color.text}; font-size: 16px; margin: 0;">

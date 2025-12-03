@@ -1,6 +1,6 @@
 "use server"
 
-import { db, linkedinPostDumpTable, linkedinAuthorDumpTable, desc, eq } from "@squib/db"
+import { db, desc, eq, linkedinAuthorDumpTable, linkedinPostDumpTable } from "@squib/db"
 import checkIsAdmin from "../checkIsAdmin"
 
 export async function getLinkedInPosts(limit: number = 50) {
@@ -24,7 +24,7 @@ export async function getLinkedInPosts(limit: number = 50) {
       .from(linkedinPostDumpTable)
       .leftJoin(
         linkedinAuthorDumpTable,
-        eq(linkedinPostDumpTable.authorId, linkedinAuthorDumpTable.id)
+        eq(linkedinPostDumpTable.authorId, linkedinAuthorDumpTable.id),
       )
       .orderBy(desc(linkedinPostDumpTable.createdAt))
       .limit(limit)
@@ -35,4 +35,3 @@ export async function getLinkedInPosts(limit: number = 50) {
     return { data: null, error: "Failed to fetch posts" }
   }
 }
-

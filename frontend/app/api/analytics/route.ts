@@ -1,25 +1,22 @@
 import { getAgentActionsWithFilters } from "@/fetches/agent/getAgentActions"
-import logger from "@squib/logger"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
+import logger from "@squib/logger"
 import { NextResponse } from "next/server"
 
 export async function POST(request: Request) {
   let userId: string | undefined
   let agentId: string | undefined
-  
+
   try {
     const { data: user, error: userError } = await getUserInfo()
-    
+
     if (userError || !user) {
       logger.warn("Unauthorized access to analytics API", {
         route: "/api/analytics",
         method: "POST",
-        error: userError
+        error: userError,
       })
-      return NextResponse.json(
-        { error: "Unauthorized" },
-        { status: 401 }
-      )
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
     }
 
     userId = user.id
@@ -31,12 +28,9 @@ export async function POST(request: Request) {
       logger.warn("Missing agent ID in analytics request", {
         route: "/api/analytics",
         method: "POST",
-        userId
+        userId,
       })
-      return NextResponse.json(
-        { error: "Agent ID is required" },
-        { status: 400 }
-      )
+      return NextResponse.json({ error: "Agent ID is required" }, { status: 400 })
     }
 
     if (!filters) {
@@ -44,12 +38,9 @@ export async function POST(request: Request) {
         route: "/api/analytics",
         method: "POST",
         userId,
-        agentId
+        agentId,
       })
-      return NextResponse.json(
-        { error: "Filters are required" },
-        { status: 400 }
-      )
+      return NextResponse.json({ error: "Filters are required" }, { status: 400 })
     }
 
     logger.info("Fetching analytics data", {
@@ -59,23 +50,17 @@ export async function POST(request: Request) {
       agentId,
       page,
       type,
-      sort
+      sort,
     })
 
-    const actions = await getAgentActionsWithFilters(
-      agentId,
-      type,
-      filters,
-      parseInt(page),
-      sort
-    )
+    const actions = await getAgentActionsWithFilters(agentId, type, filters, parseInt(page), sort)
 
     logger.info("Analytics data fetched successfully", {
       route: "/api/analytics",
       method: "POST",
       userId,
       agentId,
-      actionsCount: actions ? Object.keys(actions).length : 0
+      actionsCount: actions ? Object.keys(actions).length : 0,
     })
 
     return NextResponse.json(
@@ -84,7 +69,7 @@ export async function POST(request: Request) {
         Posts: [],
         Replies: [],
         Interactions: [],
-      }
+      },
     )
   } catch (error) {
     logger.error("Error fetching analytics data", {
@@ -93,11 +78,8 @@ export async function POST(request: Request) {
       userId,
       agentId,
       error: error instanceof Error ? error.message : "Unknown error",
-      stack: error instanceof Error ? error.stack : undefined
+      stack: error instanceof Error ? error.stack : undefined,
     })
-    return NextResponse.json(
-      { error: "Failed to fetch analytics data" },
-      { status: 500 }
-    )
+    return NextResponse.json({ error: "Failed to fetch analytics data" }, { status: 500 })
   }
 }

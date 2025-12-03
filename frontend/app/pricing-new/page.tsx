@@ -1,24 +1,16 @@
 "use client"
 
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
-import {
-  Loader2,
-  CheckCircle,
-  X,
-  Sparkles,
-  Image,
-  Brain,
-  InfoIcon,
-} from "lucide-react"
-import { toast } from "@/utils/toast"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-import { useState, useEffect } from "react"
-import { cn } from "@/utils/ui/utils"
-import LandingNav from "@/features/landing/navigation/landing-navigation"
 import LandingFooter from "@/features/landing/landing-footer"
+import LandingNav from "@/features/landing/navigation/landing-navigation"
+import { toast } from "@/utils/toast"
+import { cn } from "@/utils/ui/utils"
 import { PricingModelDetailsRecord } from "@flowglad/node/resources/shared"
+import { Brain, CheckCircle, Image, InfoIcon, Loader2, Sparkles, X } from "lucide-react"
+import { useEffect, useState } from "react"
 
 type Feature = {
   text: string

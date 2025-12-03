@@ -1,14 +1,14 @@
 "use client"
 
 import HoverArrow from "@/components/custom/hover-arrow"
-import { useAgentAnalytics } from "../analytics-provider"
+import LinkedInIcon from "@/components/interface/brand-icons/linkedin-icon"
+import RedditIcon from "@/components/interface/brand-icons/reddit-icon"
 import TwitterIcon from "@/components/interface/brand-icons/twitter-icon"
 import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
 import StatusBadge from "@/features/agent/agent-card/status-badge"
-import LinkedInIcon from "@/components/interface/brand-icons/linkedin-icon"
-import RedditIcon from "@/components/interface/brand-icons/reddit-icon"
-import { LinkedInCredentials, TwitterCredentials } from "@squib/db"
 import StartStopButton from "@/features/agent/start-stop-button"
+import { LinkedInCredentials, TwitterCredentials } from "@squib/db"
+import { useAgentAnalytics } from "../analytics-provider"
 
 export default function AnalyticsHeader() {
   const { agentData } = useAgentAnalytics()
@@ -59,9 +59,7 @@ export default function AnalyticsHeader() {
         </span>
       </div>
       <div className="flex items-center gap-2">
-        <StartStopButton 
-          agent={agentData} 
-        />
+        <StartStopButton agent={agentData} />
       </div>
     </div>
   )

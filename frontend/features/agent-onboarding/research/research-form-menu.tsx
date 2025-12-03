@@ -1,21 +1,21 @@
 "use client"
-import React from "react"
-import { useResearch } from "./research-provider"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import {
   BookIcon,
   CheckCircleIcon,
+  RulerIcon,
   TargetIcon,
   UserIcon,
   Volume2Icon,
-  RulerIcon,
 } from "lucide-react"
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import React from "react"
 import { getPlatformConfig } from "../configuration/platform-config"
+import { useResearch } from "./research-provider"
 
-export default function ResearchFormMenu({ 
-  setIsDrawerOpen 
-}: { 
-  setIsDrawerOpen: (open: boolean) => void 
+export default function ResearchFormMenu({
+  setIsDrawerOpen,
+}: {
+  setIsDrawerOpen: (open: boolean) => void
 }) {
   const {
     formStep,
@@ -96,7 +96,7 @@ export default function ResearchFormMenu({
 
                 <div className="flex flex-col items-start justify-start">
                   <h4 className={`text-foreground/85 font-medium`}>Review</h4>
-                  <p className={`text-muted-foreground/85 text-sm text-left`}>
+                  <p className={`text-muted-foreground/85 text-left text-sm`}>
                     Review and finalize your agent configuration
                   </p>
                 </div>

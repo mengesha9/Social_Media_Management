@@ -1,26 +1,26 @@
 "use client"
-import React, { useEffect, useState } from "react"
-import { useAgentAnalytics } from "../../analytics-provider"
-import { useForm } from "react-hook-form"
-import { getVoiceSchemaForPlatform } from "@/schemas/onboarding/research-schemas"
-import { zodResolver } from "@hookform/resolvers/zod"
-import { z } from "zod"
+import ArrayInput from "@/components/ui/array-input"
+import { Button } from "@/components/ui/button"
 import {
   Form,
+  FormControl,
   FormField,
   FormItem,
   FormLabel,
-  FormControl,
   FormMessage,
 } from "@/components/ui/form"
-import { Button } from "@/components/ui/button"
-import updateVoiceAndTone from "@/mutations/agent/settings/updateVoiceAndTone"
-import { toast } from "@/utils/toast"
-import TextareaWithLimit from "@/components/ui/textarea-with-limit"
 import { Slider } from "@/components/ui/slider"
-import ArrayInput from "@/components/ui/array-input"
+import TextareaWithLimit from "@/components/ui/textarea-with-limit"
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
+import updateVoiceAndTone from "@/mutations/agent/settings/updateVoiceAndTone"
+import { getVoiceSchemaForPlatform } from "@/schemas/onboarding/research-schemas"
+import { toast } from "@/utils/toast"
+import { zodResolver } from "@hookform/resolvers/zod"
 import { InferSelectModel, onboardingTable } from "@squib/db"
-import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from "@/components/ui/tooltip"
+import { useEffect, useState } from "react"
+import { useForm } from "react-hook-form"
+import { z } from "zod"
+import { useAgentAnalytics } from "../../analytics-provider"
 
 type OnboardingData = InferSelectModel<typeof onboardingTable>
 

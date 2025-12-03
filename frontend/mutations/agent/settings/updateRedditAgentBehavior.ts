@@ -1,16 +1,16 @@
 "use server"
 
-import { agentSettingsTable, db, eq } from "@squib/db"
-import { z } from "zod"
-import { redditAgentBehaviorSchema } from "@/schemas/analytics/agent-settings-schema"
 import { createClient } from "@/lib/supabase/server"
+import { redditAgentBehaviorSchema } from "@/schemas/analytics/agent-settings-schema"
+import { agentSettingsTable, db, eq } from "@squib/db"
 import logger from "@squib/logger"
+import { z } from "zod"
 
 type UpdateRedditAgentBehaviorInput = z.infer<typeof redditAgentBehaviorSchema>
 
 export default async function updateRedditAgentBehavior(
   agentId: string,
-  input: UpdateRedditAgentBehaviorInput
+  input: UpdateRedditAgentBehaviorInput,
 ) {
   const supabase = await createClient()
 
@@ -56,10 +56,14 @@ export default async function updateRedditAgentBehavior(
       minKarmaToEngage: (input as any).minKarmaToEngage ?? currentSettings.minKarmaToEngage,
 
       // Community settings
-      communityUpvoteEnabled: input.communityUpvoteEnabled ?? currentSettings.communityUpvoteEnabled,
-      communityEngagementRate: input.communityEngagementRate ?? currentSettings.communityEngagementRate,
-      communityDelayMinMinutes: input.communityDelayMinMinutes ?? currentSettings.communityDelayMinMinutes,
-      communityDelayMaxMinutes: input.communityDelayMaxMinutes ?? currentSettings.communityDelayMaxMinutes,
+      communityUpvoteEnabled:
+        input.communityUpvoteEnabled ?? currentSettings.communityUpvoteEnabled,
+      communityEngagementRate:
+        input.communityEngagementRate ?? currentSettings.communityEngagementRate,
+      communityDelayMinMinutes:
+        input.communityDelayMinMinutes ?? currentSettings.communityDelayMinMinutes,
+      communityDelayMaxMinutes:
+        input.communityDelayMaxMinutes ?? currentSettings.communityDelayMaxMinutes,
 
       // Auto-reply frequency settings
       replyRate: input.replyRate ?? currentSettings.replyRate,

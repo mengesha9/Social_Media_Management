@@ -1,7 +1,7 @@
 "use server"
 
 import { getUserInfo } from "@/fetches/user/getUserInfo"
-import { eq, db, onboardingTable } from "@squib/db"
+import { db, eq, onboardingTable } from "@squib/db"
 
 export default async function setNotifyUserOnComplete(onboardingId: string) {
   try {

@@ -48,8 +48,7 @@ export function setAgentResearchData(agentId: string, data: any): void {
   const keys = getAgentLocalStorageKeys(agentId)
   try {
     localStorage.setItem(keys.research, JSON.stringify(data))
-  } catch (error) {
-  }
+  } catch (error) {}
 }
 
 /**
@@ -59,8 +58,7 @@ export function clearAgentResearchData(agentId: string): void {
   const keys = getAgentLocalStorageKeys(agentId)
   try {
     localStorage.removeItem(keys.research)
-  } catch (error) {
-  }
+  } catch (error) {}
 }
 // Legacy platform-specific functions (keeping for backward compatibility)
 
@@ -84,8 +82,7 @@ export function setResearchData(platform: PlatformType, data: any): void {
   const keys = getLocalStorageKeys(platform)
   try {
     localStorage.setItem(keys.research, JSON.stringify(data))
-  } catch (error) {
-  }
+  } catch (error) {}
 }
 
 /**
@@ -95,8 +92,7 @@ export function clearResearchData(platform: PlatformType): void {
   const keys = getLocalStorageKeys(platform)
   try {
     localStorage.removeItem(keys.research)
-  } catch (error) {
-  }
+  } catch (error) {}
 }
 
 /**
@@ -106,8 +102,7 @@ export function clearFeedbackData(platform: PlatformType): void {
   const keys = getLocalStorageKeys(platform)
   try {
     localStorage.removeItem(keys.feedback)
-  } catch (error) {
-  }
+  } catch (error) {}
 }
 
 /**
@@ -117,8 +112,7 @@ export function clearConfigData(platform: PlatformType): void {
   const keys = getLocalStorageKeys(platform)
   try {
     localStorage.removeItem(keys.config)
-  } catch (error) {
-  }
+  } catch (error) {}
 }
 
 /**

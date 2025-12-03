@@ -1,19 +1,16 @@
 "use client"
 
-import { z } from "zod"
-import { useForm } from "react-hook-form"
-import { zodResolver } from "@hookform/resolvers/zod"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 import {
   Form,
+  FormControl,
   FormField,
   FormItem,
   FormLabel,
-  FormControl,
   FormMessage,
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
-import { Button } from "@/components/ui/button"
-import { Switch } from "@/components/ui/switch"
 import {
   Select,
   SelectContent,
@@ -22,11 +19,14 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Separator } from "@/components/ui/separator"
-import { useState, useEffect } from "react"
-import { toast } from "sonner"
+import { Switch } from "@/components/ui/switch"
 import saveRedditConfig from "@/mutations/onboarding/saveRedditConfig"
-import { Sparkles, Plus } from "lucide-react"
-import { Badge } from "@/components/ui/badge"
+import { zodResolver } from "@hookform/resolvers/zod"
+import { Plus, Sparkles } from "lucide-react"
+import { useEffect, useState } from "react"
+import { useForm } from "react-hook-form"
+import { toast } from "sonner"
+import { z } from "zod"
 
 // UI form schema (raw input)
 const formSchema = z.object({

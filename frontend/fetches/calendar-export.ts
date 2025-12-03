@@ -35,15 +35,18 @@ export async function exportCalendarCSV(params: ExportCalendarParams): Promise<v
     searchParams.set("platform", params.platform)
   }
 
-  const response = await fetchWithAuthClient(`${CALENDAR_EXPORT_CSV_URL}?${searchParams.toString()}`, {
-    method: "GET",
-  })
+  const response = await fetchWithAuthClient(
+    `${CALENDAR_EXPORT_CSV_URL}?${searchParams.toString()}`,
+    {
+      method: "GET",
+    },
+  )
 
   if (!response.ok) {
     // Try to get error message from JSON response
     const contentType = response.headers.get("content-type")
     let errorMessage = "Failed to export calendar to CSV"
-    
+
     if (contentType?.includes("application/json")) {
       const error = await response.json().catch(() => ({}))
       errorMessage = error?.error || errorMessage
@@ -51,7 +54,7 @@ export async function exportCalendarCSV(params: ExportCalendarParams): Promise<v
       const text = await response.text().catch(() => "")
       if (text) errorMessage = text
     }
-    
+
     throw new Error(errorMessage)
   }
 
@@ -60,7 +63,7 @@ export async function exportCalendarCSV(params: ExportCalendarParams): Promise<v
   const url = window.URL.createObjectURL(blob)
   const a = document.createElement("a")
   a.href = url
-  a.download = `calendar-export-${new Date().toISOString().split('T')[0]}.csv`
+  a.download = `calendar-export-${new Date().toISOString().split("T")[0]}.csv`
   document.body.appendChild(a)
   a.click()
   document.body.removeChild(a)
@@ -92,15 +95,18 @@ export async function exportCalendarPDF(params: ExportCalendarParams): Promise<v
     searchParams.set("platform", params.platform)
   }
 
-  const response = await fetchWithAuthClient(`${CALENDAR_EXPORT_PDF_URL}?${searchParams.toString()}`, {
-    method: "GET",
-  })
+  const response = await fetchWithAuthClient(
+    `${CALENDAR_EXPORT_PDF_URL}?${searchParams.toString()}`,
+    {
+      method: "GET",
+    },
+  )
 
   if (!response.ok) {
     // Try to get error message from JSON response
     const contentType = response.headers.get("content-type")
     let errorMessage = "Failed to export calendar to PDF"
-    
+
     if (contentType?.includes("application/json")) {
       const error = await response.json().catch(() => ({}))
       errorMessage = error?.error || errorMessage
@@ -108,7 +114,7 @@ export async function exportCalendarPDF(params: ExportCalendarParams): Promise<v
       const text = await response.text().catch(() => "")
       if (text) errorMessage = text
     }
-    
+
     throw new Error(errorMessage)
   }
 
@@ -117,10 +123,9 @@ export async function exportCalendarPDF(params: ExportCalendarParams): Promise<v
   const url = window.URL.createObjectURL(blob)
   const a = document.createElement("a")
   a.href = url
-  a.download = `calendar-export-${new Date().toISOString().split('T')[0]}.pdf`
+  a.download = `calendar-export-${new Date().toISOString().split("T")[0]}.pdf`
   document.body.appendChild(a)
   a.click()
   document.body.removeChild(a)
   window.URL.revokeObjectURL(url)
 }
-

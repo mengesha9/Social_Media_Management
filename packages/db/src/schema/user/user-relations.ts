@@ -1,9 +1,9 @@
 import { relations } from "drizzle-orm"
-import { userPreferences, userMetadataTable, usersTable } from "./user-schema"
-import { onboardingTable } from "../onboarding/onboarding-schema"
-import { postFeedbackDisplayTable } from "../tracking/post-feedback-schema"
-import { agentsTable, credentialsTable } from "../sigma/sigma-schema"
 import { charactersTable } from "../character/character-schema"
+import { onboardingTable } from "../onboarding/onboarding-schema"
+import { agentsTable, credentialsTable } from "../sigma/sigma-schema"
+import { postFeedbackDisplayTable } from "../tracking/post-feedback-schema"
+import { userMetadataTable, userPreferences, usersTable } from "./user-schema"
 
 export const usersTableRelations = relations(usersTable, ({ many, one }) => ({
   agents: many(agentsTable),

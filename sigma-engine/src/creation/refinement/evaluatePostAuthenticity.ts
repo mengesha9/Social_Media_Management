@@ -3,13 +3,15 @@ import logger from "@squib/logger"
 import z from "zod"
 
 const evaluationSchema = z.object({
-  predictions: z.array(z.object({
-    postIndex: z.number(),
-    isAI: z.boolean(),
-    confidence: z.number().min(0).max(1),
-    reasoning: z.string(),
-    patterns: z.array(z.string()),
-  })),
+  predictions: z.array(
+    z.object({
+      postIndex: z.number(),
+      isAI: z.boolean(),
+      confidence: z.number().min(0).max(1),
+      reasoning: z.string(),
+      patterns: z.array(z.string()),
+    }),
+  ),
   overallAnalysis: z.object({
     commonAIPatterns: z.array(z.string()),
     commonHumanPatterns: z.array(z.string()),
@@ -22,7 +24,7 @@ const evaluationSchema = z.object({
  */
 export default async function evaluatePostAuthenticity(
   posts: string[],
-  targetUserName: string
+  targetUserName: string,
 ): Promise<z.infer<typeof evaluationSchema>> {
   try {
     const prompt = buildEvaluationPrompt(posts, targetUserName)
@@ -54,12 +56,11 @@ export default async function evaluatePostAuthenticity(
 
     logger.info(
       `[evaluatePostAuthenticity] Evaluated ${posts.length} posts, identified ${
-        response.predictions.filter(p => p.isAI).length
-      } as AI-generated`
+        response.predictions.filter((p) => p.isAI).length
+      } as AI-generated`,
     )
 
     return response
-
   } catch (error) {
     logger.error("[evaluatePostAuthenticity] Error evaluating posts:", error)
     throw error
@@ -67,9 +68,7 @@ export default async function evaluatePostAuthenticity(
 }
 
 function buildEvaluationPrompt(posts: string[], targetUserName: string): string {
-  const postsFormatted = posts
-    .map((post, index) => `Post ${index + 1}:\n"${post}"`)
-    .join("\n\n")
+  const postsFormatted = posts.map((post, index) => `Post ${index + 1}:\n"${post}"`).join("\n\n")
 
   return `You are an expert at detecting AI-generated content versus authentic human-written tweets. You will be shown a collection of tweets that are allegedly from ${targetUserName}. Some of these tweets are genuine tweets from this person, while others are AI-generated attempts to mimic their style.
 

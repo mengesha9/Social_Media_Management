@@ -1,6 +1,6 @@
 import { db, eq, usersTable } from "@squib/db"
-import dotenv from "dotenv"
 import logger from "@squib/logger"
+import dotenv from "dotenv"
 import { formatFirstName } from "../../utils/format-name"
 
 dotenv.config()
@@ -14,7 +14,11 @@ interface EmailData {
   trialEndsAt?: Date
 }
 
-export async function sendWelcomeEmail(userId: string, planType: "trial" | "standard" | "pro", trialPlanType?: "standard" | "pro") {
+export async function sendWelcomeEmail(
+  userId: string,
+  planType: "trial" | "standard" | "pro",
+  trialPlanType?: "standard" | "pro",
+) {
   const apiKey = process.env.SENDGRID_API_KEY
   if (!apiKey) {
     logger.error("[sendWelcomeEmail] SENDGRID_API_KEY is not set")
@@ -41,9 +45,10 @@ export async function sendWelcomeEmail(userId: string, planType: "trial" | "stan
       trialEndsAt: user.trialEndsAt || undefined,
     }
 
-    const subject = planType === "trial" 
-      ? "Welcome to Your Squib Free Trial!" 
-      : `Welcome to Squib ${planType.charAt(0).toUpperCase() + planType.slice(1)}!`
+    const subject =
+      planType === "trial"
+        ? "Welcome to Your Squib Free Trial!"
+        : `Welcome to Squib ${planType.charAt(0).toUpperCase() + planType.slice(1)}!`
 
     const htmlContent = getWelcomeEmailHtml(emailData)
 
@@ -87,10 +92,12 @@ export async function sendWelcomeEmail(userId: string, planType: "trial" | "stan
 
 function getWelcomeEmailHtml(data: EmailData): string {
   const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://heysquib.com"
-  
+
   if (data.plan === "trial") {
-    const trialEndDate = data.trialEndsAt ? new Date(data.trialEndsAt).toLocaleDateString() : "5 days from now"
-    
+    const trialEndDate = data.trialEndsAt
+      ? new Date(data.trialEndsAt).toLocaleDateString()
+      : "5 days from now"
+
     return `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #1a1a1a;">
         <div style="text-align: left; margin-bottom: 30px;">
@@ -104,14 +111,14 @@ function getWelcomeEmailHtml(data: EmailData): string {
         <p style="color: #1a1a1a; font-size: 16px; line-height: 1.6;">Hi ${data.firstName},</p>
         
         <p style="color: #1a1a1a; font-size: 16px; line-height: 1.6;">
-          Thanks for starting your free trial with Squib! You now have access to create up to <strong>${data.trialPlanType === 'standard' ? '3' : '10'} AI agents</strong> 
+          Thanks for starting your free trial with Squib! You now have access to create up to <strong>${data.trialPlanType === "standard" ? "3" : "10"} AI agents</strong> 
           to help automate your social media presence.
         </p>
         
         <div style="background-color: #f3f4f6; border-radius: 8px; padding: 20px; margin: 20px 0;">
           <h3 style="color: #1a1a1a; margin-top: 0;">Your Trial Details:</h3>
           <ul style="color: #1a1a1a; font-size: 16px; line-height: 1.8;">
-            <li>Access to ${data.trialPlanType === 'standard' ? '3' : '10'} AI agents</li>
+            <li>Access to ${data.trialPlanType === "standard" ? "3" : "10"} AI agents</li>
             <li>Full platform features</li>
             <li>Trial ends on: <strong>${trialEndDate}</strong></li>
           </ul>
@@ -248,14 +255,18 @@ export async function sendPurchaseConfirmationEmail(userId: string, invoiceUrl?:
             Plan: <strong>Squib ${user.plan?.charAt(0).toUpperCase() + user.plan?.slice(1)}</strong><br>
             Status: <strong>Active</strong>
           </p>
-          ${invoiceUrl ? `
+          ${
+            invoiceUrl
+              ? `
             <div style="margin-top: 15px;">
               <a href="${invoiceUrl}" 
                  style="color: #8b5cf6; text-decoration: none; font-weight: 500;">
                 Download Invoice →
               </a>
             </div>
-          ` : ''}
+          `
+              : ""
+          }
         </div>
         
         <p style="color: #1a1a1a; font-size: 16px; line-height: 1.6;">

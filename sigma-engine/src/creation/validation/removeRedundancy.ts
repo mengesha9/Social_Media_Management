@@ -1,7 +1,7 @@
-import { CharacterFile } from "../client"
 import callLLM from "@squib/llm"
-import z from "zod"
 import logger from "@squib/logger"
+import z from "zod"
+import { CharacterFile } from "../client"
 
 type RedundancyAnalysis = {
   redundantItems: {
@@ -33,7 +33,7 @@ export default async function removeRedundancy(
 
     // Step 2: Validate and clean the analysis results
     const validatedAnalysis = validateRedundancyAnalysis(redundancyAnalysis)
-    
+
     if (validatedAnalysis.redundantItems.length === 0) {
       logger.info("[Remove Redundancy] No valid redundancies after validation")
       return characterFile
@@ -91,7 +91,10 @@ ${characterFile.style.chat.map((item, i) => `${i + 1}. ${item}`).join("\n")}
 ${characterFile.style.post.map((item, i) => `${i + 1}. ${item}`).join("\n")}
 
 **Post Examples:**
-${characterFile.postExamples.slice(0, 5).map((item, i) => `${i + 1}. ${item}`).join("\n")}
+${characterFile.postExamples
+  .slice(0, 5)
+  .map((item, i) => `${i + 1}. ${item}`)
+  .join("\n")}
 
 **IMPORTANT PROPERTY NAMING RULES:**
 - Use EXACT property names from the list: "bio", "knowledge", "topics", "lore", "adjectives", "Style (all)", "Style (chat)", "Style (post)", "postExamples"
@@ -138,7 +141,7 @@ IMPORTANT: Return only valid XML. Do not include any other text or explanation.`
 
 // Validate and clean redundancy analysis results
 function validateRedundancyAnalysis(analysis: RedundancyAnalysis): RedundancyAnalysis {
-  const validatedItems = analysis.redundantItems.filter(item => {
+  const validatedItems = analysis.redundantItems.filter((item) => {
     // Check if all required fields are present
     if (!item.content || !item.foundIn || !item.shouldRemoveFrom || !item.keepIn) {
       logger.warn(`[Remove Redundancy] Skipping invalid redundancy item: missing required fields`)
@@ -160,19 +163,37 @@ function validateRedundancyAnalysis(analysis: RedundancyAnalysis): RedundancyAna
     // Check if properties are valid (prefer exact names from prompt)
     const validProperties = [
       // Exact names from prompt (preferred)
-      "bio", "knowledge", "topics", "lore", "adjectives", "postExamples",
-      "Style (all)", "Style (chat)", "Style (post)",
-      
+      "bio",
+      "knowledge",
+      "topics",
+      "lore",
+      "adjectives",
+      "postExamples",
+      "Style (all)",
+      "Style (chat)",
+      "Style (post)",
+
       // Common variations (for backward compatibility)
-      "Bio", "Knowledge", "Topics", "Lore", "Adjectives", "Post Examples",
-      "style", "Style", "style.all", "style.chat", "style.post"
+      "Bio",
+      "Knowledge",
+      "Topics",
+      "Lore",
+      "Adjectives",
+      "Post Examples",
+      "style",
+      "Style",
+      "style.all",
+      "style.chat",
+      "style.post",
     ]
 
     const allProperties = [...item.foundIn, ...item.shouldRemoveFrom, item.keepIn]
-    const invalidProperties = allProperties.filter(prop => !validProperties.includes(prop))
-    
+    const invalidProperties = allProperties.filter((prop) => !validProperties.includes(prop))
+
     if (invalidProperties.length > 0) {
-      logger.warn(`[Remove Redundancy] Skipping redundancy item with invalid properties: ${invalidProperties.join(", ")}`)
+      logger.warn(
+        `[Remove Redundancy] Skipping redundancy item with invalid properties: ${invalidProperties.join(", ")}`,
+      )
       return false
     }
 
@@ -180,7 +201,7 @@ function validateRedundancyAnalysis(analysis: RedundancyAnalysis): RedundancyAna
   })
 
   return {
-    redundantItems: validatedItems
+    redundantItems: validatedItems,
   }
 }
 
@@ -228,17 +249,17 @@ function removeFromProperty(
   contentToRemove: string,
 ): void {
   const normalizedContent = contentToRemove.toLowerCase()
-  
+
   // Normalize property name with comprehensive mapping
   const normalizedProperty = normalizePropertyName(property)
-  
+
   if (!normalizedProperty) {
     logger.warn(`[Remove Redundancy] Unknown property: ${property}. Skipping removal.`)
     return
   }
 
   const originalLength = getPropertyLength(characterFile, normalizedProperty)
-  
+
   try {
     switch (normalizedProperty) {
       case "bio":
@@ -311,16 +332,15 @@ function removeFromProperty(
       default:
         logger.warn(`[Remove Redundancy] Unhandled property: ${normalizedProperty}`)
     }
-    
+
     const newLength = getPropertyLength(characterFile, normalizedProperty)
     const removedCount = originalLength - newLength
-    
+
     if (removedCount > 0) {
       logger.info(`[Remove Redundancy] Removed ${removedCount} items from ${property}`)
     } else {
       logger.info(`[Remove Redundancy] No matching items found to remove from ${property}`)
     }
-    
   } catch (error) {
     logger.error(`[Remove Redundancy] Error removing from property ${property}:`, error)
   }
@@ -330,102 +350,173 @@ function removeFromProperty(
 function normalizePropertyName(property: string): string | null {
   const propertyMap: Record<string, string> = {
     // Bio variations
-    "Bio": "bio",
-    "bio": "bio",
-    
-    // Knowledge variations  
-    "Knowledge": "knowledge",
-    "knowledge": "knowledge",
-    
+    Bio: "bio",
+    bio: "bio",
+
+    // Knowledge variations
+    Knowledge: "knowledge",
+    knowledge: "knowledge",
+
     // Topics variations
-    "Topics": "topics",
-    "topics": "topics",
-    
+    Topics: "topics",
+    topics: "topics",
+
     // Lore variations
-    "Lore": "lore", 
-    "lore": "lore",
-    
+    Lore: "lore",
+    lore: "lore",
+
     // Adjectives variations
-    "Adjectives": "adjectives",
-    "adjectives": "adjectives",
-    
+    Adjectives: "adjectives",
+    adjectives: "adjectives",
+
     // Style variations - specific subcategories
     "Style (all)": "style.all",
     "style.all": "style.all",
     "Style (chat)": "style.chat",
-    "style.chat": "style.chat", 
+    "style.chat": "style.chat",
     "Style (post)": "style.post",
     "style.post": "style.post",
-    
+
     // Generic style (will be handled specially)
-    "Style": "style",
-    "style": "style",
-    
+    Style: "style",
+    style: "style",
+
     // Post examples variations
     "Post Examples": "postExamples",
-    "postExamples": "postExamples",
-    "PostExamples": "postExamples"
+    postExamples: "postExamples",
+    PostExamples: "postExamples",
   }
-  
+
   return propertyMap[property] || null
 }
 
 // Get the length of a property for logging
 function getPropertyLength(characterFile: CharacterFile, property: string): number {
   switch (property) {
-    case "bio": return characterFile.bio.length
-    case "knowledge": return characterFile.knowledge.length
-    case "topics": return characterFile.topics.length
-    case "lore": return characterFile.lore.length
-    case "adjectives": return characterFile.adjectives.length
-    case "style.all": return characterFile.style.all.length
-    case "style.chat": return characterFile.style.chat.length
-    case "style.post": return characterFile.style.post.length
-    case "postExamples": return characterFile.postExamples.length
-    case "style": return characterFile.style.all.length + characterFile.style.chat.length + characterFile.style.post.length
-    default: return 0
+    case "bio":
+      return characterFile.bio.length
+    case "knowledge":
+      return characterFile.knowledge.length
+    case "topics":
+      return characterFile.topics.length
+    case "lore":
+      return characterFile.lore.length
+    case "adjectives":
+      return characterFile.adjectives.length
+    case "style.all":
+      return characterFile.style.all.length
+    case "style.chat":
+      return characterFile.style.chat.length
+    case "style.post":
+      return characterFile.style.post.length
+    case "postExamples":
+      return characterFile.postExamples.length
+    case "style":
+      return (
+        characterFile.style.all.length +
+        characterFile.style.chat.length +
+        characterFile.style.post.length
+      )
+    default:
+      return 0
   }
 }
 
 // Check if content is similar (for removal matching)
 function isContentSimilar(item: string, targetContent: string): boolean {
   if (!item || !targetContent) return false
-  
+
   const normalizedItem = item.toLowerCase().trim()
   const normalizedTarget = targetContent.toLowerCase().trim()
 
   // Exact match
   if (normalizedItem === normalizedTarget) return true
-  
+
   // Check if one contains the other (for partial matches)
   if (normalizedItem.includes(normalizedTarget) || normalizedTarget.includes(normalizedItem)) {
     return true
   }
 
   // Extract key terms from both (filter out common words)
-  const stopWords = new Set(['the', 'a', 'an', 'and', 'or', 'but', 'in', 'on', 'at', 'to', 'for', 'of', 'with', 'by', 'is', 'are', 'was', 'were', 'be', 'been', 'being', 'have', 'has', 'had', 'do', 'does', 'did', 'will', 'would', 'could', 'should', 'may', 'might', 'can', 'must', 'shall', 'about', 'through', 'during', 'before', 'after', 'above', 'below', 'up', 'down', 'out', 'off', 'over', 'under', 'again', 'further', 'then', 'once'])
-  
+  const stopWords = new Set([
+    "the",
+    "a",
+    "an",
+    "and",
+    "or",
+    "but",
+    "in",
+    "on",
+    "at",
+    "to",
+    "for",
+    "of",
+    "with",
+    "by",
+    "is",
+    "are",
+    "was",
+    "were",
+    "be",
+    "been",
+    "being",
+    "have",
+    "has",
+    "had",
+    "do",
+    "does",
+    "did",
+    "will",
+    "would",
+    "could",
+    "should",
+    "may",
+    "might",
+    "can",
+    "must",
+    "shall",
+    "about",
+    "through",
+    "during",
+    "before",
+    "after",
+    "above",
+    "below",
+    "up",
+    "down",
+    "out",
+    "off",
+    "over",
+    "under",
+    "again",
+    "further",
+    "then",
+    "once",
+  ])
+
   const itemTerms = normalizedItem
     .split(/\s+/)
     .filter((term) => term.length > 2 && !stopWords.has(term))
-    .map(term => term.replace(/[^\w]/g, '')) // Remove punctuation
-    .filter(term => term.length > 2)
-    
+    .map((term) => term.replace(/[^\w]/g, "")) // Remove punctuation
+    .filter((term) => term.length > 2)
+
   const targetTerms = normalizedTarget
     .split(/\s+/)
     .filter((term) => term.length > 2 && !stopWords.has(term))
-    .map(term => term.replace(/[^\w]/g, '')) // Remove punctuation
-    .filter(term => term.length > 2)
+    .map((term) => term.replace(/[^\w]/g, "")) // Remove punctuation
+    .filter((term) => term.length > 2)
 
   if (itemTerms.length === 0 || targetTerms.length === 0) return false
 
   // Check for substantial overlap (at least 60% of terms match)
   const matchingTerms = itemTerms.filter((term) =>
-    targetTerms.some((targetTerm) => 
-      term.includes(targetTerm) || 
-      targetTerm.includes(term) ||
-      // Check for similar terms with edit distance
-      calculateEditDistance(term, targetTerm) <= Math.max(1, Math.min(term.length, targetTerm.length) * 0.2)
+    targetTerms.some(
+      (targetTerm) =>
+        term.includes(targetTerm) ||
+        targetTerm.includes(term) ||
+        // Check for similar terms with edit distance
+        calculateEditDistance(term, targetTerm) <=
+          Math.max(1, Math.min(term.length, targetTerm.length) * 0.2),
     ),
   )
 
@@ -435,7 +526,9 @@ function isContentSimilar(item: string, targetContent: string): boolean {
 
 // Calculate edit distance (Levenshtein distance) for similar term matching
 function calculateEditDistance(str1: string, str2: string): number {
-  const matrix = Array(str2.length + 1).fill(null).map(() => Array(str1.length + 1).fill(null))
+  const matrix = Array(str2.length + 1)
+    .fill(null)
+    .map(() => Array(str1.length + 1).fill(null))
 
   for (let i = 0; i <= str1.length; i++) {
     matrix[0][i] = i
@@ -451,7 +544,7 @@ function calculateEditDistance(str1: string, str2: string): number {
       matrix[j][i] = Math.min(
         matrix[j][i - 1] + 1, // deletion
         matrix[j - 1][i] + 1, // insertion
-        matrix[j - 1][i - 1] + indicator // substitution
+        matrix[j - 1][i - 1] + indicator, // substitution
       )
     }
   }

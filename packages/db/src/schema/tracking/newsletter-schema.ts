@@ -1,18 +1,18 @@
-import { pgEnum, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { pgEnum, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core"
 
 export const newsletterStatusEnum = pgEnum("newsletter_status", [
   "subscribed",
   "unsubscribed",
   "bounced",
   "pending",
-]);
+])
 
 export const newsletterSourceEnum = pgEnum("newsletter_source", [
   "footer",
   "landing-page",
   "contact-page",
   "manual",
-]);
+])
 
 export const newsletterTable = pgTable("newsletter", {
   id: uuid("id").primaryKey().notNull().defaultRandom(),
@@ -28,4 +28,4 @@ export const newsletterTable = pgTable("newsletter", {
   // Timestamps
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
-});
+})

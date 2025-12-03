@@ -1,8 +1,8 @@
+import { db, memoriesTable } from "@squib/db"
 import callLLM from "@squib/llm"
 import logger from "@squib/logger"
-import { db, memoriesTable } from "@squib/db"
-import z from "zod"
 import crypto from "crypto"
+import z from "zod"
 import { ANTHROPIC_CHAR_KEY } from "../../../index"
 
 export interface CreateDocumentMemoriesOptions {

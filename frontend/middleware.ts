@@ -73,7 +73,7 @@ export async function middleware(request: NextRequest) {
     "pricing",
     "brand-audit",
     "pricing-new",
-    "review"
+    "review",
   ]
 
   // only signed out can access these routes

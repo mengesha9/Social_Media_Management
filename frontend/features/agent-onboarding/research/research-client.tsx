@@ -1,20 +1,20 @@
 "use client"
-import Link from "next/link"
-import { useState } from "react"
-import { ResearchProvider } from "./research-provider"
-import SquibIcon from "@/components/interface/squib-icon"
-import { UserInfoWithOnboarding } from "@/types/user"
-import HoverArrow from "@/components/custom/hover-arrow"
-import ResearchFormMenu from "./research-form-menu"
-import ResearchContent from "./research-content"
-import ResearchFormProgress from "./research-form-progress"
 import AnimatedHamburger from "@/components/custom/animated-hamburger"
-import { Drawer, DrawerContent, DrawerTitle, DrawerTrigger } from "@/components/ui/drawer"
+import HoverArrow from "@/components/custom/hover-arrow"
+import SquibIcon from "@/components/interface/squib-icon"
 import { Button } from "@/components/ui/button"
-import { usePathname } from "next/navigation"
-import { AgentInfo } from "@/types/agent"
-import GlobalHeaderUserClient from "@/features/navigation/global-header/global-header-user-client"
+import { Drawer, DrawerContent, DrawerTitle, DrawerTrigger } from "@/components/ui/drawer"
 import DarkModeToggle from "@/features/navigation/dark-mode-toggle"
+import GlobalHeaderUserClient from "@/features/navigation/global-header/global-header-user-client"
+import { AgentInfo } from "@/types/agent"
+import { UserInfoWithOnboarding } from "@/types/user"
+import Link from "next/link"
+import { usePathname } from "next/navigation"
+import { useState } from "react"
+import ResearchContent from "./research-content"
+import ResearchFormMenu from "./research-form-menu"
+import ResearchFormProgress from "./research-form-progress"
+import { ResearchProvider } from "./research-provider"
 
 export default function ResearchClient({
   user,
@@ -31,7 +31,7 @@ export default function ResearchClient({
 
   const SidebarContent = () => (
     <div className="flex h-full flex-col gap-2 sm:-mt-6 md:-mt-16">
-      <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto mt-2">
+      <div className="mt-2 flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto">
         <Link
           href={backHref}
           onClick={() => setIsDrawerOpen(false)}

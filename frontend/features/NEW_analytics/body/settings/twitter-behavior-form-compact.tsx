@@ -1,9 +1,11 @@
-import { twitterAgentBehaviorSchema } from "@/schemas/analytics/agent-settings-schema"
-import React from "react"
-import { useAgentAnalytics } from "../../analytics-provider"
-import z from "zod"
-import { useForm, UseFormReturn } from "react-hook-form"
-import { useBilling } from "@flowglad/react"
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 import {
   Form,
   FormControl,
@@ -13,37 +15,34 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
+import { Separator } from "@/components/ui/separator"
+import { Slider } from "@/components/ui/slider"
+import { Switch } from "@/components/ui/switch"
+import updateTwitterAgentBehavior from "@/mutations/agent/settings/updateTwitterAgentBehavior"
+import { twitterAgentBehaviorSchema } from "@/schemas/analytics/agent-settings-schema"
+import { toast } from "@/utils/toast"
+import { TwitterAgentSettings } from "@squib/db"
 import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@/components/ui/accordion"
-import {
-  BotIcon,
   BookOpenIcon,
+  BotIcon,
   CheckCircleIcon,
   HeartIcon,
+  MessageCircleReply,
   MessageSquarePlusIcon,
   MessageSquareQuoteIcon,
   MessagesSquareIcon,
   RepeatIcon,
-  XSquareIcon,
-  Users,
   RulerIcon,
-  MessageCircleReply,
+  Users,
+  XSquareIcon,
 } from "lucide-react"
-import { Slider } from "@/components/ui/slider"
-import { Button } from "@/components/ui/button"
-import updateTwitterAgentBehavior from "@/mutations/agent/settings/updateTwitterAgentBehavior"
-import { toast } from "@/utils/toast"
-import { TwitterAgentSettings } from "@squib/db"
-import { Switch } from "@/components/ui/switch"
-import { Badge } from "@/components/ui/badge"
-import { Label } from "@/components/ui/label"
-import { Input } from "@/components/ui/input"
-import { Separator } from "@/components/ui/separator"
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
+import React from "react"
+import { useForm, UseFormReturn } from "react-hook-form"
+import z from "zod"
+import { useAgentAnalytics } from "../../analytics-provider"
 
 // Lorem ipsum text for preview
 const loremArray =

@@ -1,39 +1,37 @@
-import express from "express"
-import cors from "cors"
-import logger from "@squib/logger"
-import { setLLMObserver } from "@squib/llm"
-import initPromptLayerController from "@squib/promptlayer-controller"
-import { AgentManager } from "./core/AgentManager"
 import {
   actionsTable,
   agentsTable,
-  db,
-  eq,
   agentUserLogsTable,
-  onboardingTable,
   and,
   charactersTable,
-  usersTable,
-  userMetadataTable,
-  linkedinProfilesTable,
+  db,
+  eq,
   leadsTable,
+  linkedinProfilesTable,
+  onboardingTable,
+  usersTable,
 } from "@squib/db"
-import { DirectClient } from "./platforms/direct/client"
-import getAgentById from "./utils/getAgentById"
+import { setLLMObserver } from "@squib/llm"
+import logger from "@squib/logger"
+import initPromptLayerController from "@squib/promptlayer-controller"
+import cors from "cors"
 import { config } from "dotenv"
+import express from "express"
 import fs from "fs"
-import { ScrapedLinkedInProfile, ScrapedLinkedInTimeline } from "./platforms/linkedin/types"
+import { BrandAuditService } from "./brand-audit/brand-audit-service"
+import { AgentManager } from "./core/AgentManager"
 import { CreationClient } from "./creation/client"
 import { LeadEnrichmentService } from "./creation/LeadEnrichmentService"
 import { LeadMemoryService } from "./memory/LeadMemoryService"
 import processOnboardingFeedback, { FeedbackRow } from "./onboarding/process-feedback"
-import { getAgentProxyConfig } from "./utils/getAgentProxy"
+import { DirectClient } from "./platforms/direct/client"
+import { ScrapedLinkedInProfile, ScrapedLinkedInTimeline } from "./platforms/linkedin/types"
 import communityRouter from "./routes/community-routes"
 import oauthRouter from "./routes/oauth-routes"
 import redditRouter from "./routes/reddit-routes"
 import { RewriteService, RewriteServiceError } from "./services/RewriteService"
+import getAgentById from "./utils/getAgentById"
 import { countVisibleCharacters } from "./utils/text"
-import { BrandAuditService } from "./brand-audit/brand-audit-service"
 
 /**
  * TODO:

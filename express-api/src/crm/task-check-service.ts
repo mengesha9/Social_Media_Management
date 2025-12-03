@@ -1,33 +1,31 @@
-import HubSpotTaskService, {
-  TaskScheduleData,
-} from "./hubspot/hubspot-task-service";
-import TaskNotificationService from "./slack/task-notification-service";
-import logger from "@squib/logger";
+import logger from "@squib/logger"
+import HubSpotTaskService from "./hubspot/hubspot-task-service"
+import TaskNotificationService from "./slack/task-notification-service"
 
 interface TaskCheckResult {
-  success: boolean;
-  totalTasks: number;
-  successfulNotifications: number;
-  failedNotifications: number;
-  skippedTasks: number;
+  success: boolean
+  totalTasks: number
+  successfulNotifications: number
+  failedNotifications: number
+  skippedTasks: number
   tasks: Array<{
-    taskId: string;
-    title: string;
-    priority: string;
-    dueDate: string;
-    contactEmails: string[];
-    status: "notified" | "failed" | "skipped";
-  }>;
-  errors?: string[];
+    taskId: string
+    title: string
+    priority: string
+    dueDate: string
+    contactEmails: string[]
+    status: "notified" | "failed" | "skipped"
+  }>
+  errors?: string[]
 }
 
 class TaskCheckService {
-  private hubspotTaskService: HubSpotTaskService;
-  private notificationService: TaskNotificationService;
+  private hubspotTaskService: HubSpotTaskService
+  private notificationService: TaskNotificationService
 
   constructor() {
-    this.hubspotTaskService = new HubSpotTaskService();
-    this.notificationService = new TaskNotificationService();
+    this.hubspotTaskService = new HubSpotTaskService()
+    this.notificationService = new TaskNotificationService()
   }
 
   /**
@@ -42,28 +40,26 @@ class TaskCheckService {
       skippedTasks: 0,
       tasks: [],
       errors: [],
-    };
+    }
 
     try {
       // Get all due tasks from HubSpot
-      const dueTasks =
-        await this.hubspotTaskService.getAllDueTasksNotYetNotified();
+      const dueTasks = await this.hubspotTaskService.getAllDueTasksNotYetNotified()
 
-      result.totalTasks = dueTasks.length;
+      result.totalTasks = dueTasks.length
 
       if (dueTasks.length === 0) {
-        return result;
+        return result
       }
 
       // Process each task
       for (const task of dueTasks) {
         try {
           // Check if already notified (double-check for safety)
-          const alreadyNotified =
-            await this.hubspotTaskService.hasTaskBeenNotified(task.taskId);
+          const alreadyNotified = await this.hubspotTaskService.hasTaskBeenNotified(task.taskId)
 
           if (alreadyNotified) {
-            result.skippedTasks++;
+            result.skippedTasks++
             result.tasks.push({
               taskId: task.taskId,
               title: task.title,
@@ -71,18 +67,17 @@ class TaskCheckService {
               dueDate: new Date(task.reminderTimestamp).toISOString(),
               contactEmails: task.contactEmails,
               status: "skipped",
-            });
-            continue;
+            })
+            continue
           }
 
           // Send notification
-          const notificationSent =
-            await this.notificationService.sendTaskReminder(task);
+          const notificationSent = await this.notificationService.sendTaskReminder(task)
 
           if (notificationSent) {
             // Mark as notified to prevent duplicates
-            await this.hubspotTaskService.markTaskAsNotified(task.taskId);
-            result.successfulNotifications++;
+            await this.hubspotTaskService.markTaskAsNotified(task.taskId)
+            result.successfulNotifications++
 
             result.tasks.push({
               taskId: task.taskId,
@@ -91,13 +86,13 @@ class TaskCheckService {
               dueDate: new Date(task.reminderTimestamp).toISOString(),
               contactEmails: task.contactEmails,
               status: "notified",
-            });
+            })
           } else {
-            result.failedNotifications++;
-            const errorMsg = `Failed to send notification for task: ${task.title} (${task.taskId})`;
-            result.errors?.push(errorMsg);
+            result.failedNotifications++
+            const errorMsg = `Failed to send notification for task: ${task.title} (${task.taskId})`
+            result.errors?.push(errorMsg)
 
-            logger.error(`❌ ${errorMsg}`);
+            logger.error(`❌ ${errorMsg}`)
 
             result.tasks.push({
               taskId: task.taskId,
@@ -106,13 +101,13 @@ class TaskCheckService {
               dueDate: new Date(task.reminderTimestamp).toISOString(),
               contactEmails: task.contactEmails,
               status: "failed",
-            });
+            })
           }
         } catch (error) {
-          result.failedNotifications++;
-          const errorMessage = `Error processing task ${task.taskId}: ${error instanceof Error ? error.message : "Unknown error"}`;
-          result.errors?.push(errorMessage);
-          logger.error(`❌ ${errorMessage}`, error);
+          result.failedNotifications++
+          const errorMessage = `Error processing task ${task.taskId}: ${error instanceof Error ? error.message : "Unknown error"}`
+          result.errors?.push(errorMessage)
+          logger.error(`❌ ${errorMessage}`, error)
 
           result.tasks.push({
             taskId: task.taskId,
@@ -121,21 +116,21 @@ class TaskCheckService {
             dueDate: new Date(task.reminderTimestamp).toISOString(),
             contactEmails: task.contactEmails,
             status: "failed",
-          });
+          })
         }
       }
 
       // Task processing completed
     } catch (error) {
-      logger.error("❌ Task check failed:", error);
-      result.success = false;
+      logger.error("❌ Task check failed:", error)
+      result.success = false
       result.errors?.push(
-        `Task check failed: ${error instanceof Error ? error.message : "Unknown error"}`
-      );
+        `Task check failed: ${error instanceof Error ? error.message : "Unknown error"}`,
+      )
     }
 
-    return result;
+    return result
   }
 }
 
-export default TaskCheckService;
+export default TaskCheckService

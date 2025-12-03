@@ -1,11 +1,10 @@
 "use server"
 
 import { getUserInfo } from "@/fetches/user/getUserInfo"
-import { agentSettingsTable, agentsTable, db } from "@squib/db"
-import type { AgentSettings } from "@squib/db"
-import { canCreateAgent } from "@/fetches/agent/canCreateAgent"
 import { flowgladServer } from "@/lib/flowglad"
 import { AgentInfo } from "@/types/agent"
+import type { AgentSettings } from "@squib/db"
+import { agentSettingsTable, agentsTable, db } from "@squib/db"
 
 // TODO: see where this is being called besides create-button-new.tsx
 export default async function createNewAgent(

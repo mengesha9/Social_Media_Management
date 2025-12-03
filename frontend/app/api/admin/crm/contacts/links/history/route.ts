@@ -1,6 +1,6 @@
-import { NextRequest, NextResponse } from "next/server"
 import checkIsAdmin from "@/fetches/checkIsAdmin"
 import { createClient } from "@/lib/supabase/server"
+import { NextRequest, NextResponse } from "next/server"
 
 export async function GET(request: NextRequest) {
   try {
@@ -17,8 +17,10 @@ export async function GET(request: NextRequest) {
 
     // Get session for agent-api authentication
     const supabase = await createClient()
-    const { data: { session } } = await supabase.auth.getSession()
-    
+    const {
+      data: { session },
+    } = await supabase.auth.getSession()
+
     if (!session) {
       return NextResponse.json(
         {
@@ -44,30 +46,27 @@ export async function GET(request: NextRequest) {
       )
     }
 
-    const apiResponse = await fetch(
-      `${agentApiUrl}/crm/contacts/links/history?limit=${limit}`,
-      {
-        method: "GET",
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${session.access_token}`,
-        },
-      }
-    )
+    const apiResponse = await fetch(`${agentApiUrl}/crm/contacts/links/history?limit=${limit}`, {
+      method: "GET",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${session.access_token}`,
+      },
+    })
 
     // Try to parse as JSON, but handle non-JSON responses
     let data
-    const contentType = apiResponse.headers.get('content-type')
-    if (contentType && contentType.includes('application/json')) {
+    const contentType = apiResponse.headers.get("content-type")
+    if (contentType && contentType.includes("application/json")) {
       data = await apiResponse.json()
     } else {
       // If not JSON, read as text and wrap in an error object
       const text = await apiResponse.text()
-      console.error('Non-JSON response from agent-api:', text)
-      data = { 
-        success: false, 
-        error: 'Invalid response from server', 
-        details: text 
+      console.error("Non-JSON response from agent-api:", text)
+      data = {
+        success: false,
+        error: "Invalid response from server",
+        details: text,
       }
     }
 

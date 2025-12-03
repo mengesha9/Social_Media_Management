@@ -1,11 +1,11 @@
 "use client"
 
-import { useState } from "react"
-import { FileIcon, ImageIcon, Loader2, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { createClient } from "@/lib/supabase/client"
-import Image from "next/image"
 import { Dialog, DialogContent } from "@/components/ui/dialog"
+import { createClient } from "@/lib/supabase/client"
+import { FileIcon, ImageIcon, Loader2, X } from "lucide-react"
+import Image from "next/image"
+import { useState } from "react"
 
 // Helper to determine if a file is an image
 const isImageFile = (fileName: string): boolean => {
@@ -86,17 +86,11 @@ export default function FilePreview({
 
         <div className="flex min-w-0 flex-1 items-center gap-2">
           <span className="truncate">{fileName}</span>
-          {isUploading && (
-            <span className="text-muted-foreground text-xs">
-              (Uploading...)
-            </span>
-          )}
+          {isUploading && <span className="text-muted-foreground text-xs">(Uploading...)</span>}
         </div>
 
         <div className="flex flex-shrink-0 items-center gap-2">
-          <span className="text-muted-foreground">
-            {fileSize ? fileSize : "0B"}
-          </span>
+          <span className="text-muted-foreground">{fileSize ? fileSize : "0B"}</span>
 
           <Button
             variant="ghost"

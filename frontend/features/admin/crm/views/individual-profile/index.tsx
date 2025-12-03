@@ -1,34 +1,32 @@
 "use client"
 
-import React, { useState, useEffect } from "react"
-import { Badge } from "@/components/ui/badge"
-import { Input } from "@/components/ui/input"
-import {
-  Search,
-  X,
-  Mail,
-  Phone,
-  Building2,
-  MapPin,
-  Calendar,
-  TrendingUp,
-  Star,
-  ExternalLink,
-  ChevronDown,
-  ChevronUp,
-  Users,
-  Bot,
-  Twitter,
-} from "lucide-react"
 import { StageProgressionGraph } from "@/components/custom/stage-progression-graph"
 import { StageTimelineChart } from "@/components/custom/stage-timeline-chart"
-import { CRMContact } from "@/types/crm"
-import { ContactLifecycleJourney } from "@/fetches/crm/getContactLifecycleHistory"
-import { fetchContactLifecycleHistory } from "@/fetches/crm/getContactLifecycleHistoryClient"
-import { getUserAgentsByEmailClient } from "@/fetches/admin/getUserAgentsByEmailClient"
-import { getLinkedContactGroup } from "@/fetches/crm/contactLinking"
 import LinkedinIcon from "@/components/interface/brand-icons/linkedin-icon"
 import TwitterIcon from "@/components/interface/brand-icons/twitter-icon"
+import { Badge } from "@/components/ui/badge"
+import { Input } from "@/components/ui/input"
+import { getUserAgentsByEmailClient } from "@/fetches/admin/getUserAgentsByEmailClient"
+import { getLinkedContactGroup } from "@/fetches/crm/contactLinking"
+import { ContactLifecycleJourney } from "@/fetches/crm/getContactLifecycleHistory"
+import { fetchContactLifecycleHistory } from "@/fetches/crm/getContactLifecycleHistoryClient"
+import { CRMContact } from "@/types/crm"
+import {
+  Bot,
+  Building2,
+  Calendar,
+  ChevronDown,
+  ChevronUp,
+  ExternalLink,
+  Mail,
+  MapPin,
+  Phone,
+  Search,
+  Star,
+  TrendingUp,
+  Users,
+} from "lucide-react"
+import { useEffect, useState } from "react"
 
 type UserAgentData = {
   id: string
@@ -88,14 +86,14 @@ interface IndividualPersonPageProps {
 export function IndividualPersonPage({ selectedContactFromTable }: IndividualPersonPageProps) {
   const [selectedContact, setSelectedContact] = useState<CRMContact | null>(null)
   const [searchQuery, setSearchQuery] = useState("")
-  const [searchResults, setSearchResults] = useState<any[]>([])  // Changed to any[] to support unified search results
+  const [searchResults, setSearchResults] = useState<any[]>([]) // Changed to any[] to support unified search results
   const [lifecycleJourney, setLifecycleJourney] = useState<ContactLifecycleJourney | null>(null)
   const [userAgentData, setUserAgentData] = useState<{
     data: UserAgentData | null
     accountExists: boolean
     loading: boolean
   }>({ data: null, accountExists: false, loading: false })
-  const [linkedContacts, setLinkedContacts] = useState<any>(null)  // Add state for linked contacts
+  const [linkedContacts, setLinkedContacts] = useState<any>(null) // Add state for linked contacts
   const [loading, setLoading] = useState(false)
   const [searchLoading, setSearchLoading] = useState(false)
   const [showDropdown, setShowDropdown] = useState(false)
@@ -122,9 +120,9 @@ export function IndividualPersonPage({ selectedContactFromTable }: IndividualPer
         state: selectedContactFromTable.state,
         country: selectedContactFromTable.country,
         createdAt: selectedContactFromTable.createdAt,
-        updatedAt: selectedContactFromTable.updatedAt
+        updatedAt: selectedContactFromTable.updatedAt,
       }
-      
+
       handleContactSelect(crmContact)
     }
   }, [selectedContactFromTable])
@@ -162,10 +160,10 @@ export function IndividualPersonPage({ selectedContactFromTable }: IndividualPer
     try {
       // Call the API route directly since this is a client component
       const searchParams = new URLSearchParams({
-        q: searchQuery,  // Use 'q' for unified search that includes linked contacts
-        limit: "30"
+        q: searchQuery, // Use 'q' for unified search that includes linked contacts
+        limit: "30",
       })
-      
+
       const response = await fetch(`/api/admin/crm/contacts?${searchParams.toString()}`, {
         method: "GET",
         headers: {
@@ -178,7 +176,7 @@ export function IndividualPersonPage({ selectedContactFromTable }: IndividualPer
       }
 
       const result = await response.json()
-      
+
       if (!result.success) {
         throw new Error(result.error || "Failed to fetch contacts")
       }
@@ -192,18 +190,25 @@ export function IndividualPersonPage({ selectedContactFromTable }: IndividualPer
     }
   }
 
-  const handleContactSelect = async (contact: any) => {  // Changed to any to support unified search results
+  const handleContactSelect = async (contact: any) => {
+    // Changed to any to support unified search results
     // Handle both CRM contacts and unified search results
-    const contactData = contact.type ? {
-      id: contact.id,
-      email: contact.email,
-      firstName: contact.name?.split(' ')[0] || '',
-      lastName: contact.name?.split(' ').slice(1).join(' ') || '',
-      lifecycleStage: contact.additionalInfo || contact.lifecycleStage
-    } : contact;
-    
+    const contactData = contact.type
+      ? {
+          id: contact.id,
+          email: contact.email,
+          firstName: contact.name?.split(" ")[0] || "",
+          lastName: contact.name?.split(" ").slice(1).join(" ") || "",
+          lifecycleStage: contact.additionalInfo || contact.lifecycleStage,
+        }
+      : contact
+
     setSelectedContact(contactData)
-    setSearchQuery(contact.name || `${contact.firstName || ""} ${contact.lastName || ""}`.trim() || contact.email)
+    setSearchQuery(
+      contact.name ||
+        `${contact.firstName || ""} ${contact.lastName || ""}`.trim() ||
+        contact.email,
+    )
     setSearchResults([])
     setShowDropdown(false)
     setLoading(true)
@@ -213,11 +218,15 @@ export function IndividualPersonPage({ selectedContactFromTable }: IndividualPer
     try {
       // Fetch lifecycle journey, user agent data, and linked contacts in parallel
       const promises = [
-        contact.type !== 'user' && contact.type !== 'inbound' ? fetchContactLifecycleHistory(contactData.id) : Promise.resolve(null),
+        contact.type !== "user" && contact.type !== "inbound"
+          ? fetchContactLifecycleHistory(contactData.id)
+          : Promise.resolve(null),
         getUserAgentsByEmailClient(contactData.email),
-        contact.type ? getLinkedContactGroup(contact.type, contact.id) : getLinkedContactGroup('crm', contactData.id)
+        contact.type
+          ? getLinkedContactGroup(contact.type, contact.id)
+          : getLinkedContactGroup("crm", contactData.id),
       ]
-      
+
       const [journey, userAgents, linkedContactsResult] = await Promise.all(promises)
 
       setLifecycleJourney(journey)
@@ -228,7 +237,7 @@ export function IndividualPersonPage({ selectedContactFromTable }: IndividualPer
       })
 
       console.log(userAgentData.data)
-      
+
       if (linkedContactsResult && !linkedContactsResult.error) {
         setLinkedContacts(linkedContactsResult.data)
       }
@@ -293,29 +302,41 @@ export function IndividualPersonPage({ selectedContactFromTable }: IndividualPer
                     onClick={() => handleContactSelect(contact)}
                   >
                     <div className="bg-muted flex h-8 w-8 items-center justify-center rounded-full text-sm font-medium">
-                      {(contact.name?.[0] || contact.firstName?.[0] || contact.email[0]).toUpperCase()}
+                      {(
+                        contact.name?.[0] ||
+                        contact.firstName?.[0] ||
+                        contact.email[0]
+                      ).toUpperCase()}
                     </div>
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-medium">
-                        {contact.name || `${contact.firstName || ""} ${contact.lastName || ""}`.trim() || contact.email}
+                        {contact.name ||
+                          `${contact.firstName || ""} ${contact.lastName || ""}`.trim() ||
+                          contact.email}
                       </p>
                       <p className="text-muted-foreground truncate text-sm">{contact.email}</p>
                     </div>
                     <div className="flex items-center gap-2">
                       {contact.type && (
-                        <Badge 
-                          variant="outline" 
+                        <Badge
+                          variant="outline"
                           className={`text-xs ${
-                            contact.type === 'crm' ? 'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-200' :
-                            contact.type === 'user' ? 'bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-200' :
-                            contact.type === 'inbound' ? 'bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-200' :
-                            ''
+                            contact.type === "crm"
+                              ? "bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-200"
+                              : contact.type === "user"
+                                ? "bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-200"
+                                : contact.type === "inbound"
+                                  ? "bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-200"
+                                  : ""
                           }`}
                         >
-                          {contact.type === 'crm' ? 'CRM' :
-                           contact.type === 'user' ? 'User' :
-                           contact.type === 'inbound' ? 'Inbound' :
-                           contact.type}
+                          {contact.type === "crm"
+                            ? "CRM"
+                            : contact.type === "user"
+                              ? "User"
+                              : contact.type === "inbound"
+                                ? "Inbound"
+                                : contact.type}
                         </Badge>
                       )}
                       {(contact.lifecycleStage || contact.additionalInfo) && (
@@ -425,11 +446,14 @@ export function IndividualPersonPage({ selectedContactFromTable }: IndividualPer
                     )}
                     <div className="flex items-center gap-2 text-sm">
                       <Calendar className="text-muted-foreground h-4 w-4" />
-                      <span>Created: {formatDate(
-                        userAgentData.accountExists && userAgentData.data 
-                          ? userAgentData.data.createdAt 
-                          : selectedContact.createdAt
-                      )}</span>
+                      <span>
+                        Created:{" "}
+                        {formatDate(
+                          userAgentData.accountExists && userAgentData.data
+                            ? userAgentData.data.createdAt
+                            : selectedContact.createdAt,
+                        )}
+                      </span>
                     </div>
                     {selectedContact.dealAmount && (
                       <div className="text-sm font-medium text-green-600">
@@ -498,98 +522,120 @@ export function IndividualPersonPage({ selectedContactFromTable }: IndividualPer
           </div>
 
           {/* Linked Contacts Section */}
-          {linkedContacts && (
-            linkedContacts.linkedContacts.crmContacts.length > 1 ||
-            linkedContacts.linkedContacts.platformUsers.length > 0 ||
-            linkedContacts.linkedContacts.inboundContacts.length > 0
-          ) && (
-            <div className="bg-background border-border overflow-hidden rounded-lg border">
-              <div className="border-border border-b p-4">
-                <div className="flex items-center gap-2">
-                  <Users className="h-5 w-5" />
-                  <h3 className="font-semibold">Linked Contacts</h3>
-                  <Badge variant="secondary" className="ml-2">
-                    {(linkedContacts.linkedContacts.crmContacts.length +
-                      linkedContacts.linkedContacts.platformUsers.length +
-                      linkedContacts.linkedContacts.inboundContacts.length)} total
-                  </Badge>
+          {linkedContacts &&
+            (linkedContacts.linkedContacts.crmContacts.length > 1 ||
+              linkedContacts.linkedContacts.platformUsers.length > 0 ||
+              linkedContacts.linkedContacts.inboundContacts.length > 0) && (
+              <div className="bg-background border-border overflow-hidden rounded-lg border">
+                <div className="border-border border-b p-4">
+                  <div className="flex items-center gap-2">
+                    <Users className="h-5 w-5" />
+                    <h3 className="font-semibold">Linked Contacts</h3>
+                    <Badge variant="secondary" className="ml-2">
+                      {linkedContacts.linkedContacts.crmContacts.length +
+                        linkedContacts.linkedContacts.platformUsers.length +
+                        linkedContacts.linkedContacts.inboundContacts.length}{" "}
+                      total
+                    </Badge>
+                  </div>
+                </div>
+                <div className="space-y-4 p-6">
+                  {/* CRM Contacts */}
+                  {linkedContacts.linkedContacts.crmContacts.length > 0 && (
+                    <div>
+                      <h4 className="text-muted-foreground mb-2 text-sm font-medium">
+                        CRM Contacts
+                      </h4>
+                      <div className="space-y-2">
+                        {linkedContacts.linkedContacts.crmContacts.map((contact: any) => (
+                          <div
+                            key={contact.id}
+                            className="bg-muted/30 flex items-center justify-between rounded-lg p-3"
+                          >
+                            <div>
+                              <p className="font-medium">
+                                {contact.firstName} {contact.lastName}
+                              </p>
+                              <p className="text-muted-foreground text-sm">{contact.email}</p>
+                              {contact.lifecycleStage && (
+                                <Badge variant="outline" className="mt-1">
+                                  {contact.lifecycleStage}
+                                </Badge>
+                              )}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Platform Users */}
+                  {linkedContacts.linkedContacts.platformUsers.length > 0 && (
+                    <div>
+                      <h4 className="text-muted-foreground mb-2 text-sm font-medium">
+                        Platform Users
+                      </h4>
+                      <div className="space-y-2">
+                        {linkedContacts.linkedContacts.platformUsers.map((user: any) => (
+                          <div
+                            key={user.id}
+                            className="flex items-center justify-between rounded-lg bg-green-50 p-3 dark:bg-green-950/30"
+                          >
+                            <div>
+                              <p className="font-medium">{user.fullName}</p>
+                              <p className="text-muted-foreground text-sm">{user.email}</p>
+                              <Badge
+                                variant="outline"
+                                className="mt-1 bg-green-100 dark:bg-green-900/50"
+                              >
+                                {user.plan} plan
+                              </Badge>
+                              {user.plan === "trial" && (
+                                <>
+                                  <p className="text-muted-foreground mt-1 text-sm">
+                                    Trial started: {formatDate(user.trialStartedAt)}
+                                  </p>
+                                  <p className="text-muted-foreground text-sm">
+                                    Trial ends: {formatDate(user.trialEndsAt)}
+                                  </p>
+                                </>
+                              )}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Inbound Contacts */}
+                  {linkedContacts.linkedContacts.inboundContacts.length > 0 && (
+                    <div>
+                      <h4 className="text-muted-foreground mb-2 text-sm font-medium">
+                        Inbound Inquiries
+                      </h4>
+                      <div className="space-y-2">
+                        {linkedContacts.linkedContacts.inboundContacts.map((contact: any) => (
+                          <div
+                            key={contact.id}
+                            className="flex items-center justify-between rounded-lg bg-purple-50 p-3 dark:bg-purple-950/30"
+                          >
+                            <div>
+                              <p className="font-medium">{contact.name || contact.email}</p>
+                              <p className="text-muted-foreground text-sm">{contact.email}</p>
+                              {contact.message && (
+                                <p className="text-muted-foreground mt-1 line-clamp-2 text-xs">
+                                  {contact.message}
+                                </p>
+                              )}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
-              <div className="p-6 space-y-4">
-                {/* CRM Contacts */}
-                {linkedContacts.linkedContacts.crmContacts.length > 0 && (
-                  <div>
-                    <h4 className="text-sm font-medium mb-2 text-muted-foreground">CRM Contacts</h4>
-                    <div className="space-y-2">
-                      {linkedContacts.linkedContacts.crmContacts.map((contact: any) => (
-                        <div key={contact.id} className="flex items-center justify-between p-3 bg-muted/30 rounded-lg">
-                          <div>
-                            <p className="font-medium">
-                              {contact.firstName} {contact.lastName}
-                            </p>
-                            <p className="text-sm text-muted-foreground">{contact.email}</p>
-                            {contact.lifecycleStage && (
-                              <Badge variant="outline" className="mt-1">
-                                {contact.lifecycleStage}
-                              </Badge>
-                            )}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-                
-                {/* Platform Users */}
-                {linkedContacts.linkedContacts.platformUsers.length > 0 && (
-                  <div>
-                    <h4 className="text-sm font-medium mb-2 text-muted-foreground">Platform Users</h4>
-                    <div className="space-y-2">
-                      {linkedContacts.linkedContacts.platformUsers.map((user: any) => (
-                        <div key={user.id} className="flex items-center justify-between p-3 bg-green-50 dark:bg-green-950/30 rounded-lg">
-                          <div>
-                            <p className="font-medium">{user.fullName}</p>
-                            <p className="text-sm text-muted-foreground">{user.email}</p>
-                            <Badge variant="outline" className="mt-1 bg-green-100 dark:bg-green-900/50">
-                              {user.plan} plan
-                            </Badge>
-                            {user.plan === "trial" && (
-                              <>
-                                <p className="text-sm text-muted-foreground mt-1">Trial started: {formatDate(user.trialStartedAt)}</p>
-                                <p className="text-sm text-muted-foreground">Trial ends: {formatDate(user.trialEndsAt)}</p>
-                              </>
-                            )}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-                
-                {/* Inbound Contacts */}
-                {linkedContacts.linkedContacts.inboundContacts.length > 0 && (
-                  <div>
-                    <h4 className="text-sm font-medium mb-2 text-muted-foreground">Inbound Inquiries</h4>
-                    <div className="space-y-2">
-                      {linkedContacts.linkedContacts.inboundContacts.map((contact: any) => (
-                        <div key={contact.id} className="flex items-center justify-between p-3 bg-purple-50 dark:bg-purple-950/30 rounded-lg">
-                          <div>
-                            <p className="font-medium">{contact.name || contact.email}</p>
-                            <p className="text-sm text-muted-foreground">{contact.email}</p>
-                            {contact.message && (
-                              <p className="text-xs text-muted-foreground mt-1 line-clamp-2">
-                                {contact.message}
-                              </p>
-                            )}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
+            )}
 
           {/* Agent Information */}
           <div className="bg-background border-border overflow-hidden rounded-lg border">
@@ -646,11 +692,11 @@ export function IndividualPersonPage({ selectedContactFromTable }: IndividualPer
                                   className={`text-xs ${
                                     agent.isDraft
                                       ? "bg-gray-100 text-gray-800 dark:bg-gray-950 dark:text-gray-200"
-                                      : agent.status === "stopped" 
-                                      ? "bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-200" 
-                                      : agent.status === "running" 
-                                      ? "bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-200"
-                                      : "bg-gray-100 text-gray-800 dark:bg-gray-950 dark:text-gray-200"
+                                      : agent.status === "stopped"
+                                        ? "bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-200"
+                                        : agent.status === "running"
+                                          ? "bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-200"
+                                          : "bg-gray-100 text-gray-800 dark:bg-gray-950 dark:text-gray-200"
                                   }`}
                                 >
                                   {agent.isDraft ? "Draft" : agent.status}
@@ -659,8 +705,9 @@ export function IndividualPersonPage({ selectedContactFromTable }: IndividualPer
                             </div>
                             {agent.character && agent.isDraft ? (
                               <div className="text-muted-foreground text-sm">
-                                User has filled out the initial agent form and is currently on
-                                the post approval/rejection step. They have not completed their agent yet.
+                                User has filled out the initial agent form and is currently on the
+                                post approval/rejection step. They have not completed their agent
+                                yet.
                               </div>
                             ) : agent.character ? (
                               <div className="text-muted-foreground text-sm">
@@ -668,8 +715,9 @@ export function IndividualPersonPage({ selectedContactFromTable }: IndividualPer
                               </div>
                             ) : agent.hasFeedbackData ? (
                               <div className="text-muted-foreground text-sm">
-                                User has filled out the initial agent form and is currently on
-                                the post approval/rejection step. They have not completed their agent yet.
+                                User has filled out the initial agent form and is currently on the
+                                post approval/rejection step. They have not completed their agent
+                                yet.
                               </div>
                             ) : (
                               <div className="text-muted-foreground text-sm">

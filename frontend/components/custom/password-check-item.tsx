@@ -1,15 +1,11 @@
-import { CheckIcon } from "lucide-react"
-import { X } from "lucide-react"
+import { CheckIcon, X } from "lucide-react"
 
 interface PasswordCheckItemProps {
   label: string
   condition: boolean
 }
 
-export const PasswordCheckItem = ({
-  label,
-  condition,
-}: PasswordCheckItemProps) => {
+export const PasswordCheckItem = ({ label, condition }: PasswordCheckItemProps) => {
   return (
     <div className="flex items-center gap-1.5">
       <div

@@ -51,8 +51,8 @@ export function getPromptTemplate(data: PromptTemplateData): string {
     // Use Fisher-Yates shuffle for true randomization (same as Twitter)
     const shuffledTopics = [...data.dailyTopics!]
     for (let i = shuffledTopics.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [shuffledTopics[i], shuffledTopics[j]] = [shuffledTopics[j], shuffledTopics[i]]
+      const j = Math.floor(Math.random() * (i + 1))
+      ;[shuffledTopics[i], shuffledTopics[j]] = [shuffledTopics[j], shuffledTopics[i]]
     }
 
     // Log shuffling for debugging (same as Twitter)
@@ -64,11 +64,13 @@ export function getPromptTemplate(data: PromptTemplateData): string {
     let engagementGuideline = ""
     if (data.dailyEngagementRules && data.dailyEngagementRules.length > 0) {
       const matchingRule = data.dailyEngagementRules.find(
-        (rule) => rule.topic.toLowerCase() === shuffledTopics[0].toLowerCase()
+        (rule) => rule.topic.toLowerCase() === shuffledTopics[0].toLowerCase(),
       )
       if (matchingRule) {
         engagementGuideline = matchingRule.guideline
-        logger.info(`✅ REDDIT POST - Found engagement guideline for "${shuffledTopics[0]}": "${engagementGuideline}"`)
+        logger.info(
+          `✅ REDDIT POST - Found engagement guideline for "${shuffledTopics[0]}": "${engagementGuideline}"`,
+        )
       } else {
         logger.info(`❌ REDDIT POST - No engagement guideline found for "${shuffledTopics[0]}"`)
       }
@@ -77,7 +79,9 @@ export function getPromptTemplate(data: PromptTemplateData): string {
     topicsText = shuffledTopics.join(", ")
     adjectivesText = character.adjectives?.join(", ") || ""
 
-    const guidelineSuffix = engagementGuideline ? `\n\nENGAGEMENT GUIDELINE for "${shuffledTopics[0]}": ${engagementGuideline}` : ""
+    const guidelineSuffix = engagementGuideline
+      ? `\n\nENGAGEMENT GUIDELINE for "${shuffledTopics[0]}": ${engagementGuideline}`
+      : ""
 
     // Build CRITICAL instruction with first shuffled topic
     focusInstruction = `CRITICAL - DAILY TOPIC REQUIREMENT: You MUST write specifically about "${shuffledTopics[0]}" - this is your required daily topic for today.
@@ -97,26 +101,28 @@ This is NOT optional - the daily topic takes absolute priority.${guidelineSuffix
   } else {
     topicsText = data.selectedTopic || ""
     adjectivesText = data.selectedAdjective || ""
-    focusInstruction = data.selectedTopic && data.selectedAdjective
-      ? `Create a post about "${data.selectedTopic}" with a ${data.selectedAdjective} tone/perspective.`
-      : "Create an authentic post that fits the subreddit."
+    focusInstruction =
+      data.selectedTopic && data.selectedAdjective
+        ? `Create a post about "${data.selectedTopic}" with a ${data.selectedAdjective} tone/perspective.`
+        : "Create an authentic post that fits the subreddit."
   }
 
   // Build tone distribution guidance if preset is active
-  const toneGuidance = data.toneDistribution && data.activePresetName
-    ? `
+  const toneGuidance =
+    data.toneDistribution && data.activePresetName
+      ? `
 <tone_preset>
 Active Preset: "${data.activePresetName}"
 
 CRITICAL TONE REQUIREMENTS - You MUST blend these tones in your writing according to the specified percentages:
 
-${data.toneDistribution.professional > 0 ? `• ${data.toneDistribution.professional}% Professional (Knowledgeable, credible, but still casual)` : ''}
-${data.toneDistribution.conversational > 0 ? `• ${data.toneDistribution.conversational}% Conversational (Friendly, relatable, everyday language)` : ''}
-${data.toneDistribution.educational > 0 ? `• ${data.toneDistribution.educational}% Educational (Informative, helpful, clear explanations)` : ''}
-${data.toneDistribution.inspirational > 0 ? `• ${data.toneDistribution.inspirational}% Inspirational (Motivating, positive, encouraging)` : ''}
-${data.toneDistribution.playful > 0 ? `• ${data.toneDistribution.playful}% Playful (Witty, humorous, lighthearted)` : ''}
-${data.toneDistribution.philosophical > 0 ? `• ${data.toneDistribution.philosophical}% Philosophical (Thoughtful, reflective, contemplative)` : ''}
-${data.toneDistribution.tactical > 0 ? `• ${data.toneDistribution.tactical}% Tactical (Practical, actionable, how-to focused)` : ''}
+${data.toneDistribution.professional > 0 ? `• ${data.toneDistribution.professional}% Professional (Knowledgeable, credible, but still casual)` : ""}
+${data.toneDistribution.conversational > 0 ? `• ${data.toneDistribution.conversational}% Conversational (Friendly, relatable, everyday language)` : ""}
+${data.toneDistribution.educational > 0 ? `• ${data.toneDistribution.educational}% Educational (Informative, helpful, clear explanations)` : ""}
+${data.toneDistribution.inspirational > 0 ? `• ${data.toneDistribution.inspirational}% Inspirational (Motivating, positive, encouraging)` : ""}
+${data.toneDistribution.playful > 0 ? `• ${data.toneDistribution.playful}% Playful (Witty, humorous, lighthearted)` : ""}
+${data.toneDistribution.philosophical > 0 ? `• ${data.toneDistribution.philosophical}% Philosophical (Thoughtful, reflective, contemplative)` : ""}
+${data.toneDistribution.tactical > 0 ? `• ${data.toneDistribution.tactical}% Tactical (Practical, actionable, how-to focused)` : ""}
 
 HOW TO APPLY THIS BLEND:
 - Think of each percentage as the "weight" that tone should have in your post
@@ -130,7 +136,7 @@ HOW TO APPLY THIS BLEND:
 This tone blend defines your voice for this post. Apply it naturally throughout.
 </tone_preset>
 `
-    : ""
+      : ""
 
   return `You are ${character.name}, creating a Reddit post for r/${data.subreddit} that reflects your genuine voice and perspective.
 
@@ -149,7 +155,9 @@ ${postExamples ? `<post_examples>\n- ${postExamples}\n</post_examples>` : ""}
 
 ${data.memoryInstructions && data.memoryInstructions !== "No specific memory guidance available." ? `<memories>\n${data.memoryInstructions}\n</memories>` : ""}
 
-${data.ephemeralContext ? `
+${
+  data.ephemeralContext
+    ? `
 <current_context>
 CRITICAL: The following reflects ${character.name}'s current circumstances and recent activities.
 You MUST explicitly reference or mention this context in your post - make it a clear part of your content.
@@ -159,7 +167,9 @@ ${data.ephemeralContext}
 This context is temporary and time-sensitive. Incorporate it directly into your post content.
 DO NOT ignore this context - it should be visible in what you write about the topic.
 </current_context>
-` : ""}
+`
+    : ""
+}
 
 ${data.styleAndStructureInstructions ? `<style_and_structure>\n${data.styleAndStructureInstructions}\n</style_and_structure>` : ""}
 
@@ -231,4 +241,3 @@ Reddit-specific:
 
 Respond with your post content.`
 }
-

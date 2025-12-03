@@ -1,10 +1,10 @@
 "use server"
 
 import { getUserInfo } from "@/fetches/user/getUserInfo"
+import { createServerTRPCClient } from "@/lib/trpc/server"
 import { configLoginSchema } from "@/schemas/onboarding/config-schemas"
 import { credentialsTable, db, eq, InferSelectModel } from "@squib/db"
 import { encryptPassword } from "@squib/encryption"
-import { createServerTRPCClient } from "@/lib/trpc/server"
 import z from "zod"
 
 export async function updateTwitterCredentials(

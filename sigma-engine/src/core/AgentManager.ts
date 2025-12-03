@@ -1,14 +1,14 @@
-import { SigmaRuntime } from "./SigmaRuntime"
-import { agentLogsTable, db, inArray, agentsTable, eq, usersTable, and } from "@squib/db"
+import { agentLogsTable, agentsTable, db, eq, inArray } from "@squib/db"
 import logger from "@squib/logger"
-import getAgentById from "../utils/getAgentById"
-import { FullAgent } from "../types/agent"
 import { CONFIG } from "../config"
-import { TemporalLearningService } from "../memory/TemporalLearningService"
 import { CreationClient } from "../creation/client"
+import { TemporalLearningService } from "../memory/TemporalLearningService"
 import { DatabaseScheduler } from "../scheduling/DatabaseScheduler"
-import { TimelinePoolManager } from "../utils/TimelinePoolManager"
 import { AutoReplyOrchestrator } from "../services/AutoReplyOrchestrator"
+import { FullAgent } from "../types/agent"
+import getAgentById from "../utils/getAgentById"
+import { TimelinePoolManager } from "../utils/TimelinePoolManager"
+import { SigmaRuntime } from "./SigmaRuntime"
 
 export interface AgentStatus {
   id: string

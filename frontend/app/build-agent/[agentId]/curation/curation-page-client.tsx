@@ -1,46 +1,46 @@
 /* eslint-disable */
 "use client"
 
-import { UserInfo, UserInfoWithOnboarding } from "@/types/user"
-import { useSearchParams } from "next/navigation"
-import { useEffect, useState, createContext, useContext, useCallback, useRef } from "react"
+import AnimatedHamburger from "@/components/custom/animated-hamburger"
+import HoverArrow from "@/components/custom/hover-arrow"
+import AnimatedLogoOutline from "@/components/interface/logo/animated-logo-outline"
+import SquibIcon from "@/components/interface/squib-icon"
+import { Button } from "@/components/ui/button"
+import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog"
+import { Drawer, DrawerContent, DrawerTitle, DrawerTrigger } from "@/components/ui/drawer"
+import { Input } from "@/components/ui/input"
+import { Progress } from "@/components/ui/progress"
+import { Separator } from "@/components/ui/separator"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import GenerationCheckClient from "@/features/agent-onboarding/curation/generation-check-client"
+import FeedbackDialogContent from "@/features/agent-onboarding/feedback/feedback-dialog-content"
+import DarkModeToggle from "@/features/navigation/dark-mode-toggle"
+import GlobalHeaderUserClient from "@/features/navigation/global-header/global-header-user-client"
 import { fetchOnboardingPostsAndOrReplies } from "@/fetches/agent/getOnboardingPostsAndOrReplies"
+import { trackOnboardingStep } from "@/lib/posthog-product-events"
+import { initializeRedditSettingsFromOnboarding } from "@/mutations/agent/settings/initializeRedditSettingsFromOnboarding"
+import startFeedbackRefinement from "@/mutations/onboarding/startFeedbackRefinement"
+import { feedbackPostSchema, fullFeedbackSchema } from "@/schemas/onboarding/feedback-schemas"
+import { UserInfo, UserInfoWithOnboarding } from "@/types/user"
+import { toast } from "@/utils/toast"
 import {
   InferSelectModel,
   onboardingTable,
   postFeedbackDisplayTable,
   ProgressData,
 } from "@squib/db"
-import { feedbackPostSchema, fullFeedbackSchema } from "@/schemas/onboarding/feedback-schemas"
-import z from "zod"
-import { Button } from "@/components/ui/button"
 import {
+  CheckCircle2Icon,
   ChevronLeftIcon,
   ChevronRightIcon,
-  UserIcon,
-  CheckCircle2Icon,
-  MessageSquare,
   Loader2Icon,
+  MessageSquare,
+  UserIcon,
 } from "lucide-react"
-import { Separator } from "@/components/ui/separator"
-import { Input } from "@/components/ui/input"
-import { Progress } from "@/components/ui/progress"
-import SquibIcon from "@/components/interface/squib-icon"
-import AnimatedLogoOutline from "@/components/interface/logo/animated-logo-outline"
 import Link from "next/link"
-import HoverArrow from "@/components/custom/hover-arrow"
-import GlobalHeaderUserClient from "@/features/navigation/global-header/global-header-user-client"
-import AnimatedHamburger from "@/components/custom/animated-hamburger"
-import { Drawer, DrawerContent, DrawerTitle, DrawerTrigger } from "@/components/ui/drawer"
-import DarkModeToggle from "@/features/navigation/dark-mode-toggle"
-import startFeedbackRefinement from "@/mutations/onboarding/startFeedbackRefinement"
-import { toast } from "@/utils/toast"
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog"
-import FeedbackDialogContent from "@/features/agent-onboarding/feedback/feedback-dialog-content"
-import { trackOnboardingStep } from "@/lib/posthog-product-events"
-import { initializeRedditSettingsFromOnboarding } from "@/mutations/agent/settings/initializeRedditSettingsFromOnboarding"
+import { useSearchParams } from "next/navigation"
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react"
+import z from "zod"
 
 interface CurationPageClientProps {
   user: UserInfo<{ withAgents: true }>

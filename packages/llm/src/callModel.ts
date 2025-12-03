@@ -1,7 +1,7 @@
+import logger from "@squib/logger"
+import { zodResponseFormat } from "openai/helpers/zod"
 import { OptionsParams, getLLMObserver } from "./index"
 import { zodToXML } from "./XMLUtils"
-import { zodResponseFormat } from "openai/helpers/zod"
-import logger from "@squib/logger"
 
 // for retrying incase it added the fence
 
@@ -93,7 +93,9 @@ export async function callModel(prompt: string, optionsParams: OptionsParams) {
   for (const provider of providersToTry) {
     try {
       if (provider !== originalProvider) {
-        logger.info(`[callModel] Falling back from ${originalProvider} to ${provider} (attempt ${providersToTry.indexOf(provider) + 1}/${providersToTry.length})`)
+        logger.info(
+          `[callModel] Falling back from ${originalProvider} to ${provider} (attempt ${providersToTry.indexOf(provider) + 1}/${providersToTry.length})`,
+        )
       }
 
       // Update provider for this attempt
@@ -110,139 +112,143 @@ export async function callModel(prompt: string, optionsParams: OptionsParams) {
       let response
 
       switch (options.provider) {
-        case "anthropic":
-          {
-            const observer = getLLMObserver() as any
-            if (observer && typeof observer.executeLLM === "function") {
-              try {
-                const { PromptLayer } = await import("promptlayer")
-                const pl = new PromptLayer({ apiKey: process.env.PROMPTLAYER_API_KEY })
-                const AnthropicProxy = pl.Anthropic
-                const client = new AnthropicProxy({ apiKey: options.apiKey })
-                const { response: proxied } = await observer.executeLLM({
-                  provider: "anthropic",
-                  model: modelMap.anthropic[options.modelSize],
-                  input: {
-                    inputVariables: {
-                      ...(options.tracking?.promptInputVariables || {}),
-                      platform: (options.tracking as any)?.metadata?.platform || (options as any)?.platform,
-                      client: (options.tracking as any)?.metadata?.platform || (options as any)?.platform,
-                    },
+        case "anthropic": {
+          const observer = getLLMObserver() as any
+          if (observer && typeof observer.executeLLM === "function") {
+            try {
+              const { PromptLayer } = await import("promptlayer")
+              const pl = new PromptLayer({ apiKey: process.env.PROMPTLAYER_API_KEY })
+              const AnthropicProxy = pl.Anthropic
+              const client = new AnthropicProxy({ apiKey: options.apiKey })
+              const { response: proxied } = await observer.executeLLM({
+                provider: "anthropic",
+                model: modelMap.anthropic[options.modelSize],
+                input: {
+                  inputVariables: {
+                    ...(options.tracking?.promptInputVariables || {}),
+                    platform:
+                      (options.tracking as any)?.metadata?.platform || (options as any)?.platform,
+                    client:
+                      (options.tracking as any)?.metadata?.platform || (options as any)?.platform,
                   },
-                  userId: options.tracking?.userId,
-                  agentId: (options as any).agentId,
-                  tracking: {
-                    tags: options.tracking?.tags,
-                    flow: {
-                      id: options.tracking?.flowId,
-                      type: options.tracking?.flowType,
-                      step: options.tracking?.step,
-                      totalSteps: options.tracking?.totalSteps,
-                    },
-                    prompt: {
-                      name: options.tracking?.promptName,
-                      version: options.tracking?.version,
-                      label: options.tracking?.label,
-                      inputVars: options.tracking?.promptInputVariables,
-                    },
+                },
+                userId: options.tracking?.userId,
+                agentId: (options as any).agentId,
+                tracking: {
+                  tags: options.tracking?.tags,
+                  flow: {
+                    id: options.tracking?.flowId,
+                    type: options.tracking?.flowType,
+                    step: options.tracking?.step,
+                    totalSteps: options.tracking?.totalSteps,
                   },
-                  call: async (extra: any) =>
-                    (await client.messages.create({
-                      model: modelMap.anthropic[options.modelSize],
-                      system: systemPrompt ? systemPrompt : undefined,
-                      messages: [{ role: "user", content: prompt }],
-                      max_tokens: options.maxTokens,
-                      temperature: options.temperature,
-                      // @ts-ignore
-                      ...extra,
-                    })) as any,
-                })
-                const anthResponse: any = proxied
-                return anthResponse.content?.[0]?.type === "text" ? anthResponse.content?.[0]?.text : null
-              } catch (e) {
-                logger.warn("[callModel] PromptLayer proxy failed, falling back to native Anthropic")
-              }
+                  prompt: {
+                    name: options.tracking?.promptName,
+                    version: options.tracking?.version,
+                    label: options.tracking?.label,
+                    inputVars: options.tracking?.promptInputVariables,
+                  },
+                },
+                call: async (extra: any) =>
+                  (await client.messages.create({
+                    model: modelMap.anthropic[options.modelSize],
+                    system: systemPrompt ? systemPrompt : undefined,
+                    messages: [{ role: "user", content: prompt }],
+                    max_tokens: options.maxTokens,
+                    temperature: options.temperature,
+                    // @ts-ignore
+                    ...extra,
+                  })) as any,
+              })
+              const anthResponse: any = proxied
+              return anthResponse.content?.[0]?.type === "text"
+                ? anthResponse.content?.[0]?.text
+                : null
+            } catch (e) {
+              logger.warn("[callModel] PromptLayer proxy failed, falling back to native Anthropic")
             }
-            const Anthropic = (await import("@anthropic-ai/sdk")).default
-            model = new Anthropic({ apiKey: options.apiKey })
-            response = await model.messages.create({
-              model: modelMap.anthropic[options.modelSize],
-              system: systemPrompt ? systemPrompt : undefined,
-              messages: [{ role: "user", content: prompt }],
-              max_tokens: options.maxTokens,
-              temperature: options.temperature,
-            })
-            return response.content[0].type === "text" ? response.content[0].text : null
           }
+          const Anthropic = (await import("@anthropic-ai/sdk")).default
+          model = new Anthropic({ apiKey: options.apiKey })
+          response = await model.messages.create({
+            model: modelMap.anthropic[options.modelSize],
+            system: systemPrompt ? systemPrompt : undefined,
+            messages: [{ role: "user", content: prompt }],
+            max_tokens: options.maxTokens,
+            temperature: options.temperature,
+          })
+          return response.content[0].type === "text" ? response.content[0].text : null
+        }
 
-        case "openai":
-          {
-            const observer = getLLMObserver() as any
-            if (observer && typeof observer.executeLLM === "function") {
-              try {
-                const { PromptLayer } = await import("promptlayer")
-                const pl = new PromptLayer({ apiKey: process.env.PROMPTLAYER_API_KEY })
-                const OpenAIProxy = pl.OpenAI
-                const client = new OpenAIProxy({ apiKey: options.apiKey })
-                const { response: proxied } = await observer.executeLLM({
-                  provider: "openai",
-                  model: modelMap.openai[options.modelSize],
-                  input: {
-                    inputVariables: options.tracking?.promptInputVariables || {},
+        case "openai": {
+          const observer = getLLMObserver() as any
+          if (observer && typeof observer.executeLLM === "function") {
+            try {
+              const { PromptLayer } = await import("promptlayer")
+              const pl = new PromptLayer({ apiKey: process.env.PROMPTLAYER_API_KEY })
+              const OpenAIProxy = pl.OpenAI
+              const client = new OpenAIProxy({ apiKey: options.apiKey })
+              const { response: proxied } = await observer.executeLLM({
+                provider: "openai",
+                model: modelMap.openai[options.modelSize],
+                input: {
+                  inputVariables: options.tracking?.promptInputVariables || {},
+                },
+                userId: options.tracking?.userId,
+                agentId: options.tracking?.agentId,
+                tracking: {
+                  tags: options.tracking?.tags,
+                  flow: {
+                    id: options.tracking?.flowId,
+                    type: options.tracking?.flowType,
+                    step: options.tracking?.step,
+                    totalSteps: options.tracking?.totalSteps,
                   },
-                  userId: options.tracking?.userId,
-                  agentId: options.tracking?.agentId,
-                  tracking: {
-                    tags: options.tracking?.tags,
-                    flow: {
-                      id: options.tracking?.flowId,
-                      type: options.tracking?.flowType,
-                      step: options.tracking?.step,
-                      totalSteps: options.tracking?.totalSteps,
-                    },
-                    prompt: {
-                      name: options.tracking?.promptName,
-                      version: options.tracking?.version,
-                      label: options.tracking?.label,
-                      inputVars: options.tracking?.promptInputVariables,
-                    },
+                  prompt: {
+                    name: options.tracking?.promptName,
+                    version: options.tracking?.version,
+                    label: options.tracking?.label,
+                    inputVars: options.tracking?.promptInputVariables,
                   },
-                  call: async (extra: any) =>
-                    (await client.chat.completions.create({
-                      model: modelMap.openai[options.modelSize],
-                      messages: systemPrompt
-                        ? [
-                            { role: "developer", content: systemPrompt },
-                            { role: "user", content: prompt },
-                          ]
-                        : [{ role: "user", content: prompt }],
-                      max_tokens: options.maxTokens,
-                      temperature: options.temperature,
-                      // @ts-ignore
-                      ...extra,
-                    })) as any,
-                })
-                const oaResponse: any = proxied
-                return oaResponse.choices?.[0]?.message?.content ? oaResponse.choices?.[0]?.message?.content : null
-              } catch (e) {
-                logger.warn("[callModel] PromptLayer proxy failed, falling back to native OpenAI")
-              }
+                },
+                call: async (extra: any) =>
+                  (await client.chat.completions.create({
+                    model: modelMap.openai[options.modelSize],
+                    messages: systemPrompt
+                      ? [
+                          { role: "developer", content: systemPrompt },
+                          { role: "user", content: prompt },
+                        ]
+                      : [{ role: "user", content: prompt }],
+                    max_tokens: options.maxTokens,
+                    temperature: options.temperature,
+                    // @ts-ignore
+                    ...extra,
+                  })) as any,
+              })
+              const oaResponse: any = proxied
+              return oaResponse.choices?.[0]?.message?.content
+                ? oaResponse.choices?.[0]?.message?.content
+                : null
+            } catch (e) {
+              logger.warn("[callModel] PromptLayer proxy failed, falling back to native OpenAI")
             }
-            const OpenAI = (await import("openai")).default
-            model = new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
-            response = await model.chat.completions.create({
-              model: modelMap.openai[options.modelSize],
-              messages: systemPrompt
-                ? [
-                    { role: "developer", content: systemPrompt },
-                    { role: "user", content: prompt },
-                  ]
-                : [{ role: "user", content: prompt }],
-              max_tokens: options.maxTokens,
-              temperature: options.temperature,
-            })
-            return response.choices[0].message.content ? response.choices[0].message.content : null
           }
+          const OpenAI = (await import("openai")).default
+          model = new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
+          response = await model.chat.completions.create({
+            model: modelMap.openai[options.modelSize],
+            messages: systemPrompt
+              ? [
+                  { role: "developer", content: systemPrompt },
+                  { role: "user", content: prompt },
+                ]
+              : [{ role: "user", content: prompt }],
+            max_tokens: options.maxTokens,
+            temperature: options.temperature,
+          })
+          return response.choices[0].message.content ? response.choices[0].message.content : null
+        }
         case "together":
           const Together = (await import("together-ai")).default
           model = new Together({ apiKey: process.env.TOGETHER_API_KEY })
@@ -310,7 +316,9 @@ export async function callModel(prompt: string, optionsParams: OptionsParams) {
 
         // If this was the last provider in our list, throw the error
         if (provider === providersToTry[providersToTry.length - 1]) {
-          logger.error(`[callModel] All providers failed - model not found. Original: ${originalProvider}, Tried: ${providersToTry.join(", ")}`)
+          logger.error(
+            `[callModel] All providers failed - model not found. Original: ${originalProvider}, Tried: ${providersToTry.join(", ")}`,
+          )
           throw error
         }
 
@@ -322,15 +330,23 @@ export async function callModel(prompt: string, optionsParams: OptionsParams) {
       // Check if this is an API overload error
       if (isAPIOverloadError(error)) {
         const statusCode = (error as any)?.status || (error as any)?.response?.status || "unknown"
-        logger.warn(`[callModel] API overload/rate limit with ${provider} (status: ${statusCode}) - attempting fallback`)
+        logger.warn(
+          `[callModel] API overload/rate limit with ${provider} (status: ${statusCode}) - attempting fallback`,
+        )
 
         // If this was the last provider in our list, throw the error
         if (provider === providersToTry[providersToTry.length - 1]) {
-          logger.error(`[callModel] All providers failed due to API overload. Original: ${originalProvider}, Tried: ${providersToTry.join(", ")}`, {
-            originalProvider,
-            attemptedProviders: providersToTry,
-            errors: providerErrors.map(e => ({ provider: e.provider, status: (e.error as any)?.status }))
-          })
+          logger.error(
+            `[callModel] All providers failed due to API overload. Original: ${originalProvider}, Tried: ${providersToTry.join(", ")}`,
+            {
+              originalProvider,
+              attemptedProviders: providersToTry,
+              errors: providerErrors.map((e) => ({
+                provider: e.provider,
+                status: (e.error as any)?.status,
+              })),
+            },
+          )
           throw error
         }
 
@@ -340,17 +356,22 @@ export async function callModel(prompt: string, optionsParams: OptionsParams) {
 
       // For other errors, throw immediately
       const errorMessage = error instanceof Error ? error.message : String(error)
-      logger.error(`[callModel] Error calling model with ${provider} (original: ${originalProvider}):`, {
-        provider,
-        originalProvider,
-        error: errorMessage,
-        errorType: error instanceof Error ? error.constructor.name : typeof error
-      })
+      logger.error(
+        `[callModel] Error calling model with ${provider} (original: ${originalProvider}):`,
+        {
+          provider,
+          originalProvider,
+          error: errorMessage,
+          errorType: error instanceof Error ? error.constructor.name : typeof error,
+        },
+      )
       throw error
     }
   }
 
   // If we've exhausted all providers without success
-  logger.error(`[callModel] All providers failed without throwing. Original: ${originalProvider}, Tried: ${providersToTry.join(", ")}`)
+  logger.error(
+    `[callModel] All providers failed without throwing. Original: ${originalProvider}, Tried: ${providersToTry.join(", ")}`,
+  )
   return null
 }

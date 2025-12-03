@@ -1,12 +1,12 @@
 "use client"
 
-import { useState, useEffect } from "react"
-import Link from "next/link"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { ExternalLink, FileText, Loader2 } from "lucide-react"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { getLinkedInPosts } from "@/fetches/linkedin/getLinkedInPosts"
 import { format } from "date-fns"
+import { ExternalLink, FileText, Loader2 } from "lucide-react"
+import Link from "next/link"
+import { useEffect, useState } from "react"
 
 interface Post {
   id: string
@@ -100,9 +100,9 @@ export function PostList({ onRefresh }: PostListProps) {
             </div>
           </div>
         ) : (
-          <div className="space-y-4 max-h-[600px] overflow-y-auto pr-2">
+          <div className="max-h-[600px] space-y-4 overflow-y-auto pr-2">
             {posts.map((post) => (
-              <Card key={post.id} className="border-l-4 border-l-primary">
+              <Card key={post.id} className="border-l-primary border-l-4">
                 <CardContent className="pt-4">
                   <div className="space-y-3">
                     {/* Header with author and date */}
@@ -121,7 +121,10 @@ export function PostList({ onRefresh }: PostListProps) {
                             Posted: {format(new Date(post.postedAt), "MMM d, yyyy")}
                           </Badge>
                           <Badge variant="secondary" className="text-xs">
-                            ID: {post.postId.length > 20 ? post.postId.substring(0, 20) + "..." : post.postId}
+                            ID:{" "}
+                            {post.postId.length > 20
+                              ? post.postId.substring(0, 20) + "..."
+                              : post.postId}
                           </Badge>
                         </div>
                       </div>
@@ -134,19 +137,17 @@ export function PostList({ onRefresh }: PostListProps) {
 
                     {/* Post content */}
                     <div className="border-t pt-3">
-                      <p className="text-sm whitespace-pre-wrap line-clamp-4">
-                        {post.content}
-                      </p>
+                      <p className="line-clamp-4 text-sm whitespace-pre-wrap">{post.content}</p>
                     </div>
 
                     {/* LinkedIn link */}
                     {post.postId && (
-                      <div className="flex items-center gap-2 pt-2 border-t">
+                      <div className="flex items-center gap-2 border-t pt-2">
                         <Link
                           href={`https://www.linkedin.com/feed/update/${post.postId}`}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="text-sm text-primary hover:text-primary/80 flex items-center gap-1 hover:underline"
+                          className="text-primary hover:text-primary/80 flex items-center gap-1 text-sm hover:underline"
                         >
                           View on LinkedIn
                           <ExternalLink className="h-3 w-3" />
@@ -163,4 +164,3 @@ export function PostList({ onRefresh }: PostListProps) {
     </Card>
   )
 }
-

@@ -1,12 +1,5 @@
-import logger from "@squib/logger"
-import {
-  db,
-  eq,
-  and,
-  tonePresetsTable,
-  charactersTable,
-} from "@squib/db"
 import callLLM from "@squib/llm"
+import logger from "@squib/logger"
 import z from "zod"
 import { ANTHROPIC_KEY } from "../index"
 
@@ -120,14 +113,14 @@ export class ToneVariantGenerator {
       ),
     })
 
-    const response = await callLLM(prompt, {
+    const response = (await callLLM(prompt, {
       provider: "anthropic",
       modelSize: "large",
       maxTokens: 3000,
       temperature: 0.85,
       apiKey: ANTHROPIC_KEY,
       zodSchema: schema,
-    }) as z.infer<typeof schema>
+    })) as z.infer<typeof schema>
 
     if (!response || !response.variants) {
       throw new Error("Failed to generate tone variants")
@@ -170,7 +163,10 @@ export class ToneVariantGenerator {
     }
 
     // Use character's base tone weights or defaults (never use custom tone presets for variations)
-    const toneDistribution = (character.toneWeights || defaultDistribution) as Record<ToneLabel, number>
+    const toneDistribution = (character.toneWeights || defaultDistribution) as Record<
+      ToneLabel,
+      number
+    >
 
     // Apply platform-specific adjustments
     const adjustedDistribution = this.applyPlatformAdjustments(toneDistribution, platform)
@@ -259,26 +255,17 @@ export class ToneVariantGenerator {
     platform: string
     context?: any
   }): string {
-    const {
-      character,
-      originalContent,
-      originalThought,
-      tonesToGenerate,
-      platform,
-    } = params
+    const { character, originalContent, originalThought, tonesToGenerate, platform } = params
 
     const characterName = character.name
-    const bioText = Array.isArray(character.bio)
-      ? character.bio.join(" ")
-      : character.bio
+    const bioText = Array.isArray(character.bio) ? character.bio.join(" ") : character.bio
 
     // Define tone specifications
     const toneSpecs: Record<ToneLabel, any> = {
       professional: {
         description: "Corporate, concise, and authoritative",
         vocabulary: "leverage, strategic, optimize, framework, implementation",
-        syntax:
-          "Clear declarative sentences. Professional terminology. Confident assertions.",
+        syntax: "Clear declarative sentences. Professional terminology. Confident assertions.",
         formality: 85,
         emotion: 20,
         directness: 90,
@@ -287,8 +274,7 @@ export class ToneVariantGenerator {
       conversational: {
         description: "Approachable, relatable, and friendly",
         vocabulary: "honestly, tbh, pretty much, kinda, basically",
-        syntax:
-          "Natural flow. Contractions. Casual phrasing. Like talking to a friend.",
+        syntax: "Natural flow. Contractions. Casual phrasing. Like talking to a friend.",
         formality: 20,
         emotion: 60,
         directness: 70,
@@ -306,8 +292,7 @@ export class ToneVariantGenerator {
       educational: {
         description: "Informative, structured, and clear",
         vocabulary: "understand, learn, principle, method, approach",
-        syntax:
-          "Logical progression. Explanation-focused. Step-by-step clarity.",
+        syntax: "Logical progression. Explanation-focused. Step-by-step clarity.",
         formality: 60,
         emotion: 30,
         directness: 85,
@@ -325,8 +310,7 @@ export class ToneVariantGenerator {
       philosophical: {
         description: "Reflective, abstract, and contemplative",
         vocabulary: "consider, perspective, paradox, essence, fundamental",
-        syntax:
-          "Thought-provoking questions. Abstract concepts. Deeper layers.",
+        syntax: "Thought-provoking questions. Abstract concepts. Deeper layers.",
         formality: 70,
         emotion: 40,
         directness: 40,

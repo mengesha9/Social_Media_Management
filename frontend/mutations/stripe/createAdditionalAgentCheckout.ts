@@ -1,10 +1,10 @@
 "use server"
 
 import { getUserInfo } from "@/fetches/user/getUserInfo"
-import { notFound } from "next/navigation"
-import Stripe from "stripe"
 import { getPrivateEnv } from "@/utils/getPrivateEnv"
 import { headers } from "next/headers"
+import { notFound } from "next/navigation"
+import Stripe from "stripe"
 
 const ADDITIONAL_AGENT_PRICE_ID = process.env.NEXT_PUBLIC_ADDITIONAL_AGENT_PRICE_ID
 

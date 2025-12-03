@@ -1,9 +1,9 @@
 "use client"
-import React, { useEffect, useState } from "react"
-import { Loader2Icon, CheckCircleIcon, AlertTriangle, Info, AlertCircle, LogsIcon, FilterIcon } from "lucide-react"
-import { AgentErrorInfo } from "@/types/agent"
-import ErrorItem from "@/features/NEW_analytics/body/errors/error-item"
 import AnimatedLogoOutline from "@/components/interface/logo/animated-logo-outline"
+import ErrorItem from "@/features/NEW_analytics/body/errors/error-item"
+import { AgentErrorInfo } from "@/types/agent"
+import { AlertTriangle, CheckCircleIcon, FilterIcon } from "lucide-react"
+import { useEffect, useState } from "react"
 
 interface LogsContentProps {
   agentId: string
@@ -28,7 +28,7 @@ export default function LogsContent({
 
   useEffect(() => {
     fetchLogs()
-    
+
     // Set up polling since we can't subscribe to the agents schema
     const interval = setInterval(() => {
       fetchLogs()
@@ -41,12 +41,12 @@ export default function LogsContent({
 
   const fetchLogs = async () => {
     setIsLoading(true)
-    
+
     try {
       // Use the API endpoint to fetch logs
       const url = new URL("/api/errors", window.location.origin)
       url.searchParams.set("agentId", agentId)
-      
+
       // Apply level filter
       if (selectedLevels.length > 0 && selectedLevels.length < 4) {
         url.searchParams.set("severity", selectedLevels.join(","))
@@ -55,11 +55,11 @@ export default function LogsContent({
       const res = await fetch(url, {
         method: "GET",
       })
-      
+
       if (!res.ok) {
         throw new Error("Failed to fetch logs")
       }
-      
+
       const { data, error } = await res.json()
 
       if (error || !data) {
@@ -67,23 +67,23 @@ export default function LogsContent({
         setLogs([])
       } else {
         // The API returns errors in the data.errors array
-        const transformedLogs: AgentErrorInfo[] = (data.errors || [])
-        
+        const transformedLogs: AgentErrorInfo[] = data.errors || []
+
         // Apply search filter client-side if needed
         let filteredLogs = transformedLogs
         if (searchQuery) {
           const searchLower = searchQuery.toLowerCase()
-          filteredLogs = transformedLogs.filter(log => {
-            const message = log.data?.message?.toLowerCase() || ''
+          filteredLogs = transformedLogs.filter((log) => {
+            const message = log.data?.message?.toLowerCase() || ""
             const context = JSON.stringify(log.data).toLowerCase()
             return message.includes(searchLower) || context.includes(searchLower)
           })
         }
-        
+
         setLogs(filteredLogs)
-        
+
         // Count errors for badge
-        const errors = filteredLogs.filter(log => log.level === "error")
+        const errors = filteredLogs.filter((log) => log.level === "error")
         setErrorCount(errors.length)
       }
     } catch (err) {
@@ -99,10 +99,10 @@ export default function LogsContent({
 
   if (isLoading) {
     return (
-      <div className="rounded-lg border bg-background-elevated p-4 sm:p-6">
+      <div className="bg-background-elevated rounded-lg border p-4 sm:p-6">
         {showAgentHeader && (
-          <div className="mb-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-            <h3 className="text-base sm:text-lg font-semibold flex flex-wrap items-center gap-2">
+          <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <h3 className="flex flex-wrap items-center gap-2 text-base font-semibold sm:text-lg">
               {agentName}
               {errorCount > 0 && (
                 <span className="bg-destructive/10 text-destructive rounded-full px-2 py-0.5 text-xs font-medium">
@@ -120,21 +120,21 @@ export default function LogsContent({
   }
 
   return (
-    <div className="rounded-lg border bg-background-elevated">
+    <div className="bg-background-elevated rounded-lg border">
       {showAgentHeader && (
-        <div className="border-b px-4 sm:px-6 py-3 sm:py-4">
-          <h3 className="text-base sm:text-lg font-semibold flex flex-wrap items-center gap-2">
+        <div className="border-b px-4 py-3 sm:px-6 sm:py-4">
+          <h3 className="flex flex-wrap items-center gap-2 text-base font-semibold sm:text-lg">
             {agentName}
             {errorCount > 0 && (
-              <span className="bg-destructive/10 text-destructive rounded-full px-2 py-0.5 text-xs font-medium flex items-center gap-1">
+              <span className="bg-destructive/10 text-destructive flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium">
                 <AlertTriangle className="size-3" />
-                {errorCount} {errorCount === 1 ? 'error' : 'errors'}
+                {errorCount} {errorCount === 1 ? "error" : "errors"}
               </span>
             )}
           </h3>
         </div>
       )}
-      
+
       <div className="p-4 sm:p-6">
         {filteredLogs.length > 0 ? (
           <div className="flex flex-col gap-3 sm:gap-4">
@@ -152,12 +152,14 @@ export default function LogsContent({
 
 const NoLogsMessage = ({ hasActiveFilters }: { hasActiveFilters: boolean }) => {
   return (
-    <div className="flex w-full flex-col items-center justify-center py-8 sm:py-12 gap-3 sm:gap-4">
+    <div className="flex w-full flex-col items-center justify-center gap-3 py-8 sm:gap-4 sm:py-12">
       {hasActiveFilters ? (
         <>
           <FilterIcon className="text-muted-foreground size-10 sm:size-12" />
           <div className="text-center">
-            <p className="text-muted-foreground text-base sm:text-lg mb-1">No logs match your filters</p>
+            <p className="text-muted-foreground mb-1 text-base sm:text-lg">
+              No logs match your filters
+            </p>
             <p className="text-muted-foreground text-xs sm:text-sm">
               Try adjusting your filters to see more logs.
             </p>
@@ -167,8 +169,10 @@ const NoLogsMessage = ({ hasActiveFilters }: { hasActiveFilters: boolean }) => {
         <>
           <CheckCircleIcon className="text-muted-foreground size-10 sm:size-12" />
           <div className="text-center">
-            <p className="text-muted-foreground text-base sm:text-lg mb-1">No logs found</p>
-            <p className="text-muted-foreground text-xs sm:text-sm">Your agent has no logs recorded yet.</p>
+            <p className="text-muted-foreground mb-1 text-base sm:text-lg">No logs found</p>
+            <p className="text-muted-foreground text-xs sm:text-sm">
+              Your agent has no logs recorded yet.
+            </p>
           </div>
         </>
       )}

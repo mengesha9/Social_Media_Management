@@ -1,9 +1,8 @@
 "use server"
 
 import { flowgladServer } from "@/lib/flowglad"
-import logger from "@squib/logger"
-import { Subscription } from "@/types/flowglad"
 import { type PricingModelDetailsRecord } from "@flowglad/node/resources/shared"
+import logger from "@squib/logger"
 /**
  * Server action to calculate agent creation limits from Flowglad billing data.
  * Must be called from client components via server action.

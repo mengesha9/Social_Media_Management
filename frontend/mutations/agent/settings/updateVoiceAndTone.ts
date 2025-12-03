@@ -1,16 +1,13 @@
 "use server"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
-import { db, agentsTable, onboardingTable, eq, InferSelectModel } from "@squib/db"
 import { researchVoiceAndToneSchema } from "@/schemas/onboarding/research-schemas"
+import { agentsTable, db, eq, InferSelectModel, onboardingTable } from "@squib/db"
 import { z } from "zod"
 import { partiallyRegenerateCharacter } from "./partiallyRegenerateCharacter"
 
 type VoiceAndToneInput = z.infer<typeof researchVoiceAndToneSchema>
 
-export default async function updateVoiceAndTone(
-  data: VoiceAndToneInput,
-  agentId: string
-) {
+export default async function updateVoiceAndTone(data: VoiceAndToneInput, agentId: string) {
   try {
     const { data: user, error } = await getUserInfo({ withAgents: true })
     if (error || !user) {
@@ -18,7 +15,7 @@ export default async function updateVoiceAndTone(
     }
 
     const agent = user.agents.find(
-      (agent: InferSelectModel<typeof agentsTable>) => agent.id === agentId
+      (agent: InferSelectModel<typeof agentsTable>) => agent.id === agentId,
     )
     if (!agent) {
       return { error: "Agent not found" }

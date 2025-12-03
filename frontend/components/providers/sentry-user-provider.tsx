@@ -30,4 +30,4 @@ export default function SentryUserProvider({ user, children }: SentryUserProvide
   }, [user])
 
   return <>{children}</>
-} 
+}

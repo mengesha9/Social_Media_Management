@@ -43,8 +43,7 @@ const Header = ({
 
   const sizeClasses = {
     "2xl": {
-      title:
-        "text-5xl font-medium sm:text-7xl sm:max-w-5xl sm:font-normal mb-4 sm:mb-0",
+      title: "text-5xl font-medium sm:text-7xl sm:max-w-5xl sm:font-normal mb-4 sm:mb-0",
     },
     xl: {
       title: "text-2xl sm:text-4xl font-semibold max-w-5xl",
@@ -68,7 +67,7 @@ const Header = ({
       align === "center" && "text-start sm:text-center",
       direction === "row" &&
         "w-[80%] text-start sm:mx-auto sm:text-center lg:mx-0 lg:w-[30%] lg:text-start",
-      titleClassName
+      titleClassName,
     ),
     children: title,
   }
@@ -103,7 +102,7 @@ const Header = ({
         direction === "row" && "flex-col lg:flex-row lg:justify-between",
         align === "center" && "items:start sm:items-center",
         align === "left" && "items-start",
-        className
+        className,
       )}
     >
       {defaultView ? (
@@ -120,7 +119,7 @@ const Header = ({
             align === "center" && "text-start sm:text-center",
             direction === "row" &&
               "w-[80%] text-start sm:mx-auto sm:text-center lg:mx-0 lg:w-[30%] lg:text-start",
-            titleClassName
+            titleClassName,
           )}
         >
           {title}
@@ -139,7 +138,7 @@ const Header = ({
             align === "center" && "text-start sm:text-center",
             direction === "row" &&
               "w-[80%] text-start sm:mx-auto sm:text-center lg:mx-0 lg:w-[30%] lg:text-start",
-            titleClassName
+            titleClassName,
           )}
         >
           {title}
@@ -148,7 +147,7 @@ const Header = ({
       <div
         className={cn(
           "flex max-w-full flex-col gap-4",
-          direction === "row" && "mx-0 sm:mx-auto lg:mx-0"
+          direction === "row" && "mx-0 sm:mx-auto lg:mx-0",
         )}
       >
         {defaultView ? (
@@ -162,7 +161,7 @@ const Header = ({
               mode === "white" && "text-primary-foreground/80",
               align === "left" && "text-left",
               align === "center" && "text-start sm:text-center",
-              subtitleClassName
+              subtitleClassName,
             )}
           >
             {subtitle}
@@ -178,7 +177,7 @@ const Header = ({
               mode === "white" && "text-primary-foreground/80",
               align === "left" && "text-left",
               align === "center" && "text-start sm:text-center",
-              subtitleClassName
+              subtitleClassName,
             )}
           >
             {subtitle}

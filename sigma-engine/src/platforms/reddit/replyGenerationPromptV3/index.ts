@@ -1,8 +1,8 @@
 import { InferSelectModel, charactersTable } from "@squib/db"
 import { FullRedditAgent } from "../../../types/agent"
 import { getMemoryInstructions } from "./memory-instructions"
-import { getStyleAndStructureInstructions } from "./style-and-structure"
 import { getPromptTemplate } from "./prompt-template"
+import { getStyleAndStructureInstructions } from "./style-and-structure"
 
 export interface ReplyGenerationPromptV3Params {
   character: InferSelectModel<typeof charactersTable>
@@ -55,4 +55,3 @@ export async function buildEnhancedReplyGenerationPromptV3(
 
   return prompt
 }
-

@@ -1,14 +1,10 @@
 "use client"
-import React, { useState } from "react"
-import { XIcon, ExternalLinkIcon, Trash2Icon } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { cn } from "@/utils/ui/utils"
+import { ExternalLinkIcon, Trash2Icon, XIcon } from "lucide-react"
+import { useState } from "react"
 import VideoPlayer from "./video-player"
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover"
 
 interface ImagePreviewGridProps {
   images?: File[]
@@ -18,18 +14,18 @@ interface ImagePreviewGridProps {
   className?: string
 }
 
-export default function ImagePreviewGrid({ 
+export default function ImagePreviewGrid({
   images = [],
   imageUrls = [],
-  onRemoveImage, 
+  onRemoveImage,
   editable = true,
-  className 
+  className,
 }: ImagePreviewGridProps) {
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState<number | null>(null)
-  
+
   // Use images if provided (for pending posts), otherwise use imageUrls (for approved posts)
   const displayImages = images.length > 0 ? images : imageUrls
-  
+
   if (displayImages.length === 0) return null
 
   // Smart grid layout based on number of images
@@ -62,26 +58,24 @@ export default function ImagePreviewGrid({
         const mediaUrl = isFile ? URL.createObjectURL(item) : (item as any).url
         const mediaName = isFile ? item.name : `Media ${index + 1}`
         const mimeType = isFile ? item.type : (item as any).mimeType
-        const isVideo = mimeType?.startsWith('video/') || mediaUrl?.includes('.mp4')
-        
+        const isVideo = mimeType?.startsWith("video/") || mediaUrl?.includes(".mp4")
+
         return (
           <div
-            key={isFile ? `${item.name}_${index}` : `${(item as any).imageId || (item as any).id || index}`}
-            className="group relative overflow-hidden rounded-lg border bg-muted"
+            key={
+              isFile
+                ? `${item.name}_${index}`
+                : `${(item as any).imageId || (item as any).id || index}`
+            }
+            className="group bg-muted relative overflow-hidden rounded-lg border"
           >
             {isVideo ? (
-              <VideoPlayer
-                src={mediaUrl}
-                className={getAspectRatio(displayImages.length, index)}
-              />
+              <VideoPlayer src={mediaUrl} className={getAspectRatio(displayImages.length, index)} />
             ) : (
               <img
                 src={mediaUrl}
                 alt={mediaName}
-                className={cn(
-                  "w-full object-contain",
-                  getAspectRatio(displayImages.length, index)
-                )}
+                className={cn("w-full object-contain", getAspectRatio(displayImages.length, index))}
               />
             )}
             {editable && (
@@ -89,24 +83,24 @@ export default function ImagePreviewGrid({
                 <Button
                   variant="secondary"
                   size="icon"
-                  className="h-7 w-7 bg-black/60 text-white hover:bg-black/80 backdrop-blur-sm"
+                  className="h-7 w-7 bg-black/60 text-white backdrop-blur-sm hover:bg-black/80"
                   onClick={(e) => {
                     e.stopPropagation()
-                    window.open(mediaUrl, '_blank')
+                    window.open(mediaUrl, "_blank")
                   }}
                 >
                   <ExternalLinkIcon className="size-3" />
                 </Button>
                 {onRemoveImage && (
-                  <Popover 
-                    open={deleteConfirmOpen === index} 
+                  <Popover
+                    open={deleteConfirmOpen === index}
                     onOpenChange={(open) => setDeleteConfirmOpen(open ? index : null)}
                   >
                     <PopoverTrigger asChild>
                       <Button
                         variant="secondary"
                         size="icon"
-                        className="h-7 w-7 bg-black/60 text-white hover:bg-black/80 backdrop-blur-sm"
+                        className="h-7 w-7 bg-black/60 text-white backdrop-blur-sm hover:bg-black/80"
                         onClick={(e) => {
                           e.stopPropagation()
                         }}
@@ -114,16 +108,18 @@ export default function ImagePreviewGrid({
                         <XIcon className="size-3" />
                       </Button>
                     </PopoverTrigger>
-                    <PopoverContent 
-                      className="w-auto p-3" 
-                      side="bottom" 
+                    <PopoverContent
+                      className="w-auto p-3"
+                      side="bottom"
                       align="end"
                       onClick={(e) => e.stopPropagation()}
                     >
                       <div className="flex flex-col gap-2">
                         <p className="text-sm font-medium">Remove media?</p>
-                        <p className="text-xs text-muted-foreground">This action cannot be undone.</p>
-                        <div className="flex gap-2 mt-1">
+                        <p className="text-muted-foreground text-xs">
+                          This action cannot be undone.
+                        </p>
+                        <div className="mt-1 flex gap-2">
                           <Button
                             size="sm"
                             variant="outline"
@@ -143,7 +139,7 @@ export default function ImagePreviewGrid({
                               setDeleteConfirmOpen(null)
                             }}
                           >
-                            <Trash2Icon className="size-3 mr-1" />
+                            <Trash2Icon className="mr-1 size-3" />
                             Remove
                           </Button>
                         </div>

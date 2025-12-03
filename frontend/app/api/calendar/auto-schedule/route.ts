@@ -1,5 +1,5 @@
-import { NextRequest } from "next/server"
 import { callExpress } from "@/lib/express/express-fetch"
+import { NextRequest } from "next/server"
 
 export async function POST(req: NextRequest) {
   const body = await req.text()
@@ -18,6 +18,3 @@ export async function POST(req: NextRequest) {
     },
   })
 }
-
-
-

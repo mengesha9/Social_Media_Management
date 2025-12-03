@@ -1,6 +1,6 @@
-import EmailAlert from "./email-alert"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { Suspense } from "react"
+import EmailAlert from "./email-alert"
 
 export default function EmailVerifyAlert() {
   return (

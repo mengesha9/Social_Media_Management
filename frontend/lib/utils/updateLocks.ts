@@ -20,7 +20,7 @@ export interface LockedUpdateOptions {
 export async function withUpdateLock<T>(
   lockKey: string,
   updateFn: () => Promise<T>,
-  options: LockedUpdateOptions = {}
+  options: LockedUpdateOptions = {},
 ): Promise<T> {
   const { debounceMs = 0, lockTimeout = 30000 } = options
 
@@ -35,11 +35,7 @@ export async function withUpdateLock<T>(
 /**
  * Debounce rapid updates to the same resource
  */
-function withDebounce<T>(
-  key: string,
-  fn: () => Promise<T>,
-  debounceMs: number
-): Promise<T> {
+function withDebounce<T>(key: string, fn: () => Promise<T>, debounceMs: number): Promise<T> {
   return new Promise((resolve, reject) => {
     // Clear existing timer
     const existingTimer = debounceTimers.get(key)
@@ -68,7 +64,7 @@ function withDebounce<T>(
 async function executeWithLock<T>(
   lockKey: string,
   updateFn: () => Promise<T>,
-  timeoutMs: number
+  timeoutMs: number,
 ): Promise<T> {
   // Wait for any existing update to complete
   const existingLock = updateLocks.get(lockKey)
@@ -97,10 +93,7 @@ async function executeWithLock<T>(
 /**
  * Execute function with timeout protection
  */
-async function executeWithTimeout<T>(
-  fn: () => Promise<T>,
-  timeoutMs: number
-): Promise<T> {
+async function executeWithTimeout<T>(fn: () => Promise<T>, timeoutMs: number): Promise<T> {
   const timeoutPromise = new Promise<never>((_, reject) => {
     setTimeout(() => {
       reject(new Error(`Update operation timed out after ${timeoutMs}ms`))

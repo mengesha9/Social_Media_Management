@@ -1,10 +1,10 @@
-import { NextRequest, NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
 import logger from "@squib/logger"
+import { NextRequest, NextResponse } from "next/server"
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: Promise<{ agentId: string }> }
+  { params }: { params: Promise<{ agentId: string }> },
 ) {
   try {
     const supabase = await createClient()
@@ -21,10 +21,7 @@ export async function GET(
 
     const agentApiUrl = process.env.NEXT_PUBLIC_GO_API_URL
     if (!agentApiUrl) {
-      return NextResponse.json(
-        { error: "Server configuration error" },
-        { status: 500 }
-      )
+      return NextResponse.json({ error: "Server configuration error" }, { status: 500 })
     }
 
     const response = await fetch(
@@ -35,7 +32,7 @@ export async function GET(
           "Content-Type": "application/json",
           Authorization: `Bearer ${session.access_token}`,
         },
-      }
+      },
     )
 
     if (!response.ok) {
@@ -47,7 +44,7 @@ export async function GET(
       })
       return NextResponse.json(
         { error: "Failed to fetch tone analytics" },
-        { status: response.status }
+        { status: response.status },
       )
     }
 
@@ -57,11 +54,6 @@ export async function GET(
     logger.error("Failed to proxy tone analytics request", {
       error: error instanceof Error ? error.message : String(error),
     })
-    return NextResponse.json(
-      { error: "Failed to fetch tone analytics" },
-      { status: 500 }
-    )
+    return NextResponse.json({ error: "Failed to fetch tone analytics" }, { status: 500 })
   }
 }
-
-

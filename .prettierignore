@@ -180,3 +180,6 @@ supabase/.env.*.local
 .github/
 .prettierrc
 .prettierignore
+
+*.md
+supabase/migrations/meta/

@@ -1,8 +1,6 @@
 "use client"
 
 import NoAgents from "../agent/no-agents"
-import DialogFreeStart from "../dialogs/dialog-free-start"
-import DialogTimeRange from "../dialogs/dialog-time-range"
 
 export default function NoAgentsView() {
   return (

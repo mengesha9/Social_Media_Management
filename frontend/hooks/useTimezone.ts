@@ -57,28 +57,28 @@ export function useTimezone(userTimezone?: string | null): string {
 export function formatInTimezone(
   date: Date,
   timezone: string,
-  options?: Intl.DateTimeFormatOptions
+  options?: Intl.DateTimeFormatOptions,
 ): string {
   const defaultOptions: Intl.DateTimeFormatOptions = {
-    month: '2-digit',
-    day: '2-digit',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
+    month: "2-digit",
+    day: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
     hour12: true,
     ...options,
   }
 
   try {
-    return new Intl.DateTimeFormat('en-US', {
+    return new Intl.DateTimeFormat("en-US", {
       timeZone: timezone,
       ...defaultOptions,
     }).format(date)
   } catch (error) {
-    console.error('Invalid timezone:', timezone, error)
+    console.error("Invalid timezone:", timezone, error)
     // Fallback to UTC
-    return new Intl.DateTimeFormat('en-US', {
-      timeZone: 'UTC',
+    return new Intl.DateTimeFormat("en-US", {
+      timeZone: "UTC",
       ...defaultOptions,
     }).format(date)
   }

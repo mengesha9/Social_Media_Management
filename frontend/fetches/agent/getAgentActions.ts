@@ -1,14 +1,11 @@
-import {
-  AgentActionFilters,
-  SortType,
-} from "@/features/NEW_analytics/analytics-provider"
+import { AgentActionFilters, SortType } from "@/features/NEW_analytics/analytics-provider"
 import { createClient } from "@/lib/supabase/server"
 import {
   actionsTable,
-  db,
   agentsTable,
   and,
   asc,
+  db,
   desc,
   eq,
   gte,
@@ -60,23 +57,23 @@ export async function getAgentActions({
         where: and(
           inArray(actionsTable.agentId, userAgentIds),
           gte(actionsTable.createdAt, from),
-          lte(actionsTable.createdAt, to)
+          lte(actionsTable.createdAt, to),
         ),
         orderBy: desc(actionsTable.createdAt),
       })
       // if the current period is 0-14 days from now, then the last period is 15-29 days from now
       const lastPeriodFrom = new Date(from.getTime() - 14 * 24 * 60 * 60 * 1000)
       const lastPeriodTo = new Date(to.getTime() - 14 * 24 * 60 * 60 * 1000)
-      
+
       const lastPeriodActions = await db.query.actionsTable.findMany({
         where: and(
           inArray(actionsTable.agentId, userAgentIds),
           gte(actionsTable.createdAt, lastPeriodFrom),
-          lte(actionsTable.createdAt, lastPeriodTo)
+          lte(actionsTable.createdAt, lastPeriodTo),
         ),
         orderBy: desc(actionsTable.createdAt),
       })
-      
+
       return {
         data: { thisPeriod: recentActions, lastPeriod: lastPeriodActions },
         error: null,
@@ -108,7 +105,7 @@ export async function getAgentActionsWithFilters(
   type: "All" | "Posts" | "Replies" | "Interactions",
   filters: AgentActionFilters = defaultFilters,
   page: number = 1,
-  sort: SortType = defaultSort
+  sort: SortType = defaultSort,
 ) {
   const supabase = await createClient()
   const { data, error } = await supabase.auth.getUser()
@@ -135,7 +132,7 @@ export async function getAgentActionsWithFilters(
       endOfDay.setUTCHours(23, 59, 59, 999)
       const dateRangeCondition = and(
         gte(actionsTable.createdAt, startDate),
-        lte(actionsTable.createdAt, endOfDay)
+        lte(actionsTable.createdAt, endOfDay),
       )
       if (dateRangeCondition) {
         whereConditions.push(dateRangeCondition)
@@ -161,44 +158,39 @@ export async function getAgentActionsWithFilters(
     }
 
     // fetch for all types
-    const [
-      agent,
-      actionsAll,
-      actionsPosts,
-      actionsReplies,
-      actionsInteractions,
-    ] = await Promise.all([
-      db.query.agentsTable.findFirst({
-        where: eq(agentsTable.id, agentId),
-      }),
-      db.query.actionsTable.findMany({
-        where: and(...whereConditions),
-        limit: 50,
-        offset: (page - 1) * 50,
-        orderBy: sortRule,
-      }),
-      db.query.actionsTable.findMany({
-        where: and(...whereConditions, eq(actionsTable.type, "post")),
-        limit: 50,
-        offset: (page - 1) * 50,
-        orderBy: sortRule,
-      }),
-      db.query.actionsTable.findMany({
-        where: and(...whereConditions, eq(actionsTable.type, "reply")),
-        limit: 50,
-        offset: (page - 1) * 50,
-        orderBy: sortRule,
-      }),
-      db.query.actionsTable.findMany({
-        where: and(
-          ...whereConditions,
-          or(eq(actionsTable.type, "like"), eq(actionsTable.type, "repost"))
-        ),
-        limit: 50,
-        offset: (page - 1) * 50,
-        orderBy: sortRule,
-      }),
-    ])
+    const [agent, actionsAll, actionsPosts, actionsReplies, actionsInteractions] =
+      await Promise.all([
+        db.query.agentsTable.findFirst({
+          where: eq(agentsTable.id, agentId),
+        }),
+        db.query.actionsTable.findMany({
+          where: and(...whereConditions),
+          limit: 50,
+          offset: (page - 1) * 50,
+          orderBy: sortRule,
+        }),
+        db.query.actionsTable.findMany({
+          where: and(...whereConditions, eq(actionsTable.type, "post")),
+          limit: 50,
+          offset: (page - 1) * 50,
+          orderBy: sortRule,
+        }),
+        db.query.actionsTable.findMany({
+          where: and(...whereConditions, eq(actionsTable.type, "reply")),
+          limit: 50,
+          offset: (page - 1) * 50,
+          orderBy: sortRule,
+        }),
+        db.query.actionsTable.findMany({
+          where: and(
+            ...whereConditions,
+            or(eq(actionsTable.type, "like"), eq(actionsTable.type, "repost")),
+          ),
+          limit: 50,
+          offset: (page - 1) * 50,
+          orderBy: sortRule,
+        }),
+      ])
 
     if (!agent || agent.userId !== data.user.id) {
       return null

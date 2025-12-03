@@ -1,7 +1,7 @@
 import EmailVerifyAlert from "@/features/accounts/email-verify-alert/email-verify-alert"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
-import NewNewSubView from "./new-new-sub-view"
 import { notFound } from "next/navigation"
+import NewNewSubView from "./new-new-sub-view"
 
 export default async function SubscriptionPage() {
   const { data, error } = await getUserInfo({ withAgents: true })

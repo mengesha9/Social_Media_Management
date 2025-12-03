@@ -1,15 +1,31 @@
 "use client"
 
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
-import { Loader2, Rocket, CheckCircle, X, Sparkles, Zap, Image, Calendar, Users, Brain, Building, Shield, Palette, HeadphonesIcon, InfoIcon } from "lucide-react"
-import { toast } from "@/utils/toast"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-import { useState } from "react"
-import { cn } from "@/utils/ui/utils"
-import LandingNav from "@/features/landing/navigation/landing-navigation"
 import LandingFooter from "@/features/landing/landing-footer"
+import LandingNav from "@/features/landing/navigation/landing-navigation"
+import { toast } from "@/utils/toast"
+import { cn } from "@/utils/ui/utils"
+import {
+  Brain,
+  Building,
+  Calendar,
+  CheckCircle,
+  HeadphonesIcon,
+  Image,
+  InfoIcon,
+  Loader2,
+  Palette,
+  Rocket,
+  Shield,
+  Sparkles,
+  Users,
+  X,
+  Zap,
+} from "lucide-react"
+import { useState } from "react"
 
 export default function PricingPage() {
   const [isLoading, setIsLoading] = useState<"standard" | "pro" | "agency" | null>(null)
@@ -96,23 +112,25 @@ export default function PricingPage() {
     <>
       <LandingNav />
       <main className="bg-background-secondary min-h-screen">
-        <div className="w-full max-w-7xl mx-auto space-y-4 sm:space-y-6 px-4 sm:px-6 lg:px-8 py-12 sm:py-16 lg:py-24">
-          <div className="text-center space-y-4">
-            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight">Choose Your Plan</h1>
-            <p className="text-lg sm:text-xl text-muted-foreground max-w-2xl mx-auto">
+        <div className="mx-auto w-full max-w-7xl space-y-4 px-4 py-12 sm:space-y-6 sm:px-6 sm:py-16 lg:px-8 lg:py-24">
+          <div className="space-y-4 text-center">
+            <h1 className="text-4xl font-bold tracking-tight sm:text-5xl lg:text-6xl">
+              Choose Your Plan
+            </h1>
+            <p className="text-muted-foreground mx-auto max-w-2xl text-lg sm:text-xl">
               Start with a 5-day free trial. No credit card required.
             </p>
           </div>
 
-          <div className="flex justify-center mb-8">
-            <div className="inline-flex rounded-lg bg-muted p-1">
+          <div className="mb-8 flex justify-center">
+            <div className="bg-muted inline-flex rounded-lg p-1">
               <button
                 onClick={() => setBillingInterval("monthly")}
                 className={cn(
-                  "px-4 py-2 rounded-md text-sm font-medium transition-all cursor-pointer",
+                  "cursor-pointer rounded-md px-4 py-2 text-sm font-medium transition-all",
                   billingInterval === "monthly"
                     ? "bg-background text-foreground shadow-sm"
-                    : "text-muted-foreground hover:text-foreground"
+                    : "text-muted-foreground hover:text-foreground",
                 )}
               >
                 Monthly
@@ -120,14 +138,16 @@ export default function PricingPage() {
               <button
                 onClick={() => setBillingInterval("yearly")}
                 className={cn(
-                  "px-4 py-2 rounded-md text-sm font-medium transition-all cursor-pointer",
+                  "cursor-pointer rounded-md px-4 py-2 text-sm font-medium transition-all",
                   billingInterval === "yearly"
                     ? "bg-background text-foreground shadow-sm"
-                    : "text-muted-foreground hover:text-foreground"
+                    : "text-muted-foreground hover:text-foreground",
                 )}
               >
                 Yearly
-                <Badge variant="secondary" className="ml-2 -my-1">Save 20%</Badge>
+                <Badge variant="secondary" className="-my-1 ml-2">
+                  Save 20%
+                </Badge>
               </button>
             </div>
           </div>
@@ -138,9 +158,9 @@ export default function PricingPage() {
                 key={plan.id}
                 className={cn(
                   "relative cursor-pointer transition-all",
-                  selectedPlan === plan.id && "ring-2 ring-primary",
+                  selectedPlan === plan.id && "ring-primary ring-2",
                   plan.id === "pro" && "border-primary",
-                  plan.id === "agency" && "border-gradient-to-r from-purple-500 to-pink-500"
+                  plan.id === "agency" && "border-gradient-to-r from-purple-500 to-pink-500",
                 )}
                 onClick={() => setSelectedPlan(plan.id as "standard" | "pro" | "agency")}
               >
@@ -149,57 +169,65 @@ export default function PricingPage() {
                     {plan.badge}
                   </Badge>
                 )}
-                
+
                 <CardHeader className="p-4 sm:p-6">
                   <div className="flex items-start justify-between">
                     <div className="flex-1">
                       <CardTitle className="text-xl sm:text-2xl">{plan.name}</CardTitle>
-                      <CardDescription className="text-sm sm:text-base">{plan.description}</CardDescription>
+                      <CardDescription className="text-sm sm:text-base">
+                        {plan.description}
+                      </CardDescription>
                     </div>
                     <Tooltip>
                       <TooltipTrigger asChild>
-                        <InfoIcon className="h-4 w-4 text-muted-foreground cursor-help" />
+                        <InfoIcon className="text-muted-foreground h-4 w-4 cursor-help" />
                       </TooltipTrigger>
                       <TooltipContent side="left">
                         <div className="space-y-2">
                           <p className="font-semibold">{plan.name} Plan Features:</p>
-                          <ul className="text-xs space-y-1">
-                            {plan.features.filter(f => f.included).map((feature, idx) => (
-                              <li key={idx} className="flex items-start gap-1">
-                                <CheckCircle className="h-3 w-3 text-green-500 mt-0.5 flex-shrink-0" />
-                                <span>{feature.text}</span>
-                              </li>
-                            ))}
+                          <ul className="space-y-1 text-xs">
+                            {plan.features
+                              .filter((f) => f.included)
+                              .map((feature, idx) => (
+                                <li key={idx} className="flex items-start gap-1">
+                                  <CheckCircle className="mt-0.5 h-3 w-3 flex-shrink-0 text-green-500" />
+                                  <span>{feature.text}</span>
+                                </li>
+                              ))}
                           </ul>
                         </div>
                       </TooltipContent>
                     </Tooltip>
                   </div>
                   <div className="mt-3 sm:mt-4">
-                    <span className="text-3xl sm:text-4xl font-bold">{plan.price}</span>
-                    <span className="text-muted-foreground text-sm sm:text-base">/{billingInterval === "monthly" ? "month" : "year"}</span>
+                    <span className="text-3xl font-bold sm:text-4xl">{plan.price}</span>
+                    <span className="text-muted-foreground text-sm sm:text-base">
+                      /{billingInterval === "monthly" ? "month" : "year"}
+                    </span>
                     {billingInterval === "yearly" && plan.id !== "agency" && (
-                      <div className="text-sm text-muted-foreground mt-1">
+                      <div className="text-muted-foreground mt-1 text-sm">
                         <span className="line-through">{plan.monthlyPrice} × 12</span>
-                        <span className="text-green-600 ml-2">Save $600/year</span>
+                        <span className="ml-2 text-green-600">Save $600/year</span>
                       </div>
                     )}
                   </div>
                 </CardHeader>
 
-                <CardContent className="space-y-4 px-4 sm:px-6 pt-0 pb-3 sm:pb-4">
+                <CardContent className="space-y-4 px-4 pt-0 pb-3 sm:px-6 sm:pb-4">
                   <div className="space-y-2">
                     {plan.features.map((feature, idx) => (
                       <div key={idx} className="flex items-center gap-2 sm:gap-3">
                         {feature.included ? (
-                          <CheckCircle className="h-4 w-4 sm:h-5 sm:w-5 text-green-500 flex-shrink-0" />
+                          <CheckCircle className="h-4 w-4 flex-shrink-0 text-green-500 sm:h-5 sm:w-5" />
                         ) : (
-                          <X className="h-4 w-4 sm:h-5 sm:w-5 text-muted-foreground flex-shrink-0" />
+                          <X className="text-muted-foreground h-4 w-4 flex-shrink-0 sm:h-5 sm:w-5" />
                         )}
-                        <span className={cn(
-                          "text-xs sm:text-sm",
-                          !feature.included && "text-muted-foreground"
-                        )}>
+                        <span
+                          className={cn(
+                            "text-xs sm:text-sm",
+                            !feature.included && "text-muted-foreground",
+                          )}
+                        >
                           {feature.text}
                         </span>
                       </div>
@@ -208,63 +236,65 @@ export default function PricingPage() {
 
                   <div className="pt-2">
                     {plan.id === "agency" ? (
-                    <Button
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        window.open("https://cal.com/team/squib/agency", "_blank")
-                      }}
-                      disabled={isLoading !== null}
-                      className="w-full"
-                      size="lg"
-                      variant="outline"
-                    >
-                      Contact Sales
-                    </Button>
-                  ) : (
-                    <Button
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        handleSignup(plan.id as "standard" | "pro")
-                      }}
-                      disabled={isLoading !== null}
-                      className="w-full"
-                      size="lg"
-                      variant={plan.id === "pro" ? "primary" : "outline"}
-                    >
-                      {isLoading === plan.id ? (
-                        <>
-                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                          Processing...
-                        </>
-                      ) : (
-                        "Start 5-Day Free Trial"
-                      )}
-                    </Button>
-                  )}
+                      <Button
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          window.open("https://cal.com/team/squib/agency", "_blank")
+                        }}
+                        disabled={isLoading !== null}
+                        className="w-full"
+                        size="lg"
+                        variant="outline"
+                      >
+                        Contact Sales
+                      </Button>
+                    ) : (
+                      <Button
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          handleSignup(plan.id as "standard" | "pro")
+                        }}
+                        disabled={isLoading !== null}
+                        className="w-full"
+                        size="lg"
+                        variant={plan.id === "pro" ? "primary" : "outline"}
+                      >
+                        {isLoading === plan.id ? (
+                          <>
+                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                            Processing...
+                          </>
+                        ) : (
+                          "Start 5-Day Free Trial"
+                        )}
+                      </Button>
+                    )}
                   </div>
                 </CardContent>
               </Card>
             ))}
           </div>
 
-          <div className="rounded-lg bg-muted/50 p-6 sm:p-8 mt-12">
-            <h3 className="mb-3 sm:mb-4 text-center text-base sm:text-lg font-semibold">What's Included in All Plans</h3>
+          <div className="bg-muted/50 mt-12 rounded-lg p-6 sm:p-8">
+            <h3 className="mb-3 text-center text-base font-semibold sm:mb-4 sm:text-lg">
+              What's Included in All Plans
+            </h3>
             <div className="flex justify-center">
-              <div className="grid grid-cols-1 gap-4 sm:gap-6 md:grid-cols-2 max-w-4xl">
+              <div className="grid max-w-4xl grid-cols-1 gap-4 sm:gap-6 md:grid-cols-2">
                 <div className="flex items-start gap-3">
-                  <Brain className="h-4 w-4 sm:h-5 sm:w-5 text-primary mt-0.5 flex-shrink-0" />
+                  <Brain className="text-primary mt-0.5 h-4 w-4 flex-shrink-0 sm:h-5 sm:w-5" />
                   <div>
-                    <p className="font-medium text-sm sm:text-base">Digital Twin Technology</p>
-                    <p className="text-xs sm:text-sm text-muted-foreground">
+                    <p className="text-sm font-medium sm:text-base">Digital Twin Technology</p>
+                    <p className="text-muted-foreground text-xs sm:text-sm">
                       Proprietary reinforcement learning that creates your authentic AI persona
                     </p>
                   </div>
                 </div>
                 <div className="flex items-start gap-3">
-                  <Sparkles className="h-4 w-4 sm:h-5 sm:w-5 text-primary mt-0.5 flex-shrink-0" />
+                  <Sparkles className="text-primary mt-0.5 h-4 w-4 flex-shrink-0 sm:h-5 sm:w-5" />
                   <div>
-                    <p className="font-medium text-sm sm:text-base">Full Customization</p>
-                    <p className="text-xs sm:text-sm text-muted-foreground">
+                    <p className="text-sm font-medium sm:text-base">Full Customization</p>
+                    <p className="text-muted-foreground text-xs sm:text-sm">
                       Complete control over your digital twin's personality and behavior
                     </p>
                   </div>
@@ -275,23 +305,24 @@ export default function PricingPage() {
 
           <div className="text-muted-foreground text-center text-xs">
             By starting your trial, you agree to our{" "}
-            <a 
-              href="https://www.heysquib.com/terms" 
+            <a
+              href="https://www.heysquib.com/terms"
               target="_blank"
               rel="noopener noreferrer"
-              className="underline underline-offset-2 hover:text-foreground"
+              className="hover:text-foreground underline underline-offset-2"
             >
               Terms of Service
             </a>{" "}
             and{" "}
-            <a 
-              href="https://www.heysquib.com/privacy" 
+            <a
+              href="https://www.heysquib.com/privacy"
               target="_blank"
               rel="noopener noreferrer"
-              className="underline underline-offset-2 hover:text-foreground"
+              className="hover:text-foreground underline underline-offset-2"
             >
               Privacy Policy
-            </a>.
+            </a>
+            .
           </div>
         </div>
       </main>

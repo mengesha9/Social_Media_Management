@@ -1,14 +1,14 @@
 "use client"
 
-import { useState, useRef, useEffect } from "react"
-import { format, addDays, startOfDay, addHours, isSameDay, addWeeks, subWeeks } from "date-fns"
-import { ChevronLeftIcon, ChevronRightIcon, InfoIcon, XIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { trpc } from "@/lib/trpc/react"
 import { toast } from "@/utils/toast"
+import { addDays, addWeeks, format, isSameDay, subWeeks } from "date-fns"
+import { ChevronLeftIcon, ChevronRightIcon, InfoIcon, XIcon } from "lucide-react"
 import { useRouter } from "next/navigation"
+import { useEffect, useRef, useState } from "react"
 
 interface CalendarEvent {
   id: string

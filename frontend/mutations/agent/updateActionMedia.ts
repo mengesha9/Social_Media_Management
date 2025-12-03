@@ -1,6 +1,6 @@
 "use server"
-import { db, actionsTable, eq, InferSelectModel, agentsTable } from "@squib/db"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
+import { actionsTable, agentsTable, db, eq, InferSelectModel } from "@squib/db"
 
 type UserMediaReference = {
   id: string
@@ -12,14 +12,13 @@ type UserMediaReference = {
 export const updateActionMedia = async (
   actionId: string,
   mediaReferences: UserMediaReference[],
-  mediaType: "image" | "video" = "image"
+  mediaType: "image" | "video" = "image",
 ) => {
   try {
-    
     if (!actionId || typeof actionId !== "string") {
       return { data: null, error: "Invalid action ID" }
     }
-    
+
     const { data, error } = await getUserInfo({ withAgents: true })
     if (error || !data) {
       return { data: null, error: "Failed to get user info" }
@@ -35,8 +34,10 @@ export const updateActionMedia = async (
     if (!currentAction) {
       return { data: null, error: "Action not found" }
     }
-    
-    const userOwnsAction = data.agents.some((agent: InferSelectModel<typeof agentsTable>) => agent.id === currentAction.agentId)
+
+    const userOwnsAction = data.agents.some(
+      (agent: InferSelectModel<typeof agentsTable>) => agent.id === currentAction.agentId,
+    )
     if (!userOwnsAction) {
       return { data: null, error: "Unauthorized: You don't have access to this action" }
     }
@@ -48,11 +49,11 @@ export const updateActionMedia = async (
 
     // Update the appropriate media field based on client and action type
     const updatedData = { ...currentAction.data } as any
-    
+
     // Add media references to the action data
     if (mediaType === "image") {
       updatedData.imageData = mediaReferences
-      
+
       // For LinkedIn, we need to update the content structure when adding images
       if (currentAction.client === "linkedin" && updatedData.content) {
         if (mediaReferences.length > 0) {
@@ -66,7 +67,10 @@ export const updateActionMedia = async (
           // If all images are removed, revert to text type
           updatedData.content = {
             type: "text",
-            text: typeof updatedData.content === "string" ? updatedData.content : updatedData.content.text,
+            text:
+              typeof updatedData.content === "string"
+                ? updatedData.content
+                : updatedData.content.text,
           }
         }
       }

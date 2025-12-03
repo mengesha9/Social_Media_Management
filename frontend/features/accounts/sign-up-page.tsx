@@ -3,6 +3,7 @@ import { PasswordCheckItem } from "@/components/custom/password-check-item"
 import { PasswordInput } from "@/components/custom/password-input"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
 import {
   Form,
   FormControl,
@@ -12,17 +13,16 @@ import {
   FormMessage,
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
-import { Checkbox } from "@/components/ui/checkbox"
+import { trackError, trackSignUp } from "@/lib/posthog-events"
+import getLocationDataFromIP from "@/mutations/user/getLocationDataFromIP"
 import register from "@/mutations/user/register"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { TriangleAlertIcon } from "lucide-react"
 import { useRouter } from "next/navigation"
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import { useForm } from "react-hook-form"
 import { z } from "zod"
 import { signUpSchema } from "../../schemas/accounts/sign-up-schema"
-import getLocationDataFromIP from "@/mutations/user/getLocationDataFromIP"
-import { trackSignUp, trackError } from "@/lib/posthog-events"
 
 const PASSWORD_REQUIREMENTS = {
   minLength: 8,

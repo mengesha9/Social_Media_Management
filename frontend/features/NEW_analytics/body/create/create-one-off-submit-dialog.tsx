@@ -8,10 +8,10 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
-import { Clock, Sparkles, CheckCircle2 } from "lucide-react"
-import { Switch } from "@/components/ui/switch"
 import { Label } from "@/components/ui/label"
-import React, { useState, useEffect } from "react"
+import { Switch } from "@/components/ui/switch"
+import { Clock, Sparkles } from "lucide-react"
+import { useEffect, useState } from "react"
 
 interface CreateOneOffSubmitDialogProps {
   open: boolean
@@ -30,8 +30,8 @@ export default function CreateOneOffSubmitDialog({
 
   useEffect(() => {
     // Check if user has opted out of seeing this dialog
-    const hideDialog = localStorage.getItem('hideCreatePostDialog')
-    if (hideDialog === 'true' && open) {
+    const hideDialog = localStorage.getItem("hideCreatePostDialog")
+    if (hideDialog === "true" && open) {
       // If user opted out, immediately trigger the submit action
       onSubmit()
       onOpenChange(false)
@@ -40,14 +40,14 @@ export default function CreateOneOffSubmitDialog({
 
   const handleSubmit = async () => {
     if (dontShowAgain) {
-      localStorage.setItem('hideCreatePostDialog', 'true')
+      localStorage.setItem("hideCreatePostDialog", "true")
     }
     await onSubmit()
   }
 
   // Don't render the dialog if user has opted out
-  const hideDialog = localStorage.getItem('hideCreatePostDialog')
-  if (hideDialog === 'true') {
+  const hideDialog = localStorage.getItem("hideCreatePostDialog")
+  if (hideDialog === "true") {
     return null
   }
 
@@ -56,7 +56,7 @@ export default function CreateOneOffSubmitDialog({
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle className="flex items-center gap-2">
-            <Sparkles className="size-5 text-primary" />
+            <Sparkles className="text-primary size-5" />
             Generate AI-Powered Post
           </AlertDialogTitle>
           <AlertDialogDescription>
@@ -65,23 +65,24 @@ export default function CreateOneOffSubmitDialog({
         </AlertDialogHeader>
         <div className="space-y-4 py-4">
           <div className="flex items-start gap-3">
-            <div className="rounded-full bg-primary/10 p-2">
-              <Clock className="size-4 text-primary" />
+            <div className="bg-primary/10 rounded-full p-2">
+              <Clock className="text-primary size-4" />
             </div>
             <div className="flex-1">
-              <p className="font-medium text-sm">Generation Time</p>
-              <p className="text-sm text-muted-foreground">
+              <p className="text-sm font-medium">Generation Time</p>
+              <p className="text-muted-foreground text-sm">
                 Typically takes 2-3 minutes to craft the perfect post
               </p>
             </div>
           </div>
-          <div className="rounded-lg border bg-muted/30 p-3">
-            <p className="text-xs text-muted-foreground">
-              <span className="font-medium">Pro tip:</span> Once ready, your post will appear in your feed automatically
+          <div className="bg-muted/30 rounded-lg border p-3">
+            <p className="text-muted-foreground text-xs">
+              <span className="font-medium">Pro tip:</span> Once ready, your post will appear in
+              your feed automatically
             </p>
           </div>
         </div>
-        <AlertDialogFooter className="flex-col space-y-3 sm:space-y-0 sm:flex-row sm:justify-between">
+        <AlertDialogFooter className="flex-col space-y-3 sm:flex-row sm:justify-between sm:space-y-0">
           <div className="flex items-center space-x-2">
             <Switch
               id="dont-show-again"
@@ -90,7 +91,7 @@ export default function CreateOneOffSubmitDialog({
             />
             <Label
               htmlFor="dont-show-again"
-              className="text-sm text-muted-foreground cursor-pointer"
+              className="text-muted-foreground cursor-pointer text-sm"
             >
               Don't remind me again
             </Label>

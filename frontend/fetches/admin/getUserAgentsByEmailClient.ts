@@ -4,9 +4,12 @@ import { fetchWithAuthClient } from "@/lib/fetches/fetchWithAuthClient"
 
 export async function getUserAgentsByEmailClient(email: string) {
   try {
-    const response = await fetchWithAuthClient(`/api/admin/user-agents-by-email?email=${encodeURIComponent(email)}`, {
-      method: "GET",
-    })
+    const response = await fetchWithAuthClient(
+      `/api/admin/user-agents-by-email?email=${encodeURIComponent(email)}`,
+      {
+        method: "GET",
+      },
+    )
 
     if (!response.ok) {
       throw new Error("Failed to fetch user agent data")

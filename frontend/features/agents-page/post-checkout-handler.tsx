@@ -1,14 +1,14 @@
 "use client"
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react"
-import { useSearchParams, useRouter } from "next/navigation"
-import createNewAgent from "@/mutations/agent/createNewAgent"
-import { toast } from "@/utils/toast"
-import { trackAgentCreated } from "@/lib/posthog-events"
 import AnimatedLogoOutline from "@/components/interface/logo/animated-logo-outline"
-import { useBilling } from "@flowglad/react"
+import { trackAgentCreated } from "@/lib/posthog-events"
+import createNewAgent from "@/mutations/agent/createNewAgent"
 import { adjustSubscriptionMetadata } from "@/mutations/flowglad/adjustSubscription"
-import { SubscriptionAdjustment, Subscription } from "@/types/flowglad"
+import { Subscription, SubscriptionAdjustment } from "@/types/flowglad"
+import { toast } from "@/utils/toast"
+import { useBilling } from "@flowglad/react"
+import { useRouter, useSearchParams } from "next/navigation"
+import { useEffect, useLayoutEffect, useRef, useState } from "react"
 
 export default function PostCheckoutHandler() {
   console.log("PostCheckoutHandler agents-page")

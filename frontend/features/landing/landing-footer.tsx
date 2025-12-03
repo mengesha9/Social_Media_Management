@@ -1,8 +1,8 @@
 "use client"
 
-import React, { useState, useEffect, memo } from "react"
-import Link from "next/link"
 import SquibIcon from "@/components/interface/squib-icon"
+import Link from "next/link"
+import React, { memo, useEffect, useState } from "react"
 
 const footerContent = {
   products: [
@@ -65,8 +65,18 @@ const footerContent = {
 }
 
 const ExternalLinkIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" className="inline-block ml-0.5">
-    <path fillRule="evenodd" clipRule="evenodd" d="M11.5 9.75V11.25C11.5 11.3881 11.3881 11.5 11.25 11.5H4.75C4.61193 11.5 4.5 11.3881 4.5 11.25L4.5 4.75C4.5 4.61193 4.61193 4.5 4.75 4.5H6.25H7V3H6.25H4.75C3.7835 3 3 3.7835 3 4.75V11.25C3 12.2165 3.7835 13 4.75 13H11.25C12.2165 13 13 12.2165 13 11.25V9.75V9H11.5V9.75ZM8.5 3H9.25H12.2495C12.6637 3 12.9995 3.33579 12.9995 3.75V6.75V7.5H11.4995V6.75V5.56066L8.53033 8.52978L8 9.06011L6.93934 7.99945L7.46967 7.46912L10.4388 4.5H9.25H8.5V3Z"/>
+  <svg
+    width="16"
+    height="16"
+    viewBox="0 0 16 16"
+    fill="currentColor"
+    className="ml-0.5 inline-block"
+  >
+    <path
+      fillRule="evenodd"
+      clipRule="evenodd"
+      d="M11.5 9.75V11.25C11.5 11.3881 11.3881 11.5 11.25 11.5H4.75C4.61193 11.5 4.5 11.3881 4.5 11.25L4.5 4.75C4.5 4.61193 4.61193 4.5 4.75 4.5H6.25H7V3H6.25H4.75C3.7835 3 3 3.7835 3 4.75V11.25C3 12.2165 3.7835 13 4.75 13H11.25C12.2165 13 13 12.2165 13 11.25V9.75V9H11.5V9.75ZM8.5 3H9.25H12.2495C12.6637 3 12.9995 3.33579 12.9995 3.75V6.75V7.5H11.4995V6.75V5.56066L8.53033 8.52978L8 9.06011L6.93934 7.99945L7.46967 7.46912L10.4388 4.5H9.25H8.5V3Z"
+    />
   </svg>
 )
 
@@ -86,7 +96,7 @@ const ThemeSwitcher = () => {
   const handleSetTheme = React.useCallback((newTheme: "light" | "dark" | "system") => {
     setTheme(newTheme)
     localStorage.setItem("theme", newTheme)
-    
+
     // Apply theme immediately
     if (newTheme === "light") {
       document.documentElement.classList.remove("dark")
@@ -103,63 +113,79 @@ const ThemeSwitcher = () => {
   }, [])
 
   if (!mounted) {
-    return <div className="w-[96px] h-[32px] rounded-lg bg-muted/10" />
+    return <div className="bg-muted/10 h-[32px] w-[96px] rounded-lg" />
   }
 
   return (
-    <div className="inline-flex items-center gap-0.5 p-0.5 rounded-lg bg-muted/10 dark:bg-muted/5 border border-border/50">
+    <div className="bg-muted/10 dark:bg-muted/5 border-border/50 inline-flex items-center gap-0.5 rounded-lg border p-0.5">
       {/* Light */}
       <button
         onClick={() => handleSetTheme("light")}
-        className={`relative p-1.5 rounded-md transition-all duration-200 ${
-          theme === "light" 
-            ? "bg-background text-foreground shadow-sm scale-105" 
+        className={`relative rounded-md p-1.5 transition-all duration-200 ${
+          theme === "light"
+            ? "bg-background text-foreground scale-105 shadow-sm"
             : "text-muted-foreground hover:text-foreground hover:bg-muted/20"
         }`}
         title="Light theme"
       >
-        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
-          <circle cx="8" cy="8" r="3"/>
-          <line x1="8" y1="1" x2="8" y2="3"/>
-          <line x1="8" y1="13" x2="8" y2="15"/>
-          <line x1="1" y1="8" x2="3" y2="8"/>
-          <line x1="13" y1="8" x2="15" y2="8"/>
-          <line x1="3.05" y1="3.05" x2="4.46" y2="4.46"/>
-          <line x1="11.54" y1="11.54" x2="12.95" y2="12.95"/>
-          <line x1="3.05" y1="12.95" x2="4.46" y2="11.54"/>
-          <line x1="11.54" y1="4.46" x2="12.95" y2="3.05"/>
+        <svg
+          width="14"
+          height="14"
+          viewBox="0 0 16 16"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.5"
+        >
+          <circle cx="8" cy="8" r="3" />
+          <line x1="8" y1="1" x2="8" y2="3" />
+          <line x1="8" y1="13" x2="8" y2="15" />
+          <line x1="1" y1="8" x2="3" y2="8" />
+          <line x1="13" y1="8" x2="15" y2="8" />
+          <line x1="3.05" y1="3.05" x2="4.46" y2="4.46" />
+          <line x1="11.54" y1="11.54" x2="12.95" y2="12.95" />
+          <line x1="3.05" y1="12.95" x2="4.46" y2="11.54" />
+          <line x1="11.54" y1="4.46" x2="12.95" y2="3.05" />
         </svg>
       </button>
 
       {/* System */}
       <button
         onClick={() => handleSetTheme("system")}
-        className={`relative p-1.5 rounded-md transition-all duration-200 ${
-          theme === "system" 
-            ? "bg-background text-foreground shadow-sm scale-105" 
+        className={`relative rounded-md p-1.5 transition-all duration-200 ${
+          theme === "system"
+            ? "bg-background text-foreground scale-105 shadow-sm"
             : "text-muted-foreground hover:text-foreground hover:bg-muted/20"
         }`}
         title="System theme"
       >
         <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor">
-          <rect x="1" y="3" width="14" height="10" rx="1" fill="none" stroke="currentColor" strokeWidth="1.5"/>
-          <rect x="3" y="5" width="10" height="4" fill="currentColor" opacity="0.3"/>
-          <rect x="6" y="11" width="4" height="1" fill="currentColor"/>
+          <rect
+            x="1"
+            y="3"
+            width="14"
+            height="10"
+            rx="1"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+          />
+          <rect x="3" y="5" width="10" height="4" fill="currentColor" opacity="0.3" />
+          <rect x="6" y="11" width="4" height="1" fill="currentColor" />
         </svg>
       </button>
 
       {/* Dark */}
       <button
         onClick={() => handleSetTheme("dark")}
-        className={`relative p-1.5 rounded-md transition-all duration-200 ${
-          theme === "dark" 
-            ? "bg-background text-foreground shadow-sm scale-105" 
+        className={`relative rounded-md p-1.5 transition-all duration-200 ${
+          theme === "dark"
+            ? "bg-background text-foreground scale-105 shadow-sm"
             : "text-muted-foreground hover:text-foreground hover:bg-muted/20"
         }`}
         title="Dark theme"
       >
         <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor">
-          <path d="M6 .278a.768.768 0 0 1 .08.858 7.208 7.208 0 0 0-.878 3.46c0 4.021 3.278 7.277 7.318 7.277.527 0 1.04-.055 1.533-.16a.787.787 0 0 1 .81.316.733.733 0 0 1-.031.893A8.349 8.349 0 0 1 8.344 16C3.734 16 0 12.286 0 7.71 0 4.266 2.114 1.312 5.124.06A.752.752 0 0 1 6 .278z"/>
+          <path d="M6 .278a.768.768 0 0 1 .08.858 7.208 7.208 0 0 0-.878 3.46c0 4.021 3.278 7.277 7.318 7.277.527 0 1.04-.055 1.533-.16a.787.787 0 0 1 .81.316.733.733 0 0 1-.031.893A8.349 8.349 0 0 1 8.344 16C3.734 16 0 12.286 0 7.71 0 4.266 2.114 1.312 5.124.06A.752.752 0 0 1 6 .278z" />
         </svg>
       </button>
     </div>
@@ -168,7 +194,7 @@ const ThemeSwitcher = () => {
 
 const LandingFooter = memo(() => {
   const handleScrollToSection = (e: React.MouseEvent<HTMLAnchorElement>, sectionId: string) => {
-    if (window.location.pathname === '/') {
+    if (window.location.pathname === "/") {
       e.preventDefault()
       const element = document.getElementById(sectionId)
       if (element) {
@@ -177,7 +203,7 @@ const LandingFooter = memo(() => {
         const offsetPosition = elementPosition + window.scrollY - offset
         window.scrollTo({
           top: offsetPosition,
-          behavior: 'smooth'
+          behavior: "smooth",
         })
       }
     }
@@ -186,26 +212,26 @@ const LandingFooter = memo(() => {
   return (
     <footer className="bg-background-secondary">
       <nav aria-label="Footer">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
           {/* Logo - Mobile only, centered */}
-          <div className="flex md:hidden items-center justify-center mb-10">
+          <div className="mb-10 flex items-center justify-center md:hidden">
             <Link href="/" className="text-foreground">
               <SquibIcon className="w-24" />
             </Link>
           </div>
 
-          <div className="grid grid-cols-2 md:grid-cols-5 gap-8">
+          <div className="grid grid-cols-2 gap-8 md:grid-cols-5">
             {/* Mobile order: Company, Resources, Social, Products */}
             {/* Desktop order: Products, Resources, Company, Social, Logo */}
             {/* Company - First on mobile, third on desktop */}
             <div className="order-1 md:order-3">
-              <h2 className="text-sm font-semibold text-foreground mb-4">Company</h2>
+              <h2 className="text-foreground mb-4 text-sm font-semibold">Company</h2>
               <ul className="space-y-3">
                 {footerContent.company.map((item) => (
                   <li key={item.label}>
                     <Link
                       href={item.href}
-                      className="text-sm text-muted-foreground hover:text-foreground transition-colors"
+                      className="text-muted-foreground hover:text-foreground text-sm transition-colors"
                     >
                       {item.label}
                     </Link>
@@ -216,7 +242,7 @@ const LandingFooter = memo(() => {
 
             {/* Resources - Second on mobile, second on desktop */}
             <div className="order-2 md:order-2">
-              <h2 className="text-sm font-semibold text-foreground mb-4">Resources</h2>
+              <h2 className="text-foreground mb-4 text-sm font-semibold">Resources</h2>
               <ul className="space-y-3">
                 {footerContent.resources.map((item) => (
                   <li key={item.label}>
@@ -224,7 +250,7 @@ const LandingFooter = memo(() => {
                       href={item.href}
                       target={item.external ? "_blank" : undefined}
                       rel={item.external ? "noopener noreferrer" : undefined}
-                      className="text-sm text-muted-foreground hover:text-foreground transition-colors inline-flex items-center"
+                      className="text-muted-foreground hover:text-foreground inline-flex items-center text-sm transition-colors"
                     >
                       {item.label}
                       {item.external && <ExternalLinkIcon />}
@@ -236,7 +262,7 @@ const LandingFooter = memo(() => {
 
             {/* Social - Third on mobile, fourth on desktop */}
             <div className="order-3 md:order-4">
-              <h2 className="text-sm font-semibold text-foreground mb-4">Social</h2>
+              <h2 className="text-foreground mb-4 text-sm font-semibold">Social</h2>
               <ul className="space-y-3">
                 {footerContent.social.map((item) => (
                   <li key={item.label}>
@@ -244,7 +270,7 @@ const LandingFooter = memo(() => {
                       href={item.href}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-sm text-muted-foreground hover:text-foreground transition-colors inline-flex items-center gap-2"
+                      className="text-muted-foreground hover:text-foreground inline-flex items-center gap-2 text-sm transition-colors"
                     >
                       {item.icon}
                       {item.label}
@@ -256,7 +282,7 @@ const LandingFooter = memo(() => {
 
             {/* Products - Fourth on mobile, first on desktop */}
             <div className="order-4 md:order-1">
-              <h2 className="text-sm font-semibold text-foreground mb-4">Products</h2>
+              <h2 className="text-foreground mb-4 text-sm font-semibold">Products</h2>
               <ul className="space-y-3">
                 {footerContent.products.map((item) => (
                   <li key={item.label}>
@@ -267,7 +293,7 @@ const LandingFooter = memo(() => {
                           handleScrollToSection(e, "features")
                         }
                       }}
-                      className="text-sm text-muted-foreground hover:text-foreground transition-colors"
+                      className="text-muted-foreground hover:text-foreground text-sm transition-colors"
                     >
                       {item.label}
                     </Link>
@@ -277,7 +303,7 @@ const LandingFooter = memo(() => {
             </div>
 
             {/* Logo - Desktop only */}
-            <div className="hidden md:flex items-start justify-end order-5">
+            <div className="order-5 hidden items-start justify-end md:flex">
               <Link href="/" className="text-foreground">
                 <SquibIcon className="w-20" />
               </Link>
@@ -285,23 +311,19 @@ const LandingFooter = memo(() => {
           </div>
 
           {/* Additional mobile section */}
-          <div className="mt-10 md:hidden flex flex-col items-center gap-4 text-center">
-            <p className="text-xs text-muted-foreground">
-              Persona by Squib
-            </p>
+          <div className="mt-10 flex flex-col items-center gap-4 text-center md:hidden">
+            <p className="text-muted-foreground text-xs">Persona by Squib</p>
           </div>
 
           {/* Bottom section */}
-          <div className="mt-12 pt-8 border-t border-border flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div className="border-border mt-12 flex flex-col items-center justify-between gap-4 border-t pt-8 sm:flex-row">
             <div className="flex items-center gap-2">
-              <span className="inline-block w-2 h-2 bg-green-500 rounded-full"></span>
-              <p className="text-sm text-muted-foreground">All systems normal</p>
+              <span className="inline-block h-2 w-2 rounded-full bg-green-500"></span>
+              <p className="text-muted-foreground text-sm">All systems normal</p>
             </div>
-            
+
             <div className="flex items-center gap-8">
-              <p className="text-sm text-muted-foreground">
-                © 2025 HeySquib, Inc.
-              </p>
+              <p className="text-muted-foreground text-sm">© 2025 HeySquib, Inc.</p>
               <ThemeSwitcher />
             </div>
           </div>
@@ -311,6 +333,6 @@ const LandingFooter = memo(() => {
   )
 })
 
-LandingFooter.displayName = 'LandingFooter'
+LandingFooter.displayName = "LandingFooter"
 
 export default LandingFooter

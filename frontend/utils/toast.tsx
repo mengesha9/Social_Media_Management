@@ -31,7 +31,7 @@ export const toast = Object.assign(
   },
   {
     dismiss: (id: string | number) => sonnerToast.dismiss(id),
-  }
+  },
 )
 
 // for toast variants
@@ -80,15 +80,7 @@ const className = {
 
 function Toast(props: ToastProps) {
   const [isLoading, setIsLoading] = useState(false)
-  const {
-    title,
-    description,
-    button,
-    id,
-    variant = "default",
-    hideIcon = false,
-    icon,
-  } = props
+  const { title, description, button, id, variant = "default", hideIcon = false, icon } = props
 
   const handleButtonClick = async () => {
     if (!button) return

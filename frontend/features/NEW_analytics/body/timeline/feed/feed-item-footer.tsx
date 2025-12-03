@@ -1,5 +1,5 @@
+import { LengthControlSlider } from "@/components/custom/length-control-slider"
 import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
 import { Calendar } from "@/components/ui/calendar"
 import {
   Dialog,
@@ -11,46 +11,37 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog"
+import { Form } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
-import { Textarea } from "@/components/ui/textarea"
+import { Label } from "@/components/ui/label"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
+import { Switch } from "@/components/ui/switch"
+import { Textarea } from "@/components/ui/textarea"
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
 import { useAgentAnalytics } from "@/features/NEW_analytics/analytics-provider"
-import { toast } from "@/utils/toast"
+import { fetchWithAuthClient } from "@/lib/fetches/fetchWithAuthClient"
+import { trackError } from "@/lib/posthog-events"
+import { trackContentInteraction } from "@/lib/posthog-product-events"
 import { trpc } from "@/lib/trpc/react"
+import regenerateActionContent from "@/mutations/agent/actions/regenerateActionContent"
+import { toast } from "@/utils/toast"
 import {
   actionsTable,
   InferSelectModel,
-  TwitterPostData,
-  TwitterReplyData,
-  TwitterQuoteData,
-  LinkedInReplyData,
-  LinkedInPostData,
   LinkedInLikeData,
+  LinkedInPostData,
+  LinkedInReplyData,
   LinkedInRepostData,
+  TwitterPostData,
+  TwitterQuoteData,
+  TwitterReplyData,
 } from "@squib/db"
-import { trackError } from "@/lib/posthog-events"
-import { trackContentInteraction } from "@/lib/posthog-product-events"
 import { format } from "date-fns"
-import {
-  BotIcon,
-  CalendarIcon,
-  ZapIcon,
-  RulerIcon,
-  ChevronDownIcon,
-  RefreshCwIcon,
-  FlagIcon,
-} from "lucide-react"
-import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip"
-import React, { useRef, useState, useEffect } from "react"
-import { LengthControlSlider } from "@/components/custom/length-control-slider"
+import { BotIcon, CalendarIcon, FlagIcon, RefreshCwIcon, RulerIcon, ZapIcon } from "lucide-react"
+import { useEffect, useRef, useState } from "react"
 import { useForm } from "react-hook-form"
-import { Form } from "@/components/ui/form"
-import { Switch } from "@/components/ui/switch"
-import { Label } from "@/components/ui/label"
-import regenerateActionContent from "@/mutations/agent/actions/regenerateActionContent"
-import FlaggedBanner, { FlaggedActionInfo } from "./flagged-banner"
-import { fetchWithAuthClient } from "@/lib/fetches/fetchWithAuthClient"
+import FlaggedBanner from "./flagged-banner"
 
 export default function FeedItemFooter({
   action,

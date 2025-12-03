@@ -1,51 +1,15 @@
 "use client"
 
-import { useState, useRef, useEffect, useCallback } from "react"
-import {
-  format,
-  addDays,
-  startOfDay,
-  addHours,
-  isSameDay,
-  addWeeks,
-  subWeeks,
-  startOfWeek,
-  addMonths,
-  subMonths,
-  getDaysInMonth,
-  startOfMonth,
-  endOfMonth,
-  eachDayOfInterval,
-  isSameMonth,
-} from "date-fns"
-import {
-  ChevronLeftIcon,
-  ChevronRightIcon,
-  XIcon,
-  CalendarIcon,
-  PlusIcon,
-  ClockIcon,
-  MessageSquareIcon,
-  HeartIcon,
-  RepeatIcon,
-  ArrowUpIcon,
-  ArrowDownIcon,
-  RefreshCw,
-  GripVertical,
-  PencilIcon,
-  FilterIcon,
-  X,
-} from "lucide-react"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import {
   Dialog,
   DialogContent,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogFooter,
 } from "@/components/ui/dialog"
-import { Textarea } from "@/components/ui/textarea"
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import {
   Select,
   SelectContent,
@@ -53,39 +17,72 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { Badge } from "@/components/ui/badge"
-import { fetchWithAuthClient } from "@/lib/fetches/fetchWithAuthClient"
-import { toast } from "@/utils/toast"
-import { useRouter } from "next/navigation"
+import { Textarea } from "@/components/ui/textarea"
 import { useAgentAnalytics } from "@/features/NEW_analytics/analytics-provider"
+import {
+  approveCalendarEntry,
+  deleteCalendarEntry,
+  generateCalendarEntry,
+  rejectCalendarEntry,
+  updateCalendarEntry,
+} from "@/fetches/calendar"
+import { trpc } from "@/lib/trpc/react"
+import { updateActionContent } from "@/mutations/agent/updateActionContent"
+import { toast } from "@/utils/toast"
+import { cn } from "@/utils/ui/utils"
+import {
+  closestCenter,
+  DndContext,
+  DragEndEvent,
+  DragOverlay,
+  DragStartEvent,
+  useDraggable,
+  useDroppable,
+} from "@dnd-kit/core"
 import {
   actionsTable,
   InferSelectModel,
   TwitterPostData,
-  TwitterReplyData,
   TwitterQuoteData,
+  TwitterReplyData,
 } from "@squib/db"
-import { cn } from "@/utils/ui/utils"
+import {
+  addDays,
+  addHours,
+  addMonths,
+  addWeeks,
+  eachDayOfInterval,
+  endOfMonth,
+  format,
+  isSameDay,
+  isSameMonth,
+  startOfDay,
+  startOfMonth,
+  startOfWeek,
+  subMonths,
+  subWeeks,
+} from "date-fns"
+import {
+  ArrowDownIcon,
+  ArrowUpIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  ClockIcon,
+  FilterIcon,
+  GripVertical,
+  HeartIcon,
+  MessageSquareIcon,
+  PencilIcon,
+  PlusIcon,
+  RefreshCw,
+  RepeatIcon,
+  X,
+  XIcon,
+} from "lucide-react"
+import { useRouter } from "next/navigation"
+import { useEffect, useRef, useState } from "react"
 import CalendarEventDialog from "./calendar-event-dialog"
 import CalendarExportButton from "./calendar-export-button"
-import {
-  DndContext,
-  DragOverlay,
-  useDraggable,
-  useDroppable,
-  DragEndEvent,
-  DragStartEvent,
-  closestCenter,
-} from "@dnd-kit/core"
-import {
-  updateCalendarEntry,
-  deleteCalendarEntry,
-  generateCalendarEntry,
-  approveCalendarEntry,
-  rejectCalendarEntry,
-} from "@/fetches/calendar"
-import { updateActionContent } from "@/mutations/agent/updateActionContent"
-import { trpc } from "@/lib/trpc/react"
 
 type ViewMode = "week" | "month"
 

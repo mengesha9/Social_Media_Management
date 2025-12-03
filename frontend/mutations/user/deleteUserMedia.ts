@@ -26,10 +26,10 @@ export async function deleteUserMedia(mediaIds: string[]): Promise<{
 
     // Clean up orphaned media references in actions
     try {
-      const cleanupResponse = await fetch('/api/user-media/cleanup-orphaned-refs', {
-        method: 'POST',
+      const cleanupResponse = await fetch("/api/user-media/cleanup-orphaned-refs", {
+        method: "POST",
         headers: {
-          'Content-Type': 'application/json',
+          "Content-Type": "application/json",
         },
         body: JSON.stringify({ mediaIds }),
       })

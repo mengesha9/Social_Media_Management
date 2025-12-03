@@ -1,52 +1,48 @@
-import React, { useState } from "react"
-import { format, formatDistanceToNow } from "date-fns"
-import {
-  ChevronLeftIcon,
-  ChevronRightIcon,
-  UserIcon,
-  ExternalLinkIcon,
-  MessagesSquareIcon,
-  RepeatIcon,
-  HeartIcon,
-  UsersIcon,
-  Sparkles,
-  Loader2,
-  ImagePlusIcon,
-  BookOpenIcon,
-  LayoutGrid,
-} from "lucide-react"
-import Link from "next/link"
-import { Button } from "@/components/ui/button"
+import { EditableTextWithSelection } from "@/components/custom/editable-text-with-selection"
+import HoverArrow from "@/components/custom/hover-arrow"
 import { Badge } from "@/components/ui/badge"
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
+import { Button } from "@/components/ui/button"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import {
-  InferSelectModel,
-  actionsTable,
-  TwitterCredentials,
-  TwitterAction,
-  Tweet,
-  PostVariation,
-  KnowledgeCitation,
-} from "@squib/db"
-import HoverArrow from "@/components/custom/hover-arrow"
-import { useAgentAnalytics } from "@/features/NEW_analytics/analytics-provider"
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
-import { EditableTextWithSelection } from "@/components/custom/editable-text-with-selection"
+import { useAgentAnalytics } from "@/features/NEW_analytics/analytics-provider"
+import { UserMedia } from "@/fetches/user/getUserMedia"
 import { generateVariations } from "@/mutations/agent/generateVariations"
-import { toast } from "@/utils/toast"
-import { updateActionContent } from "@/mutations/agent/updateActionContent"
 import { rewriteText } from "@/mutations/agent/rewriteText"
+import { updateActionContent } from "@/mutations/agent/updateActionContent"
 import { updateActionMedia } from "@/mutations/agent/updateActionMedia"
+import { processTextContent } from "@/utils/text"
+import { toast } from "@/utils/toast"
+import {
+  actionsTable,
+  InferSelectModel,
+  KnowledgeCitation,
+  PostVariation,
+  Tweet,
+  TwitterAction,
+  TwitterCredentials,
+} from "@squib/db"
+import { format, formatDistanceToNow } from "date-fns"
+import {
+  BookOpenIcon,
+  ExternalLinkIcon,
+  HeartIcon,
+  ImagePlusIcon,
+  LayoutGrid,
+  Loader2,
+  MessagesSquareIcon,
+  RepeatIcon,
+  Sparkles,
+  UserIcon,
+  UsersIcon,
+} from "lucide-react"
+import Link from "next/link"
+import React, { useState } from "react"
 import ImagePreviewGrid from "./image-preview-grid"
 import MediaLibraryPopover from "./media-library-popover"
-import { UserMedia } from "@/fetches/user/getUserMedia"
-import { processTextContent } from "@/utils/text"
-import { EditableText } from "@/components/custom/editable-text"
 import { ShareReviewLinkDialog } from "./share-review-link-dialog"
 import { ToneComparisonModal } from "./tone-comparison-modal"
-import { CompactToneDisplay } from "@/components/custom/tone-attributes-display"
 
 const getActionMessage = (action: InferSelectModel<typeof actionsTable>) => {
   const actionMessage = {
@@ -101,10 +97,11 @@ export default function FeedItemContentWithVariations({
   action: InferSelectModel<typeof actionsTable>
   content: string
 }) {
-
   const { agentData, setActions } = useAgentAnalytics()
   const { agentStatus } = useAgentStatus()
-  const [createdAt, setCreatedAt] = useState(action.createdAt ? new Date(action.createdAt) : new Date())
+  const [createdAt, setCreatedAt] = useState(
+    action.createdAt ? new Date(action.createdAt) : new Date(),
+  )
 
   // Helper function to safely get Twitter username from credentials
   const getTwitterUsername = (): string | null => {
@@ -244,10 +241,13 @@ export default function FeedItemContentWithVariations({
     }
   }, [actionData.imageData])
 
- 
   React.useEffect(() => {
     const currentVariation = localVariations[selectedIndex]
-    if (currentVariation && currentVariation.imageData && Array.isArray(currentVariation.imageData)) {
+    if (
+      currentVariation &&
+      currentVariation.imageData &&
+      Array.isArray(currentVariation.imageData)
+    ) {
       setUploadedImageUrls(
         currentVariation.imageData.map((media: any) => ({
           id: media.id,
@@ -404,7 +404,7 @@ export default function FeedItemContentWithVariations({
           newVariations[selectedIndex] = {
             ...newVariations[selectedIndex],
             imageData: (newVariations[selectedIndex].imageData || []).filter(
-              (img: any) => img.id !== imageId
+              (img: any) => img.id !== imageId,
             ),
           }
         }
@@ -419,17 +419,17 @@ export default function FeedItemContentWithVariations({
           const currentAction = newActions[index]
           const updatedData = { ...currentAction.data } as any
           updatedData.imageData = updatedImages
-          
+
           // Also update variations in the action data
           if (updatedData.variations && updatedData.variations[selectedIndex]) {
             updatedData.variations[selectedIndex] = {
               ...updatedData.variations[selectedIndex],
               imageData: (updatedData.variations[selectedIndex].imageData || []).filter(
-                (img: any) => img.id !== imageId
+                (img: any) => img.id !== imageId,
               ),
             }
           }
-          
+
           newActions[index] = {
             ...currentAction,
             data: updatedData,
@@ -474,7 +474,6 @@ export default function FeedItemContentWithVariations({
         description: `Creating distinct tones for ${platform}`,
       })
 
-
       const hasAIImages = actionData.imageData && actionData.imageData.length > 0
       const imageCount = hasAIImages ? actionData.imageData.length : 0
 
@@ -485,7 +484,7 @@ export default function FeedItemContentWithVariations({
         action.id,
         hasAIImages, // Only generate images if original post has images
         imageCount || 1, // Use same count as original, or 1 if generating new
-        "dall-e-3", 
+        "dall-e-3",
         "", // No custom prompt for variations - will analyze each variation's content
       )
 
@@ -554,11 +553,12 @@ export default function FeedItemContentWithVariations({
   }
 
   const handleVariationNavigation = async (direction: "prev" | "next" | number) => {
-    const newIndex = typeof direction === "number"
-      ? direction
-      : direction === "prev"
-        ? Math.max(0, selectedIndex - 1)
-        : Math.min(localVariations.length - 1, selectedIndex + 1)
+    const newIndex =
+      typeof direction === "number"
+        ? direction
+        : direction === "prev"
+          ? Math.max(0, selectedIndex - 1)
+          : Math.min(localVariations.length - 1, selectedIndex + 1)
 
     if (newIndex === selectedIndex) return // No change needed
 
@@ -600,23 +600,25 @@ export default function FeedItemContentWithVariations({
     fullText: string,
     startIndex: number,
     endIndex: number,
-    customPrompt?: string
+    customPrompt?: string,
   ) => {
- 
     // Use the actual action type for context
-    const contextType = action.type === "post" ? "post for X (Twitter)" : 
-                       action.type === "reply" ? "reply for X (Twitter)" :
-                       action.type === "quote" ? "quote for X (Twitter)" : "post for X (Twitter)"
-    
+    const contextType =
+      action.type === "post"
+        ? "post for X (Twitter)"
+        : action.type === "reply"
+          ? "reply for X (Twitter)"
+          : action.type === "quote"
+            ? "quote for X (Twitter)"
+            : "post for X (Twitter)"
+
     const { data, error } = await rewriteText(selectedText, fullText, contextType, customPrompt)
-    
+
     if (error || !data) {
       console.error("Failed to rewrite text:", error || "No data returned")
       return selectedText
     }
-    
 
-    
     return data
   }
 
@@ -632,7 +634,9 @@ export default function FeedItemContentWithVariations({
                   className="text-muted-foreground pointer-events-none transition-opacity delay-100 duration-200 select-none group-hover/time:opacity-0 group-hover/time:delay-0"
                   suppressHydrationWarning
                 >
-                  {createdAt ? formatDistanceToNow(createdAt, { addSuffix: true }).replace("about ", "") : "just now"}
+                  {createdAt
+                    ? formatDistanceToNow(createdAt, { addSuffix: true }).replace("about ", "")
+                    : "just now"}
                 </p>
                 <span className="text-muted-foreground absolute bottom-0 left-0 opacity-0 transition-opacity duration-200 group-hover/time:opacity-100 group-hover/time:delay-100">
                   {createdAt ? format(createdAt, "h:mm a").toLowerCase() : ""}
@@ -662,7 +666,9 @@ export default function FeedItemContentWithVariations({
                     className="text-muted-foreground pointer-events-none transition-opacity delay-100 duration-200 select-none group-hover/time:opacity-0 group-hover/time:delay-0"
                     suppressHydrationWarning
                   >
-                    {createdAt ? formatDistanceToNow(createdAt, { addSuffix: true }).replace("about ", "") : "just now"}
+                    {createdAt
+                      ? formatDistanceToNow(createdAt, { addSuffix: true }).replace("about ", "")
+                      : "just now"}
                   </p>
                   <span className="text-muted-foreground absolute bottom-0 left-0 opacity-0 transition-opacity duration-200 group-hover/time:opacity-100 group-hover/time:delay-100">
                     {createdAt ? format(createdAt, "h:mm a").toLowerCase() : ""}
@@ -695,7 +701,9 @@ export default function FeedItemContentWithVariations({
                       className="text-muted-foreground pointer-events-none transition-opacity delay-100 duration-200 select-none group-hover/time:opacity-0 group-hover/time:delay-0"
                       suppressHydrationWarning
                     >
-                      {createdAt ? formatDistanceToNow(createdAt, { addSuffix: true }).replace("about ", "") : "just now"}
+                      {createdAt
+                        ? formatDistanceToNow(createdAt, { addSuffix: true }).replace("about ", "")
+                        : "just now"}
                     </p>
                     <span className="text-muted-foreground absolute bottom-0 left-0 opacity-0 transition-opacity duration-200 group-hover/time:opacity-100 group-hover/time:delay-100">
                       {createdAt ? format(createdAt, "h:mm a").toLowerCase() : ""}
@@ -753,12 +761,12 @@ export default function FeedItemContentWithVariations({
                   className="flex-1"
                 >
                   <div className="flex items-center gap-2">
-                    <TabsList className="h-auto bg-muted/50 p-1 flex-wrap">
+                    <TabsList className="bg-muted/50 h-auto flex-wrap p-1">
                       {localVariations.map((variation, index) => (
                         <TabsTrigger
                           key={index}
                           value={index.toString()}
-                          className="gap-1.5 px-2.5 py-1.5 text-xs data-[state=active]:bg-background data-[state=active]:shadow-sm"
+                          className="data-[state=active]:bg-background gap-1.5 px-2.5 py-1.5 text-xs data-[state=active]:shadow-sm"
                         >
                           {variation.tone?.label === "original" ? (
                             <span className="font-medium">Original</span>
@@ -769,21 +777,21 @@ export default function FeedItemContentWithVariations({
                                   variation.tone.label === "professional"
                                     ? "bg-blue-500"
                                     : variation.tone.label === "conversational"
-                                    ? "bg-green-500"
-                                    : variation.tone.label === "inspirational"
-                                    ? "bg-purple-500"
-                                    : variation.tone.label === "educational"
-                                    ? "bg-yellow-600"
-                                    : variation.tone.label === "playful"
-                                    ? "bg-pink-500"
-                                    : variation.tone.label === "philosophical"
-                                    ? "bg-indigo-500"
-                                    : variation.tone.label === "tactical"
-                                    ? "bg-orange-500"
-                                    : "bg-gray-500"
+                                      ? "bg-green-500"
+                                      : variation.tone.label === "inspirational"
+                                        ? "bg-purple-500"
+                                        : variation.tone.label === "educational"
+                                          ? "bg-yellow-600"
+                                          : variation.tone.label === "playful"
+                                            ? "bg-pink-500"
+                                            : variation.tone.label === "philosophical"
+                                              ? "bg-indigo-500"
+                                              : variation.tone.label === "tactical"
+                                                ? "bg-orange-500"
+                                                : "bg-gray-500"
                                 }`}
                               />
-                              <span className="capitalize font-medium">{variation.tone.label}</span>
+                              <span className="font-medium capitalize">{variation.tone.label}</span>
                             </>
                           ) : variation.style ? (
                             <span className="capitalize">{variation.style}</span>
@@ -800,7 +808,7 @@ export default function FeedItemContentWithVariations({
                       trigger={
                         <Button variant="outline" size="sm" className="h-8 gap-1.5 px-3">
                           <LayoutGrid className="h-3.5 w-3.5" />
-                          <span className="text-xs font-medium hidden sm:inline">Compare All</span>
+                          <span className="hidden text-xs font-medium sm:inline">Compare All</span>
                         </Button>
                       }
                     />
@@ -810,12 +818,14 @@ export default function FeedItemContentWithVariations({
 
               {/* Tone description for selected variant */}
               {localVariations[selectedIndex]?.tone?.description && (
-                <div className="text-xs text-muted-foreground border-l-2 border-primary/30 pl-3 py-1">
-                  <span className="font-medium">{localVariations[selectedIndex].tone.description}</span>
+                <div className="text-muted-foreground border-primary/30 border-l-2 py-1 pl-3 text-xs">
+                  <span className="font-medium">
+                    {localVariations[selectedIndex].tone.description}
+                  </span>
                   {localVariations[selectedIndex].tone.attributes && (
                     <span className="ml-2">
-                      • Formality: {localVariations[selectedIndex].tone.attributes.formality}
-                      • Emotion: {localVariations[selectedIndex].tone.attributes.emotion}
+                      • Formality: {localVariations[selectedIndex].tone.attributes.formality}•
+                      Emotion: {localVariations[selectedIndex].tone.attributes.emotion}
                     </span>
                   )}
                 </div>
@@ -845,18 +855,18 @@ export default function FeedItemContentWithVariations({
                             variation.tone.label === "professional"
                               ? "bg-blue-500"
                               : variation.tone.label === "conversational"
-                              ? "bg-green-500"
-                              : variation.tone.label === "inspirational"
-                              ? "bg-purple-500"
-                              : variation.tone.label === "educational"
-                              ? "bg-yellow-600"
-                              : variation.tone.label === "playful"
-                              ? "bg-pink-500"
-                              : variation.tone.label === "philosophical"
-                              ? "bg-indigo-500"
-                              : variation.tone.label === "tactical"
-                              ? "bg-orange-500"
-                              : "bg-gray-500"
+                                ? "bg-green-500"
+                                : variation.tone.label === "inspirational"
+                                  ? "bg-purple-500"
+                                  : variation.tone.label === "educational"
+                                    ? "bg-yellow-600"
+                                    : variation.tone.label === "playful"
+                                      ? "bg-pink-500"
+                                      : variation.tone.label === "philosophical"
+                                        ? "bg-indigo-500"
+                                        : variation.tone.label === "tactical"
+                                          ? "bg-orange-500"
+                                          : "bg-gray-500"
                           }`}
                         />
                         <span className="capitalize">{variation.tone.label}</span>
@@ -876,7 +886,7 @@ export default function FeedItemContentWithVariations({
                 selectedIndex={selectedIndex}
                 onSelect={(index) => handleVariationNavigation(index)}
                 trigger={
-                  <Button variant="outline" size="sm" className="w-full h-8 gap-1.5">
+                  <Button variant="outline" size="sm" className="h-8 w-full gap-1.5">
                     <LayoutGrid className="h-3.5 w-3.5" />
                     <span className="text-xs font-medium">Compare All Variations</span>
                   </Button>
@@ -885,8 +895,10 @@ export default function FeedItemContentWithVariations({
 
               {/* Tone description on mobile */}
               {localVariations[selectedIndex]?.tone?.description && (
-                <div className="text-xs text-muted-foreground bg-muted/30 rounded p-2">
-                  <span className="font-medium">{localVariations[selectedIndex].tone.description}</span>
+                <div className="text-muted-foreground bg-muted/30 rounded p-2 text-xs">
+                  <span className="font-medium">
+                    {localVariations[selectedIndex].tone.description}
+                  </span>
                 </div>
               )}
             </div>
@@ -903,7 +915,7 @@ export default function FeedItemContentWithVariations({
               target="_blank"
               className="group/arrow flex w-fit items-center gap-2 text-sm"
             >
-              <div className="bg-muted text-muted-foreground group-hover/arrow:text-foreground flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold overflow-hidden">
+              <div className="bg-muted text-muted-foreground group-hover/arrow:text-foreground flex h-8 w-8 items-center justify-center overflow-hidden rounded-full text-sm font-bold">
                 {(agentData.credentials?.data as any)?.profileImageUrl ? (
                   <img
                     src={(agentData.credentials?.data as any).profileImageUrl}
@@ -911,15 +923,19 @@ export default function FeedItemContentWithVariations({
                     className="h-8 w-8 rounded-full object-cover"
                     onError={(e) => {
                       const target = e.currentTarget as HTMLImageElement
-                      target.style.display = 'none'
+                      target.style.display = "none"
                       const fallback = target.nextElementSibling as HTMLElement
-                      fallback.style.display = 'flex'
+                      fallback.style.display = "flex"
                     }}
                   />
                 ) : null}
-                <div 
+                <div
                   className="hidden h-8 w-8 items-center justify-center"
-                  style={{ display: (agentData.credentials?.data as any)?.profileImageUrl ? 'none' : 'flex' }}
+                  style={{
+                    display: (agentData.credentials?.data as any)?.profileImageUrl
+                      ? "none"
+                      : "flex",
+                  }}
                 >
                   {getTwitterUsername()?.charAt(0)}
                 </div>
@@ -975,17 +991,19 @@ export default function FeedItemContentWithVariations({
 
                   // Initialize variations if they don't exist
                   if (!updatedData.variations || updatedData.variations.length === 0) {
-                    updatedData.variations = [{
-                      content: newValue,
-                      thought: "Original version",
-                      isOriginal: true
-                    }]
+                    updatedData.variations = [
+                      {
+                        content: newValue,
+                        thought: "Original version",
+                        isOriginal: true,
+                      },
+                    ]
                     updatedData.selectedIndex = 0
                   } else {
                     // Update the existing variation content
                     updatedData.variations[selectedIndex] = {
                       ...updatedData.variations[selectedIndex],
-                      content: newValue
+                      content: newValue,
                     }
                   }
 
@@ -1045,7 +1063,9 @@ export default function FeedItemContentWithVariations({
             )}
           {/* Display images - both uploaded and stored */}
           <ImagePreviewGrid
-            images={action.status === "approved" || action.status === "flagged" ? [] : uploadedImages}
+            images={
+              action.status === "approved" || action.status === "flagged" ? [] : uploadedImages
+            }
             imageUrls={
               action.status === "approved" || action.status === "flagged"
                 ? actionData.imageData || []
@@ -1118,7 +1138,7 @@ export default function FeedItemContentWithVariations({
               target="_blank"
               className="group/arrow flex w-fit items-center gap-2 text-sm"
             >
-              <div className="bg-muted text-muted-foreground group-hover/arrow:text-foreground flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold overflow-hidden">
+              <div className="bg-muted text-muted-foreground group-hover/arrow:text-foreground flex h-8 w-8 items-center justify-center overflow-hidden rounded-full text-sm font-bold">
                 {(agentData.credentials?.data as any)?.profileImageUrl ? (
                   <img
                     src={(agentData.credentials?.data as any).profileImageUrl}
@@ -1126,19 +1146,21 @@ export default function FeedItemContentWithVariations({
                     className="h-8 w-8 rounded-full object-cover"
                     onError={(e) => {
                       const target = e.currentTarget as HTMLImageElement
-                      target.style.display = 'none'
+                      target.style.display = "none"
                       const fallback = target.nextElementSibling as HTMLElement
-                      fallback.style.display = 'flex'
+                      fallback.style.display = "flex"
                     }}
                   />
                 ) : null}
-                <div 
+                <div
                   className="hidden h-8 w-8 items-center justify-center"
-                  style={{ display: (agentData.credentials?.data as any)?.profileImageUrl ? 'none' : 'flex' }}
+                  style={{
+                    display: (agentData.credentials?.data as any)?.profileImageUrl
+                      ? "none"
+                      : "flex",
+                  }}
                 >
-                  {getTwitterUsername()?.charAt(0) || (
-                    <UserIcon className="size-4" />
-                  )}
+                  {getTwitterUsername()?.charAt(0) || <UserIcon className="size-4" />}
                 </div>
               </div>
               <span className="text-muted-foreground group-hover/arrow:text-foreground flex items-center gap-1">
@@ -1179,17 +1201,19 @@ export default function FeedItemContentWithVariations({
 
                   // Initialize variations if they don't exist
                   if (!updatedData.variations || updatedData.variations.length === 0) {
-                    updatedData.variations = [{
-                      content: newValue,
-                      thought: "Original version",
-                      isOriginal: true
-                    }]
+                    updatedData.variations = [
+                      {
+                        content: newValue,
+                        thought: "Original version",
+                        isOriginal: true,
+                      },
+                    ]
                     updatedData.selectedIndex = 0
                   } else {
                     // Update the existing variation content
                     updatedData.variations[selectedIndex] = {
                       ...updatedData.variations[selectedIndex],
-                      content: newValue
+                      content: newValue,
                     }
                   }
 
@@ -1228,49 +1252,54 @@ export default function FeedItemContentWithVariations({
           {/* Embedded quoted tweet card - Twitter/X style */}
           {(() => {
             const quotedTweet = (action.data as TwitterAction & { type: "quote" }).quotedTweet
-            
+
             if (!quotedTweet) {
               return (
-                <div className="border border-border rounded-lg p-3 bg-muted/30">
+                <div className="border-border bg-muted/30 rounded-lg border p-3">
                   <p className="text-muted-foreground text-sm">
                     ⚠️ The quoted tweet is no longer available.
                   </p>
                 </div>
               )
             }
-            
+
             const formatNumber = (number: number) => {
               if (number >= 1000000) return (number / 1000000).toFixed(1) + "M"
               if (number >= 1000) return (number / 1000).toFixed(1) + "K"
               return number.toLocaleString()
             }
-            
+
             return (
-              <div 
-                className="border border-border rounded-lg p-3 bg-muted/30 hover:bg-muted/50 transition-colors cursor-pointer" 
-                onClick={() => window.open(`https://x.com/${quotedTweet.username}/status/${quotedTweet.id}`, '_blank')}
+              <div
+                className="border-border bg-muted/30 hover:bg-muted/50 cursor-pointer rounded-lg border p-3 transition-colors"
+                onClick={() =>
+                  window.open(
+                    `https://x.com/${quotedTweet.username}/status/${quotedTweet.id}`,
+                    "_blank",
+                  )
+                }
               >
                 <a
                   href={`https://x.com/${quotedTweet.username}`}
                   target="_blank"
-                  className="group/arrow flex w-fit items-center gap-2 text-sm mb-2"
+                  className="group/arrow mb-2 flex w-fit items-center gap-2 text-sm"
                   onClick={(e) => e.stopPropagation()}
                 >
                   {quotedTweet.userAvatar ? (
-                    <img 
-                      src={quotedTweet.userAvatar} 
-                      className="bg-muted h-6 w-6 rounded-full object-cover" 
+                    <img
+                      src={quotedTweet.userAvatar}
+                      className="bg-muted h-6 w-6 rounded-full object-cover"
                       onError={(e) => {
                         const target = e.currentTarget as HTMLImageElement
-                        target.style.display = 'none'
+                        target.style.display = "none"
                         const fallback = target.nextElementSibling as HTMLElement
-                        if (fallback) fallback.style.display = 'flex'
+                        if (fallback) fallback.style.display = "flex"
                       }}
                     />
                   ) : null}
-                  <div 
+                  <div
                     className="bg-muted text-muted-foreground group-hover/arrow:text-foreground flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold"
-                    style={{ display: quotedTweet.userAvatar ? 'none' : 'flex' }}
+                    style={{ display: quotedTweet.userAvatar ? "none" : "flex" }}
                   >
                     {quotedTweet.username?.charAt(0) || <UserIcon className="size-3" />}
                   </div>
@@ -1278,11 +1307,11 @@ export default function FeedItemContentWithVariations({
                     @{quotedTweet.username}
                   </span>
                 </a>
-                <p className="text-sm break-words whitespace-pre-wrap mb-2">
+                <p className="mb-2 text-sm break-words whitespace-pre-wrap">
                   {processTextContent(quotedTweet.text)}
                 </p>
                 {quotedTweet.photos?.length > 0 && (
-                  <div className="flex items-center gap-2 mb-2">
+                  <div className="mb-2 flex items-center gap-2">
                     {quotedTweet.photos.slice(0, 2).map((photo: Tweet["photos"][0]) => (
                       <img
                         key={photo.url}
@@ -1293,7 +1322,7 @@ export default function FeedItemContentWithVariations({
                     ))}
                   </div>
                 )}
-                <div className="flex items-center gap-3 text-xs text-muted-foreground">
+                <div className="text-muted-foreground flex items-center gap-3 text-xs">
                   {quotedTweet.replies !== undefined && (
                     <span className="flex items-center gap-1">
                       <MessagesSquareIcon className="size-3" />
@@ -1319,7 +1348,9 @@ export default function FeedItemContentWithVariations({
 
           {/* Display images - both uploaded and stored */}
           <ImagePreviewGrid
-            images={action.status === "approved" || action.status === "flagged" ? [] : uploadedImages}
+            images={
+              action.status === "approved" || action.status === "flagged" ? [] : uploadedImages
+            }
             imageUrls={
               action.status === "approved" || action.status === "flagged"
                 ? actionData.imageData || []
@@ -1387,7 +1418,7 @@ export default function FeedItemContentWithVariations({
         // REPLY layout - Shows parent tweet first, then response with thread structure
         <div className="flex flex-col gap-2">
           {/* Parent tweet card with thread styling */}
-          <div className="bg-background-secondary flex flex-col gap-4 rounded-md border-l-2 border-l-border p-3">
+          <div className="bg-background-secondary border-l-border flex flex-col gap-4 rounded-md border-l-2 p-3">
             {(() => {
               const tweetData = (action.data as TwitterAction & { type: "reply" }).replyingTo
 
@@ -1495,196 +1526,206 @@ export default function FeedItemContentWithVariations({
           </div>
 
           {/* Thread connector with subtle visual */}
-          <div className="flex items-center gap-2 -mt-1 mb-1 pl-1">
+          <div className="-mt-1 mb-1 flex items-center gap-2 pl-1">
             <svg width="20" height="24" viewBox="0 0 20 24" className="text-border">
-              <path d="M 2 0 L 2 12 Q 2 16 6 16 L 20 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
+              <path
+                d="M 2 0 L 2 12 Q 2 16 6 16 L 20 16"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+              />
             </svg>
-            <span className="text-xs font-medium text-muted-foreground">
-              And replied with
-          </span>
+            <span className="text-muted-foreground text-xs font-medium">And replied with</span>
           </div>
 
           {/* Your response card with thread styling - indented to show hierarchy */}
           <div className="pl-6">
-            <div className="bg-background-secondary flex flex-col gap-4 rounded-md border-l-2 border-l-border p-3">
-            {agentData.credentials && getTwitterUsername() && (
-              <a
-                href={`https://x.com/${getTwitterUsername()}`}
-                target="_blank"
-                className="group/arrow flex w-fit items-center gap-2 text-sm"
-              >
-                <div className="bg-muted text-muted-foreground group-hover/arrow:text-foreground flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold overflow-hidden">
-                  {(agentData.credentials?.data as any)?.profileImageUrl ? (
-                    <img
-                      src={(agentData.credentials?.data as any).profileImageUrl}
-                      alt={`@${getTwitterUsername()}`}
-                      className="h-8 w-8 rounded-full object-cover"
-                      onError={(e) => {
-                        const target = e.currentTarget as HTMLImageElement
-                        target.style.display = 'none'
-                        const fallback = target.nextElementSibling as HTMLElement
-                        fallback.style.display = 'flex'
-                      }}
-                    />
-                  ) : null}
-                  <div 
-                    className="hidden h-8 w-8 items-center justify-center"
-                    style={{ display: (agentData.credentials?.data as any)?.profileImageUrl ? 'none' : 'flex' }}
-                  >
-                    {getTwitterUsername()?.charAt(0) || (
-                      <UserIcon className="size-4" />
-                    )}
-                  </div>
-                </div>
-                <span className="text-muted-foreground group-hover/arrow:text-foreground flex items-center gap-1">
-                  {`@${getTwitterUsername()}`}
-                  <HoverArrow overrideGroupName />
-                </span>
-              </a>
-            )}
-
-            <EditableTextWithSelection
-              key={`${action.id}-${selectedIndex}-${displayContent.substring(0, 50)}-${displayContent.length}`}
-              value={displayContent}
-              actionId={action.id}
-              editable={true}
-              onRewriteSelection={handleRewriteSelection}
-              onSave={async (newValue) => {
-                const { data, error } = await updateActionContent(
-                  action.id,
-                  newValue,
-                  action.type as "post" | "reply" | "quote",
-                  selectedIndex,
-                )
-                if (error || !data) {
-                  toast({
-                    title: "Error",
-                    description: error || "Failed to update content",
-                    variant: "destructive",
-                  })
-                  throw new Error(error || "Failed to update content")
-                }
-
-                // Update ONLY global state - let useEffect sync to local state
-                setActions((prev) => {
-                  const newActions = [...prev]
-                  const index = newActions.findIndex((a) => a.id === action.id)
-                  if (index !== -1) {
-                    const currentAction = newActions[index]
-                    const updatedData = { ...currentAction.data } as any
-
-                    // Initialize variations if they don't exist
-                    if (!updatedData.variations || updatedData.variations.length === 0) {
-                      // Create initial variation with the new content
-                      updatedData.variations = [{
-                        content: newValue,
-                        thought: "Original version",
-                        isOriginal: true
-                      }]
-                      updatedData.selectedIndex = 0
-                    } else {
-                      // Update the existing variation content
-                      updatedData.variations[selectedIndex] = {
-                        ...updatedData.variations[selectedIndex],
-                        content: newValue
-                      }
-                    }
-
-                    // Update the main content if it's the original
-                    if (selectedIndex === 0) {
-                      if (
-                        typeof updatedData.content === "object" &&
-                        updatedData.content.text !== undefined
-                      ) {
-                        updatedData.content.text = newValue
-                      } else {
-                        updatedData.content = { type: "text", text: newValue }
-                      }
-                    }
-
-                    newActions[index] = {
-                      ...currentAction,
-                      data: updatedData,
-                    }
-                  }
-                  return newActions
-                })
-
-                toast({
-                  title: "Content updated",
-                  description:
-                    selectedIndex === 0
-                      ? `The original ${action.type} content has been updated successfully.`
-                      : `Variation ${selectedIndex + 1} has been updated successfully.`,
-                })
-              }}
-              className="w-full text-sm break-words whitespace-pre-wrap"
-              disabled={action.status === "approved" || action.status === "flagged"}
-            />
-            {/* Display images - both uploaded and stored */}
-            <ImagePreviewGrid
-              images={action.status === "approved" || action.status === "flagged" ? [] : uploadedImages}
-              imageUrls={
-                action.status === "approved" || action.status === "flagged"
-                  ? actionData.imageData || []
-                  : uploadedImageUrls.map((img) => ({ url: img.signedUrl, id: img.id }))
-              }
-              onRemoveImage={(index) => {
-                if (action.status === "approved" || action.status === "flagged") return // Cannot remove from approved posts
-
-                if (uploadedImages.length > 0) {
-                  // Removing from new uploads
-                  setUploadedImages((prev) => prev.filter((_, i) => i !== index))
-                } else {
-                  // Removing from existing uploads
-                  const imageToRemove = uploadedImageUrls[index]
-                  if (imageToRemove) {
-                    handleDeleteImage(imageToRemove.id)
-                  }
-                }
-              }}
-              editable={action.status !== "approved"}
-            />
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <MediaLibraryPopover
-                  onMediaSelect={handleMediaLibrarySelect}
-                  disabled={action.status === "approved" || action.status === "flagged"}
-                  trigger={
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="gap-1"
-                      disabled={action.status === "approved" || action.status === "flagged"}
-                    >
-                      <ImagePlusIcon className="size-4" />
-                      {uploadedImageUrls.length > 0 && (
-                        <span className="text-xs">({uploadedImageUrls.length})</span>
-                      )}
-                    </Button>
-                  }
-                />
-                {citationsForDisplay.length > 0 ? (
-                  <KnowledgeCitationBadges citations={citationsForDisplay} />
-                ) : null}
-              </div>
-              {action.data.client === "twitter" &&
-              "posted" in action.data &&
-              (action.data as TwitterAction).posted?.tweetId &&
-              getTwitterUsername() ? (
+            <div className="bg-background-secondary border-l-border flex flex-col gap-4 rounded-md border-l-2 p-3">
+              {agentData.credentials && getTwitterUsername() && (
                 <a
-                  href={
-                    (action.data as TwitterAction).posted?.url ||
-                    `https://x.com/${getTwitterUsername()}/status/${(action.data as TwitterAction).posted?.tweetId}`
-                  }
+                  href={`https://x.com/${getTwitterUsername()}`}
                   target="_blank"
-                  className="text-muted-foreground hover:text-foreground group/arrow ml-auto flex items-center gap-1 text-xs"
+                  className="group/arrow flex w-fit items-center gap-2 text-sm"
                 >
-                  View on X
-                  <HoverArrow overrideGroupName />
+                  <div className="bg-muted text-muted-foreground group-hover/arrow:text-foreground flex h-8 w-8 items-center justify-center overflow-hidden rounded-full text-sm font-bold">
+                    {(agentData.credentials?.data as any)?.profileImageUrl ? (
+                      <img
+                        src={(agentData.credentials?.data as any).profileImageUrl}
+                        alt={`@${getTwitterUsername()}`}
+                        className="h-8 w-8 rounded-full object-cover"
+                        onError={(e) => {
+                          const target = e.currentTarget as HTMLImageElement
+                          target.style.display = "none"
+                          const fallback = target.nextElementSibling as HTMLElement
+                          fallback.style.display = "flex"
+                        }}
+                      />
+                    ) : null}
+                    <div
+                      className="hidden h-8 w-8 items-center justify-center"
+                      style={{
+                        display: (agentData.credentials?.data as any)?.profileImageUrl
+                          ? "none"
+                          : "flex",
+                      }}
+                    >
+                      {getTwitterUsername()?.charAt(0) || <UserIcon className="size-4" />}
+                    </div>
+                  </div>
+                  <span className="text-muted-foreground group-hover/arrow:text-foreground flex items-center gap-1">
+                    {`@${getTwitterUsername()}`}
+                    <HoverArrow overrideGroupName />
+                  </span>
                 </a>
-              ) : undefined}
-            </div>
+              )}
+
+              <EditableTextWithSelection
+                key={`${action.id}-${selectedIndex}-${displayContent.substring(0, 50)}-${displayContent.length}`}
+                value={displayContent}
+                actionId={action.id}
+                editable={true}
+                onRewriteSelection={handleRewriteSelection}
+                onSave={async (newValue) => {
+                  const { data, error } = await updateActionContent(
+                    action.id,
+                    newValue,
+                    action.type as "post" | "reply" | "quote",
+                    selectedIndex,
+                  )
+                  if (error || !data) {
+                    toast({
+                      title: "Error",
+                      description: error || "Failed to update content",
+                      variant: "destructive",
+                    })
+                    throw new Error(error || "Failed to update content")
+                  }
+
+                  // Update ONLY global state - let useEffect sync to local state
+                  setActions((prev) => {
+                    const newActions = [...prev]
+                    const index = newActions.findIndex((a) => a.id === action.id)
+                    if (index !== -1) {
+                      const currentAction = newActions[index]
+                      const updatedData = { ...currentAction.data } as any
+
+                      // Initialize variations if they don't exist
+                      if (!updatedData.variations || updatedData.variations.length === 0) {
+                        // Create initial variation with the new content
+                        updatedData.variations = [
+                          {
+                            content: newValue,
+                            thought: "Original version",
+                            isOriginal: true,
+                          },
+                        ]
+                        updatedData.selectedIndex = 0
+                      } else {
+                        // Update the existing variation content
+                        updatedData.variations[selectedIndex] = {
+                          ...updatedData.variations[selectedIndex],
+                          content: newValue,
+                        }
+                      }
+
+                      // Update the main content if it's the original
+                      if (selectedIndex === 0) {
+                        if (
+                          typeof updatedData.content === "object" &&
+                          updatedData.content.text !== undefined
+                        ) {
+                          updatedData.content.text = newValue
+                        } else {
+                          updatedData.content = { type: "text", text: newValue }
+                        }
+                      }
+
+                      newActions[index] = {
+                        ...currentAction,
+                        data: updatedData,
+                      }
+                    }
+                    return newActions
+                  })
+
+                  toast({
+                    title: "Content updated",
+                    description:
+                      selectedIndex === 0
+                        ? `The original ${action.type} content has been updated successfully.`
+                        : `Variation ${selectedIndex + 1} has been updated successfully.`,
+                  })
+                }}
+                className="w-full text-sm break-words whitespace-pre-wrap"
+                disabled={action.status === "approved" || action.status === "flagged"}
+              />
+              {/* Display images - both uploaded and stored */}
+              <ImagePreviewGrid
+                images={
+                  action.status === "approved" || action.status === "flagged" ? [] : uploadedImages
+                }
+                imageUrls={
+                  action.status === "approved" || action.status === "flagged"
+                    ? actionData.imageData || []
+                    : uploadedImageUrls.map((img) => ({ url: img.signedUrl, id: img.id }))
+                }
+                onRemoveImage={(index) => {
+                  if (action.status === "approved" || action.status === "flagged") return // Cannot remove from approved posts
+
+                  if (uploadedImages.length > 0) {
+                    // Removing from new uploads
+                    setUploadedImages((prev) => prev.filter((_, i) => i !== index))
+                  } else {
+                    // Removing from existing uploads
+                    const imageToRemove = uploadedImageUrls[index]
+                    if (imageToRemove) {
+                      handleDeleteImage(imageToRemove.id)
+                    }
+                  }
+                }}
+                editable={action.status !== "approved"}
+              />
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <MediaLibraryPopover
+                    onMediaSelect={handleMediaLibrarySelect}
+                    disabled={action.status === "approved" || action.status === "flagged"}
+                    trigger={
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="gap-1"
+                        disabled={action.status === "approved" || action.status === "flagged"}
+                      >
+                        <ImagePlusIcon className="size-4" />
+                        {uploadedImageUrls.length > 0 && (
+                          <span className="text-xs">({uploadedImageUrls.length})</span>
+                        )}
+                      </Button>
+                    }
+                  />
+                  {citationsForDisplay.length > 0 ? (
+                    <KnowledgeCitationBadges citations={citationsForDisplay} />
+                  ) : null}
+                </div>
+                {action.data.client === "twitter" &&
+                "posted" in action.data &&
+                (action.data as TwitterAction).posted?.tweetId &&
+                getTwitterUsername() ? (
+                  <a
+                    href={
+                      (action.data as TwitterAction).posted?.url ||
+                      `https://x.com/${getTwitterUsername()}/status/${(action.data as TwitterAction).posted?.tweetId}`
+                    }
+                    target="_blank"
+                    className="text-muted-foreground hover:text-foreground group/arrow ml-auto flex items-center gap-1 text-xs"
+                  >
+                    View on X
+                    <HoverArrow overrideGroupName />
+                  </a>
+                ) : undefined}
+              </div>
             </div>
           </div>
         </div>
@@ -1747,31 +1788,36 @@ function KnowledgeCitationBadges({ citations }: { citations: KnowledgeCitation[]
       <PopoverTrigger asChild>
         <Badge
           variant="outline"
-          className="flex items-center gap-1 px-2 py-1 text-[10px] uppercase tracking-[0.08em]"
+          className="flex items-center gap-1 px-2 py-1 text-[10px] tracking-[0.08em] uppercase"
         >
           <BookOpenIcon className="h-4 w-4" />
           Sources ×{uniqueCitations.length}
         </Badge>
       </PopoverTrigger>
       <PopoverContent className="w-72 p-4 pb-3">
-        <div className="text-[10px] uppercase tracking-[0.08em] text-muted-foreground">
+        <div className="text-muted-foreground text-[10px] tracking-[0.08em] uppercase">
           Source details
         </div>
-        <div className="mt-2 max-h-56 overflow-y-auto pr-2 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:rounded-full [&::-webkit-scrollbar-track]:bg-muted/40 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-muted-foreground/60 [&::-webkit-scrollbar-thumb:hover]:bg-muted-foreground/80">
-          <ul className="space-y-3 text-xs text-muted-foreground">
+        <div className="[&::-webkit-scrollbar-track]:bg-muted/40 [&::-webkit-scrollbar-thumb]:bg-muted-foreground/60 [&::-webkit-scrollbar-thumb:hover]:bg-muted-foreground/80 mt-2 max-h-56 overflow-y-auto pr-2 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-track]:rounded-full">
+          <ul className="text-muted-foreground space-y-3 text-xs">
             {uniqueCitations.map((citation) => {
               const key = `${citation.marker}-${citation.sourceName || "source"}`
               const snippet = citation.snippet?.trim()
 
               return (
                 <li key={key} className="space-y-1 leading-snug">
-                  <span className="font-medium text-foreground">
-                    {citation.sourceName || citation.sourceSlug || citation.documentId || citation.marker}
+                  <span className="text-foreground font-medium">
+                    {citation.sourceName ||
+                      citation.sourceSlug ||
+                      citation.documentId ||
+                      citation.marker}
                   </span>
                   {snippet ? (
-                    <span className="block whitespace-pre-wrap text-muted-foreground/80">{snippet}</span>
+                    <span className="text-muted-foreground/80 block whitespace-pre-wrap">
+                      {snippet}
+                    </span>
                   ) : (
-                    <span className="block text-muted-foreground/60">No excerpt available.</span>
+                    <span className="text-muted-foreground/60 block">No excerpt available.</span>
                   )}
                 </li>
               )

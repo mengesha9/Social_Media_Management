@@ -1,8 +1,8 @@
 "use client"
 
-import React, { createContext, useContext, useState, useEffect, ReactNode } from "react"
-import { useAgentAnalytics } from "../../analytics-provider"
 import { fetchWithAuthClient } from "@/lib/fetches/fetchWithAuthClient"
+import { createContext, ReactNode, useContext, useEffect, useState } from "react"
+import { useAgentAnalytics } from "../../analytics-provider"
 
 export type TopicWithExpiration = {
   topic: string
@@ -26,21 +26,21 @@ export function DailyConfigProvider({ children }: { children: ReactNode }) {
     const character = agentData?.character as any
     const dailyTopicsData = character?.dailyTopics
 
-    if (dailyTopicsData && typeof dailyTopicsData === 'object') {
+    if (dailyTopicsData && typeof dailyTopicsData === "object") {
       // Support both old format (topics: string[], expiresAt: string) and new format (topics: Array<{topic, expiresAt}>)
       if (dailyTopicsData.topics && Array.isArray(dailyTopicsData.topics)) {
         const now = new Date()
-        
+
         // Check if it's old format (array of strings) or new format (array of objects)
-        if (dailyTopicsData.topics.length > 0 && typeof dailyTopicsData.topics[0] === 'string') {
+        if (dailyTopicsData.topics.length > 0 && typeof dailyTopicsData.topics[0] === "string") {
           // Old format: migrate to new format
           const oldTopics = dailyTopicsData.topics as string[]
           const oldExpiresAt = dailyTopicsData.expiresAt as string
           const expiryDate = new Date(oldExpiresAt)
-          
+
           if (now <= expiryDate) {
             // Convert old format to new format
-            const newTopics: TopicWithExpiration[] = oldTopics.map(topic => ({
+            const newTopics: TopicWithExpiration[] = oldTopics.map((topic) => ({
               topic,
               expiresAt: oldExpiresAt,
             }))
@@ -52,7 +52,7 @@ export function DailyConfigProvider({ children }: { children: ReactNode }) {
             if (agentData?.id) {
               fetchWithAuthClient(
                 `${process.env.NEXT_PUBLIC_GO_API_URL}/agent/daily-topics/${agentData.id}`,
-                { method: "DELETE" }
+                { method: "DELETE" },
               ).catch(() => {})
             }
           }
@@ -60,13 +60,13 @@ export function DailyConfigProvider({ children }: { children: ReactNode }) {
           // New format: array of {topic, expiresAt}
           const topicsWithExpiration = dailyTopicsData.topics as TopicWithExpiration[]
           const now = new Date()
-          
+
           // Filter out expired topics
           const activeTopics = topicsWithExpiration.filter((item) => {
             const expiryDate = new Date(item.expiresAt)
             return now <= expiryDate
           })
-          
+
           if (activeTopics.length !== topicsWithExpiration.length) {
             // Some topics expired, update with only active ones
             setLocalTopics(activeTopics)
@@ -74,7 +74,7 @@ export function DailyConfigProvider({ children }: { children: ReactNode }) {
             if (activeTopics.length === 0 && agentData?.id) {
               fetchWithAuthClient(
                 `${process.env.NEXT_PUBLIC_GO_API_URL}/agent/daily-topics/${agentData.id}`,
-                { method: "DELETE" }
+                { method: "DELETE" },
               ).catch(() => {})
             }
           } else {

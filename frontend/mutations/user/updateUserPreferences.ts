@@ -1,12 +1,11 @@
 "use server"
 
 import { getUserInfo } from "@/fetches/user/getUserInfo"
-import { db, eq, InferSelectModel } from "@squib/db"
-import { userPreferences } from "@squib/db"
+import { db, eq, InferSelectModel, userPreferences } from "@squib/db"
 
 export async function updateUserPreferences(
   userId: string,
-  preferences: Partial<InferSelectModel<typeof userPreferences>>
+  preferences: Partial<InferSelectModel<typeof userPreferences>>,
 ) {
   try {
     const { data: user, error } = await getUserInfo({ withPreferences: true })

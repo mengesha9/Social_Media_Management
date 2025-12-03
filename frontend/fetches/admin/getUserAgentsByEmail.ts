@@ -1,11 +1,10 @@
 import "server-only"
 
-import { db, usersTable, eq, postFeedbackDisplayTable, inArray } from "@squib/db"
-import { AgentInfo } from "@/types/agent"
+import { db, eq, inArray, postFeedbackDisplayTable, usersTable } from "@squib/db"
 
 export async function getUserAgentsByEmail(email: string) {
   try {
-    const user = await db.query.usersTable.findFirst({
+    const user = (await db.query.usersTable.findFirst({
       where: eq(usersTable.email, email),
       with: {
         agents: {
@@ -19,7 +18,7 @@ export async function getUserAgentsByEmail(email: string) {
           },
         },
       },
-    }) as any
+    })) as any
 
     if (!user) {
       return {
@@ -33,7 +32,7 @@ export async function getUserAgentsByEmail(email: string) {
     let agentsWithFeedbackStatus = user.agents || []
     if (agentsWithFeedbackStatus.length > 0) {
       const agentIds = agentsWithFeedbackStatus.map((agent: any) => agent.id)
-      
+
       const feedbackRecords = await db
         .select({
           agentId: postFeedbackDisplayTable.agentId,
@@ -41,12 +40,15 @@ export async function getUserAgentsByEmail(email: string) {
         .from(postFeedbackDisplayTable)
         .where(inArray(postFeedbackDisplayTable.agentId, agentIds))
         .groupBy(postFeedbackDisplayTable.agentId)
-      
-      const feedbackStatusMap = feedbackRecords.reduce((acc, record) => {
-        acc[record.agentId] = true
-        return acc
-      }, {} as Record<string, boolean>)
-      
+
+      const feedbackStatusMap = feedbackRecords.reduce(
+        (acc, record) => {
+          acc[record.agentId] = true
+          return acc
+        },
+        {} as Record<string, boolean>,
+      )
+
       agentsWithFeedbackStatus = user.agents.map((agent: any) => ({
         ...agent,
         hasFeedbackData: feedbackStatusMap[agent.id] || false,

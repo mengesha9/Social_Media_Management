@@ -1,7 +1,7 @@
 import callLLM from "@squib/llm"
 import logger from "@squib/logger"
-import { ANTHROPIC_KEY } from "../index"
 import { z } from "zod"
+import { ANTHROPIC_KEY } from "../index"
 
 // Custom error classes for specific error scenarios
 export class RewriteServiceError extends Error {
@@ -9,20 +9,20 @@ export class RewriteServiceError extends Error {
     message: string,
     public statusCode: number,
     public errorType: string,
-    public userMessage: string
+    public userMessage: string,
   ) {
     super(message)
-    this.name = 'RewriteServiceError'
+    this.name = "RewriteServiceError"
   }
 }
 
 class TimeoutError extends RewriteServiceError {
   constructor() {
     super(
-      'LLM call timeout',
+      "LLM call timeout",
       504,
-      'Request timeout',
-      'The text rewriting request took too long. Please try with shorter text.'
+      "Request timeout",
+      "The text rewriting request took too long. Please try with shorter text.",
     )
   }
 }
@@ -30,10 +30,10 @@ class TimeoutError extends RewriteServiceError {
 class RateLimitError extends RewriteServiceError {
   constructor() {
     super(
-      'Rate limit exceeded',
+      "Rate limit exceeded",
       429,
-      'Rate limit exceeded',
-      'Too many requests. Please try again later.'
+      "Rate limit exceeded",
+      "Too many requests. Please try again later.",
     )
   }
 }
@@ -41,10 +41,10 @@ class RateLimitError extends RewriteServiceError {
 class InvalidResponseError extends RewriteServiceError {
   constructor(details?: string) {
     super(
-      `Invalid response from LLM: ${details || 'unknown'}`,
+      `Invalid response from LLM: ${details || "unknown"}`,
       500,
-      'Invalid response',
-      'The service returned an invalid response. Please try again.'
+      "Invalid response",
+      "The service returned an invalid response. Please try again.",
     )
   }
 }
@@ -55,35 +55,40 @@ export class RewriteService {
     rewrittenText: z.string().describe("The rewritten text"),
   })
 
-  async rewriteText(selectedText: string, fullText: string, context: string, customPrompt?: string): Promise<string> {
+  async rewriteText(
+    selectedText: string,
+    fullText: string,
+    context: string,
+    customPrompt?: string,
+  ): Promise<string> {
     try {
       // Input validation
       if (!selectedText || !fullText) {
         logger.error("RewriteService: Missing required inputs", {
           hasSelectedText: !!selectedText,
-          hasFullText: !!fullText
+          hasFullText: !!fullText,
         })
         throw new RewriteServiceError(
-          'Missing required inputs',
+          "Missing required inputs",
           400,
-          'Invalid input',
-          'Required text fields are missing'
+          "Invalid input",
+          "Required text fields are missing",
         )
       }
 
       // Sanitize inputs by trimming
       const sanitizedSelectedText = selectedText.trim()
       const sanitizedFullText = fullText.trim()
-      const sanitizedContext = context?.trim() || ''
-      const sanitizedCustomPrompt = customPrompt?.trim() || ''
+      const sanitizedContext = context?.trim() || ""
+      const sanitizedCustomPrompt = customPrompt?.trim() || ""
 
       if (sanitizedSelectedText.length === 0 || sanitizedFullText.length === 0) {
         logger.error("RewriteService: Empty text after sanitization")
         throw new RewriteServiceError(
-          'Empty text after sanitization',
+          "Empty text after sanitization",
           400,
-          'Invalid input',
-          'Text cannot be empty'
+          "Invalid input",
+          "Text cannot be empty",
         )
       }
 
@@ -91,7 +96,7 @@ export class RewriteService {
         selectedTextLength: sanitizedSelectedText.length,
         fullTextLength: sanitizedFullText.length,
         hasContext: !!sanitizedContext,
-        hasCustomPrompt: !!sanitizedCustomPrompt
+        hasCustomPrompt: !!sanitizedCustomPrompt,
       })
 
       // Build the prompt based on whether custom prompt is provided
@@ -105,7 +110,7 @@ export class RewriteService {
         Here is the complete post:
         "${sanitizedFullText}"
         
-        ${sanitizedContext ? `Context: ${sanitizedContext}` : ''}
+        ${sanitizedContext ? `Context: ${sanitizedContext}` : ""}
         
         The user has provided specific instructions for how to rewrite this:
         "${sanitizedCustomPrompt}"
@@ -129,7 +134,7 @@ export class RewriteService {
         Here is the complete post:
         "${sanitizedFullText}"
         
-        ${sanitizedContext ? `Context: ${sanitizedContext}` : ''}
+        ${sanitizedContext ? `Context: ${sanitizedContext}` : ""}
         
         Your task:
         1. Rewrite the ENTIRE post
@@ -158,26 +163,26 @@ export class RewriteService {
       // Race between the LLM call and timeout
       const response = await Promise.race([llmPromise, timeoutPromise])
 
-      if (!response || typeof response !== 'object' || !response.rewrittenText) {
+      if (!response || typeof response !== "object" || !response.rewrittenText) {
         logger.error("RewriteService: Invalid response structure", {
           hasResponse: !!response,
           responseType: typeof response,
-          hasRewrittenText: !!(response as any)?.rewrittenText
+          hasRewrittenText: !!(response as any)?.rewrittenText,
         })
-        throw new InvalidResponseError('Response missing rewrittenText field')
+        throw new InvalidResponseError("Response missing rewrittenText field")
       }
 
       // Validate the rewritten text is not empty
       const rewrittenText = response.rewrittenText.trim()
       if (rewrittenText.length === 0) {
         logger.error("RewriteService: Empty rewritten text in response")
-        throw new InvalidResponseError('Empty rewritten text')
+        throw new InvalidResponseError("Empty rewritten text")
       }
 
       logger.info("RewriteService: Successfully generated rewritten post", {
         originalPostLength: sanitizedFullText.length,
         selectedTextLength: sanitizedSelectedText.length,
-        rewrittenPostLength: rewrittenText.length
+        rewrittenPostLength: rewrittenText.length,
       })
 
       return rewrittenText
@@ -192,17 +197,19 @@ export class RewriteService {
         logger.error("RewriteService: Error during text rewriting", {
           errorMessage: error.message,
           errorName: error.name,
-          errorStack: error.stack
+          errorStack: error.stack,
         })
 
         // Check for specific error patterns
-        if (error.message.toLowerCase().includes('timeout')) {
+        if (error.message.toLowerCase().includes("timeout")) {
           throw new TimeoutError()
         }
-        
-        if (error.message.toLowerCase().includes('rate limit') || 
-            error.message.toLowerCase().includes('rate_limit') ||
-            error.message.toLowerCase().includes('too many requests')) {
+
+        if (
+          error.message.toLowerCase().includes("rate limit") ||
+          error.message.toLowerCase().includes("rate_limit") ||
+          error.message.toLowerCase().includes("too many requests")
+        ) {
           throw new RateLimitError()
         }
 
@@ -210,22 +217,21 @@ export class RewriteService {
         throw new RewriteServiceError(
           error.message,
           500,
-          'Internal server error',
-          'An unexpected error occurred while rewriting the text'
+          "Internal server error",
+          "An unexpected error occurred while rewriting the text",
         )
       }
 
       // Unknown error type
       logger.error("RewriteService: Unknown error during text rewriting", {
-        error: String(error)
+        error: String(error),
       })
       throw new RewriteServiceError(
-        'Unknown error',
+        "Unknown error",
         500,
-        'Internal server error',
-        'An unexpected error occurred'
+        "Internal server error",
+        "An unexpected error occurred",
       )
     }
   }
 }
-

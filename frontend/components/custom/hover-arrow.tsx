@@ -1,4 +1,3 @@
-import React from "react"
 import "@/styles/hover-arrow.css"
 import { cn } from "@/utils/ui/utils"
 

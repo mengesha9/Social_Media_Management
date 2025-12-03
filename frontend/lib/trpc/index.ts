@@ -1,3 +1,3 @@
-export { trpc } from "./client";
-export { trpc as trpcReact, TRPCProvider } from "./react";
-export type { AppRouter } from "../../../express-api/src/trpc/router";
+export type { AppRouter } from "../../../express-api/src/trpc/router"
+export { trpc } from "./client"
+export { TRPCProvider, trpc as trpcReact } from "./react"

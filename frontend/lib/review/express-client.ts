@@ -11,10 +11,7 @@ type ExpressResponse<T> = {
 const expressApiUrl = getPrivateEnv("EXPRESS_API_URL")
 const expressSecret = getPrivateEnv("EXPRESS_SECRET")
 
-async function callExpress<T>(
-  path: string,
-  init?: RequestInit,
-): Promise<ExpressResponse<T>> {
+async function callExpress<T>(path: string, init?: RequestInit): Promise<ExpressResponse<T>> {
   if (!expressApiUrl || !expressSecret) {
     throw new Error("EXPRESS_API_URL or EXPRESS_SECRET is not configured")
   }
@@ -79,10 +76,7 @@ export async function fetchReviewLinkByToken(token: string) {
   })
 }
 
-export async function submitReviewFeedback(
-  token: string,
-  payload: Record<string, unknown>,
-) {
+export async function submitReviewFeedback(token: string, payload: Record<string, unknown>) {
   return callExpress<FeedbackResponse>(`/review/token/${token}/feedback`, {
     method: "POST",
     body: JSON.stringify(payload),
@@ -140,9 +134,7 @@ export async function fetchAgentReviewLinks(
   )
 }
 
-export async function createReviewerLink(
-  payload: Record<string, unknown>,
-) {
+export async function createReviewerLink(payload: Record<string, unknown>) {
   return callExpress<CreateReviewerLinkResponse>(`/review/links/reviewer`, {
     method: "POST",
     body: JSON.stringify(payload),
@@ -154,4 +146,3 @@ export async function revokeReviewerLink(reviewLinkId: string) {
     method: "POST",
   })
 }
-

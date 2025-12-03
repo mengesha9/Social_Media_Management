@@ -1,20 +1,20 @@
 "use client"
 
-import { useAgentStatus, AgentStatus } from "@/context/agent-status/agent-status-provider"
+import { StatDisplay } from "@/components/ui/stat-display"
+import { AgentStatus, useAgentStatus } from "@/context/agent-status/agent-status-provider"
 import { ActionInfo } from "@/types/agent"
 import { UserInfo } from "@/types/user"
-import { CheckCircleIcon, ZapIcon, UsersIcon } from "lucide-react"
-import { StatDisplay } from "@/components/ui/stat-display"
-import { AgentProfileCard } from "./components/agent-profile-card"
-import { RecentActionsCard } from "./components/recent-actions-card"
-import { CalendarViewCard } from "./components/calendar-view-card"
+import { CheckCircleIcon, UsersIcon, ZapIcon } from "lucide-react"
+import { useCallback, useEffect, useMemo, useState } from "react"
 import { ActiveAgentsCard } from "./components/active-agents-card"
+import { AgentProfileCard } from "./components/agent-profile-card"
+import { CalendarViewCard } from "./components/calendar-view-card"
 import { OnboardingStepsCard } from "./components/onboarding-steps-card"
-import { useState, useCallback, useMemo, useEffect } from "react"
+import { RecentActionsCard } from "./components/recent-actions-card"
 import {
   AgentProfileCardSkeleton,
-  RecentActionsCardSkeleton,
   CalendarViewCardSkeleton,
+  RecentActionsCardSkeleton,
 } from "./components/skeleton-cards"
 
 interface OverviewDataViewInnerProps {

@@ -12,8 +12,7 @@ import VerificationMode from "./forgot-password-steps/verification-mode"
 
 // The main content component that uses the context
 function ForgotPasswordContent() {
-  const { isVerifying, emailSent, isResetMode, error } =
-    useContext(ForgotPasswordContext)!
+  const { isVerifying, emailSent, isResetMode, error } = useContext(ForgotPasswordContext)!
 
   let content = null
 

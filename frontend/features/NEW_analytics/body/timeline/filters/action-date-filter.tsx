@@ -1,15 +1,12 @@
-import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover"
-import { Calendar } from "@/components/ui/calendar"
-import {
-  AgentActionFilters,
-  AgentErrorFilters,
-} from "@/features/NEW_analytics/analytics-provider"
-import React, { useMemo } from "react"
 import { Button } from "@/components/ui/button"
-import { format } from "date-fns"
-import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip"
-import { CalendarIcon, CalendarXIcon } from "lucide-react"
+import { Calendar } from "@/components/ui/calendar"
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import { AgentActionFilters, AgentErrorFilters } from "@/features/NEW_analytics/analytics-provider"
 import { cn } from "@/utils/ui/utils"
+import { format } from "date-fns"
+import { CalendarIcon, CalendarXIcon } from "lucide-react"
+import { useMemo } from "react"
 
 const isToday = (start: Date | undefined, end: Date | undefined) => {
   if (!start || !end) return false
@@ -97,8 +94,8 @@ export default function ActionDateFilter({
 
   return (
     <>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-        <div className="flex flex-col min-w-0">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        <div className="flex min-w-0 flex-col">
           <span className="text-sm font-medium">Before...</span>
           <DatePicker
             isEnd={true}
@@ -106,7 +103,7 @@ export default function ActionDateFilter({
             setValue={(date) => setFilters({ ...filters, endDate: date })}
           />
         </div>
-        <div className="flex flex-col min-w-0">
+        <div className="flex min-w-0 flex-col">
           <span className="text-sm font-medium">After...</span>
           <DatePicker
             isEnd={false}
@@ -183,23 +180,23 @@ const DatePresetToggle = ({
   return (
     <div
       className={cn(
-        "flex items-center gap-2 rounded-sm border px-1.5 py-1 text-sm transition-colors duration-75 select-none cursor-pointer",
+        "flex cursor-pointer items-center gap-2 rounded-sm border px-1.5 py-1 text-sm transition-colors duration-75 select-none",
         "bg-[var(--muted)]",
         isActive
           ? "text-foreground border-[var(--primary-button-bg)]/50"
-          : "border-border hover:bg-accent text-muted-foreground hover:text-foreground"
+          : "border-border hover:bg-accent text-muted-foreground hover:text-foreground",
       )}
       onClick={onClick}
     >
-      <div className={cn(
-        "flex size-4 items-center justify-center rounded border transition-all duration-100",
-        isActive ? "border-[var(--primary-button-bg)]/50" : "border-border"
-      )}>
+      <div
+        className={cn(
+          "flex size-4 items-center justify-center rounded border transition-all duration-100",
+          isActive ? "border-[var(--primary-button-bg)]/50" : "border-border",
+        )}
+      >
         {isActive && (
           <div
-            className={cn(
-              "bg-[var(--primary-button-bg)] size-2.5 transition-all duration-100"
-            )}
+            className={cn("size-2.5 bg-[var(--primary-button-bg)] transition-all duration-100")}
           />
         )}
       </div>
@@ -218,17 +215,15 @@ const DatePicker = ({
   setValue: (date: Date | undefined) => void
 }) => {
   return (
-    <div className="flex w-full items-center gap-1 min-w-0">
+    <div className="flex w-full min-w-0 items-center gap-1">
       <Popover>
         <PopoverTrigger asChild>
           <Button
             variant="outline"
-            className="data-[empty=true]:text-muted-foreground flex-grow justify-start rounded-sm text-left font-normal min-w-0 truncate"
+            className="data-[empty=true]:text-muted-foreground min-w-0 flex-grow justify-start truncate rounded-sm text-left font-normal"
           >
             <CalendarIcon className="h-4 w-4 flex-shrink-0" />
-            <span className="truncate">
-              {value ? format(value, "PPP") : "Pick a date"}
-            </span>
+            <span className="truncate">{value ? format(value, "PPP") : "Pick a date"}</span>
           </Button>
         </PopoverTrigger>
         <PopoverContent className="w-fit p-0" align="start">

@@ -3,9 +3,5 @@ type DocsLayoutProps = {
 }
 
 export default function DocsLayout({ children }: DocsLayoutProps) {
-  return (
-    <div className="min-h-[calc(100vh-4rem)] bg-background">
-      {children}
-    </div>
-  )
+  return <div className="bg-background min-h-[calc(100vh-4rem)]">{children}</div>
 }

@@ -5,10 +5,10 @@ import WordListSwap from "@/features/landing/components/word-list-swap"
 import Header from "@/features/landing/header/header"
 import "@/styles/rotating-text-box.css"
 import { ArrowRightIcon } from "@heroicons/react/24/outline"
+import { User } from "@supabase/supabase-js"
 import { LayoutGroup } from "motion/react"
 import { useRouter } from "next/navigation"
 import React, { memo } from "react"
-import { User } from "@supabase/supabase-js"
 
 interface LandingHeaderClientProps {
   initialUser: User | null

@@ -1,12 +1,12 @@
 "use client"
 
 import {
+  CheckCircleIcon,
+  ClipboardIcon,
   MagnifyingGlassIcon,
   WindowIcon,
-  ClipboardIcon,
-  CheckCircleIcon,
 } from "@heroicons/react/24/outline"
-import { UserSearchIcon, Bot } from "lucide-react"
+import { Bot, UserSearchIcon } from "lucide-react"
 import React, { useEffect, useRef, useState } from "react"
 import FeaturesMobile from "./features-mobile"
 
@@ -78,7 +78,10 @@ const SectionFeaturesOptimized = () => {
   }, [])
 
   return (
-    <section id="features" className="container mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8 lg:py-16">
+    <section
+      id="features"
+      className="container mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8 lg:py-16"
+    >
       <div className="flex flex-col space-y-6 sm:space-y-12">
         <div className="flex flex-col items-center space-y-3 text-center sm:space-y-4">
           <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl lg:text-5xl">

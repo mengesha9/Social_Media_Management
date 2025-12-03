@@ -1,9 +1,11 @@
-import { linkedinAgentBehaviorSchema } from "@/schemas/analytics/agent-settings-schema"
-import React from "react"
-import { useAgentAnalytics } from "../../analytics-provider"
-import z from "zod"
-import { useForm, UseFormReturn } from "react-hook-form"
-import { useBilling } from "@flowglad/react"
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 import {
   Form,
   FormControl,
@@ -13,35 +15,31 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form"
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@/components/ui/accordion"
-import {
-  BotIcon,
-  BookOpenIcon,
-  CheckCircleIcon,
-  MessageSquarePlusIcon,
-  XSquareIcon,
-  Users,
-  Info,
-  MessageCircleIcon,
-  HeartIcon,
-  RulerIcon,
-} from "lucide-react"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
+import { Separator } from "@/components/ui/separator"
 import { Slider } from "@/components/ui/slider"
-import { Button } from "@/components/ui/button"
+import { Switch } from "@/components/ui/switch"
 import updateLinkedinAgentBehavior from "@/mutations/agent/settings/updateLinkedInAgentBehavior"
+import { linkedinAgentBehaviorSchema } from "@/schemas/analytics/agent-settings-schema"
 import { toast } from "@/utils/toast"
 import { LinkedinAgentSettings } from "@squib/db"
-import { Switch } from "@/components/ui/switch"
-import { Badge } from "@/components/ui/badge"
-import { Label } from "@/components/ui/label"
-import { Input } from "@/components/ui/input"
-import { Separator } from "@/components/ui/separator"
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
+import {
+  BookOpenIcon,
+  BotIcon,
+  CheckCircleIcon,
+  HeartIcon,
+  MessageCircleIcon,
+  MessageSquarePlusIcon,
+  RulerIcon,
+  Users,
+  XSquareIcon,
+} from "lucide-react"
+import React from "react"
+import { useForm, UseFormReturn } from "react-hook-form"
+import z from "zod"
+import { useAgentAnalytics } from "../../analytics-provider"
 
 // Lorem ipsum text for preview
 const loremArray =

@@ -23,22 +23,22 @@ Sentry.init({
     // Check for third-party script errors (e.g., analytics/tracking scripts)
     // This pattern matches errors like "Object Not Found Matching Id:3, MethodName:update, ParamCount:4"
     const isThirdPartyError = event.exception?.values?.some((ex) => {
-      const errorValue = ex.value || "";
+      const errorValue = ex.value || ""
       // Check if it's a string and matches the pattern
       if (typeof errorValue === "string") {
         return /Object Not Found Matching Id:\d+, MethodName:update, ParamCount:\d+/.test(
-          errorValue
-        );
+          errorValue,
+        )
       }
-      return false;
-    });
+      return false
+    })
 
     // Drop third-party script errors completely
     if (isThirdPartyError) {
-      return null;
+      return null
     }
 
-    return event;
+    return event
   },
 
   // Define how likely traces are sampled. Adjust this value in production, or use tracesSampler for greater control.

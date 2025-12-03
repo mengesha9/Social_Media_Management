@@ -1,12 +1,5 @@
-import {
-  pgTable,
-  text,
-  timestamp,
-  uuid,
-  jsonb,
-  pgEnum,
-} from "drizzle-orm/pg-core";
-import { crmContactsTable } from "./crm-schema";
+import { jsonb, pgEnum, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core"
+import { crmContactsTable } from "./crm-schema"
 
 // Enum for booking status
 export const bookingStatusEnum = pgEnum("booking_status", [
@@ -16,7 +9,7 @@ export const bookingStatusEnum = pgEnum("booking_status", [
   "rejected",
   "rescheduled",
   "completed",
-]);
+])
 
 // Cal.com bookings table
 export const calBookingsTable = pgTable("cal_bookings", {
@@ -62,7 +55,7 @@ export const calBookingsTable = pgTable("cal_bookings", {
   canceledAt: timestamp("canceled_at"),
   rescheduledAt: timestamp("rescheduled_at"),
   completedAt: timestamp("completed_at"),
-});
+})
 
 // Cal.com webhook logs for debugging
 export const calWebhookLogsTable = pgTable("cal_webhook_logs", {
@@ -77,4 +70,4 @@ export const calWebhookLogsTable = pgTable("cal_webhook_logs", {
   errorMessage: text("error_message"),
 
   createdAt: timestamp("created_at").notNull().defaultNow(),
-});
+})

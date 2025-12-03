@@ -1,17 +1,13 @@
 import { agentsTable, db, eq } from "@squib/db"
 import logger from "@squib/logger"
-import { NextRequest } from "next/server"
-import { NextResponse } from "next/server"
+import { NextRequest, NextResponse } from "next/server"
 
 export async function GET(request: NextRequest) {
   try {
     const userId = request.nextUrl.searchParams.get("userId")
 
     if (!userId) {
-      return NextResponse.json(
-        { status: [], error: "User ID is required" },
-        { status: 400 }
-      )
+      return NextResponse.json({ status: [], error: "User ID is required" }, { status: 400 })
     }
 
     const agents = await db.query.agentsTable.findMany({
@@ -28,9 +24,6 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ status, error: null })
   } catch (error) {
     logger.error("[api/status] Error getting agent status:", error)
-    return NextResponse.json(
-      { status: [], error: "Internal server error" },
-      { status: 500 }
-    )
+    return NextResponse.json({ status: [], error: "Internal server error" }, { status: 500 })
   }
 }

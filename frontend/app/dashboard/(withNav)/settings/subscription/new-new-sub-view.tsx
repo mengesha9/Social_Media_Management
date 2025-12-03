@@ -1,12 +1,11 @@
 "use client"
 
-import { UserInfo } from "@/types/user"
-import React, { useState } from "react"
-import { useBilling } from "@flowglad/react"
 import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
-import { toast } from "@/utils/toast"
 import { uncancelSubscription } from "@/mutations/flowglad/uncancelSubscription"
+import { UserInfo } from "@/types/user"
+import { toast } from "@/utils/toast"
+import { useBilling } from "@flowglad/react"
 
 interface NewNewSubViewProps {
   user: UserInfo<{ withAgents: true }>

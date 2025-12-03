@@ -1,7 +1,7 @@
 "use client"
 
-import { useState, useEffect } from 'react'
-import { AgentInfo } from '@/types/agent'
+import { AgentInfo } from "@/types/agent"
+import { useEffect, useState } from "react"
 
 export interface OAuthMigrationInfo {
   needsMigration: boolean
@@ -15,12 +15,12 @@ export interface OAuthMigrationInfo {
  */
 export function useOAuthMigration(
   agents: AgentInfo<{ withCredentials: true }>[] | undefined,
-  currentPath: string | null
+  currentPath: string | null,
 ): OAuthMigrationInfo {
   const [migrationInfo, setMigrationInfo] = useState<OAuthMigrationInfo>({
     needsMigration: false,
     oldCredentialsAgents: [],
-    shouldShowPrompt: false
+    shouldShowPrompt: false,
   })
 
   useEffect(() => {
@@ -28,39 +28,41 @@ export function useOAuthMigration(
       setMigrationInfo({
         needsMigration: false,
         oldCredentialsAgents: [],
-        shouldShowPrompt: false
+        shouldShowPrompt: false,
       })
       return
     }
 
     // Find agents with old cookie-based Twitter credentials
-    const oldCredentialsAgents = agents.filter(agent => {
-      if (agent.client !== 'twitter' || !agent.credentials?.data) {
+    const oldCredentialsAgents = agents.filter((agent) => {
+      if (agent.client !== "twitter" || !agent.credentials?.data) {
         return false
       }
 
       const credentials = agent.credentials.data
-      
+
       // Check if it's old credentials (has password/cookieData but no oauthData)
       return (
-        credentials.client === 'twitter' &&
-        !('oauthData' in credentials) &&
-        (('password' in credentials) || ('cookieData' in credentials))
+        credentials.client === "twitter" &&
+        !("oauthData" in credentials) &&
+        ("password" in credentials || "cookieData" in credentials)
       )
     })
 
     const needsMigration = oldCredentialsAgents.length > 0
 
     // Only show prompt on dashboard/analytics pages, not on platform settings
-    const shouldShowPrompt = !!(needsMigration && 
+    const shouldShowPrompt = !!(
+      needsMigration &&
       currentPath &&
-      !currentPath.includes('/settings/platforms') &&
-      (currentPath.includes('/dashboard') || currentPath.includes('/analytics')))
+      !currentPath.includes("/settings/platforms") &&
+      (currentPath.includes("/dashboard") || currentPath.includes("/analytics"))
+    )
 
     setMigrationInfo({
       needsMigration,
       oldCredentialsAgents,
-      shouldShowPrompt
+      shouldShowPrompt,
     })
   }, [agents, currentPath])
 

@@ -29,15 +29,11 @@ export default function MobileUserItemClient({ user }: { user: UserInfo }) {
         >
           <div className="flex flex-row items-center gap-2">
             <div className="bg-muted flex h-10 w-10 items-center justify-center rounded-full">
-              <span className="text-muted-foreground text-sm font-medium">
-                {initials}
-              </span>
+              <span className="text-muted-foreground text-sm font-medium">{initials}</span>
             </div>
             <div className="flex flex-col items-start">
               <span className="text-sm font-medium">{user.fullName}</span>
-              <span className="text-muted-foreground text-xs">
-                {user.email}
-              </span>
+              <span className="text-muted-foreground text-xs">{user.email}</span>
             </div>
           </div>
           <ChevronsUpDown className="text-muted-foreground mr-2 h-4 w-4" />

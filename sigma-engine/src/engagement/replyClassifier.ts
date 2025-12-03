@@ -1,7 +1,7 @@
-import callLLM from "@squib/llm"
-import { z } from "zod"
 import type { InferSelectModel, charactersTable } from "@squib/db"
+import callLLM from "@squib/llm"
 import logger from "@squib/logger"
+import { z } from "zod"
 
 // Configurable thresholds
 export const AUTO_REPLY_CONFIG = {
@@ -31,7 +31,7 @@ export interface ReplyClassification {
 export async function classifyReply(
   replyContent: string,
   agentCharacter: InferSelectModel<typeof charactersTable>,
-  parentPostContent?: string
+  parentPostContent?: string,
 ): Promise<ReplyClassification> {
   try {
     // 1. Basic validation
@@ -48,7 +48,7 @@ export async function classifyReply(
 
     // 2. Check for opt-out keywords
     const hasOptOut = AUTO_REPLY_CONFIG.OPT_OUT_KEYWORDS.some((keyword) =>
-      replyContent.toLowerCase().includes(keyword)
+      replyContent.toLowerCase().includes(keyword),
     )
 
     if (hasOptOut) {
@@ -113,7 +113,7 @@ export async function classifyReply(
  */
 async function calculateTopicSimilarity(
   replyContent: string,
-  parentPostContent: string
+  parentPostContent: string,
 ): Promise<number> {
   const prompt = `Analyze how related a reply is to the original post.
 
@@ -213,7 +213,9 @@ function detectToxicity(content: string): number {
   if (exclamationCount > 3) score += 0.2
 
   // Check for all caps words
-  const allCapsWords = content.split(" ").filter((word) => word === word.toUpperCase() && word.length > 3)
+  const allCapsWords = content
+    .split(" ")
+    .filter((word) => word === word.toUpperCase() && word.length > 3)
   if (allCapsWords.length > 2) score += 0.3
 
   return Math.min(score, 1)
@@ -224,8 +226,12 @@ function detectToxicity(content: string): number {
  */
 async function classifyIntent(
   content: string,
-  character: InferSelectModel<typeof charactersTable>
-): Promise<{ intent: "question" | "agreement" | "criticism" | "neutral" | "promotion"; shouldRespond: boolean; reasoning: string }> {
+  character: InferSelectModel<typeof charactersTable>,
+): Promise<{
+  intent: "question" | "agreement" | "criticism" | "neutral" | "promotion"
+  shouldRespond: boolean
+  reasoning: string
+}> {
   const prompt = `You are analyzing a reply to determine if the AI agent should respond.
 
 Agent: ${character.name}

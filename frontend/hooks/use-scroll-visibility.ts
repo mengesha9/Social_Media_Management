@@ -18,7 +18,7 @@ export function useScrollVisibility(options: UseScrollVisibilityOptions = {}) {
     const handleScroll = () => {
       if (debounceMs > 0) {
         clearTimeout(timeoutId)
-        
+
         timeoutId = setTimeout(() => {
           updateVisibility()
         }, debounceMs)
@@ -30,16 +30,16 @@ export function useScrollVisibility(options: UseScrollVisibilityOptions = {}) {
     const updateVisibility = () => {
       const currentScrollY = window.scrollY
       const scrollDelta = currentScrollY - lastScrollY
-      
+
       // Show when scrolling up or at the very top
       if (scrollDelta < 0 || currentScrollY < threshold) {
         setIsVisible(true)
-      } 
+      }
       // Hide immediately when scrolling down even slightly past threshold
       else if (scrollDelta > 1 && currentScrollY > threshold) {
         setIsVisible(false)
       }
-      
+
       setLastScrollY(currentScrollY)
     }
 
@@ -55,4 +55,4 @@ export function useScrollVisibility(options: UseScrollVisibilityOptions = {}) {
   }, [lastScrollY, threshold, debounceMs])
 
   return isVisible
-} 
+}

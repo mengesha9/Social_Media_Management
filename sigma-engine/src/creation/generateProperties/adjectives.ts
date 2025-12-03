@@ -1,5 +1,5 @@
-import z from "zod"
 import callLLM from "@squib/llm"
+import z from "zod"
 import { CharacterFileData, GenerationError } from "../client"
 
 const adjectivesResponseSchema = z.array(z.string())
@@ -22,21 +22,26 @@ export default async function generateAdjectives(data: CharacterFileData) {
 
   // Get professional context
   if (data.linkedinProfile) {
-    promptData.professionalContext = `${data.linkedinProfile.position} with experience in ${data.linkedinProfile.experience?.slice(0, 2).map(exp => exp.company).join(", ")}`
+    promptData.professionalContext = `${data.linkedinProfile.position} with experience in ${data.linkedinProfile.experience
+      ?.slice(0, 2)
+      .map((exp) => exp.company)
+      .join(", ")}`
   } else if (data.onboarding.shortDescription) {
     promptData.professionalContext = data.onboarding.shortDescription
   }
 
   // Collect writing samples from both platforms
-  const twitterSamples = data.twitterData
-    ?.flatMap((result) => result.tweets.map((tweet) => tweet.fullText))
-    .slice(0, 10) || []
-  
-  const linkedinSamples = data.linkedinTimeline
-    ?.filter((post) => post.post_text)
-    .slice(0, 10)
-    .map((post) => post.post_text || "") || []
-  
+  const twitterSamples =
+    data.twitterData
+      ?.flatMap((result) => result.tweets.map((tweet) => tweet.fullText))
+      .slice(0, 10) || []
+
+  const linkedinSamples =
+    data.linkedinTimeline
+      ?.filter((post) => post.post_text)
+      .slice(0, 10)
+      .map((post) => post.post_text || "") || []
+
   promptData.writingSamples = [...twitterSamples, ...linkedinSamples]
 
   const prompt = `Generate personality adjectives that accurately describe ${promptData.name}'s character and communication style. These adjectives will be used to maintain consistency in their AI persona.

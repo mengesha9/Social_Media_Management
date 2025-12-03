@@ -1,15 +1,7 @@
-import React from "react"
+import DarkModeToggle from "@/features/navigation/dark-mode-toggle"
 import DesktopNav from "./desktop-nav"
 import MobileNav from "./mobile-nav"
-import {
-  EnvelopeIcon,
-  SparklesIcon,
-  DocumentTextIcon,
-  PencilSquareIcon,
-  ChartBarIcon,
-} from "@heroicons/react/24/outline"
 import MobileNavAuth from "./mobile-nav-auth"
-import DarkModeToggle from "@/features/navigation/dark-mode-toggle"
 
 export default function LandingNavigation() {
   return (

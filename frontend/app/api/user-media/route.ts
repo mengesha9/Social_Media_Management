@@ -1,9 +1,9 @@
-import { NextRequest, NextResponse } from "next/server"
-import logger from "@squib/logger"
-import { createAdminClient } from "@/lib/supabase/admin"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
-import { db, userMediaTable, eq, desc } from "@squib/db"
+import { createAdminClient } from "@/lib/supabase/admin"
 import * as Sentry from "@sentry/nextjs"
+import { db, desc, eq, userMediaTable } from "@squib/db"
+import logger from "@squib/logger"
+import { NextResponse } from "next/server"
 
 export async function GET() {
   try {

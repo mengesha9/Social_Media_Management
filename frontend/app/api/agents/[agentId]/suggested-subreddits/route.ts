@@ -1,12 +1,12 @@
-import { NextRequest, NextResponse } from "next/server"
-import { db, eq, onboardingTable } from "@squib/db"
-import logger from "@squib/logger"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { createClient } from "@/lib/supabase/server"
+import { db, eq, onboardingTable } from "@squib/db"
+import logger from "@squib/logger"
+import { NextRequest, NextResponse } from "next/server"
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: Promise<{ agentId: string }> }
+  { params }: { params: Promise<{ agentId: string }> },
 ) {
   try {
     const { agentId } = await params
@@ -49,41 +49,54 @@ export async function GET(
         method: "GET",
         agentId,
       })
-      return NextResponse.json({ 
-        subreddits: ["AskReddit", "technology", "programming", "entrepreneur", "business", "productivity"] 
+      return NextResponse.json({
+        subreddits: [
+          "AskReddit",
+          "technology",
+          "programming",
+          "entrepreneur",
+          "business",
+          "productivity",
+        ],
       })
     }
 
-    const sigmaResponse = await fetch(`${agentApiUrl}/sigma-engine/reddit/generate-subreddit-suggestions`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${session.access_token}`,
+    const sigmaResponse = await fetch(
+      `${agentApiUrl}/sigma-engine/reddit/generate-subreddit-suggestions`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${session.access_token}`,
+        },
+        body: JSON.stringify({ agentId }),
       },
-      body: JSON.stringify({ agentId }),
-    })
+    )
 
     if (!sigmaResponse.ok) {
       logger.error("Sigma engine failed to generate subreddit suggestions", {
         agentId,
         status: sigmaResponse.status,
       })
-      return NextResponse.json({ 
-        subreddits: ["AskReddit", "technology", "programming", "entrepreneur", "business", "productivity"] 
+      return NextResponse.json({
+        subreddits: [
+          "AskReddit",
+          "technology",
+          "programming",
+          "entrepreneur",
+          "business",
+          "productivity",
+        ],
       })
     }
 
     const data = await sigmaResponse.json()
-    
+
     return NextResponse.json({ subreddits: data.subreddits })
   } catch (error) {
     logger.error("Failed to get suggested subreddits", {
       error: error instanceof Error ? error.message : String(error),
     })
-    return NextResponse.json(
-      { error: "Failed to load suggestions" },
-      { status: 500 }
-    )
+    return NextResponse.json({ error: "Failed to load suggestions" }, { status: 500 })
   }
 }
-

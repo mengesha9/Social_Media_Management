@@ -1,15 +1,9 @@
-import logger from "@squib/logger"
-import {
-  db,
-  brandAuditsTable,
-  BrandAudit,
-  eq,
-  brandAuditAnalyticsTable,
-} from "@squib/db"
-import { TwitterScrapingFetchClient, ScrapeResult } from "../creation/twitter-fetch"
-import { ApifyLinkedInScraper, ApifyLinkedInProfile } from "../platforms/linkedin/apify-scraper"
+import { BrandAudit, brandAuditAnalyticsTable, brandAuditsTable, db, eq } from "@squib/db"
 import callLLM from "@squib/llm"
+import logger from "@squib/logger"
 import { z } from "zod"
+import { ScrapeResult, TwitterScrapingFetchClient } from "../creation/twitter-fetch"
+import { ApifyLinkedInScraper } from "../platforms/linkedin/apify-scraper"
 
 // Analysis response schema
 const analysisResponseSchema = z.object({
@@ -17,10 +11,14 @@ const analysisResponseSchema = z.object({
     score: z.number().min(0).max(100),
     details: z.string(),
     examples: z.array(z.string()),
-    keyExamples: z.array(z.object({
-      title: z.string(),
-      description: z.string(),
-    })).optional(),
+    keyExamples: z
+      .array(
+        z.object({
+          title: z.string(),
+          description: z.string(),
+        }),
+      )
+      .optional(),
   }),
   contentMixCadence: z.object({
     score: z.number().min(0).max(100),
@@ -69,7 +67,7 @@ const analysisResponseSchema = z.object({
 export class BrandAuditService {
   private twitterClient: TwitterScrapingFetchClient
   private linkedInScraper?: ApifyLinkedInScraper
-  
+
   constructor() {
     this.twitterClient = new TwitterScrapingFetchClient()
     if (process.env.APIFY_API_TOKEN) {
@@ -86,15 +84,22 @@ export class BrandAuditService {
   /**
    * Start a brand audit for a given profile URL
    */
-  async startAudit(platform: "linkedin" | "twitter", profileUrl: string, email?: string): Promise<string> {
+  async startAudit(
+    platform: "linkedin" | "twitter",
+    profileUrl: string,
+    email?: string,
+  ): Promise<string> {
     try {
       // Create the audit record
-      const [audit] = await db.insert(brandAuditsTable).values({
-        platform,
-        profileUrl,
-        email,
-        status: "pending",
-      }).returning()
+      const [audit] = await db
+        .insert(brandAuditsTable)
+        .values({
+          platform,
+          profileUrl,
+          email,
+          status: "pending",
+        })
+        .returning()
 
       logger.info(`Created brand audit ${audit.id} for ${platform} profile: ${profileUrl}`)
 
@@ -125,9 +130,12 @@ export class BrandAuditService {
       }
 
       // Update status to scraping
-      await db.update(brandAuditsTable).set({
-        status: "scraping",
-      }).where(eq(brandAuditsTable.id, auditId))
+      await db
+        .update(brandAuditsTable)
+        .set({
+          status: "scraping",
+        })
+        .where(eq(brandAuditsTable.id, auditId))
 
       // Scrape the profile data based on platform
       if (audit.platform === "twitter") {
@@ -138,12 +146,15 @@ export class BrandAuditService {
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : "Unknown error"
       logger.error(`Error processing audit ${auditId}:`, errorMessage)
-      
+
       try {
-        await db.update(brandAuditsTable).set({
-          status: "failed",
-          error: errorMessage,
-        }).where(eq(brandAuditsTable.id, auditId))
+        await db
+          .update(brandAuditsTable)
+          .set({
+            status: "failed",
+            error: errorMessage,
+          })
+          .where(eq(brandAuditsTable.id, auditId))
         logger.info(`Updated audit ${auditId} status to 'failed' with error: ${errorMessage}`)
       } catch (dbError) {
         logger.error(`Failed to update audit ${auditId} status to failed:`, dbError)
@@ -159,43 +170,55 @@ export class BrandAuditService {
       // Extract username from URL
       const username = this.extractTwitterUsername(audit.profileUrl)
       if (!username) {
-        throw new Error(`Invalid Twitter URL: ${audit.profileUrl}. Please provide a valid Twitter/X profile URL (e.g., https://x.com/username or https://twitter.com/username)`)
+        throw new Error(
+          `Invalid Twitter URL: ${audit.profileUrl}. Please provide a valid Twitter/X profile URL (e.g., https://x.com/username or https://twitter.com/username)`,
+        )
       }
 
       logger.info(`Starting Twitter scrape for brand audit ${audit.id}, username: @${username}`)
 
       // Initialize and scrape
       await this.twitterClient.initialize()
-      
+
       const scrapedData = await this.scrapeTwitterForAudit(username)
 
       if (!scrapedData.tweets || scrapedData.tweets.length === 0) {
-        throw new Error(`No tweets found for @${username}. The account may be private, suspended, or have no posts.`)
+        throw new Error(
+          `No tweets found for @${username}. The account may be private, suspended, or have no posts.`,
+        )
       }
 
       // Store scraped data (limit to 50 tweets for analysis)
       const tweetsForAnalysis = scrapedData.tweets.slice(0, 50)
-      
-      logger.info(`Scraped ${scrapedData.tweets.length} tweets for @${username}, using ${tweetsForAnalysis.length} for analysis`)
-      
-      await db.update(brandAuditsTable).set({
-        profileData: {
-          username: scrapedData.username,
-          name: scrapedData.twitterName,
-          bio: scrapedData.bio,
-        },
-        postsData: tweetsForAnalysis,
-        status: "analyzing",
-      }).where(eq(brandAuditsTable.id, audit.id))
+
+      logger.info(
+        `Scraped ${scrapedData.tweets.length} tweets for @${username}, using ${tweetsForAnalysis.length} for analysis`,
+      )
+
+      await db
+        .update(brandAuditsTable)
+        .set({
+          profileData: {
+            username: scrapedData.username,
+            name: scrapedData.twitterName,
+            bio: scrapedData.bio,
+          },
+          postsData: tweetsForAnalysis,
+          status: "analyzing",
+        })
+        .where(eq(brandAuditsTable.id, audit.id))
 
       // Analyze the data with limited tweets
       const limitedScrapedData = {
         ...scrapedData,
-        tweets: tweetsForAnalysis
+        tweets: tweetsForAnalysis,
       }
       await this.analyzeProfile(audit.id, "twitter", limitedScrapedData)
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : "Unknown error occurred while scraping Twitter profile"
+      const errorMessage =
+        error instanceof Error
+          ? error.message
+          : "Unknown error occurred while scraping Twitter profile"
       logger.error(`Failed to scrape Twitter profile for audit ${audit.id}:`, errorMessage)
       throw error
     }
@@ -212,10 +235,14 @@ export class BrandAuditService {
     } catch (error) {
       if (error instanceof Error) {
         if (error.message.includes("not found")) {
-          throw new Error(`Twitter account @${username} not found. Please verify the username is correct and the account exists.`)
+          throw new Error(
+            `Twitter account @${username} not found. Please verify the username is correct and the account exists.`,
+          )
         }
         if (error.message.includes("Not enough posts")) {
-          throw new Error(`Account @${username} has fewer than 25 posts. Brand audits require at least some content to analyze. Please try an account with more posts.`)
+          throw new Error(
+            `Account @${username} has fewer than 25 posts. Brand audits require at least some content to analyze. Please try an account with more posts.`,
+          )
         }
       }
       throw error
@@ -228,7 +255,9 @@ export class BrandAuditService {
   private async scrapeLinkedInProfile(audit: BrandAudit): Promise<void> {
     try {
       if (!this.linkedInScraper) {
-        throw new Error("LinkedIn scraper not initialized. Please check APIFY_API_TOKEN environment variable.")
+        throw new Error(
+          "LinkedIn scraper not initialized. Please check APIFY_API_TOKEN environment variable.",
+        )
       }
 
       logger.info(`Starting LinkedIn scrape for brand audit ${audit.id}, URL: ${audit.profileUrl}`)
@@ -250,7 +279,7 @@ export class BrandAuditService {
         connections: scrapedData.connectionsCount || 0,
       }
 
-      const posts = (scrapedData.posts || []).map(post => ({
+      const posts = (scrapedData.posts || []).map((post) => ({
         text: post.text || "",
         likes: post.likesCount || 0,
         comments: post.commentsCount || 0,
@@ -262,32 +291,41 @@ export class BrandAuditService {
       logger.info(`Scraped LinkedIn profile: ${profileData.name}, ${posts.length} posts`)
 
       // Store scraped data
-      await db.update(brandAuditsTable).set({
-        profileData: profileData,
-        postsData: posts,
-        status: "analyzing",
-      }).where(eq(brandAuditsTable.id, audit.id))
+      await db
+        .update(brandAuditsTable)
+        .set({
+          profileData: profileData,
+          postsData: posts,
+          status: "analyzing",
+        })
+        .where(eq(brandAuditsTable.id, audit.id))
 
       // Analyze the data
       await this.analyzeProfile(audit.id, "linkedin", { ...profileData, posts } as any)
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : "Unknown error occurred while scraping LinkedIn profile"
+      const errorMessage =
+        error instanceof Error
+          ? error.message
+          : "Unknown error occurred while scraping LinkedIn profile"
       logger.error(`Failed to scrape LinkedIn profile for audit ${audit.id}:`, errorMessage)
-      
+
       if (errorMessage.includes("not found") || errorMessage.includes("404")) {
-        throw new Error(`LinkedIn profile not found. Please verify the URL is correct and the profile is public.`)
+        throw new Error(
+          `LinkedIn profile not found. Please verify the URL is correct and the profile is public.`,
+        )
       }
       if (errorMessage.includes("private") || errorMessage.includes("access")) {
-        throw new Error(`Unable to access LinkedIn profile. The profile may be private or require authentication.`)
+        throw new Error(
+          `Unable to access LinkedIn profile. The profile may be private or require authentication.`,
+        )
       }
       if (errorMessage.includes("APIFY_API_TOKEN")) {
         throw new Error(`LinkedIn scraping service is not configured. Please contact support.`)
       }
-      
+
       throw error
     }
   }
-
 
   /**
    * Analyze the scraped profile data
@@ -295,12 +333,12 @@ export class BrandAuditService {
   private async analyzeProfile(
     auditId: string,
     platform: "twitter" | "linkedin",
-    data: ScrapeResult | any
+    data: ScrapeResult | any,
   ): Promise<void> {
     try {
       // Prepare the data for analysis
       const profileInfo = this.prepareProfileData(platform, data)
-      
+
       // Create the analysis prompt
       const prompt = this.createAnalysisPrompt(profileInfo)
 
@@ -317,11 +355,14 @@ export class BrandAuditService {
       }
 
       // Update the audit with results
-      await db.update(brandAuditsTable).set({
-        analysisResults: response,
-        status: "completed",
-        completedAt: new Date(),
-      }).where(eq(brandAuditsTable.id, auditId))
+      await db
+        .update(brandAuditsTable)
+        .set({
+          analysisResults: response,
+          status: "completed",
+          completedAt: new Date(),
+        })
+        .where(eq(brandAuditsTable.id, auditId))
 
       logger.info(`Completed brand audit analysis for ${auditId}`)
     } catch (error) {
@@ -333,10 +374,7 @@ export class BrandAuditService {
   /**
    * Prepare profile data for analysis
    */
-  private prepareProfileData(
-    platform: "twitter" | "linkedin",
-    data: ScrapeResult | any
-  ): any {
+  private prepareProfileData(platform: "twitter" | "linkedin", data: ScrapeResult | any): any {
     if (platform === "twitter") {
       const twitterData = data as ScrapeResult
       const posts = (twitterData.tweets || []).slice(0, 50).map((tweet) => ({
@@ -350,7 +388,7 @@ export class BrandAuditService {
         isRetweet: tweet.quotedTweetId !== null && tweet.quotedTweetId !== undefined,
         isReply: tweet.replyCount ? tweet.replyCount > 0 : false,
       }))
-      
+
       return {
         platform: "twitter",
         profile: {
@@ -363,7 +401,7 @@ export class BrandAuditService {
           totalAnalyzed: posts.length,
           dateRange: this.getDateRange(posts),
           engagementRate: this.calculateEngagementRate(posts),
-        }
+        },
       }
     } else {
       const linkedInData = data as any
@@ -377,7 +415,7 @@ export class BrandAuditService {
         hasMedia: post.hasMedia || false,
         postType: post.postType || "post",
       }))
-      
+
       return {
         platform: "linkedin",
         profile: {
@@ -395,7 +433,7 @@ export class BrandAuditService {
           totalAnalyzed: posts.length,
           dateRange: this.getDateRange(posts),
           engagementRate: this.calculateEngagementRate(posts),
-        }
+        },
       }
     }
   }
@@ -407,7 +445,7 @@ export class BrandAuditService {
     const postCount = profileInfo.posts?.length || 0
     const avgEngagement = this.calculateAverageEngagement(profileInfo.posts)
     const postingFrequency = this.calculatePostingFrequency(profileInfo.posts)
-    
+
     return `You are an expert brand strategist and social media analyst conducting a comprehensive brand audit for a ${profileInfo.platform} profile. Your analysis should be thorough, data-driven, and provide actionable insights.
 
 PROFILE OVERVIEW:
@@ -498,14 +536,14 @@ IMPORTANT:
    */
   private calculateAverageEngagement(posts: any[]): string {
     if (!posts || posts.length === 0) return "0"
-    
+
     const totalEngagement = posts.reduce((sum, post) => {
       const likes = post.likes || 0
       const comments = post.comments || post.replies || 0
       const shares = post.shares || post.retweets || 0
       return sum + likes + comments + shares
     }, 0)
-    
+
     const average = totalEngagement / posts.length
     return average.toFixed(1)
   }
@@ -515,24 +553,26 @@ IMPORTANT:
    */
   private calculatePostingFrequency(posts: any[]): string {
     if (!posts || posts.length < 2) return "Less than 1 post per week"
-    
+
     // Sort posts by date
     const sortedPosts = [...posts].sort((a, b) => {
       const dateA = new Date(a.created || a.postedAt || 0)
       const dateB = new Date(b.created || b.postedAt || 0)
       return dateB.getTime() - dateA.getTime()
     })
-    
+
     // Get date range
     const newestDate = new Date(sortedPosts[0].created || sortedPosts[0].postedAt)
-    const oldestDate = new Date(sortedPosts[sortedPosts.length - 1].created || sortedPosts[sortedPosts.length - 1].postedAt)
-    
+    const oldestDate = new Date(
+      sortedPosts[sortedPosts.length - 1].created || sortedPosts[sortedPosts.length - 1].postedAt,
+    )
+
     // Calculate weeks between posts
     const daysDiff = (newestDate.getTime() - oldestDate.getTime()) / (1000 * 60 * 60 * 24)
     const weeksDiff = daysDiff / 7
-    
+
     if (weeksDiff === 0) return `${posts.length} posts in less than a week`
-    
+
     const postsPerWeek = posts.length / weeksDiff
     return `${postsPerWeek.toFixed(1)} posts per week`
   }
@@ -542,17 +582,17 @@ IMPORTANT:
    */
   private getDateRange(posts: any[]): string {
     if (!posts || posts.length === 0) return "No date range available"
-    
+
     const dates = posts
-      .map(p => new Date(p.created || p.postedAt || 0))
-      .filter(d => d.getTime() > 0)
+      .map((p) => new Date(p.created || p.postedAt || 0))
+      .filter((d) => d.getTime() > 0)
       .sort((a, b) => a.getTime() - b.getTime())
-    
+
     if (dates.length === 0) return "No valid dates found"
-    
+
     const oldest = dates[0].toLocaleDateString()
     const newest = dates[dates.length - 1].toLocaleDateString()
-    
+
     return `${oldest} to ${newest}`
   }
 
@@ -561,12 +601,15 @@ IMPORTANT:
    */
   private calculateEngagementRate(posts: any[]): string {
     if (!posts || posts.length === 0) return "0%"
-    
-    const postsWithEngagement = posts.filter(post => {
-      const totalEngagement = (post.likes || 0) + (post.comments || post.replies || 0) + (post.shares || post.retweets || 0)
+
+    const postsWithEngagement = posts.filter((post) => {
+      const totalEngagement =
+        (post.likes || 0) +
+        (post.comments || post.replies || 0) +
+        (post.shares || post.retweets || 0)
       return totalEngagement > 0
     })
-    
+
     const rate = (postsWithEngagement.length / posts.length) * 100
     return `${rate.toFixed(1)}%`
   }
@@ -575,11 +618,11 @@ IMPORTANT:
    * Extract Twitter username from URL
    */
   private extractTwitterUsername(url: string): string | null {
-    if (!url || typeof url !== 'string') {
+    if (!url || typeof url !== "string") {
       return null
     }
 
-    const cleanUrl = url.trim().split('?')[0].replace(/\/$/, '')
+    const cleanUrl = url.trim().split("?")[0].replace(/\/$/, "")
 
     const patterns = [
       // https://x.com/username or https://twitter.com/username
@@ -613,10 +656,13 @@ IMPORTANT:
 
     if (audit) {
       // Track that results were viewed
-      await db.insert(brandAuditAnalyticsTable).values({
-        auditId: audit.id,
-        viewedResults: new Date(),
-      }).onConflictDoNothing()
+      await db
+        .insert(brandAuditAnalyticsTable)
+        .values({
+          auditId: audit.id,
+          viewedResults: new Date(),
+        })
+        .onConflictDoNothing()
     }
 
     return audit || null
@@ -626,8 +672,11 @@ IMPORTANT:
    * Track CTA click
    */
   async trackCTAClick(auditId: string): Promise<void> {
-    await db.update(brandAuditAnalyticsTable).set({
-      clickedCTA: new Date(),
-    }).where(eq(brandAuditAnalyticsTable.auditId, auditId))
+    await db
+      .update(brandAuditAnalyticsTable)
+      .set({
+        clickedCTA: new Date(),
+      })
+      .where(eq(brandAuditAnalyticsTable.auditId, auditId))
   }
 }

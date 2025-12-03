@@ -1,6 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk"
-import { TaskScheduleData } from "../hubspot/hubspot-task-service"
 import logger from "@squib/logger"
+import { TaskScheduleData } from "../hubspot/hubspot-task-service"
 
 export interface EmailGenerationRequest {
   taskData: TaskScheduleData
@@ -35,9 +35,7 @@ class EmailGeneratorService {
 
   // Generates AI-powered email content for task reminders using Claude,
   // creating professional email templates with personalized content based on task context and returning formatted email data.
-  async generateEmailForTask(
-    request: EmailGenerationRequest
-  ): Promise<EmailGenerationResult> {
+  async generateEmailForTask(request: EmailGenerationRequest): Promise<EmailGenerationResult> {
     try {
       const prompt = this.buildEmailGenerationPrompt(request)
 
@@ -93,10 +91,7 @@ class EmailGeneratorService {
   private buildEmailGenerationPrompt(request: EmailGenerationRequest): string {
     const { taskData, additionalContext } = request
 
-    const taskTypeContext = this.getTaskTypeContext(
-      taskData.title,
-      taskData.notes
-    )
+    const taskTypeContext = this.getTaskTypeContext(taskData.title, taskData.notes)
 
     // Determine if task is overdue and calculate how overdue it is
     const now = Date.now()
@@ -106,18 +101,15 @@ class EmailGeneratorService {
     const daysOverdue = Math.floor(timeDifference / (1000 * 60 * 60 * 24))
 
     let urgencyContext = ""
-    let toneGuidance =
-      "Casual and informational tone with slightly urgent language"
+    let toneGuidance = "Casual and informational tone with slightly urgent language"
 
     if (isOverdue) {
       if (daysOverdue >= 7) {
         urgencyContext = `⚠️ CRITICAL: This task is ${daysOverdue} days overdue! Use urgent but professional language to re-engage immediately.`
-        toneGuidance =
-          "Urgent but professional tone - this requires immediate attention"
+        toneGuidance = "Urgent but professional tone - this requires immediate attention"
       } else if (daysOverdue >= 1) {
         urgencyContext = `🚨 URGENT: This task is ${daysOverdue} day(s) overdue. Express urgency while maintaining professionalism.`
-        toneGuidance =
-          "Urgent yet friendly tone - express the importance of reconnecting soon"
+        toneGuidance = "Urgent yet friendly tone - express the importance of reconnecting soon"
       } else if (hoursOverdue >= 1) {
         urgencyContext = `⏰ OVERDUE: This task is ${hoursOverdue} hour(s) past due. Add gentle urgency to the message.`
         toneGuidance = "Slightly urgent tone with gentle nudging language"

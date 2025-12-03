@@ -23,7 +23,7 @@ export async function sendPasswordResetEmail(email: string) {
     try {
       // Use the regular client for standard auth operations
       const supabase = await createServerClient()
-      
+
       // Important: Do NOT use additional email sending here. Let Supabase handle the email delivery.
       // We'll just use the built-in Supabase email delivery, which already includes the token
       const { error: resetError } = await supabase.auth.resetPasswordForEmail(email, {
@@ -32,12 +32,11 @@ export async function sendPasswordResetEmail(email: string) {
 
       // For security, never reveal if a user exists or not
       if (resetError) {
-        
         // If it's because the user doesn't exist, don't reveal that
         if (resetError.message?.includes("User not found")) {
           return { data: true, error: null }
         }
-        
+
         // For other errors, return a generic error
         return { data: null, error: "Failed to send password reset email" }
       }
@@ -50,4 +49,4 @@ export async function sendPasswordResetEmail(email: string) {
   } catch (error) {
     return { data: null, error: "Failed to send password reset email" }
   }
-} 
+}

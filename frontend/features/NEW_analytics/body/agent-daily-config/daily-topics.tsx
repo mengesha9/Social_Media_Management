@@ -1,24 +1,22 @@
 "use client"
 
-import React, { useState, useEffect } from "react"
-import { toast } from "@/utils/toast"
-import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
 import {
   Accordion,
   AccordionContent,
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion"
-import { Input } from "@/components/ui/input"
-import { XIcon, ChevronDownIcon, CalendarIcon } from "lucide-react"
-import { useAgentAnalytics } from "../../analytics-provider"
-import { fetchWithAuthClient } from "@/lib/fetches/fetchWithAuthClient"
-import { useDailyConfig } from "./daily-config-provider"
+import { Button } from "@/components/ui/button"
 import { Calendar } from "@/components/ui/calendar"
+import { Input } from "@/components/ui/input"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
+import { fetchWithAuthClient } from "@/lib/fetches/fetchWithAuthClient"
+import { toast } from "@/utils/toast"
 import { format } from "date-fns"
-import type { TopicWithExpiration } from "./daily-config-provider"
+import { CalendarIcon, ChevronDownIcon, XIcon } from "lucide-react"
+import { useState } from "react"
+import { useAgentAnalytics } from "../../analytics-provider"
+import { useDailyConfig } from "./daily-config-provider"
 
 export default function DailyTopics() {
   const { agentData, refreshAgentData } = useAgentAnalytics()
@@ -77,11 +75,10 @@ export default function DailyTopics() {
               ...t,
               expiresAt: expirationDate.toISOString(),
             }
-          : t
-      )
+          : t,
+      ),
     )
   }
-
 
   const handleSave = async () => {
     if (localTopics.length === 0) {
@@ -115,9 +112,9 @@ export default function DailyTopics() {
       const requestBody = {
         topics: localTopics,
       }
-      
+
       console.log("Sending daily topics:", JSON.stringify(requestBody, null, 2))
-      
+
       const response = await fetchWithAuthClient(
         `${process.env.NEXT_PUBLIC_GO_API_URL}/agent/daily-topics/${agentData.id}`,
         {
@@ -126,7 +123,7 @@ export default function DailyTopics() {
             "Content-Type": "application/json",
           },
           body: JSON.stringify(requestBody),
-        }
+        },
       )
 
       if (!response.ok) {
@@ -163,7 +160,7 @@ export default function DailyTopics() {
         `${process.env.NEXT_PUBLIC_GO_API_URL}/agent/daily-topics/${agentData.id}`,
         {
           method: "DELETE",
-        }
+        },
       )
 
       if (!response.ok) {
@@ -205,7 +202,7 @@ export default function DailyTopics() {
               <ChevronDownIcon className="text-muted-foreground size-4 transition-transform duration-200 group-data-[state=open]:rotate-180" />
             </div>
           </AccordionTrigger>
-          <AccordionContent className="px-2 pt-3 pb-4 md:px-4 border-t">
+          <AccordionContent className="border-t px-2 pt-3 pb-4 md:px-4">
             <div className="space-y-3">
               {localTopics.length > 0 && (
                 <div className="space-y-1.5">
@@ -220,7 +217,7 @@ export default function DailyTopics() {
                           <Button
                             variant="ghost"
                             size="sm"
-                            className="h-7 px-2 text-xs text-muted-foreground"
+                            className="text-muted-foreground h-7 px-2 text-xs"
                             disabled={isLoading}
                           >
                             <CalendarIcon className="mr-1 h-3 w-3" />
@@ -293,12 +290,7 @@ export default function DailyTopics() {
                   Save
                 </Button>
                 {localTopics.length > 0 && (
-                  <Button
-                    onClick={handleClear}
-                    disabled={isLoading}
-                    variant="outline"
-                    size="sm"
-                  >
+                  <Button onClick={handleClear} disabled={isLoading} variant="outline" size="sm">
                     Clear
                   </Button>
                 )}

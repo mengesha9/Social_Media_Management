@@ -1,9 +1,9 @@
-import { db, eq, imageUploadsTable, documentUploadsTable, inArray, agentsTable } from "@squib/db"
-import { TRPCContext } from "@squib/trpc"
+import { db, documentUploadsTable, eq, imageUploadsTable, inArray } from "@squib/db"
 import logger from "@squib/logger"
-import generateImageSummary from "../character/NEW_generation/posts/generateImageSummary"
+import { TRPCContext } from "@squib/trpc"
 import generateDocumentSummary from "../character/NEW_generation/documents/generateDocumentSummary"
 import { processDocumentMemoriesWithSummary } from "../character/NEW_generation/documents/processDocumentMemories"
+import generateImageSummary from "../character/NEW_generation/posts/generateImageSummary"
 import { generateImageCore } from "../images/generateImage"
 
 export async function handleGenerateImageSummary(

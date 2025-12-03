@@ -1,8 +1,8 @@
 "use client"
 
-import { useState } from "react"
-import { Button } from "@/components/ui/button"
 import SlackIcon from "@/components/interface/brand-icons/slack-icon"
+import { Button } from "@/components/ui/button"
+import { useState } from "react"
 import { SlackInvitationModal } from "./SlackInvitationModal"
 
 export function SlackConnectButton() {

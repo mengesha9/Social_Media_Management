@@ -1,25 +1,25 @@
+import { relations } from "drizzle-orm"
 import {
+  boolean,
+  index,
+  integer,
+  jsonb,
+  pgEnum,
   pgSchema,
+  real,
   text,
   timestamp,
-  uuid,
-  jsonb,
-  vector,
-  real,
-  index,
   unique,
-  boolean,
-  integer,
-  pgEnum,
+  uuid,
+  vector,
 } from "drizzle-orm/pg-core"
-import { usersTable } from "../user/user-schema"
-import { charactersTable } from "../character/character-schema"
 import { actionsTable } from "../actions/action-schema"
-import { relations } from "drizzle-orm"
-import { AgentUserLog, CredentialsError } from "./sigma-types"
-import { agentClientEnum, agentUserLogsLevelEnum, agentStatusEnum } from "../shared/enums-schema"
-import { imageUploadsTable } from "../images/images-schema"
+import { charactersTable } from "../character/character-schema"
 import { documentUploadsTable } from "../documents/documents-schema"
+import { imageUploadsTable } from "../images/images-schema"
+import { agentClientEnum, agentStatusEnum, agentUserLogsLevelEnum } from "../shared/enums-schema"
+import { usersTable } from "../user/user-schema"
+import { AgentUserLog, CredentialsError } from "./sigma-types"
 
 export const agentSchema = pgSchema("agents")
 

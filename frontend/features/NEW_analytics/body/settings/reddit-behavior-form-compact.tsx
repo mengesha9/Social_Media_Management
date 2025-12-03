@@ -1,9 +1,11 @@
-import { redditAgentBehaviorSchema } from "@/schemas/analytics/agent-settings-schema"
-import React from "react"
-import { useAgentAnalytics } from "../../analytics-provider"
-import z from "zod"
-import { useForm, UseFormReturn } from "react-hook-form"
-import { useBilling } from "@flowglad/react"
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 import {
   Form,
   FormControl,
@@ -12,31 +14,28 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form"
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@/components/ui/accordion"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { Slider } from "@/components/ui/slider"
+import { Switch } from "@/components/ui/switch"
+import updateRedditAgentBehavior from "@/mutations/agent/settings/updateRedditAgentBehavior"
+import { redditAgentBehaviorSchema } from "@/schemas/analytics/agent-settings-schema"
+import { toast } from "@/utils/toast"
+import { type RedditAgentSettings } from "@squib/db"
 import {
   BotIcon,
   CheckCircleIcon,
+  CompassIcon,
   MessageSquareIcon,
   MessageSquarePlusIcon,
   ThumbsUpIcon,
-  XSquareIcon,
   Users,
-  CompassIcon,
+  XSquareIcon,
 } from "lucide-react"
-import { Slider } from "@/components/ui/slider"
-import { Button } from "@/components/ui/button"
-import updateRedditAgentBehavior from "@/mutations/agent/settings/updateRedditAgentBehavior"
-import { toast } from "@/utils/toast"
-import { type RedditAgentSettings } from "@squib/db"
-import { Switch } from "@/components/ui/switch"
-import { Badge } from "@/components/ui/badge"
-import { Label } from "@/components/ui/label"
-import { Input } from "@/components/ui/input"
+import React from "react"
+import { useForm, UseFormReturn } from "react-hook-form"
+import z from "zod"
+import { useAgentAnalytics } from "../../analytics-provider"
 import { RedditSubredditControls } from "../timeline/filters/reddit-subreddit-controls"
 
 export const RedditAgentBehaviorFormCompact = () => {

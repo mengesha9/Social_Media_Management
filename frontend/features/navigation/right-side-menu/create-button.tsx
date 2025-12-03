@@ -1,15 +1,15 @@
 "use client"
 import LinkedinIcon from "@/components/interface/brand-icons/linkedin-icon"
-import TwitterIcon from "@/components/interface/brand-icons/twitter-icon"
 import RedditIcon from "@/components/interface/brand-icons/reddit-icon"
+import TwitterIcon from "@/components/interface/brand-icons/twitter-icon"
 import { Button } from "@/components/ui/button"
-import createNewAgent from "@/mutations/agent/createNewAgent"
-import { toast } from "@/utils/toast"
-import { useRouter } from "next/navigation"
-import React, { useState } from "react"
-import { Loader2 } from "lucide-react"
 import { trackAgentCreated, trackError } from "@/lib/posthog-events"
 import { trackTrialBehavior } from "@/lib/posthog-product-events"
+import createNewAgent from "@/mutations/agent/createNewAgent"
+import { toast } from "@/utils/toast"
+import { Loader2 } from "lucide-react"
+import { useRouter } from "next/navigation"
+import { useState } from "react"
 
 export default function CreateButton({
   client,

@@ -1,6 +1,6 @@
-import { NextRequest, NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
 import logger from "@squib/logger"
+import { NextRequest, NextResponse } from "next/server"
 
 export async function POST(request: NextRequest) {
   try {
@@ -17,23 +17,17 @@ export async function POST(request: NextRequest) {
 
     const agentApiUrl = process.env.NEXT_PUBLIC_GO_API_URL
     if (!agentApiUrl) {
-      return NextResponse.json(
-        { error: "Server configuration error" },
-        { status: 500 }
-      )
+      return NextResponse.json({ error: "Server configuration error" }, { status: 500 })
     }
 
-    const response = await fetch(
-      `${agentApiUrl}/tone/analytics/track-selection`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${session.access_token}`,
-        },
-        body: JSON.stringify(body),
-      }
-    )
+    const response = await fetch(`${agentApiUrl}/tone/analytics/track-selection`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${session.access_token}`,
+      },
+      body: JSON.stringify(body),
+    })
 
     if (!response.ok) {
       const error = await response.text()
@@ -41,10 +35,7 @@ export async function POST(request: NextRequest) {
         status: response.status,
         error,
       })
-      return NextResponse.json(
-        { error: "Failed to track selection" },
-        { status: response.status }
-      )
+      return NextResponse.json({ error: "Failed to track selection" }, { status: response.status })
     }
 
     const data = await response.json()
@@ -53,11 +44,6 @@ export async function POST(request: NextRequest) {
     logger.error("Failed to proxy track tone selection request", {
       error: error instanceof Error ? error.message : String(error),
     })
-    return NextResponse.json(
-      { error: "Failed to track selection" },
-      { status: 500 }
-    )
+    return NextResponse.json({ error: "Failed to track selection" }, { status: 500 })
   }
 }
-
-

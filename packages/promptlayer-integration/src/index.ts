@@ -1,6 +1,5 @@
-import { z } from "zod"
-import { logger } from "@squib/logger"
 import type { LLMObserver } from "@squib/llm"
+import { logger } from "@squib/logger"
 import { PromptLayer } from "promptlayer"
 import { PromptLayerClient } from "./api/client"
 
@@ -50,7 +49,11 @@ export class SigmaPromptLayer implements LLMObserver {
 
   // Enrich tracking object from DB by userId / agentId when available
   // Callers can use this before calling callLLM to auto-fill metadata
-  async enrichTrackingFromDb(args: { userId?: string; agentId?: string; tracking?: Record<string, any> }) {
+  async enrichTrackingFromDb(args: {
+    userId?: string
+    agentId?: string
+    tracking?: Record<string, any>
+  }) {
     try {
       // @ts-ignore - resolved via workspace path mapping at build time
       const { db, eq, usersTable, agentsTable } = await import("@squib/db")
@@ -72,14 +75,19 @@ export class SigmaPromptLayer implements LLMObserver {
 
       if (args.agentId) {
         const rows = await db
-          .select({ id: agentsTable.id, createdAt: agentsTable.createdAt, client: agentsTable.client })
+          .select({
+            id: agentsTable.id,
+            createdAt: agentsTable.createdAt,
+            client: agentsTable.client,
+          })
           .from(agentsTable)
           .where(eq(agentsTable.id, args.agentId))
           .limit(1)
         const agent = rows?.[0]
         if (agent) {
           enriched.agent_id = agent.id
-          enriched.agent_created_at = (agent.createdAt as any)?.toISOString?.() || String(agent.createdAt)
+          enriched.agent_created_at =
+            (agent.createdAt as any)?.toISOString?.() || String(agent.createdAt)
           const platform = String(agent.client || "").toLowerCase()
           if (platform) {
             enriched.platform = platform
@@ -123,7 +131,8 @@ export class SigmaPromptLayer implements LLMObserver {
     }
 
     const requestId: number | undefined = res?.request_id ?? res?.requestId
-    const version: number | undefined = res?.version ?? res?.prompt_blueprint?.prompt_version?.version
+    const version: number | undefined =
+      res?.version ?? res?.prompt_blueprint?.prompt_version?.version
 
     if (requestId) {
       // Track prompt with concrete version and label for A/B analytics
@@ -166,9 +175,7 @@ export class SigmaPromptLayer implements LLMObserver {
   }) {
     const client = new PromptLayer({ apiKey: this.apiKey })
     const platform = args.tracking?.platform
-    const baseTags = [
-      ...(platform ? ["surface:social", `channel:${platform}`] : []),
-    ]
+    const baseTags = [...(platform ? ["surface:social", `channel:${platform}`] : [])]
 
     if (args.provider === "openai") {
       const OpenAI = client.OpenAI as any
@@ -198,8 +205,12 @@ export class SigmaPromptLayer implements LLMObserver {
           ...(args.tracking?.user_name ? { user_name: args.tracking.user_name } : {}),
           ...(args.tracking?.user_email ? { user_email: args.tracking.user_email } : {}),
           ...(args.tracking?.agent_id ? { agent_id: args.tracking.agent_id } : {}),
-          ...(args.tracking?.agent_created_at ? { agent_created_at: args.tracking.agent_created_at } : {}),
-          ...(args.tracking?.agent_started_at ? { agent_started_at: args.tracking.agent_started_at } : {}),
+          ...(args.tracking?.agent_created_at
+            ? { agent_created_at: args.tracking.agent_created_at }
+            : {}),
+          ...(args.tracking?.agent_started_at
+            ? { agent_started_at: args.tracking.agent_started_at }
+            : {}),
         }
         await this.trackMetadata(plId, md)
 
@@ -212,7 +223,12 @@ export class SigmaPromptLayer implements LLMObserver {
             total_tokens: String(usage?.total_tokens),
           })
         } else {
-          const estimated = this.estimateTokensAndCost(JSON.stringify(args.messages), JSON.stringify(resp), args.model, "openai")
+          const estimated = this.estimateTokensAndCost(
+            JSON.stringify(args.messages),
+            JSON.stringify(resp),
+            args.model,
+            "openai",
+          )
           if (estimated) {
             await this.trackMetadata(plId, {
               prompt_tokens: String(estimated.promptTokens),
@@ -330,7 +346,12 @@ export class SigmaPromptLayer implements LLMObserver {
         await this.trackMetadata(requestId, metadata)
 
         // Token and cost estimation (best-effort)
-        const estimated = this.estimateTokensAndCost(String(payload.prompt ?? ""), this.stringifyContent(payload.parsedResponse), String(model), String(provider))
+        const estimated = this.estimateTokensAndCost(
+          String(payload.prompt ?? ""),
+          this.stringifyContent(payload.parsedResponse),
+          String(model),
+          String(provider),
+        )
         if (estimated) {
           await this.trackMetadata(requestId, {
             prompt_tokens: String(estimated.promptTokens),
@@ -461,8 +482,10 @@ export class SigmaPromptLayer implements LLMObserver {
         if (v == null) return ""
         if (typeof v === "string") return v
         if (typeof v === "object") {
-          if (Array.isArray(v)) return v.map((x) => (typeof x === "string" ? x : JSON.stringify(x))).join("\n")
-          if (v.messages && Array.isArray(v.messages)) return v.messages.map((m: any) => (m?.content ?? "")).join("\n")
+          if (Array.isArray(v))
+            return v.map((x) => (typeof x === "string" ? x : JSON.stringify(x))).join("\n")
+          if (v.messages && Array.isArray(v.messages))
+            return v.messages.map((m: any) => m?.content ?? "").join("\n")
           if (v.error) return String(v.error)
           return JSON.stringify(v)
         }
@@ -524,7 +547,11 @@ export class SigmaPromptLayer implements LLMObserver {
       const res = await fetch(`${this.baseUrl}/rest/track-metadata`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ api_key: this.apiKey, request_id: requestId, metadata: stringified }),
+        body: JSON.stringify({
+          api_key: this.apiKey,
+          request_id: requestId,
+          metadata: stringified,
+        }),
       })
       if (!res.ok) {
         const text = await res.text().catch(() => "")
@@ -544,7 +571,17 @@ export class SigmaPromptLayer implements LLMObserver {
     }
   }
 
-  private estimateTokensAndCost(prompt: string, completion: string, model: string, provider: string): { promptTokens: number; completionTokens: number; totalTokens: number; estimatedCost: number } | null {
+  private estimateTokensAndCost(
+    prompt: string,
+    completion: string,
+    model: string,
+    provider: string,
+  ): {
+    promptTokens: number
+    completionTokens: number
+    totalTokens: number
+    estimatedCost: number
+  } | null {
     const approxTokens = (text: string) => Math.max(1, Math.ceil(text.length / 4))
     const promptTokens = approxTokens(prompt)
     const completionTokens = approxTokens(completion)
@@ -577,4 +614,3 @@ export class SigmaPromptLayer implements LLMObserver {
 }
 
 export default SigmaPromptLayer
-

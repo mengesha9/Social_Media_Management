@@ -1,23 +1,21 @@
-import logger from "@squib/logger"
-import { CharacterFile, CharacterFileData } from "./client"
 import {
+  agentsTable,
+  and,
   db,
   eq,
-  postFeedbackDisplayTable,
-  InferSelectModel,
-  charactersTable,
-  onboardingTable,
-  agentsTable,
-  imageUploadsTable,
-  isNotNull,
-  and,
   ImageSummary,
+  imageUploadsTable,
+  InferSelectModel,
+  isNotNull,
+  onboardingTable,
 } from "@squib/db"
 import callLLM from "@squib/llm"
-import z from "zod"
-import { MemoryAdapter } from "../memory/MemoryAdapter"
-import { agentManager, ANTHROPIC_KEY } from "../index"
+import logger from "@squib/logger"
 import { randomUUID } from "crypto"
+import z from "zod"
+import { agentManager, ANTHROPIC_KEY } from "../index"
+import { MemoryAdapter } from "../memory/MemoryAdapter"
+import { CharacterFile } from "./client"
 
 export interface PostGenerationResult {
   id: string
@@ -231,10 +229,15 @@ export class CreationPostGenerationService {
       } catch (error) {
         retryCount++
         lastError = error as Error
-        logger.error(`[CreationPostGenerationService] Error generating post (attempt ${retryCount}/${maxRetries}):`, error)
+        logger.error(
+          `[CreationPostGenerationService] Error generating post (attempt ${retryCount}/${maxRetries}):`,
+          error,
+        )
 
         if (retryCount >= maxRetries) {
-          throw new Error(`Failed to generate post after ${maxRetries} attempts: ${lastError?.message}`)
+          throw new Error(
+            `Failed to generate post after ${maxRetries} attempts: ${lastError?.message}`,
+          )
         }
 
         // Add a small delay before retrying
@@ -313,11 +316,12 @@ export class CreationPostGenerationService {
     }
 
     // Add retry-specific guidance
-    const retryGuidance = previousLength !== undefined
-      ? `\n\n<retry_guidance>
+    const retryGuidance =
+      previousLength !== undefined
+        ? `\n\n<retry_guidance>
 Your previous attempt was ${previousLength} characters, which was ${
-          previousLength > maxLength ? "TOO LONG" : "TOO SHORT"
-        }.
+            previousLength > maxLength ? "TOO LONG" : "TOO SHORT"
+          }.
 TARGET: ${minLength}-${maxLength} characters
 ${
   previousLength > maxLength
@@ -329,7 +333,7 @@ ${
 - Aim for around ${Math.floor(minLength * 1.1)} characters`
 }
 </retry_guidance>`
-      : ""
+        : ""
 
     return `You are an AI agent, creating a ${platform} post that reflects your unique voice and perspective.
 

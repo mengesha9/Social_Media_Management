@@ -1,6 +1,6 @@
-import { db, tonePresetsTable, eq, and } from "@squib/db"
+import type { PlatformOverrides, ToneDistribution, ToneLabel } from "@squib/db"
+import { and, db, eq, tonePresetsTable } from "@squib/db"
 import { logger } from "@squib/logger"
-import type { ToneLabel, ToneDistribution, PlatformOverrides } from "@squib/db"
 
 export class TonePresetManager {
   async createPreset(params: {
@@ -64,11 +64,11 @@ export class TonePresetManager {
   async getActivePreset(agentId: string) {
     try {
       logger.info("🔍 Querying for active tone preset", { agentId })
-      
+
       const preset = await db.query.tonePresetsTable.findFirst({
         where: and(eq(tonePresetsTable.agentId, agentId), eq(tonePresetsTable.isActive, true)),
       })
-      
+
       if (preset) {
         logger.info("✅ Active preset found", {
           agentId,
@@ -78,7 +78,7 @@ export class TonePresetManager {
       } else {
         logger.info("⚠️ No active preset found for agent", { agentId })
       }
-      
+
       return preset
     } catch (error) {
       logger.error("❌ Failed to query active tone preset", {
@@ -100,5 +100,3 @@ export class TonePresetManager {
     logger.info("Deleted tone preset", { presetId })
   }
 }
-
-

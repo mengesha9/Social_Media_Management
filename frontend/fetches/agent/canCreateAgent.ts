@@ -1,11 +1,8 @@
 "use server"
 
-import { db, eq, agentsTable } from "@squib/db"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
-import {
-  calculateTotalAgentCreationBalance,
-  calculateTotalAgentCreationLimit,
-} from "@/lib/flowglad-helpers"
+import { calculateTotalAgentCreationLimit } from "@/lib/flowglad-helpers"
+import { agentsTable, db, eq } from "@squib/db"
 
 export async function canCreateAgent() {
   const { data: user, error } = await getUserInfo()

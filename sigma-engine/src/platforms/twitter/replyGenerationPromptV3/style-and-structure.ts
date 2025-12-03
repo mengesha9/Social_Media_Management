@@ -1,6 +1,6 @@
-import logger from "@squib/logger"
 import { InferSelectModel, charactersTable } from "@squib/db"
 import callLLM from "@squib/llm"
+import logger from "@squib/logger"
 import { ANTHROPIC_KEY } from "../../../index"
 
 /**
@@ -340,7 +340,7 @@ const replyMoods = [
 
 /**
  * Get style and structure instructions for Twitter reply generation V3
- * 
+ *
  * Similar to post generation but focused on reply-appropriate structures and moods
  */
 export async function getStyleAndStructureInstructions(
@@ -358,7 +358,8 @@ export async function getStyleAndStructureInstructions(
     // Get character style requirements
     const styleAll = character.style?.all?.join(", ") || "No specific general style requirements"
     const stylePost = character.style?.post?.join(", ") || "No specific reply style requirements"
-    const styleGuidelines = [styleAll, stylePost].filter((s) => s).join("; ") || "No specific style guidelines"
+    const styleGuidelines =
+      [styleAll, stylePost].filter((s) => s).join("; ") || "No specific style guidelines"
 
     logger.debug(
       `Selected ${selectedStructures.length} structures and ${selectedMoods.length} moods for Twitter reply generation`,
@@ -416,5 +417,3 @@ A single paragraph of reply guidance that feels natural for Twitter conversation
     return "Be authentic and engaging in your reply. Add value to the conversation."
   }
 }
-
-

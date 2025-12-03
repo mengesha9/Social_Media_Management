@@ -1,8 +1,8 @@
 import { Button } from "@/components/ui/button"
+import { toast } from "@/utils/toast"
 import { Bell } from "lucide-react"
 import Image from "next/image"
 import { useState } from "react"
-import { toast } from "@/utils/toast"
 
 interface EmptyStateProps {
   userId: string

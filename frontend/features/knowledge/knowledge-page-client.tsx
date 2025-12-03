@@ -1,7 +1,4 @@
 "use client"
-import React, { useEffect, useState } from "react"
-import { UserInfo } from "@/types/user"
-import { ChevronDown, BrainIcon, Check, BookOpenIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -9,9 +6,11 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import KnowledgeContent from "./knowledge-content"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { UserInfo } from "@/types/user"
+import { BrainIcon, Check, ChevronDown } from "lucide-react"
 import { useRouter, useSearchParams } from "next/navigation"
+import { useEffect, useState } from "react"
+import KnowledgeContent from "./knowledge-content"
 
 interface KnowledgePageClientProps {
   user: UserInfo<{ withAgents: true; withCharacters: true }>
@@ -19,16 +18,16 @@ interface KnowledgePageClientProps {
 
 export default function KnowledgePageClient({ user }: KnowledgePageClientProps) {
   const agents = user.agents || []
-  
+
   // Filter out draft agents
-  const activeAgents = agents.filter(agent => !agent.isDraft)
-  
+  const activeAgents = agents.filter((agent) => !agent.isDraft)
+
   // State for selected agent
   const router = useRouter()
   const searchParams = useSearchParams()
   const agentParam = searchParams?.get("agentId")
   const [selectedAgentId, setSelectedAgentId] = useState<string>(
-    activeAgents.length > 0 ? activeAgents[0].id : ""
+    activeAgents.length > 0 ? activeAgents[0].id : "",
   )
 
   useEffect(() => {
@@ -36,8 +35,8 @@ export default function KnowledgePageClient({ user }: KnowledgePageClientProps) 
       setSelectedAgentId(agentParam)
     }
   }, [agentParam, activeAgents])
-  
-  const selectedAgent = activeAgents.find(agent => agent.id === selectedAgentId)
+
+  const selectedAgent = activeAgents.find((agent) => agent.id === selectedAgentId)
 
   const handleAgentSelect = (agentId: string) => {
     setSelectedAgentId(agentId)
@@ -49,12 +48,16 @@ export default function KnowledgePageClient({ user }: KnowledgePageClientProps) 
       <div className="space-y-6">
         <div>
           <h2 className="text-2xl font-semibold">Knowledge Base</h2>
-          <p className="text-muted-foreground text-sm mt-1">Manage your agents' knowledge, memories, and training data</p>
+          <p className="text-muted-foreground mt-1 text-sm">
+            Manage your agents' knowledge, memories, and training data
+          </p>
         </div>
-        <div className="flex h-[60vh] flex-col items-center justify-center rounded-lg border bg-background-elevated">
-          <BrainIcon className="mb-4 h-12 w-12 text-muted-foreground" />
+        <div className="bg-background-elevated flex h-[60vh] flex-col items-center justify-center rounded-lg border">
+          <BrainIcon className="text-muted-foreground mb-4 h-12 w-12" />
           <h3 className="mb-2 text-xl font-semibold">No Active Agents</h3>
-          <p className="text-muted-foreground">Complete setting up your agents to manage their knowledge base.</p>
+          <p className="text-muted-foreground">
+            Complete setting up your agents to manage their knowledge base.
+          </p>
         </div>
       </div>
     )
@@ -64,7 +67,9 @@ export default function KnowledgePageClient({ user }: KnowledgePageClientProps) 
     <div className="space-y-6">
       <div>
         <h2 className="text-2xl font-semibold">Knowledge Base</h2>
-        <p className="text-muted-foreground text-sm mt-1">Manage your agents' knowledge, memories, and training data</p>
+        <p className="text-muted-foreground mt-1 text-sm">
+          Manage your agents' knowledge, memories, and training data
+        </p>
       </div>
 
       {/* {selectedAgent?.client === "twitter" && (
@@ -83,18 +88,17 @@ export default function KnowledgePageClient({ user }: KnowledgePageClientProps) 
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="outline" className="w-full sm:w-[250px] justify-between">
+            <Button variant="outline" className="w-full justify-between sm:w-[250px]">
               <span className="truncate">{selectedAgent?.name || "Select agent"}</span>
               <ChevronDown className="h-4 w-4 shrink-0 opacity-50" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent className="w-full sm:w-[250px]">
-            {activeAgents.map(agent => (
-              <DropdownMenuItem
-                key={agent.id}
-                onClick={() => handleAgentSelect(agent.id)}
-              >
-                <Check className={`mr-2 h-4 w-4 ${selectedAgentId === agent.id ? 'opacity-100' : 'opacity-0'}`} />
+            {activeAgents.map((agent) => (
+              <DropdownMenuItem key={agent.id} onClick={() => handleAgentSelect(agent.id)}>
+                <Check
+                  className={`mr-2 h-4 w-4 ${selectedAgentId === agent.id ? "opacity-100" : "opacity-0"}`}
+                />
                 <span className="truncate">{agent.name}</span>
               </DropdownMenuItem>
             ))}
@@ -104,9 +108,9 @@ export default function KnowledgePageClient({ user }: KnowledgePageClientProps) 
 
       {/* Knowledge Content */}
       {selectedAgent && (
-        <KnowledgeContent 
+        <KnowledgeContent
           key={selectedAgent.id}
-          agentId={selectedAgent.id} 
+          agentId={selectedAgent.id}
           agentName={selectedAgent.name}
           userId={user.id}
           userPlan={user.plan}

@@ -1,11 +1,8 @@
 "use client"
 
-import { useCallback, useMemo, useState } from "react"
-import { FlaggedActionRecord } from "@/types/flagged-action"
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Textarea } from "@/components/ui/textarea"
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import {
   Dialog,
   DialogContent,
@@ -15,11 +12,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog"
-import { toast } from "@/utils/toast"
-import { formatDistanceToNow } from "date-fns"
-import { trpc } from "@/lib/trpc/react"
-import { Loader2, RefreshCw, Send, Undo2, XCircle } from "lucide-react"
-import { trackContentInteraction } from "@/lib/posthog-product-events"
+import { Label } from "@/components/ui/label"
 import {
   Select,
   SelectContent,
@@ -27,7 +20,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { Label } from "@/components/ui/label"
+import { Textarea } from "@/components/ui/textarea"
+import { trackContentInteraction } from "@/lib/posthog-product-events"
+import { trpc } from "@/lib/trpc/react"
+import { FlaggedActionRecord } from "@/types/flagged-action"
+import { toast } from "@/utils/toast"
+import { formatDistanceToNow } from "date-fns"
+import { Loader2, RefreshCw, Send, Undo2, XCircle } from "lucide-react"
+import { useCallback, useMemo, useState } from "react"
 
 type FlaggedActionsPanelClientProps = {
   initialActions: FlaggedActionRecord[]

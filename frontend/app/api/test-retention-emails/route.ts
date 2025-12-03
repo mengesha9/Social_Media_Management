@@ -1,7 +1,7 @@
-import { NextRequest, NextResponse } from "next/server"
-import logger from "@squib/logger"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { createClient } from "@/lib/supabase/server"
+import logger from "@squib/logger"
+import { NextRequest, NextResponse } from "next/server"
 import { z } from "zod"
 
 const testEmailSchema = z.object({
@@ -15,35 +15,28 @@ export async function POST(request: NextRequest) {
     // Authenticate user
     const { data: user, error: authError } = await getUserInfo()
     if (authError || !user) {
-      return NextResponse.json(
-        { error: "Unauthorized" },
-        { status: 401 }
-      )
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
     }
 
     // Get session for agent-api authentication
     const supabase = await createClient()
-    const { data: { session } } = await supabase.auth.getSession()
-    
+    const {
+      data: { session },
+    } = await supabase.auth.getSession()
+
     if (!session) {
-      return NextResponse.json(
-        { error: "Unauthorized" },
-        { status: 401 }
-      )
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
     }
 
     const agentApiUrl = process.env.NEXT_PUBLIC_GO_API_URL
     if (!agentApiUrl) {
-      return NextResponse.json(
-        { error: "Server configuration error" },
-        { status: 500 }
-      )
+      return NextResponse.json({ error: "Server configuration error" }, { status: 500 })
     }
 
     // Check if this is a simple trigger all retention emails request
     const contentType = request.headers.get("content-type")
     let body = {}
-    
+
     if (contentType && contentType.includes("application/json")) {
       try {
         body = await request.json()
@@ -51,28 +44,25 @@ export async function POST(request: NextRequest) {
         // Empty body is fine for triggering all emails
       }
     }
-    
+
     // If no body provided, trigger all retention emails
     if (!body || Object.keys(body).length === 0) {
       // Trigger the retention email check with force=true for testing
-      const response = await fetch(
-        `${agentApiUrl}/express/retention/check-and-send`,
-        {
-          method: "POST",
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${session.access_token}`,
-          },
-          body: JSON.stringify({ force: true }),
-        }
-      )
+      const response = await fetch(`${agentApiUrl}/express/retention/check-and-send`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${session.access_token}`,
+        },
+        body: JSON.stringify({ force: true }),
+      })
 
       const data = await response.json()
 
       if (!response.ok) {
         return NextResponse.json(
           { error: data.error || "Failed to send retention emails" },
-          { status: response.status }
+          { status: response.status },
         )
       }
 
@@ -91,7 +81,7 @@ export async function POST(request: NextRequest) {
     if (!validatedData.success) {
       return NextResponse.json(
         { error: "Invalid request data", details: validatedData.error.flatten() },
-        { status: 400 }
+        { status: 400 },
       )
     }
 
@@ -101,7 +91,7 @@ export async function POST(request: NextRequest) {
     if (userId !== user.id) {
       return NextResponse.json(
         { error: "You can only test emails for your own account" },
-        { status: 403 }
+        { status: 403 },
       )
     }
 
@@ -121,17 +111,14 @@ export async function POST(request: NextRequest) {
 
       for (const type of emailTypes) {
         try {
-          const response = await fetch(
-            `${agentApiUrl}/express/retention/test/${type}/${userId}`,
-            {
-              method: "POST",
-              headers: {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${session.access_token}`,
-              },
-              body: JSON.stringify({ force }), // Use force parameter from request
-            }
-          )
+          const response = await fetch(`${agentApiUrl}/express/retention/test/${type}/${userId}`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${session.access_token}`,
+            },
+            body: JSON.stringify({ force }), // Use force parameter from request
+          })
 
           const data = await response.json()
           results.push({
@@ -148,8 +135,8 @@ export async function POST(request: NextRequest) {
         }
       }
 
-      const successCount = results.filter(r => r.success).length
-      const failedCount = results.filter(r => !r.success).length
+      const successCount = results.filter((r) => r.success).length
+      const failedCount = results.filter((r) => !r.success).length
 
       return NextResponse.json({
         success: successCount > 0,
@@ -163,11 +150,11 @@ export async function POST(request: NextRequest) {
         {
           method: "POST",
           headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${session.access_token}`,
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${session.access_token}`,
           },
           body: JSON.stringify({ force }), // Use force parameter from request
-        }
+        },
       )
 
       const data = await response.json()
@@ -175,7 +162,7 @@ export async function POST(request: NextRequest) {
       if (!response.ok) {
         return NextResponse.json(
           { error: data.error || "Failed to send test email" },
-          { status: response.status }
+          { status: response.status },
         )
       }
 
@@ -187,9 +174,6 @@ export async function POST(request: NextRequest) {
     }
   } catch (error) {
     logger.error("Error sending test retention email:", error)
-    return NextResponse.json(
-      { error: "Internal server error" },
-      { status: 500 }
-    )
+    return NextResponse.json({ error: "Internal server error" }, { status: 500 })
   }
 }

@@ -1,13 +1,13 @@
 "use client"
 
-import React, { useState } from "react"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Users, FileText, Database } from "lucide-react"
 import { AuthorForm } from "@/components/admin/linkedin/author-form"
 import { AuthorList } from "@/components/admin/linkedin/author-list"
 import { PostForm } from "@/components/admin/linkedin/post-form"
 import { PostList } from "@/components/admin/linkedin/post-list"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { Database, FileText, Users } from "lucide-react"
+import { useState } from "react"
 
 export default function LinkedInAdminPage() {
   const [activeTab, setActiveTab] = useState("posts")
@@ -102,7 +102,7 @@ export default function LinkedInAdminPage() {
               </Card>
             </div>
           </div>
-          
+
           <div>
             <PostList onRefresh={refreshPosts} />
           </div>

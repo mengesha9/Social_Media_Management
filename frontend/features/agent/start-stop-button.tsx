@@ -1,17 +1,15 @@
 import { Button } from "@/components/ui/button"
-import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip"
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
+import { trackAgentStarted, trackAgentStopped } from "@/lib/posthog-events"
 import { AgentInfo } from "@/types/agent"
+import { toast } from "@/utils/toast"
+import { useBilling } from "@flowglad/react"
 import { StopIcon } from "@heroicons/react/24/outline"
 import { Loader2, PlayIcon } from "lucide-react"
 import Link from "next/link"
-import { checkAgentStartEligibility } from "@/mutations/agent/checkAgentStartEligibility"
-import { toast } from "@/utils/toast"
 import { useRouter } from "next/navigation"
-import { trackAgentStarted, trackAgentStopped } from "@/lib/posthog-events"
-import { trackTrialBehavior } from "@/lib/posthog-product-events"
-import { useBilling } from "@flowglad/react"
-import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
 
 export default function StartStopButton({
   agent,

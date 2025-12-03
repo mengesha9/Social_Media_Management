@@ -9,8 +9,12 @@ export async function updateAgentCredentials(agentId: string, credentialsId: str
     if (!data || error) {
       return { foundCredentials: null, error: "User not found" }
     }
-    const foundAgent = data.agents.find((agent: InferSelectModel<typeof agentsTable>) => agent.id === agentId)
-    const foundCredentials = data.credentials.find((credential: any) => credential.id === credentialsId)
+    const foundAgent = data.agents.find(
+      (agent: InferSelectModel<typeof agentsTable>) => agent.id === agentId,
+    )
+    const foundCredentials = data.credentials.find(
+      (credential: any) => credential.id === credentialsId,
+    )
     if (!foundAgent || !foundCredentials) {
       return { foundCredentials: null, error: "Agent or credentials not found" }
     }

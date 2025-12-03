@@ -1,7 +1,7 @@
-import React, { Suspense } from "react"
-import CRMPanelClient from "./crm-panel-client"
 import { Card, CardContent, CardHeader } from "@/components/ui/card"
 import { UserInfo } from "@/types/user"
+import { Suspense } from "react"
+import CRMPanelClient from "./crm-panel-client"
 
 // Skeleton components for loading states
 function CRMDataSkeleton() {

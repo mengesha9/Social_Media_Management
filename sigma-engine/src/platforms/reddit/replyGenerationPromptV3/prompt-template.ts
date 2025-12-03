@@ -43,20 +43,29 @@ export function getPromptTemplate(data: PromptTemplateData): string {
 
   // Check for matching engagement rule if we have daily topics
   let engagementGuideline = ""
-  if (data.dailyEngagementRules && data.dailyEngagementRules.length > 0 && data.dailyTopics && data.dailyTopics.length > 0) {
+  if (
+    data.dailyEngagementRules &&
+    data.dailyEngagementRules.length > 0 &&
+    data.dailyTopics &&
+    data.dailyTopics.length > 0
+  ) {
     // Check if any daily topic matches an engagement rule
     for (const dailyTopic of data.dailyTopics) {
       const matchingRule = data.dailyEngagementRules.find(
-        (rule) => rule.topic.toLowerCase() === dailyTopic.toLowerCase()
+        (rule) => rule.topic.toLowerCase() === dailyTopic.toLowerCase(),
       )
       if (matchingRule) {
         engagementGuideline = matchingRule.guideline
-        logger.info(`✅ REDDIT COMMENT - Found engagement guideline for "${dailyTopic}": "${engagementGuideline}"`)
+        logger.info(
+          `✅ REDDIT COMMENT - Found engagement guideline for "${dailyTopic}": "${engagementGuideline}"`,
+        )
         break
       }
     }
     if (!engagementGuideline) {
-      logger.info(`❌ REDDIT COMMENT - No engagement guideline found for daily topics: ${data.dailyTopics.join(", ")}`)
+      logger.info(
+        `❌ REDDIT COMMENT - No engagement guideline found for daily topics: ${data.dailyTopics.join(", ")}`,
+      )
     }
   }
 
@@ -87,7 +96,7 @@ ${data.styleAndStructureInstructions ? `<style_and_structure>\n${data.styleAndSt
 
 <task>
 Write a thoughtful comment on this Reddit post that adds value to the discussion. Be authentic and sound like a real community member.
-${data.isDailyTopicRelated && data.dailyTopics ? `\n\nIMPORTANT - DAILY TOPIC CONTEXT: This post relates to your daily topics: ${data.dailyTopics.join(", ")}. Your comment should reflect your expertise and genuine interest in these priority topics.` : ''}${engagementGuideline ? `\n\nENGAGEMENT GUIDELINE: ${engagementGuideline}` : ''}
+${data.isDailyTopicRelated && data.dailyTopics ? `\n\nIMPORTANT - DAILY TOPIC CONTEXT: This post relates to your daily topics: ${data.dailyTopics.join(", ")}. Your comment should reflect your expertise and genuine interest in these priority topics.` : ""}${engagementGuideline ? `\n\nENGAGEMENT GUIDELINE: ${engagementGuideline}` : ""}
 </task>
 
 <reddit_requirements>
@@ -156,4 +165,3 @@ Reddit comment best practices:
 
 Respond with your comment content only.`
 }
-

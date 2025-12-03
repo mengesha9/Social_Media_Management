@@ -1,25 +1,22 @@
 "use server"
-import { db, actionsTable, eq, InferSelectModel, agentsTable } from "@squib/db"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
+import { actionsTable, agentsTable, db, eq, InferSelectModel } from "@squib/db"
 
-export const updateRedditPostTitle = async (
-  actionId: string,
-  title: string,
-) => {
+export const updateRedditPostTitle = async (actionId: string, title: string) => {
   try {
     if (!actionId || typeof actionId !== "string") {
       return { data: null, error: "Invalid action ID" }
     }
-    
+
     if (!title || typeof title !== "string") {
       return { data: null, error: "Invalid title" }
     }
-    
+
     const maxTitleLength = 300 // Reddit's max title length
     if (title.length > maxTitleLength) {
       return { data: null, error: `Title exceeds maximum length of ${maxTitleLength} characters` }
     }
-    
+
     const { data, error } = await getUserInfo({ withAgents: true })
     if (error || !data) {
       return { data: null, error: "Failed to get user info" }
@@ -35,8 +32,10 @@ export const updateRedditPostTitle = async (
     if (!currentAction) {
       return { data: null, error: "Action not found" }
     }
-    
-    const userOwnsAction = data.agents.some((agent: InferSelectModel<typeof agentsTable>) => agent.id === currentAction.agentId)
+
+    const userOwnsAction = data.agents.some(
+      (agent: InferSelectModel<typeof agentsTable>) => agent.id === currentAction.agentId,
+    )
     if (!userOwnsAction) {
       return { data: null, error: "Unauthorized: You don't have access to this action" }
     }
@@ -72,4 +71,3 @@ export const updateRedditPostTitle = async (
     return { data: null, error: "Failed to update Reddit post title" }
   }
 }
-

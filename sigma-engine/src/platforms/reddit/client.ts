@@ -1,28 +1,27 @@
-import logger from "@squib/logger"
-import { PlatformClient } from "../PlatformClient"
 import {
   actionsTable,
   agentsTable,
   db,
-  eq,
-  and,
   desc,
+  eq,
   InferSelectModel,
+  oauthTokensTable,
   RedditActionData,
   RedditAgentSettings,
-  RedditCredentialsOAuth,
-  oauthTokensTable,
-  RedditPostData,
   RedditCommentData,
-  RedditUpvoteData,
+  RedditCredentialsOAuth,
   RedditDownvoteData,
+  RedditPostData,
+  RedditUpvoteData,
 } from "@squib/db"
+import logger from "@squib/logger"
+import { RedditOAuthClient, RedditTokens } from "@squib/reddit-oauth"
 import { FullRedditAgent } from "../../types/agent"
+import { AgentProxyConfig } from "../../utils/getAgentProxy"
+import { PlatformClient } from "../PlatformClient"
 import { RedditFetchClient } from "./fetch"
 import { RedditInteractionClient } from "./interaction"
 import { RedditPostClient } from "./post"
-import { AgentProxyConfig } from "../../utils/getAgentProxy"
-import { RedditOAuthClient, RedditTokens } from "@squib/reddit-oauth"
 
 export class RedditClient extends PlatformClient {
   private rateLimitWindow: Map<string, number> = new Map()
@@ -36,7 +35,12 @@ export class RedditClient extends PlatformClient {
   private proxyConfig: AgentProxyConfig
   private runtime?: any
 
-  constructor(agentData: FullRedditAgent, runtime?: any, proxyConfig?: AgentProxyConfig, databaseScheduler?: any) {
+  constructor(
+    agentData: FullRedditAgent,
+    runtime?: any,
+    proxyConfig?: AgentProxyConfig,
+    databaseScheduler?: any,
+  ) {
     super()
     this.agentData = agentData
     this.credentials = agentData.credentials.data as RedditCredentialsOAuth
@@ -46,7 +50,12 @@ export class RedditClient extends PlatformClient {
 
     // OAuth client will be initialized in start() method
     this.fetchClient = new RedditFetchClient(agentData, runtime, this.proxyConfig)
-    this.interactionClient = new RedditInteractionClient(agentData, runtime, this.fetchClient, this.proxyConfig)
+    this.interactionClient = new RedditInteractionClient(
+      agentData,
+      runtime,
+      this.fetchClient,
+      this.proxyConfig,
+    )
     // Post client will be created after OAuth client is initialized
   }
 
@@ -56,14 +65,14 @@ export class RedditClient extends PlatformClient {
       if (!this.oauthClient) {
         return false
       }
-      
+
       // Test authentication by making a simple API call
-      const response = await this.oauthClient.makeRequest('/api/v1/me')
+      const response = await this.oauthClient.makeRequest("/api/v1/me")
       return response.status === 200
     } catch (error) {
       logger.error("Reddit authentication check failed", {
-        area: 'reddit',
-        event: 'auth_check_failed',
+        area: "reddit",
+        event: "auth_check_failed",
         agentId: this.agentData.id,
         credentialsId: this.agentData.credentials.id,
         error: error instanceof Error ? error.message : String(error),
@@ -78,19 +87,19 @@ export class RedditClient extends PlatformClient {
       if (!this.credentials?.oauthData?.accessToken) {
         return false
       }
-      
+
       // Check if tokens are not expired
       const expiresAt = new Date(this.credentials.oauthData.expiresAt)
       if (expiresAt <= new Date()) {
         // Tokens might be expired but could be refreshed
         return !!this.credentials.oauthData.refreshToken
       }
-      
+
       return true
     } catch (error) {
       logger.error("Reddit validity check failed", {
-        area: 'reddit',
-        event: 'validity_check_failed',
+        area: "reddit",
+        event: "validity_check_failed",
         agentId: this.agentData.id,
         credentialsId: this.agentData.credentials.id,
         error: error instanceof Error ? error.message : String(error),
@@ -113,11 +122,11 @@ export class RedditClient extends PlatformClient {
         .limit(1)
 
       if (latestTokens.length === 0) {
-        throw new Error('No OAuth tokens found in database')
+        throw new Error("No OAuth tokens found in database")
       }
 
       const tokens = latestTokens[0]
-      
+
       // Update local credentials with latest tokens from database
       this.credentials.oauthData.accessToken = tokens.accessToken
       if (tokens.refreshToken) {
@@ -127,10 +136,10 @@ export class RedditClient extends PlatformClient {
         this.credentials.oauthData.expiresAt = tokens.expiresAt
       }
 
-      logger.info('Reddit OAuth credentials loaded from database', {
-        area: 'reddit',
-        event: 'oauth_loaded_latest_tokens',
-        context: 'RedditClient.initializeOAuthClient',
+      logger.info("Reddit OAuth credentials loaded from database", {
+        area: "reddit",
+        event: "oauth_loaded_latest_tokens",
+        context: "RedditClient.initializeOAuthClient",
         agentId: this.agentData.id,
         userId: this.agentData.userId,
         credentialsId: this.agentData.credentials.id,
@@ -139,7 +148,7 @@ export class RedditClient extends PlatformClient {
         hasRefreshToken: !!this.credentials.oauthData.refreshToken,
         expiresAt: this.credentials.oauthData.expiresAt,
         isExpired: new Date(this.credentials.oauthData.expiresAt) <= new Date(),
-        timestamp: new Date().toISOString()
+        timestamp: new Date().toISOString(),
       })
 
       this.oauthClient = new RedditOAuthClient(
@@ -153,7 +162,7 @@ export class RedditClient extends PlatformClient {
         async (error: Error) => {
           // Handle OAuth authentication failures
           await this.handleOAuthFailure(error)
-        }
+        },
       )
 
       // Initialize post client with OAuth client
@@ -161,19 +170,19 @@ export class RedditClient extends PlatformClient {
         this.agentData,
         this.oauthClient,
         this.runtime,
-        this.proxyConfig
+        this.proxyConfig,
       )
     } catch (error) {
       logger.error("Failed to initialize Reddit OAuth client", {
-        area: 'reddit',
-        event: 'oauth_client_init_failed',
-        context: 'RedditClient.initializeOAuthClient',
+        area: "reddit",
+        event: "oauth_client_init_failed",
+        context: "RedditClient.initializeOAuthClient",
         agentId: this.agentData.id,
         userId: this.agentData.userId,
         credentialsId: this.agentData.credentials.id,
         error: error instanceof Error ? error.message : String(error),
         stack: error instanceof Error ? error.stack : undefined,
-        timestamp: new Date().toISOString()
+        timestamp: new Date().toISOString(),
       })
       throw error
     }
@@ -185,7 +194,7 @@ export class RedditClient extends PlatformClient {
    */
   private async updateTokensInDatabase(tokens: RedditTokens): Promise<void> {
     const loggerCtx = {
-      context: 'RedditClient.updateTokensInDatabase',
+      context: "RedditClient.updateTokensInDatabase",
       agentId: this.agentData.id,
       userId: this.agentData.userId,
       credentialsId: this.agentData.credentials.id,
@@ -197,7 +206,7 @@ export class RedditClient extends PlatformClient {
         credentialsId: this.agentData.credentials.id,
         accessToken: tokens.accessToken,
         refreshToken: tokens.refreshToken,
-        tokenType: 'bearer',
+        tokenType: "bearer",
         expiresAt: tokens.expiresAt,
         scope: tokens.scope,
         createdAt: new Date(),
@@ -210,8 +219,8 @@ export class RedditClient extends PlatformClient {
     for (let attempt = 1; attempt <= maxAttempts; attempt++) {
       try {
         logger.info("Updating Reddit OAuth tokens in database", {
-          area: 'reddit',
-          event: 'oauth_refresh_persist_attempt',
+          area: "reddit",
+          event: "oauth_refresh_persist_attempt",
           ...loggerCtx,
           hasAccessToken: !!tokens.accessToken,
           hasRefreshToken: !!tokens.refreshToken,
@@ -232,8 +241,8 @@ export class RedditClient extends PlatformClient {
         }
 
         logger.info("Reddit OAuth tokens updated successfully", {
-          area: 'reddit',
-          event: 'oauth_refresh_persisted',
+          area: "reddit",
+          event: "oauth_refresh_persisted",
           ...loggerCtx,
           attempt,
           timestamp: new Date().toISOString(),
@@ -242,8 +251,8 @@ export class RedditClient extends PlatformClient {
       } catch (error) {
         const backoffMs = Math.min(200, 50 * attempt) + Math.floor(Math.random() * 50)
         logger.error("Failed to update Reddit OAuth tokens in database", {
-          area: 'reddit',
-          event: 'oauth_refresh_persist_failed',
+          area: "reddit",
+          event: "oauth_refresh_persist_failed",
           ...loggerCtx,
           error: error instanceof Error ? error.message : String(error),
           attempt,
@@ -263,27 +272,27 @@ export class RedditClient extends PlatformClient {
    */
   private async handleOAuthFailure(error: Error): Promise<void> {
     logger.error("Reddit OAuth authentication failed", {
-      area: 'reddit',
-      event: 'oauth_failure',
-      context: 'RedditClient.handleOAuthFailure',
+      area: "reddit",
+      event: "oauth_failure",
+      context: "RedditClient.handleOAuthFailure",
       agentId: this.agentData.id,
       userId: this.agentData.userId,
       credentialsId: this.agentData.credentials.id,
       error: error.message,
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
     })
 
     // Update agent status to indicate authentication failure
     await db
       .update(agentsTable)
       .set({
-        status: 'stopped',
-        statusReason: 'Reddit authentication failed. Please reconnect your Reddit account.',
+        status: "stopped",
+        statusReason: "Reddit authentication failed. Please reconnect your Reddit account.",
         lastActivity: new Date(),
       })
       .where(eq(agentsTable.id, this.agentData.id))
 
-      if (this.agentData.userId) {
+    if (this.agentData.userId) {
       try {
         const { sendReauthNotification } = await import("../../utils/sendReauthNotification")
         await sendReauthNotification(
@@ -291,22 +300,22 @@ export class RedditClient extends PlatformClient {
           this.agentData.id,
           "reddit",
           "reauth_needed",
-          error.message
+          error.message,
         )
       } catch (emailError) {
         logger.error("Failed to send reauth notification email:", emailError)
       }
     } else {
       logger.warn("Cannot send reauth notification email: agent has no userId", {
-        agentId: this.agentData.id
+        agentId: this.agentData.id,
       })
     }
   }
 
   async start(): Promise<void> {
     logger.info("Starting Reddit client", {
-      area: 'reddit',
-      event: 'engine_start',
+      area: "reddit",
+      event: "engine_start",
       agentId: this.agentData.id,
       credentialsId: this.agentData.credentials.id,
       username: this.credentials.username,
@@ -319,9 +328,10 @@ export class RedditClient extends PlatformClient {
 
       // Create API client wrapper for fetch client
       const apiClient = new (await import("@squib/reddit-oauth")).RedditAPIClient(
-        (endpoint: string, options?: RequestInit) => this.oauthClient.makeRequest(endpoint, options)
+        (endpoint: string, options?: RequestInit) =>
+          this.oauthClient.makeRequest(endpoint, options),
       )
-      
+
       // Set API client on fetch client
       this.fetchClient.setAPIClient(apiClient)
 
@@ -338,14 +348,14 @@ export class RedditClient extends PlatformClient {
       await this.postClient.start()
 
       logger.info("Reddit client started successfully", {
-        area: 'reddit',
-        event: 'engine_started',
+        area: "reddit",
+        event: "engine_started",
         agentId: this.agentData.id,
       })
     } catch (error) {
       logger.error("Failed to start Reddit client", {
-        area: 'reddit',
-        event: 'engine_start_failed',
+        area: "reddit",
+        event: "engine_start_failed",
         agentId: this.agentData.id,
         credentialsId: this.agentData.credentials.id,
         error: error instanceof Error ? error.message : String(error),
@@ -356,8 +366,8 @@ export class RedditClient extends PlatformClient {
 
   async stop(): Promise<void> {
     logger.info("Stopping Reddit client", {
-      area: 'reddit',
-      event: 'engine_stop',
+      area: "reddit",
+      event: "engine_stop",
       agentId: this.agentData.id,
     })
 
@@ -367,14 +377,14 @@ export class RedditClient extends PlatformClient {
       await this.postClient.stop()
 
       logger.info("Reddit client stopped successfully", {
-        area: 'reddit',
-        event: 'engine_stopped',
+        area: "reddit",
+        event: "engine_stopped",
         agentId: this.agentData.id,
       })
     } catch (error) {
       logger.error("Error stopping Reddit client", {
-        area: 'reddit',
-        event: 'engine_stop_failed',
+        area: "reddit",
+        event: "engine_stop_failed",
         agentId: this.agentData.id,
         error: error instanceof Error ? error.message : String(error),
       })
@@ -383,7 +393,7 @@ export class RedditClient extends PlatformClient {
 
   async post(action: InferSelectModel<typeof actionsTable>): Promise<any> {
     const actionData = action.data as RedditPostData
-    
+
     if (!this.postClient) {
       throw new Error("Reddit post client not initialized")
     }
@@ -401,7 +411,7 @@ export class RedditClient extends PlatformClient {
         actionData.subreddit,
         actionData.title,
         actionData.content,
-        actionData.url
+        actionData.url,
       )
 
       logger.info("Reddit post created successfully", {
@@ -424,7 +434,7 @@ export class RedditClient extends PlatformClient {
 
   async comment(action: InferSelectModel<typeof actionsTable>): Promise<any> {
     const actionData = action.data as RedditCommentData
-    
+
     if (!this.interactionClient) {
       throw new Error("Reddit interaction client not initialized")
     }
@@ -439,7 +449,7 @@ export class RedditClient extends PlatformClient {
     try {
       const result = await this.interactionClient.postComment(
         actionData.parentId,
-        actionData.content
+        actionData.content,
       )
 
       logger.info("Reddit comment created successfully", {
@@ -461,7 +471,7 @@ export class RedditClient extends PlatformClient {
 
   async upvote(action: InferSelectModel<typeof actionsTable>): Promise<any> {
     const actionData = action.data as RedditUpvoteData
-    
+
     if (!this.interactionClient) {
       throw new Error("Reddit interaction client not initialized")
     }
@@ -494,7 +504,7 @@ export class RedditClient extends PlatformClient {
 
   async downvote(action: InferSelectModel<typeof actionsTable>): Promise<any> {
     const actionData = action.data as RedditDownvoteData
-    
+
     if (!this.interactionClient) {
       throw new Error("Reddit interaction client not initialized")
     }
@@ -545,7 +555,7 @@ export class RedditClient extends PlatformClient {
         .set({
           status: "approved",
           data: updatedActionData as any,
-          updatedAt: new Date()
+          updatedAt: new Date(),
         })
         .where(eq(actionsTable.id, action.id))
 
@@ -565,8 +575,8 @@ export class RedditClient extends PlatformClient {
 
       // Check if error is a structured error with code property (FLAIR_REQUIRED, LINK_REQUIRED)
       let updatedData = action.data
-      
-      if (error.code === 'FLAIR_REQUIRED' || error.code === 'LINK_REQUIRED') {
+
+      if (error.code === "FLAIR_REQUIRED" || error.code === "LINK_REQUIRED") {
         // This is a structured error from post.ts - enrich action data
         updatedData = {
           ...action.data,
@@ -576,26 +586,26 @@ export class RedditClient extends PlatformClient {
           suggestedLinks: error.suggestedLinks || [],
           requiresUserInput: true,
         } as any
-        
+
         logger.info("Saved structured error data for user retry", {
           agentId: this.agentData.id,
           actionId: action.id,
           errorCode: error.code,
-          hasFlairs: !!(error.availableFlairs?.length),
-          hasSuggestedLinks: !!(error.suggestedLinks?.length),
+          hasFlairs: !!error.availableFlairs?.length,
+          hasSuggestedLinks: !!error.suggestedLinks?.length,
         })
       }
 
       // Mark action as failed with enriched data
       await db
         .update(actionsTable)
-        .set({ 
-          status: 'failed',
+        .set({
+          status: "failed",
           data: updatedData,
-          updatedAt: new Date()
+          updatedAt: new Date(),
         })
         .where(eq(actionsTable.id, action.id))
-      
+
       throw error
     }
   }
@@ -612,8 +622,14 @@ export class RedditClient extends PlatformClient {
   ): Promise<InferSelectModel<typeof actionsTable>> {
     try {
       // For Reddit, images are not supported for posting – ignore any provided images and analysis flags
-      const generatedPost = await this.postClient.generatePost(context, [], false, subreddit, ephemeralContext)
-      
+      const generatedPost = await this.postClient.generatePost(
+        context,
+        [],
+        false,
+        subreddit,
+        ephemeralContext,
+      )
+
       // Create the action
       const [action] = await db
         .insert(actionsTable)
@@ -627,7 +643,7 @@ export class RedditClient extends PlatformClient {
           updatedAt: new Date(),
         })
         .returning()
-      
+
       logger.info("Manual Reddit post created", {
         agentId: this.agentData.id,
         actionId: action.id,
@@ -635,7 +651,7 @@ export class RedditClient extends PlatformClient {
         hasImages: false,
         userSelectedSubreddit: subreddit,
       })
-      
+
       return action
     } catch (error) {
       logger.error("Failed to create manual Reddit post", {
@@ -651,7 +667,9 @@ export class RedditClient extends PlatformClient {
    * Execute a single approved action
    * Returns updated action data with posted field for posts
    */
-  private async executeApprovedAction(action: InferSelectModel<typeof actionsTable>): Promise<RedditActionData> {
+  private async executeApprovedAction(
+    action: InferSelectModel<typeof actionsTable>,
+  ): Promise<RedditActionData> {
     const actionData = action.data as RedditActionData
 
     logger.info("Executing approved Reddit action", {
@@ -662,14 +680,16 @@ export class RedditClient extends PlatformClient {
     })
 
     switch (action.type) {
-      case 'comment':
+      case "comment":
         const commentData = actionData as RedditCommentData
         // Try multiple fields to find the parent fullname
-        const parentFullname = commentData.parentId?.startsWith('t')
-          ? commentData.parentId  // Already a fullname
-          : (commentData.parentPost?.id ? `t3_${commentData.parentPost.id}` : `t3_${commentData.parentId}`)
+        const parentFullname = commentData.parentId?.startsWith("t")
+          ? commentData.parentId // Already a fullname
+          : commentData.parentPost?.id
+            ? `t3_${commentData.parentPost.id}`
+            : `t3_${commentData.parentId}`
 
-        const commentText = commentData.content || ''
+        const commentText = commentData.content || ""
 
         logger.info("Executing Reddit comment", {
           agentId: this.agentData.id,
@@ -688,12 +708,12 @@ export class RedditClient extends PlatformClient {
             ...commentData,
             posted: {
               id: createdCommentId,
-            }
+            },
           } as any
         }
         break
 
-      case 'post':
+      case "post":
         const postData = actionData as RedditPostData
 
         logger.info("Executing Reddit post", {
@@ -710,7 +730,7 @@ export class RedditClient extends PlatformClient {
         const variations = (postData as any).variations as Array<{ content: string }> | undefined
         if (variations && variations[selectedIndex] && variations[selectedIndex].content) {
           chosenContent = variations[selectedIndex].content
-        } else if (typeof (postData as any).content === 'string') {
+        } else if (typeof (postData as any).content === "string") {
           chosenContent = (postData as any).content
         } else if ((postData as any).content?.text) {
           chosenContent = (postData as any).content.text
@@ -738,7 +758,7 @@ export class RedditClient extends PlatformClient {
         const createdPostUrl: string | undefined = postDataRoot?.url || postResult?.url
 
         // Extract just the post ID without the t3_ prefix for auto-reply monitoring
-        const createdPostId = createdPostName?.startsWith('t3_')
+        const createdPostId = createdPostName?.startsWith("t3_")
           ? createdPostName.substring(3)
           : createdPostName
 
@@ -761,17 +781,21 @@ export class RedditClient extends PlatformClient {
             id: createdPostId,
             name: createdPostName,
             url: createdPostUrl,
-          }
+          },
         } as any
 
-      case 'upvote':
+      case "upvote":
         const upvoteData = actionData as RedditUpvoteData
         // Try multiple fields to find the target fullname
-        const upvoteFullname = (upvoteData.targetId?.startsWith('t')
-            ? upvoteData.targetId
-            : (upvoteData.targetType === 'comment'
-                ? (upvoteData.targetComment?.id ? `t1_${upvoteData.targetComment.id}` : `t1_${upvoteData.targetId}`)
-                : (upvoteData.targetPost?.id ? `t3_${upvoteData.targetPost.id}` : `t3_${upvoteData.targetId}`)))
+        const upvoteFullname = upvoteData.targetId?.startsWith("t")
+          ? upvoteData.targetId
+          : upvoteData.targetType === "comment"
+            ? upvoteData.targetComment?.id
+              ? `t1_${upvoteData.targetComment.id}`
+              : `t1_${upvoteData.targetId}`
+            : upvoteData.targetPost?.id
+              ? `t3_${upvoteData.targetPost.id}`
+              : `t3_${upvoteData.targetId}`
 
         logger.info("Executing Reddit upvote", {
           agentId: this.agentData.id,
@@ -782,14 +806,18 @@ export class RedditClient extends PlatformClient {
         await this.interactionClient.vote(upvoteFullname, 1)
         break
 
-      case 'downvote':
+      case "downvote":
         const downvoteData = actionData as RedditDownvoteData
         // Try multiple fields to find the target fullname
-        const downvoteFullname = (downvoteData.targetId?.startsWith('t')
-            ? downvoteData.targetId
-            : (downvoteData.targetType === 'comment'
-                ? (downvoteData.targetComment?.id ? `t1_${downvoteData.targetComment.id}` : `t1_${downvoteData.targetId}`)
-                : (downvoteData.targetPost?.id ? `t3_${downvoteData.targetPost.id}` : `t3_${downvoteData.targetId}`)))
+        const downvoteFullname = downvoteData.targetId?.startsWith("t")
+          ? downvoteData.targetId
+          : downvoteData.targetType === "comment"
+            ? downvoteData.targetComment?.id
+              ? `t1_${downvoteData.targetComment.id}`
+              : `t1_${downvoteData.targetId}`
+            : downvoteData.targetPost?.id
+              ? `t3_${downvoteData.targetPost.id}`
+              : `t3_${downvoteData.targetId}`
 
         logger.info("Executing Reddit downvote", {
           agentId: this.agentData.id,

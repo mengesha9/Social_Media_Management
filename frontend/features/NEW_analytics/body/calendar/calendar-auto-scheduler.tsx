@@ -1,16 +1,5 @@
 "use client"
 
-import { useEffect, useMemo, useState } from "react"
-import { Button } from "@/components/ui/button"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Badge } from "@/components/ui/badge"
-import { toast } from "@/utils/toast"
-import { useAgentAnalytics } from "@/features/NEW_analytics/analytics-provider"
-import { getCadenceSnapshot, recomputeCadenceSnapshot } from "@/fetches/analytics/getCadenceSnapshot"
-import { CadenceSnapshot } from "@squib/db"
-import { formatDistanceToNowStrict } from "date-fns"
-import { RefreshCw, Sparkles, Trash2 } from "lucide-react"
-import { autoScheduleCalendar, clearCalendarEntries } from "@/fetches/calendar"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -21,6 +10,25 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
+import { Button } from "@/components/ui/button"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
+import { useAgentAnalytics } from "@/features/NEW_analytics/analytics-provider"
+import {
+  getCadenceSnapshot,
+  recomputeCadenceSnapshot,
+} from "@/fetches/analytics/getCadenceSnapshot"
+import { autoScheduleCalendar, clearCalendarEntries } from "@/fetches/calendar"
+import { toast } from "@/utils/toast"
+import { CadenceSnapshot } from "@squib/db"
+import { formatDistanceToNowStrict } from "date-fns"
+import { RefreshCw, Sparkles, Trash2 } from "lucide-react"
+import { useEffect, useMemo, useState } from "react"
 
 type SchedulingMode = "authentic" | "engagement_max"
 
@@ -117,12 +125,13 @@ export default function CalendarAutoScheduler() {
 
       const totalScheduled = (result?.scheduledCount ?? 0) + (result?.generatedCount ?? 0)
       const placeholderCount = result?.placeholderCount ?? 0
-      
+
       toast({
         title: "Auto scheduling complete",
-        description: placeholderCount > 0
-          ? `Scheduled ${totalScheduled} items with content. ${placeholderCount} placeholders created - click to generate content.`
-          : `Scheduled ${totalScheduled} items.`,
+        description:
+          placeholderCount > 0
+            ? `Scheduled ${totalScheduled} items with content. ${placeholderCount} placeholders created - click to generate content.`
+            : `Scheduled ${totalScheduled} items.`,
       })
     } catch (error) {
       toast({
@@ -170,12 +179,14 @@ export default function CalendarAutoScheduler() {
       avgReplies: snapshot.avgRepliesPerWeek.toFixed(1),
       avgEngagements: snapshot.avgEngagementsPerWeek.toFixed(1),
       preferredDay: snapshot.preferredDays?.[0]?.day ?? "Unknown",
-      lastUpdated: formatDistanceToNowStrict(new Date(snapshot.dataWindow.end), { addSuffix: true }),
+      lastUpdated: formatDistanceToNowStrict(new Date(snapshot.dataWindow.end), {
+        addSuffix: true,
+      }),
     }
   }, [snapshot])
 
   return (
-    <div className="bg-card rounded-lg border p-4 space-y-4">
+    <div className="bg-card space-y-4 rounded-lg border p-4">
       <div className="flex items-start justify-between gap-4">
         <div>
           <h3 className="text-base font-semibold">Auto Schedule</h3>
@@ -235,7 +246,6 @@ export default function CalendarAutoScheduler() {
         </div>
       </div>
 
-
       <div className="grid grid-cols-2 gap-2">
         <Button
           className="w-full"
@@ -262,7 +272,8 @@ export default function CalendarAutoScheduler() {
           <AlertDialogHeader>
             <AlertDialogTitle>Clear Calendar</AlertDialogTitle>
             <AlertDialogDescription>
-              Are you sure you want to clear all scheduled entries from the calendar? This will remove all pending and scheduled posts. This action cannot be undone.
+              Are you sure you want to clear all scheduled entries from the calendar? This will
+              remove all pending and scheduled posts. This action cannot be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -280,4 +291,3 @@ export default function CalendarAutoScheduler() {
     </div>
   )
 }
-

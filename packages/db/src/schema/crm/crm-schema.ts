@@ -1,13 +1,4 @@
-import {
-  pgTable,
-  text,
-  timestamp,
-  uuid,
-  integer,
-  jsonb,
-  boolean,
-  pgEnum,
-} from "drizzle-orm/pg-core";
+import { integer, jsonb, pgEnum, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core"
 
 // Enums for lifecycle stages and activity types
 export const lifecycleStageEnum = pgEnum("lifecycle_stage", [
@@ -25,7 +16,7 @@ export const lifecycleStageEnum = pgEnum("lifecycle_stage", [
   "churned_customer",
   "paused_customer",
   "lost_contact",
-]);
+])
 
 export const activityTypeEnum = pgEnum("activity_type", [
   "note",
@@ -33,14 +24,14 @@ export const activityTypeEnum = pgEnum("activity_type", [
   "email",
   "meeting",
   "task",
-]);
+])
 
 export const syncStatusEnum = pgEnum("sync_status", [
   "pending",
   "in_progress",
   "completed",
   "failed",
-]);
+])
 
 // Companies table
 export const crmCompaniesTable = pgTable("crm_companies", {
@@ -66,7 +57,7 @@ export const crmCompaniesTable = pgTable("crm_companies", {
 
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
-});
+})
 
 // Contacts table
 export const crmContactsTable = pgTable("crm_contacts", {
@@ -111,7 +102,7 @@ export const crmContactsTable = pgTable("crm_contacts", {
 
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
-});
+})
 
 // Activities table for notes, calls, emails, etc.
 export const crmActivitiesTable = pgTable("crm_activities", {
@@ -148,7 +139,7 @@ export const crmActivitiesTable = pgTable("crm_activities", {
 
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
-});
+})
 
 // Sync logs table to track synchronization events
 export const crmSyncLogsTable = pgTable("crm_sync_logs", {
@@ -186,26 +177,23 @@ export const crmSyncLogsTable = pgTable("crm_sync_logs", {
 
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
-});
+})
 
 // Contact lifecycle history table to track stage changes over time
-export const crmContactLifecycleHistoryTable = pgTable(
-  "crm_contact_lifecycle_history",
-  {
-    id: uuid("id").primaryKey().notNull().defaultRandom(),
-    contactId: uuid("contact_id")
-      .notNull()
-      .references(() => crmContactsTable.id, { onDelete: "cascade" }),
-    previousStage: lifecycleStageEnum("previous_stage"),
-    newStage: lifecycleStageEnum("new_stage").notNull(),
-    changedAt: timestamp("changed_at").notNull().defaultNow(),
-    syncLogId: uuid("sync_log_id").references(() => crmSyncLogsTable.id),
-    source: text("source").default("hubspot_sync"), // 'hubspot_sync', 'manual', 'webhook', etc.
-    notes: text("notes"),
+export const crmContactLifecycleHistoryTable = pgTable("crm_contact_lifecycle_history", {
+  id: uuid("id").primaryKey().notNull().defaultRandom(),
+  contactId: uuid("contact_id")
+    .notNull()
+    .references(() => crmContactsTable.id, { onDelete: "cascade" }),
+  previousStage: lifecycleStageEnum("previous_stage"),
+  newStage: lifecycleStageEnum("new_stage").notNull(),
+  changedAt: timestamp("changed_at").notNull().defaultNow(),
+  syncLogId: uuid("sync_log_id").references(() => crmSyncLogsTable.id),
+  source: text("source").default("hubspot_sync"), // 'hubspot_sync', 'manual', 'webhook', etc.
+  notes: text("notes"),
 
-    createdAt: timestamp("created_at").notNull().defaultNow(),
-  }
-);
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+})
 
 // Keep the existing notified_tasks table
 export const notifiedTasksTable = pgTable("notified_tasks", {
@@ -215,7 +203,7 @@ export const notifiedTasksTable = pgTable("notified_tasks", {
 
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
-});
+})
 
 // Meetings table - for tracking meetings from various sources (Cal.com, etc.)
 export const meetingsTable = pgTable("meetings", {
@@ -231,4 +219,4 @@ export const meetingsTable = pgTable("meetings", {
   participantEmails: text("participant_emails").array().notNull().default([]),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
-});
+})

@@ -1,7 +1,7 @@
 import {
+  REQUIRED_SCOPES,
   TokenResponse,
   tokenResponseSchema,
-  REQUIRED_SCOPES,
   UserInfo,
   userInfoSchema,
 } from "./types"

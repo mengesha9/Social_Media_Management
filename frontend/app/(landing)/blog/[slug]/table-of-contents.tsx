@@ -29,7 +29,7 @@ export function TableOfContents({ content }: TableOfContentsProps) {
       headingElements.forEach((heading) => {
         const level = parseInt(heading.tagName.charAt(1))
         const text = heading.textContent?.trim() || ""
-        
+
         // Use the existing ID from the heading, or create one if missing
         let id = heading.id
         if (!id) {
@@ -64,7 +64,7 @@ export function TableOfContents({ content }: TableOfContentsProps) {
       (entries: IntersectionObserverEntry[]) => {
         // Process all entries to find the best candidate
         const intersectingEntries = entries.filter((entry) => entry.isIntersecting)
-        
+
         if (intersectingEntries.length > 0) {
           // If we have intersecting entries, pick the one with highest intersection ratio
           const mostVisibleEntry = intersectingEntries.reduce((prev, current) => {
@@ -76,11 +76,11 @@ export function TableOfContents({ content }: TableOfContentsProps) {
           const allEntries = entries.sort((a, b) => {
             return a.boundingClientRect.top - b.boundingClientRect.top
           })
-          
+
           // Find the last entry that's above the middle of the viewport
           const viewportMiddle = window.innerHeight / 2
           let closestEntry = allEntries[0]
-          
+
           for (const entry of allEntries) {
             if (entry.boundingClientRect.top < viewportMiddle) {
               closestEntry = entry
@@ -88,7 +88,7 @@ export function TableOfContents({ content }: TableOfContentsProps) {
               break
             }
           }
-          
+
           if (closestEntry) {
             setActiveId(closestEntry.target.id)
           }

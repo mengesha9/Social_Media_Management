@@ -4,7 +4,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { sendVerificationEmail } from "@/mutations/user/sendVerificationEmail"
 import { UserInfo } from "@/types/user"
-import { TriangleAlertIcon, CircleCheckBigIcon } from "lucide-react"
+import { CircleCheckBigIcon, TriangleAlertIcon } from "lucide-react"
 import { useState } from "react"
 
 interface EmailAlertProps {
@@ -52,9 +52,7 @@ export default function EmailAlert({ user }: EmailAlertProps) {
           <TriangleAlertIcon />
           <AlertTitle>Email Verification Required</AlertTitle>
           <AlertDescription className="space-y-4">
-            <p>
-              Failed to send verification email. Please try again later.
-            </p>
+            <p>Failed to send verification email. Please try again later.</p>
           </AlertDescription>
         </Alert>
       )}
@@ -64,14 +62,13 @@ export default function EmailAlert({ user }: EmailAlertProps) {
           <AlertTitle>Email Verification Required</AlertTitle>
           <AlertDescription className="space-y-4">
             <p>
-              Please verify your email address to continue. We&apos;ll send you a
-              verification link.
+              Please verify your email address to continue. We&apos;ll send you a verification link.
             </p>
             <Button
               variant="link"
               onClick={handleSendEmail}
               loading={isSending}
-              className="mt-2 text-start pl-0 justify-start w-auto block"
+              className="mt-2 block w-auto justify-start pl-0 text-start"
             >
               Send Verification Email
             </Button>

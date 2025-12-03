@@ -1,8 +1,8 @@
-import { getBlogPostForEdit } from "@/fetches/blog/blog-fetches"
-import { Suspense } from "react"
 import { Button } from "@/components/ui/button"
+import { getBlogPostForEdit } from "@/fetches/blog/blog-fetches"
 import { ArrowLeft, Loader2 } from "lucide-react"
 import Link from "next/link"
+import { Suspense } from "react"
 import { EditBlogPostForm } from "./components/edit-blog-post-form"
 
 function EditBlogPostSkeleton() {
@@ -26,9 +26,7 @@ async function EditBlogPostContent({ id }: { id: string }) {
       <div className="container mx-auto max-w-5xl px-4 py-8">
         <div className="py-12 text-center">
           <h1 className="text-destructive mb-4 text-2xl font-bold">Error</h1>
-          <p className="text-muted-foreground mb-6">
-            {error || "Failed to load blog post"}
-          </p>
+          <p className="text-muted-foreground mb-6">{error || "Failed to load blog post"}</p>
           <Button asChild>
             <Link href="/admin/blog">
               <ArrowLeft className="mr-2 h-4 w-4" />
@@ -43,11 +41,7 @@ async function EditBlogPostContent({ id }: { id: string }) {
   return <EditBlogPostForm post={post} />
 }
 
-export default async function EditBlogPostPage({
-  params,
-}: {
-  params: Promise<{ id: string }>
-}) {
+export default async function EditBlogPostPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
 
   return (

@@ -1,9 +1,9 @@
 "use client"
-import { useAgentAnalytics, AgentActionFilters } from "@/features/NEW_analytics/analytics-provider"
+import { AgentActionFilters, useAgentAnalytics } from "@/features/NEW_analytics/analytics-provider"
 import { cn } from "@/utils/ui/utils"
-import React, { useMemo, useState } from "react"
-import ActionDateFilter from "./action-date-filter"
 import { ChevronDownIcon, ChevronUpIcon } from "lucide-react"
+import { useMemo, useState } from "react"
+import ActionDateFilter from "./action-date-filter"
 
 const ALL_ACTION_TYPES = [
   { value: "post", label: "Posts" },
@@ -28,16 +28,16 @@ const STATUS_OPTIONS = [
 const getPlatformActionTypes = (client: string) => {
   switch (client) {
     case "twitter":
-      return ALL_ACTION_TYPES.filter(
-        (type) => ["post", "reply", "like", "repost", "quote"].includes(type.value)
+      return ALL_ACTION_TYPES.filter((type) =>
+        ["post", "reply", "like", "repost", "quote"].includes(type.value),
       )
     case "linkedin":
-      return ALL_ACTION_TYPES.filter(
-        (type) => ["post", "reply", "comment", "like", "repost", "quote"].includes(type.value)
+      return ALL_ACTION_TYPES.filter((type) =>
+        ["post", "reply", "comment", "like", "repost", "quote"].includes(type.value),
       )
     case "reddit":
-      return ALL_ACTION_TYPES.filter(
-        (type) => ["post", "comment", "upvote", "downvote"].includes(type.value)
+      return ALL_ACTION_TYPES.filter((type) =>
+        ["post", "comment", "upvote", "downvote"].includes(type.value),
       )
     default:
       return ALL_ACTION_TYPES
@@ -50,7 +50,7 @@ export default function ActionTypeFilterTabs() {
 
   const platformActionTypes = useMemo(
     () => getPlatformActionTypes(agentData.client),
-    [agentData.client]
+    [agentData.client],
   )
 
   const isAllActionTypesSelected = useMemo(() => {
@@ -88,9 +88,10 @@ export default function ActionTypeFilterTabs() {
         }
         const newActionTypes = prev.actionType.filter((type) => type !== actionType)
         const platformActionTypeValues = platformActionTypes.map((t) => t.value)
-        const allSelected = platformActionTypeValues.length === newActionTypes.length &&
+        const allSelected =
+          platformActionTypeValues.length === newActionTypes.length &&
           platformActionTypeValues.every((type) => newActionTypes.includes(type as any))
-        
+
         return {
           ...prev,
           actionType: allSelected ? platformActionTypes.map((t) => t.value as any) : newActionTypes,
@@ -98,9 +99,10 @@ export default function ActionTypeFilterTabs() {
       } else {
         const newActionTypes = [...prev.actionType, actionType as any]
         const platformActionTypeValues = platformActionTypes.map((t) => t.value)
-        const allSelected = platformActionTypeValues.length === newActionTypes.length &&
+        const allSelected =
+          platformActionTypeValues.length === newActionTypes.length &&
           platformActionTypeValues.every((type) => newActionTypes.includes(type as any))
-        
+
         return {
           ...prev,
           actionType: allSelected ? platformActionTypes.map((t) => t.value as any) : newActionTypes,
@@ -134,9 +136,10 @@ export default function ActionTypeFilterTabs() {
         }
         const newStatuses = prev.approvalState.filter((s) => s !== status)
         const statusValues = STATUS_OPTIONS.map((s) => s.value)
-        const allSelected = statusValues.length === newStatuses.length &&
+        const allSelected =
+          statusValues.length === newStatuses.length &&
           statusValues.every((s) => newStatuses.includes(s as any))
-        
+
         return {
           ...prev,
           approvalState: allSelected ? STATUS_OPTIONS.map((s) => s.value as any) : newStatuses,
@@ -144,9 +147,10 @@ export default function ActionTypeFilterTabs() {
       } else {
         const newStatuses = [...prev.approvalState, status as any]
         const statusValues = STATUS_OPTIONS.map((s) => s.value)
-        const allSelected = statusValues.length === newStatuses.length &&
+        const allSelected =
+          statusValues.length === newStatuses.length &&
           statusValues.every((s) => newStatuses.includes(s as any))
-        
+
         return {
           ...prev,
           approvalState: allSelected ? STATUS_OPTIONS.map((s) => s.value as any) : newStatuses,
@@ -173,34 +177,34 @@ export default function ActionTypeFilterTabs() {
     <div className="flex flex-col gap-2">
       <button
         onClick={() => setIsExpanded(!isExpanded)}
-        className="flex items-center justify-between w-full py-2 hover:bg-muted/50 rounded-md px-1 transition-colors"
+        className="hover:bg-muted/50 flex w-full items-center justify-between rounded-md px-1 py-2 transition-colors"
       >
         <h3 className="text-base font-semibold">Filters</h3>
         {isExpanded ? (
-          <ChevronUpIcon className="h-4 w-4 text-muted-foreground" />
+          <ChevronUpIcon className="text-muted-foreground h-4 w-4" />
         ) : (
-          <ChevronDownIcon className="h-4 w-4 text-muted-foreground" />
+          <ChevronDownIcon className="text-muted-foreground h-4 w-4" />
         )}
       </button>
 
       <div
         className={cn(
           "overflow-hidden transition-all duration-300 ease-in-out",
-          isExpanded ? "max-h-[1000px] opacity-100" : "max-h-0 opacity-0"
+          isExpanded ? "max-h-[1000px] opacity-100" : "max-h-0 opacity-0",
         )}
       >
         <div className="flex flex-col gap-6 pt-2">
           <div className="flex flex-col gap-2">
-            <div className="text-sm font-medium text-muted-foreground">Action Type</div>
+            <div className="text-muted-foreground text-sm font-medium">Action Type</div>
             <div className="flex flex-wrap gap-2">
               <button
                 onClick={() => handleActionTypeClick("all")}
                 className={cn(
-                  "px-3 py-1.5 text-sm font-medium rounded-md transition-all duration-200",
+                  "rounded-md px-3 py-1.5 text-sm font-medium transition-all duration-200",
                   "border",
                   isAllActionTypesSelected
-                    ? "bg-[var(--primary-button-bg)] text-primary-foreground border-[var(--primary-button-bg)]"
-                    : "bg-background text-foreground border-border hover:bg-muted"
+                    ? "text-primary-foreground border-[var(--primary-button-bg)] bg-[var(--primary-button-bg)]"
+                    : "bg-background text-foreground border-border hover:bg-muted",
                 )}
               >
                 All
@@ -210,11 +214,11 @@ export default function ActionTypeFilterTabs() {
                   key={type.value}
                   onClick={() => handleActionTypeClick(type.value)}
                   className={cn(
-                    "px-3 py-1.5 text-sm font-medium rounded-md transition-all duration-200",
+                    "rounded-md px-3 py-1.5 text-sm font-medium transition-all duration-200",
                     "border",
                     isActionTypeSelected(type.value)
-                      ? "bg-[var(--primary-button-bg)] text-primary-foreground border-[var(--primary-button-bg)]"
-                      : "bg-background text-foreground border-border hover:bg-muted"
+                      ? "text-primary-foreground border-[var(--primary-button-bg)] bg-[var(--primary-button-bg)]"
+                      : "bg-background text-foreground border-border hover:bg-muted",
                   )}
                 >
                   {type.label}
@@ -224,16 +228,16 @@ export default function ActionTypeFilterTabs() {
           </div>
 
           <div className="flex flex-col gap-2">
-            <div className="text-sm font-medium text-muted-foreground">Status</div>
+            <div className="text-muted-foreground text-sm font-medium">Status</div>
             <div className="flex flex-wrap gap-2">
               <button
                 onClick={() => handleStatusClick("all")}
                 className={cn(
-                  "px-3 py-1.5 text-sm font-medium rounded-md transition-all duration-200",
+                  "rounded-md px-3 py-1.5 text-sm font-medium transition-all duration-200",
                   "border",
                   isAllStatusSelected
-                    ? "bg-[var(--primary-button-bg)] text-primary-foreground border-[var(--primary-button-bg)]"
-                    : "bg-background text-foreground border-border hover:bg-muted"
+                    ? "text-primary-foreground border-[var(--primary-button-bg)] bg-[var(--primary-button-bg)]"
+                    : "bg-background text-foreground border-border hover:bg-muted",
                 )}
               >
                 All
@@ -243,11 +247,11 @@ export default function ActionTypeFilterTabs() {
                   key={status.value}
                   onClick={() => handleStatusClick(status.value)}
                   className={cn(
-                    "px-3 py-1.5 text-sm font-medium rounded-md transition-all duration-200",
+                    "rounded-md px-3 py-1.5 text-sm font-medium transition-all duration-200",
                     "border",
                     isStatusSelected(status.value)
-                      ? "bg-[var(--primary-button-bg)] text-primary-foreground border-[var(--primary-button-bg)]"
-                      : "bg-background text-foreground border-border hover:bg-muted"
+                      ? "text-primary-foreground border-[var(--primary-button-bg)] bg-[var(--primary-button-bg)]"
+                      : "bg-background text-foreground border-border hover:bg-muted",
                   )}
                 >
                   {status.label}
@@ -257,7 +261,7 @@ export default function ActionTypeFilterTabs() {
           </div>
 
           <div className="flex flex-col gap-2">
-            <div className="text-sm font-medium text-muted-foreground">Date Range</div>
+            <div className="text-muted-foreground text-sm font-medium">Date Range</div>
             <ActionDateFilter
               filters={filters}
               setFilters={(filters) => setFilters(filters as AgentActionFilters)}
@@ -268,4 +272,3 @@ export default function ActionTypeFilterTabs() {
     </div>
   )
 }
-

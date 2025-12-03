@@ -1,9 +1,9 @@
-import z from "zod"
+import { documentUploadsTable, InferSelectModel } from "@squib/db"
 import callLLM from "@squib/llm"
+import logger from "@squib/logger"
+import z from "zod"
 import { ANTHROPIC_CHAR_KEY, OPENAI_CHAR_KEY } from "../../../index"
 import createClient from "../../../utils/createClient"
-import { documentUploadsTable, InferSelectModel } from "@squib/db"
-import logger from "@squib/logger"
 
 type GenerateDocumentSummaryResponse = {
   id: string

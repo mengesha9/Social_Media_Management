@@ -1,7 +1,7 @@
 "use server"
 
 import { getUserInfo } from "@/fetches/user/getUserInfo"
-import { db, documentUploadsTable, agentsTable, InferSelectModel, eq } from "@squib/db"
+import { agentsTable, db, documentUploadsTable, eq, InferSelectModel } from "@squib/db"
 
 export async function addDocumentRows(
   documentRows: { name: string; path: string; size: number; mimeType: string }[],
@@ -13,31 +13,34 @@ export async function addDocumentRows(
       return { data: null, error: "User not found" }
     }
 
-    const foundAgent = user.agents.find((agent: InferSelectModel<typeof agentsTable>) => agent.id === agentId)
+    const foundAgent = user.agents.find(
+      (agent: InferSelectModel<typeof agentsTable>) => agent.id === agentId,
+    )
     if (!foundAgent) {
       return { data: null, error: "Agent not found" }
     }
 
     // Check plan-based upload limits
     const existingDocuments = await db.query.documentUploadsTable.findMany({
-      where: eq(documentUploadsTable.agentId, agentId)
+      where: eq(documentUploadsTable.agentId, agentId),
     })
-    
+
     const userPlan = user.plan
     // Trial users get Pro benefits (unlimited uploads)
-    const documentLimit = (userPlan === "pro" || userPlan === "trial") ? 999 : (userPlan === "standard" ? 10 : 2)
-    
+    const documentLimit =
+      userPlan === "pro" || userPlan === "trial" ? 999 : userPlan === "standard" ? 10 : 2
+
     if (existingDocuments.length + documentRows.length > documentLimit) {
       if (documentLimit === 999) {
-        return { 
-          data: null, 
-          error: `Maximum limit of 999 documents reached` 
+        return {
+          data: null,
+          error: `Maximum limit of 999 documents reached`,
         }
       }
       const planName = userPlan === "standard" ? "Standard" : "Free"
-      return { 
-        data: null, 
-        error: `${planName} plan limit: ${documentLimit} documents. Upgrade to Pro for unlimited uploads.` 
+      return {
+        data: null,
+        error: `${planName} plan limit: ${documentLimit} documents. Upgrade to Pro for unlimited uploads.`,
       }
     }
 

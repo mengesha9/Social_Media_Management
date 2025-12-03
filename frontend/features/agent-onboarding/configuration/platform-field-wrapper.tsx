@@ -1,4 +1,4 @@
-import React, { ReactElement, cloneElement } from "react"
+import { cloneElement, ReactElement } from "react"
 import { useResearch } from "../research/research-provider"
 import { getPlatformConfig, PlatformFieldConfig } from "./platform-config"
 

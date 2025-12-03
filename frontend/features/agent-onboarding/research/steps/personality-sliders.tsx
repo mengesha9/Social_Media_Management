@@ -1,12 +1,11 @@
+import { FormField, FormItem, FormLabel } from "@/components/ui/form"
+import { Slider } from "@/components/ui/slider"
 import { researchVoiceAndToneSchema } from "@/schemas/onboarding/research-schemas"
 import { UseFormReturn } from "react-hook-form"
 import z from "zod"
-import { useResearch } from "../research-provider"
-import { FormField, FormItem, FormLabel } from "@/components/ui/form"
-import { Slider } from "@/components/ui/slider"
-import PlatformFieldWrapper from "../../configuration/platform-field-wrapper"
 import { getPlatformConfig } from "../../configuration/platform-config"
-import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from "@/components/ui/tooltip"
+import PlatformFieldWrapper from "../../configuration/platform-field-wrapper"
+import { useResearch } from "../research-provider"
 
 const PersonalitySliders = ({
   form,

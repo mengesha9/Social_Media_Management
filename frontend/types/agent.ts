@@ -1,14 +1,14 @@
 import {
-  actionsTable,
   actionClassificationsTable,
+  actionsTable,
   agentLogsTable,
   agentSettingsTable,
   agentsTable,
   agentUserLogsTable,
   charactersTable,
   credentialsTable,
-  imageUploadsTable,
   documentUploadsTable,
+  imageUploadsTable,
   InferSelectModel,
 } from "@squib/db"
 
@@ -41,7 +41,9 @@ export type AgentInfo<T extends AgentInfoParams = {}> = BaseAgentInfo &
     ? { character: InferSelectModel<typeof charactersTable> | null }
     : {}) &
   (T extends { withImages: true } ? { images: InferSelectModel<typeof imageUploadsTable>[] } : {}) &
-  (T extends { withDocuments: true } ? { documents: InferSelectModel<typeof documentUploadsTable>[] } : {})
+  (T extends { withDocuments: true }
+    ? { documents: InferSelectModel<typeof documentUploadsTable>[] }
+    : {})
 
 export type ActionInfo = InferSelectModel<typeof actionsTable> & {
   classification?: InferSelectModel<typeof actionClassificationsTable> | null

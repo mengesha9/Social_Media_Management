@@ -1,6 +1,6 @@
+import { relations } from "drizzle-orm"
 import { boolean, jsonb, pgEnum, pgTable, timestamp, uuid } from "drizzle-orm/pg-core"
 import { agentsTable } from "../sigma/sigma-schema"
-import { relations } from "drizzle-orm"
 
 export const errorSeverityEnum = pgEnum("error_severity", ["error", "warning", "info"])
 

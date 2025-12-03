@@ -1,5 +1,4 @@
 import { UserInfo } from "@/types/user"
-import AgentCardSkeleton from "../agent/agent-card/agent-card-skeleton"
 import NoAgents from "../agent/no-agents"
 import OverviewAgentListClient from "./overview-agent-list-client"
 

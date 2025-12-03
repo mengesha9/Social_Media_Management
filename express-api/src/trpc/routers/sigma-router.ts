@@ -1,23 +1,23 @@
-import { router, protectedProcedure } from "@squib/trpc"
 import {
+  createPostSchema,
+  generateQuoteVariationsSchema,
+  generateReplyVariationsSchema,
+  getAgentStatusSchema,
+  restartAgentSchema,
   startAgentSchema,
   stopAgentSchema,
-  restartAgentSchema,
   validateCredentialsSchema,
-  getAgentStatusSchema,
-  createPostSchema,
-  generateReplyVariationsSchema,
-  generateQuoteVariationsSchema,
 } from "@squib/schemas"
+import { protectedProcedure, router } from "@squib/trpc"
 import {
+  createPost,
+  generateQuoteVariations,
+  generateReplyVariations,
+  getAgentStatus,
+  restartAgent,
   startAgent,
   stopAgent,
-  restartAgent,
   validateCredentials,
-  getAgentStatus,
-  createPost,
-  generateReplyVariations,
-  generateQuoteVariations,
 } from "../../sigma/sigma-utils"
 
 export const sigmaRouter = router({

@@ -1,9 +1,9 @@
 import { getUserInfo } from "@/fetches/user/getUserInfo"
-import { actionsTable, db, eq, agentsTable } from "@squib/db"
-import logger from "@squib/logger"
-import { NextRequest, NextResponse } from "next/server"
 import { markLinkAsUsed } from "@/lib/reddit/link-tracker"
 import { createClient } from "@/lib/supabase/server"
+import { actionsTable, agentsTable, db, eq } from "@squib/db"
+import logger from "@squib/logger"
+import { NextRequest, NextResponse } from "next/server"
 
 /**
  * Retry endpoint for failed Reddit actions with user-selected link
@@ -11,7 +11,7 @@ import { createClient } from "@/lib/supabase/server"
  */
 export async function POST(
   request: NextRequest,
-  { params }: { params: Promise<{ actionId: string }> }
+  { params }: { params: Promise<{ actionId: string }> },
 ) {
   try {
     const { actionId } = await params
@@ -66,7 +66,7 @@ export async function POST(
 
     // Call sigma-engine to generate Reddit title from URL (via Go API)
     let redditTitle = "Interesting article worth checking out"
-    
+
     const agentApiUrl = process.env.NEXT_PUBLIC_GO_API_URL
     if (!agentApiUrl) {
       logger.error("Missing GO_API_URL configuration", {
@@ -76,31 +76,34 @@ export async function POST(
       })
       // Continue with fallback title
     }
-    
+
     logger.info("Attempting to generate Reddit title from article", {
       actionId,
       url,
       subreddit: actionData.subreddit,
     })
-    
+
     if (agentApiUrl) {
       try {
-        const sigmaResponse = await fetch(`${agentApiUrl}/sigma-engine/reddit/generate-post-title`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "Authorization": `Bearer ${session.access_token}`,
+        const sigmaResponse = await fetch(
+          `${agentApiUrl}/sigma-engine/reddit/generate-post-title`,
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${session.access_token}`,
+            },
+            body: JSON.stringify({
+              url,
+              subreddit: actionData.subreddit,
+            }),
           },
-          body: JSON.stringify({ 
-            url,
-            subreddit: actionData.subreddit,
-          }),
-        })
+        )
 
         if (sigmaResponse.ok) {
           const data = await sigmaResponse.json()
           redditTitle = data.title
-          
+
           logger.info("Generated personable Reddit title via sigma-engine", {
             actionId,
             redditTitle,
@@ -180,10 +183,7 @@ export async function POST(
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
     })
-    
-    return NextResponse.json(
-      { error: "Failed to retry action" },
-      { status: 500 }
-    )
+
+    return NextResponse.json({ error: "Failed to retry action" }, { status: 500 })
   }
 }

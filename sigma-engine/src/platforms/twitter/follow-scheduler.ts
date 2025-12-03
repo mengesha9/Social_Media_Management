@@ -1,32 +1,29 @@
 /**
  * Twitter Follow Scheduler
- * 
+ *
  * Manages automated follow/unfollow cycles for Twitter agents.
  * Implements rate limiting, safety controls, and database tracking.
  */
 
-import logger from "@squib/logger"
 import {
-  db,
-  eq,
   and,
-  lt,
-  gte,
-  inArray,
+  db,
   desc,
-  sql,
-  followSettingsTable,
+  eq,
   followActivityTable,
   followCandidatesTable,
+  followSettingsTable,
+  gte,
+  inArray,
+  lt,
   memoriesTable,
-  type FollowSettings,
+  sql,
   type FollowActivity,
   type FollowCandidate,
+  type FollowSettings,
 } from "@squib/db"
-import {
-  TwitterOAuthClient,
-  TwitterRateLimitError,
-} from "@squib/twitter-oauth"
+import logger from "@squib/logger"
+import { TwitterOAuthClient, TwitterRateLimitError } from "@squib/twitter-oauth"
 import { FullTwitterAgent } from "../../types/agent"
 import { TwitterFollowDiscoveryService } from "./follow-discovery"
 
@@ -104,16 +101,12 @@ export class TwitterFollowScheduler {
       return
     }
 
-
-
-    
     if (settings.isPaused) {
       logger.warn(
-        `[FollowScheduler] Follow feature is paused for agent ${this.agentId}: ${settings.pausedReason}`
+        `[FollowScheduler] Follow feature is paused for agent ${this.agentId}: ${settings.pausedReason}`,
       )
       // If paused due to rate limit, schedule an automatic resume after cooldown
-      const isRateLimitPause =
-        (settings.pausedReason || "").toLowerCase().includes("rate limit")
+      const isRateLimitPause = (settings.pausedReason || "").toLowerCase().includes("rate limit")
       if (isRateLimitPause) {
         // Compute remaining cooldown based on pausedAt, if available
         const pausedAtMs = settings.pausedAt ? new Date(settings.pausedAt).getTime() : Date.now()
@@ -205,7 +198,7 @@ export class TwitterFollowScheduler {
       const stats = await this.getStats()
       if (stats.followsToday >= settings.dailyFollowLimit) {
         logger.info(
-          `[FollowScheduler] Daily follow limit reached: ${stats.followsToday}/${settings.dailyFollowLimit}`
+          `[FollowScheduler] Daily follow limit reached: ${stats.followsToday}/${settings.dailyFollowLimit}`,
         )
         return
       }
@@ -222,7 +215,7 @@ export class TwitterFollowScheduler {
       }
 
       logger.info(
-        `[FollowScheduler] Found ${candidates.length} candidates to follow (${remainingToday} remaining today)`
+        `[FollowScheduler] Found ${candidates.length} candidates to follow (${remainingToday} remaining today)`,
       )
 
       // Process each candidate
@@ -236,14 +229,14 @@ export class TwitterFollowScheduler {
           }
 
           // Random delay between follows (30-120 seconds)
-          const delay = this.getRandomDelay(
-            settings.minDelaySeconds,
-            settings.maxDelaySeconds
-          )
+          const delay = this.getRandomDelay(settings.minDelaySeconds, settings.maxDelaySeconds)
           logger.info(`[FollowScheduler] Waiting ${delay}s before next follow...`)
           await this.sleep(delay * 1000)
         } catch (error) {
-          logger.error(`[FollowScheduler] Error following candidate ${candidate.targetUsername}:`, error)
+          logger.error(
+            `[FollowScheduler] Error following candidate ${candidate.targetUsername}:`,
+            error,
+          )
 
           // Check if we should pause on errors
           if (settings.pauseOnErrors) {
@@ -288,7 +281,7 @@ export class TwitterFollowScheduler {
       const stats = await this.getStats()
       if (stats.unfollowsToday >= settings.dailyUnfollowLimit) {
         logger.info(
-          `[FollowScheduler] Daily unfollow limit reached: ${stats.unfollowsToday}/${settings.dailyUnfollowLimit}`
+          `[FollowScheduler] Daily unfollow limit reached: ${stats.unfollowsToday}/${settings.dailyUnfollowLimit}`,
         )
         return
       }
@@ -299,7 +292,7 @@ export class TwitterFollowScheduler {
 
       const usersToUnfollow = await this.getUsersReadyToUnfollow(
         batchSize,
-        settings.gracePeriodDays
+        settings.gracePeriodDays,
       )
 
       if (usersToUnfollow.length === 0) {
@@ -308,7 +301,7 @@ export class TwitterFollowScheduler {
       }
 
       logger.info(
-        `[FollowScheduler] Found ${usersToUnfollow.length} users to unfollow (${remainingToday} remaining today)`
+        `[FollowScheduler] Found ${usersToUnfollow.length} users to unfollow (${remainingToday} remaining today)`,
       )
 
       // Process each user
@@ -322,16 +315,13 @@ export class TwitterFollowScheduler {
           }
 
           // Random delay between unfollows (30-120 seconds)
-          const delay = this.getRandomDelay(
-            settings.minDelaySeconds,
-            settings.maxDelaySeconds
-          )
+          const delay = this.getRandomDelay(settings.minDelaySeconds, settings.maxDelaySeconds)
           logger.info(`[FollowScheduler] Waiting ${delay}s before next unfollow...`)
           await this.sleep(delay * 1000)
         } catch (error) {
           logger.error(
             `[FollowScheduler] Error unfollowing user ${followRecord.targetUsername}:`,
-            error
+            error,
           )
 
           // Check if we should pause on errors
@@ -376,20 +366,20 @@ export class TwitterFollowScheduler {
 
       // Check if we need to run discovery
       const stats = await this.getStats()
-      
+
       const minCandidates = 50
       if (stats.candidatesAvailable >= minCandidates) {
         logger.info(
-          `[FollowScheduler] Discovery skipped - sufficient candidates available (${stats.candidatesAvailable}/${minCandidates})`
+          `[FollowScheduler] Discovery skipped - sufficient candidates available (${stats.candidatesAvailable}/${minCandidates})`,
         )
         return
       }
 
       // Run discovery
       const result = await this.discoveryService.runDiscovery(settings)
-      
+
       logger.info(
-        `[FollowScheduler] Discovery complete: ${result.discovered} discovered, ${result.scored} scored, ${result.stored} stored`
+        `[FollowScheduler] Discovery complete: ${result.discovered} discovered, ${result.scored} scored, ${result.stored} stored`,
       )
 
       // Clean up expired candidates
@@ -398,7 +388,7 @@ export class TwitterFollowScheduler {
       this.lastDiscoveryTime = new Date()
     } catch (error) {
       logger.error(`[FollowScheduler] Error during discovery:`, error)
-      
+
       // Don't pause scheduler on discovery errors, just log them
     }
   }
@@ -408,14 +398,14 @@ export class TwitterFollowScheduler {
    */
   private async followCandidate(
     candidate: FollowCandidate,
-    settings: FollowSettings
+    settings: FollowSettings,
   ): Promise<void> {
     // Validate candidate data
     if (!candidate.targetUserId || !candidate.targetUsername) {
       logger.error(`[FollowScheduler] Invalid candidate data - missing userId or username`, {
         candidateId: candidate.id,
         targetUserId: candidate.targetUserId,
-        targetUsername: candidate.targetUsername
+        targetUsername: candidate.targetUsername,
       })
       return
     }
@@ -425,7 +415,7 @@ export class TwitterFollowScheduler {
       logger.error(`[FollowScheduler] Invalid targetUserId format (must be numeric)`, {
         candidateId: candidate.id,
         targetUserId: candidate.targetUserId,
-        targetUsername: candidate.targetUsername
+        targetUsername: candidate.targetUsername,
       })
       // Mark candidate as skipped
       await db
@@ -436,13 +426,14 @@ export class TwitterFollowScheduler {
     }
 
     // Check if we're trying to follow ourselves
-    const oauthUserId = "oauthData" in this.agentData.credentials.data 
-      ? this.agentData.credentials.data.oauthData?.userId 
-      : undefined
-    
+    const oauthUserId =
+      "oauthData" in this.agentData.credentials.data
+        ? this.agentData.credentials.data.oauthData?.userId
+        : undefined
+
     if (candidate.targetUserId === oauthUserId) {
       logger.warn(`[FollowScheduler] Attempted to follow self, skipping`, {
-        targetUserId: candidate.targetUserId
+        targetUserId: candidate.targetUserId,
       })
       await db
         .update(followCandidatesTable)
@@ -455,7 +446,9 @@ export class TwitterFollowScheduler {
     if (settings.maxTotalFollowing) {
       const stats = await this.getStats()
       if (stats.totalFollowing >= settings.maxTotalFollowing) {
-        logger.warn(`[FollowScheduler] Max total following limit reached: ${stats.totalFollowing}/${settings.maxTotalFollowing}`)
+        logger.warn(
+          `[FollowScheduler] Max total following limit reached: ${stats.totalFollowing}/${settings.maxTotalFollowing}`,
+        )
         return
       }
     }
@@ -467,7 +460,7 @@ export class TwitterFollowScheduler {
         targetUsername: candidate.targetUsername,
         discoveryMethod: candidate.discoveryMethod,
         relevanceScore: candidate.relevanceScore,
-      }
+      },
     )
 
     try {
@@ -479,28 +472,29 @@ export class TwitterFollowScheduler {
           and(
             eq(followActivityTable.agentId, this.agentId),
             eq(followActivityTable.targetUserId, candidate.targetUserId),
-            inArray(followActivityTable.status, ["queued", "followed"])
-          )
+            inArray(followActivityTable.status, ["queued", "followed"]),
+          ),
         )
         .limit(1)
 
       if (existing.length > 0) {
         logger.warn(`[FollowScheduler] Already following @${candidate.targetUsername}, skipping`)
-        
+
         // Mark candidate as skipped
         await db
           .update(followCandidatesTable)
           .set({ status: "skipped", updatedAt: new Date() })
           .where(eq(followCandidatesTable.id, candidate.id))
-        
+
         return
       }
 
       // Log OAuth token info before attempting follow
-      const oauthData = "oauthData" in this.agentData.credentials.data 
-        ? this.agentData.credentials.data.oauthData 
-        : undefined
-      
+      const oauthData =
+        "oauthData" in this.agentData.credentials.data
+          ? this.agentData.credentials.data.oauthData
+          : undefined
+
       logger.info(`[FollowScheduler] OAuth token info:`, {
         hasAccessToken: !!oauthData?.accessToken,
         scope: oauthData?.scope || "unknown",
@@ -511,10 +505,7 @@ export class TwitterFollowScheduler {
       // Call Twitter API to follow
       const result = await this.oauthClient.followUser(candidate.targetUserId)
 
-      logger.info(
-        `[FollowScheduler] Successfully followed @${candidate.targetUsername}`,
-        result
-      )
+      logger.info(`[FollowScheduler] Successfully followed @${candidate.targetUsername}`, result)
 
       // Create follow activity record
       const [followActivity] = await db
@@ -562,27 +553,26 @@ export class TwitterFollowScheduler {
       const errorMessage = error instanceof Error ? error.message : String(error)
       const rateLimitCooldownMs =
         error instanceof TwitterRateLimitError && error.resetAt
-          ? Math.max(
-              TwitterFollowScheduler.RATE_LIMIT_RESUME_BUFFER_MS,
-              error.resetAt - Date.now(),
-            )
+          ? Math.max(TwitterFollowScheduler.RATE_LIMIT_RESUME_BUFFER_MS, error.resetAt - Date.now())
           : null
       logger.error(`[FollowScheduler] Failed to follow @${candidate.targetUsername}:`, {
         error: errorMessage,
         targetUserId: candidate.targetUserId,
-        candidateId: candidate.id
+        candidateId: candidate.id,
       })
 
       // Check if it's a rate limit error
-      const isRateLimitError = errorMessage.toLowerCase().includes('rate limit') || 
-                                errorMessage.toLowerCase().includes('too many requests') ||
-                                errorMessage.includes('429')
+      const isRateLimitError =
+        errorMessage.toLowerCase().includes("rate limit") ||
+        errorMessage.toLowerCase().includes("too many requests") ||
+        errorMessage.includes("429")
 
       // Check if it's an auth error
-      const isAuthError = errorMessage.toLowerCase().includes('unauthorized') ||
-                          errorMessage.toLowerCase().includes('forbidden') ||
-                          errorMessage.includes('401') ||
-                          errorMessage.includes('403')
+      const isAuthError =
+        errorMessage.toLowerCase().includes("unauthorized") ||
+        errorMessage.toLowerCase().includes("forbidden") ||
+        errorMessage.includes("401") ||
+        errorMessage.includes("403")
 
       // Create or update failed follow record
       try {
@@ -594,8 +584,8 @@ export class TwitterFollowScheduler {
             and(
               eq(followActivityTable.agentId, this.agentId),
               eq(followActivityTable.targetUserId, candidate.targetUserId),
-              eq(followActivityTable.status, "failed")
-            )
+              eq(followActivityTable.status, "failed"),
+            ),
           )
           .limit(1)
 
@@ -610,8 +600,10 @@ export class TwitterFollowScheduler {
               updatedAt: new Date(),
             })
             .where(eq(followActivityTable.id, existingFailure[0].id))
-          
-          logger.warn(`[FollowScheduler] Incremented retry count to ${existingFailure[0].retryCount + 1} for @${candidate.targetUsername}`)
+
+          logger.warn(
+            `[FollowScheduler] Incremented retry count to ${existingFailure[0].retryCount + 1} for @${candidate.targetUsername}`,
+          )
         } else {
           // Create new failed follow record
           await db.insert(followActivityTable).values({
@@ -640,19 +632,16 @@ export class TwitterFollowScheduler {
 
       // Handle rate limit errors specially
       if (isRateLimitError && settings.pauseOnRateLimit) {
-        await this.pauseScheduler(
-          'Rate limit exceeded',
-          rateLimitCooldownMs ?? undefined,
-        )
+        await this.pauseScheduler("Rate limit exceeded", rateLimitCooldownMs ?? undefined)
       }
 
       // Handle auth errors
       if (isAuthError) {
         logger.error(`[FollowScheduler] Authentication error - user may need to re-authorize`, {
           agentId: this.agentId,
-          error: errorMessage
+          error: errorMessage,
         })
-        await this.pauseScheduler('Authentication failed - re-authorization required')
+        await this.pauseScheduler("Authentication failed - re-authorization required")
       }
 
       throw error
@@ -664,24 +653,27 @@ export class TwitterFollowScheduler {
    */
   private async unfollowUser(
     followRecord: FollowActivity,
-    settings: FollowSettings
+    settings: FollowSettings,
   ): Promise<void> {
     // Validate follow record data
     if (!followRecord.targetUserId || !followRecord.targetUsername) {
       logger.error(`[FollowScheduler] Invalid follow record - missing userId or username`, {
         followRecordId: followRecord.id,
         targetUserId: followRecord.targetUserId,
-        targetUsername: followRecord.targetUsername
+        targetUsername: followRecord.targetUsername,
       })
       return
     }
 
     // Double-check whitelist status (safety check)
     if (followRecord.isWhitelisted) {
-      logger.warn(`[FollowScheduler] Attempted to unfollow whitelisted user @${followRecord.targetUsername}, skipping`, {
-        followRecordId: followRecord.id,
-        targetUserId: followRecord.targetUserId
-      })
+      logger.warn(
+        `[FollowScheduler] Attempted to unfollow whitelisted user @${followRecord.targetUsername}, skipping`,
+        {
+          followRecordId: followRecord.id,
+          targetUserId: followRecord.targetUserId,
+        },
+      )
       return
     }
 
@@ -693,7 +685,7 @@ export class TwitterFollowScheduler {
 
       logger.info(
         `[FollowScheduler] Successfully unfollowed @${followRecord.targetUsername}`,
-        result
+        result,
       )
 
       // Update follow activity record
@@ -723,27 +715,26 @@ export class TwitterFollowScheduler {
       const errorMessage = error instanceof Error ? error.message : String(error)
       const rateLimitCooldownMs =
         error instanceof TwitterRateLimitError && error.resetAt
-          ? Math.max(
-              TwitterFollowScheduler.RATE_LIMIT_RESUME_BUFFER_MS,
-              error.resetAt - Date.now(),
-            )
+          ? Math.max(TwitterFollowScheduler.RATE_LIMIT_RESUME_BUFFER_MS, error.resetAt - Date.now())
           : null
       logger.error(`[FollowScheduler] Failed to unfollow @${followRecord.targetUsername}:`, {
         error: errorMessage,
         targetUserId: followRecord.targetUserId,
-        followRecordId: followRecord.id
+        followRecordId: followRecord.id,
       })
 
       // Check if it's a rate limit error
-      const isRateLimitError = errorMessage.toLowerCase().includes('rate limit') || 
-                                errorMessage.toLowerCase().includes('too many requests') ||
-                                errorMessage.includes('429')
+      const isRateLimitError =
+        errorMessage.toLowerCase().includes("rate limit") ||
+        errorMessage.toLowerCase().includes("too many requests") ||
+        errorMessage.includes("429")
 
       // Check if it's an auth error
-      const isAuthError = errorMessage.toLowerCase().includes('unauthorized') ||
-                          errorMessage.toLowerCase().includes('forbidden') ||
-                          errorMessage.includes('401') ||
-                          errorMessage.includes('403')
+      const isAuthError =
+        errorMessage.toLowerCase().includes("unauthorized") ||
+        errorMessage.toLowerCase().includes("forbidden") ||
+        errorMessage.includes("401") ||
+        errorMessage.includes("403")
 
       // Update error tracking
       try {
@@ -763,18 +754,23 @@ export class TwitterFollowScheduler {
       // Handle rate limit errors specially
       if (isRateLimitError && settings.pauseOnRateLimit) {
         await this.pauseScheduler(
-          'Rate limit exceeded during unfollow',
+          "Rate limit exceeded during unfollow",
           rateLimitCooldownMs ?? undefined,
         )
       }
 
       // Handle auth errors
       if (isAuthError) {
-        logger.error(`[FollowScheduler] Authentication error during unfollow - user may need to re-authorize`, {
-          agentId: this.agentId,
-          error: errorMessage
-        })
-        await this.pauseScheduler('Authentication failed during unfollow - re-authorization required')
+        logger.error(
+          `[FollowScheduler] Authentication error during unfollow - user may need to re-authorize`,
+          {
+            agentId: this.agentId,
+            error: errorMessage,
+          },
+        )
+        await this.pauseScheduler(
+          "Authentication failed during unfollow - re-authorization required",
+        )
       }
 
       throw error
@@ -815,7 +811,7 @@ export class TwitterFollowScheduler {
    */
   private async getTopCandidates(
     limit: number,
-    minRelevanceScore: number
+    minRelevanceScore: number,
   ): Promise<FollowCandidate[]> {
     const candidates = await db
       .select()
@@ -825,8 +821,8 @@ export class TwitterFollowScheduler {
           eq(followCandidatesTable.agentId, this.agentId),
           eq(followCandidatesTable.status, "pending"),
           gte(followCandidatesTable.totalScore, minRelevanceScore),
-          gte(followCandidatesTable.expiresAt, new Date())
-        )
+          gte(followCandidatesTable.expiresAt, new Date()),
+        ),
       )
       .orderBy(desc(followCandidatesTable.totalScore))
       .limit(limit)
@@ -839,7 +835,7 @@ export class TwitterFollowScheduler {
    */
   private async getUsersReadyToUnfollow(
     limit: number,
-    gracePeriodDays: number
+    gracePeriodDays: number,
   ): Promise<FollowActivity[]> {
     const gracePeriodDate = new Date()
     gracePeriodDate.setDate(gracePeriodDate.getDate() - gracePeriodDays)
@@ -852,8 +848,8 @@ export class TwitterFollowScheduler {
           eq(followActivityTable.agentId, this.agentId),
           eq(followActivityTable.status, "followed"),
           eq(followActivityTable.isWhitelisted, false),
-          lt(followActivityTable.followedAt, gracePeriodDate)
-        )
+          lt(followActivityTable.followedAt, gracePeriodDate),
+        ),
       )
       .orderBy(followActivityTable.followedAt) // Oldest first
       .limit(limit)
@@ -862,9 +858,7 @@ export class TwitterFollowScheduler {
       return users
     }
 
-    const targetIds = users
-      .map((user) => user.targetUserId)
-      .filter((id): id is string => !!id)
+    const targetIds = users.map((user) => user.targetUserId).filter((id): id is string => !!id)
 
     if (targetIds.length === 0) {
       return users
@@ -919,7 +913,7 @@ export class TwitterFollowScheduler {
     }
 
     const recentEngagementWindow = new Date(
-      Date.now() - TwitterFollowScheduler.RECENT_ENGAGEMENT_WINDOW_MS
+      Date.now() - TwitterFollowScheduler.RECENT_ENGAGEMENT_WINDOW_MS,
     )
 
     const recentEngagers = await db
@@ -930,24 +924,20 @@ export class TwitterFollowScheduler {
           eq(memoriesTable.agentId, this.agentId),
           inArray(memoriesTable.action, TwitterFollowScheduler.RECENT_ENGAGEMENT_ACTIONS),
           gte(memoriesTable.createdAt, recentEngagementWindow),
-          inArray(memoriesTable.targetUserId, targetIds)
-        )
+          inArray(memoriesTable.targetUserId, targetIds),
+        ),
       )
 
     if (recentEngagers.length > 0) {
       const engagedSet = new Set(
-        recentEngagers
-          .map((memory) => memory.targetUserId)
-          .filter((id): id is string => !!id)
+        recentEngagers.map((memory) => memory.targetUserId).filter((id): id is string => !!id),
       )
 
       if (engagedSet.size > 0) {
         users = users.filter((user) => !engagedSet.has(user.targetUserId ?? ""))
 
         if (users.length === 0) {
-          logger.info(
-            `[FollowScheduler] All potential unfollows had recent engagement, skipping`
-          )
+          logger.info(`[FollowScheduler] All potential unfollows had recent engagement, skipping`)
           return users
         }
       }
@@ -987,8 +977,8 @@ export class TwitterFollowScheduler {
         and(
           eq(followActivityTable.agentId, this.agentId),
           eq(followActivityTable.status, "followed"),
-          gte(followActivityTable.followedAt, today)
-        )
+          gte(followActivityTable.followedAt, today),
+        ),
       )
 
     // Count unfollows today
@@ -999,8 +989,8 @@ export class TwitterFollowScheduler {
         and(
           eq(followActivityTable.agentId, this.agentId),
           eq(followActivityTable.status, "unfollowed"),
-          gte(followActivityTable.unfollowedAt, today)
-        )
+          gte(followActivityTable.unfollowedAt, today),
+        ),
       )
 
     // Count current following
@@ -1010,8 +1000,8 @@ export class TwitterFollowScheduler {
       .where(
         and(
           eq(followActivityTable.agentId, this.agentId),
-          eq(followActivityTable.status, "followed")
-        )
+          eq(followActivityTable.status, "followed"),
+        ),
       )
 
     // Count available candidates
@@ -1022,8 +1012,8 @@ export class TwitterFollowScheduler {
         and(
           eq(followCandidatesTable.agentId, this.agentId),
           eq(followCandidatesTable.status, "pending"),
-          gte(followCandidatesTable.expiresAt, new Date())
-        )
+          gte(followCandidatesTable.expiresAt, new Date()),
+        ),
       )
 
     return {
@@ -1047,8 +1037,8 @@ export class TwitterFollowScheduler {
         and(
           eq(followActivityTable.agentId, this.agentId),
           eq(followActivityTable.status, "failed"),
-          gte(followActivityTable.lastAttemptAt, oneHourAgo)
-        )
+          gte(followActivityTable.lastAttemptAt, oneHourAgo),
+        ),
       )
 
     return Number(result[0]?.count || 0)
@@ -1150,8 +1140,7 @@ export class TwitterFollowScheduler {
         }
 
         const stillRateLimitPaused =
-          settings.isPaused &&
-          (settings.pausedReason || "").toLowerCase().includes("rate limit")
+          settings.isPaused && (settings.pausedReason || "").toLowerCase().includes("rate limit")
 
         if (!stillRateLimitPaused) {
           logger.info(
@@ -1178,10 +1167,7 @@ export class TwitterFollowScheduler {
         // Restart scheduler
         await this.start()
       } catch (error) {
-        logger.error(
-          `[FollowScheduler] Error during auto-resume for agent ${this.agentId}:`,
-          error,
-        )
+        logger.error(`[FollowScheduler] Error during auto-resume for agent ${this.agentId}:`, error)
       } finally {
         if (this.autoResumeTimeout) {
           clearTimeout(this.autoResumeTimeout)
@@ -1196,7 +1182,10 @@ export class TwitterFollowScheduler {
    * @param maxRetries - Maximum number of retries allowed (default: 3)
    * @param olderThanMinutes - Only reset attempts older than this many minutes (default: 60)
    */
-  async retryFailedFollows(maxRetries: number = 3, olderThanMinutes: number = 60): Promise<{
+  async retryFailedFollows(
+    maxRetries: number = 3,
+    olderThanMinutes: number = 60,
+  ): Promise<{
     deleted: number
     reset: number
   }> {
@@ -1213,23 +1202,25 @@ export class TwitterFollowScheduler {
           and(
             eq(followActivityTable.agentId, this.agentId),
             eq(followActivityTable.status, "failed"),
-            gte(followActivityTable.retryCount, maxRetries)
-          )
+            gte(followActivityTable.retryCount, maxRetries),
+          ),
         )
 
       let deletedCount = 0
       if (permanentFailures.length > 0) {
-        const idsToDelete = permanentFailures.map(f => f.id)
+        const idsToDelete = permanentFailures.map((f) => f.id)
         await db
           .delete(followActivityTable)
           .where(
             and(
               eq(followActivityTable.agentId, this.agentId),
-              inArray(followActivityTable.id, idsToDelete)
-            )
+              inArray(followActivityTable.id, idsToDelete),
+            ),
           )
         deletedCount = permanentFailures.length
-        logger.info(`[FollowScheduler] Deleted ${deletedCount} permanent failures (max retries exceeded)`)
+        logger.info(
+          `[FollowScheduler] Deleted ${deletedCount} permanent failures (max retries exceeded)`,
+        )
       }
 
       // 2. Get failed records that can be retried
@@ -1241,48 +1232,50 @@ export class TwitterFollowScheduler {
             eq(followActivityTable.agentId, this.agentId),
             eq(followActivityTable.status, "failed"),
             lt(followActivityTable.retryCount, maxRetries),
-            lt(followActivityTable.lastAttemptAt, cutoffTime)
-          )
+            lt(followActivityTable.lastAttemptAt, cutoffTime),
+          ),
         )
 
       let resetCount = 0
       if (retriableFailures.length > 0) {
         // Delete the failed records so they can be retried
-        const idsToReset = retriableFailures.map(f => f.id)
+        const idsToReset = retriableFailures.map((f) => f.id)
         await db
           .delete(followActivityTable)
           .where(
             and(
               eq(followActivityTable.agentId, this.agentId),
-              inArray(followActivityTable.id, idsToReset)
-            )
+              inArray(followActivityTable.id, idsToReset),
+            ),
           )
 
         // Reset the corresponding candidates back to pending
-        const userIdsToReset = retriableFailures.map(f => f.targetUserId)
+        const userIdsToReset = retriableFailures.map((f) => f.targetUserId)
         await db
           .update(followCandidatesTable)
-          .set({ 
+          .set({
             status: "pending",
-            updatedAt: new Date() 
+            updatedAt: new Date(),
           })
           .where(
             and(
               eq(followCandidatesTable.agentId, this.agentId),
               inArray(followCandidatesTable.targetUserId, userIdsToReset),
-              eq(followCandidatesTable.status, "skipped")
-            )
+              eq(followCandidatesTable.status, "skipped"),
+            ),
           )
 
         resetCount = retriableFailures.length
         logger.info(`[FollowScheduler] Reset ${resetCount} failed follows for retry`)
       }
 
-      logger.info(`[FollowScheduler] Cleanup complete: ${deletedCount} deleted, ${resetCount} reset for retry`)
+      logger.info(
+        `[FollowScheduler] Cleanup complete: ${deletedCount} deleted, ${resetCount} reset for retry`,
+      )
 
       return {
         deleted: deletedCount,
-        reset: resetCount
+        reset: resetCount,
       }
     } catch (error) {
       logger.error(`[FollowScheduler] Error during failed follow cleanup:`, error)
@@ -1304,8 +1297,8 @@ export class TwitterFollowScheduler {
         .where(
           and(
             eq(followActivityTable.agentId, this.agentId),
-            eq(followActivityTable.status, "failed")
-          )
+            eq(followActivityTable.status, "failed"),
+          ),
         )
 
       if (failedRecords.length === 0) {
@@ -1319,25 +1312,27 @@ export class TwitterFollowScheduler {
         .where(
           and(
             eq(followActivityTable.agentId, this.agentId),
-            eq(followActivityTable.status, "failed")
-          )
+            eq(followActivityTable.status, "failed"),
+          ),
         )
 
       // Reset all skipped candidates back to pending
       await db
         .update(followCandidatesTable)
-        .set({ 
+        .set({
           status: "pending",
-          updatedAt: new Date() 
+          updatedAt: new Date(),
         })
         .where(
           and(
             eq(followCandidatesTable.agentId, this.agentId),
-            eq(followCandidatesTable.status, "skipped")
-          )
+            eq(followCandidatesTable.status, "skipped"),
+          ),
         )
 
-      logger.info(`[FollowScheduler] Cleared ${failedRecords.length} failed records and reset candidates`)
+      logger.info(
+        `[FollowScheduler] Cleared ${failedRecords.length} failed records and reset candidates`,
+      )
 
       return failedRecords.length
     } catch (error) {
@@ -1364,4 +1359,3 @@ export class TwitterFollowScheduler {
     }
   }
 }
-

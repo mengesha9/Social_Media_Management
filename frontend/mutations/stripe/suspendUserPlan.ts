@@ -36,7 +36,7 @@ export const suspendUserPlan = async () => {
 
     // Filter for active or trialing subscriptions
     const activeSubscriptions = allSubscriptions.data.filter(
-      sub => sub.status === "active" || sub.status === "trialing"
+      (sub) => sub.status === "active" || sub.status === "trialing",
     )
 
     if (activeSubscriptions.length === 0) {
@@ -45,26 +45,22 @@ export const suspendUserPlan = async () => {
 
     const activeSubscription = activeSubscriptions[0]
 
-    const cancelledSubscription = await stripe.subscriptions.update(
-      activeSubscription.id,
-      {
-        cancel_at_period_end: true,
-      }
-    )
+    const cancelledSubscription = await stripe.subscriptions.update(activeSubscription.id, {
+      cancel_at_period_end: true,
+    })
 
     // Return only serializable data
-    return { 
+    return {
       data: {
         id: cancelledSubscription.id,
         cancelAt: cancelledSubscription.cancel_at,
         currentPeriodEnd: cancelledSubscription.current_period_end,
-      }, 
-      error: null 
+      },
+      error: null,
     }
   } catch (error) {
     return {
-      error:
-        "Failed to cancel subscription. Please try again or contact support.",
+      error: "Failed to cancel subscription. Please try again or contact support.",
     }
   }
 }

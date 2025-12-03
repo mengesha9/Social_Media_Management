@@ -1,6 +1,6 @@
-import { redirect } from "next/navigation"
-import { getUserInfo } from "@/fetches/user/getUserInfo"
 import ToneSettingsClient from "@/features/settings/tone/tone-settings-client"
+import { getUserInfo } from "@/fetches/user/getUserInfo"
+import { redirect } from "next/navigation"
 
 type Params = { params: Promise<{ agent_id: string }> }
 
@@ -19,5 +19,3 @@ export default async function ToneSettingsPage({ params }: Params) {
 
   return <ToneSettingsClient agentId={agentId} agentName={agent.name} />
 }
-
-

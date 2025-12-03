@@ -1,11 +1,10 @@
-import { credentialsTable, db, LinkedInCredentials, eq, and, sql } from "@squib/db"
-import { encryptToken } from "@squib/encryption"
-import logger from "@squib/logger"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { autoMapCredentials } from "@/mutations/credentials/autoMapCredentials"
-import { NextRequest, NextResponse } from "next/server"
+import { and, credentialsTable, db, eq, LinkedInCredentials, sql } from "@squib/db"
+import { encryptToken } from "@squib/encryption"
+import logger from "@squib/logger"
 import { revalidatePath } from "next/cache"
-import { cookies } from "next/headers" // eslint-disable-line
+import { NextRequest, NextResponse } from "next/server"
 // don't delete above, its to prevent caching
 
 export async function GET(req: NextRequest) {
@@ -203,29 +202,32 @@ export async function GET(req: NextRequest) {
       }
 
       // Create new credential
-      const [newCredential] = await db.insert(credentialsTable).values({
-        userId: dbUser.id,
-        client: "linkedin",
-        data: {
+      const [newCredential] = await db
+        .insert(credentialsTable)
+        .values({
+          userId: dbUser.id,
           client: "linkedin",
-          name: profile.localizedFirstName + " " + profile.localizedLastName,
-          picture: profile.profilePicture?.displayImage || null,
-          email: profile.email,
-          linkedinId: profile.id,
-          idToken: refresh_token,
-          refreshToken: refresh_token,
-          refreshTokenExpiresAt: refreshTokenExpiresAt,
-          accessToken: encryptedAccessToken,
-          expiresAt: expiresAt,
-          scope: scope,
-        },
-      }).returning({ id: credentialsTable.id })
+          data: {
+            client: "linkedin",
+            name: profile.localizedFirstName + " " + profile.localizedLastName,
+            picture: profile.profilePicture?.displayImage || null,
+            email: profile.email,
+            linkedinId: profile.id,
+            idToken: refresh_token,
+            refreshToken: refresh_token,
+            refreshTokenExpiresAt: refreshTokenExpiresAt,
+            accessToken: encryptedAccessToken,
+            expiresAt: expiresAt,
+            scope: scope,
+          },
+        })
+        .returning({ id: credentialsTable.id })
 
       newCredentialId = newCredential.id
 
       // Attempt auto-mapping for new credentials
       if (newCredentialId) {
-        const autoMapResult = await autoMapCredentials(dbUser.id, newCredentialId, 'linkedin')
+        const autoMapResult = await autoMapCredentials(dbUser.id, newCredentialId, "linkedin")
         if (autoMapResult.mapped) {
           autoMappedAgentName = autoMapResult.agentName
         }

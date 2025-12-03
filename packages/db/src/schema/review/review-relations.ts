@@ -2,11 +2,7 @@ import { relations } from "drizzle-orm"
 import { actionsTable } from "../actions/action-schema"
 import { agentsTable } from "../sigma/sigma-schema"
 import { usersTable } from "../user/user-schema"
-import {
-  reviewFeedbackTable,
-  reviewLinkActionsTable,
-  reviewLinksTable,
-} from "./review-schema"
+import { reviewFeedbackTable, reviewLinkActionsTable, reviewLinksTable } from "./review-schema"
 
 export const reviewLinksRelations = relations(reviewLinksTable, ({ many, one }) => ({
   agent: one(agentsTable, {
@@ -42,4 +38,3 @@ export const reviewFeedbackRelations = relations(reviewFeedbackTable, ({ one }) 
     references: [actionsTable.id],
   }),
 }))
-

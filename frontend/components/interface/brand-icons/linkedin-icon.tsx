@@ -2,11 +2,7 @@ import { BrandIconProps } from "@/types/ui"
 
 export default function LinkedInIcon({ className }: BrandIconProps) {
   return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 50 50"
-      className={className}
-    >
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 50 50" className={className}>
       <title>LinkedIn</title>
       <path
         fill="currentColor"

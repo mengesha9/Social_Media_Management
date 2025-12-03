@@ -1,10 +1,7 @@
-"use client";
+"use client"
 
-import { useEffect, useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { toast } from "@/utils/toast";
-import { Loader2, PlayCircle } from "lucide-react";
+import { Button } from "@/components/ui/button"
+import { Card } from "@/components/ui/card"
 import {
   Table,
   TableBody,
@@ -12,106 +9,109 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/table";
+} from "@/components/ui/table"
+import { toast } from "@/utils/toast"
+import { Loader2, PlayCircle } from "lucide-react"
+import { useEffect, useState } from "react"
 
 interface UnassignedMeeting {
-  id: string;
-  participantEmails: string[];
-  meetingTitle: string;
-  date: string;
+  id: string
+  participantEmails: string[]
+  meetingTitle: string
+  date: string
 }
 
 export function UnassignedMeetingsTable() {
-  const [meetings, setMeetings] = useState<UnassignedMeeting[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [processingId, setProcessingId] = useState<string | null>(null);
-  const [bulkProcessing, setBulkProcessing] = useState(false);
+  const [meetings, setMeetings] = useState<UnassignedMeeting[]>([])
+  const [loading, setLoading] = useState(true)
+  const [processingId, setProcessingId] = useState<string | null>(null)
+  const [bulkProcessing, setBulkProcessing] = useState(false)
 
   useEffect(() => {
-    fetchUnassignedMeetings();
-  }, []);
+    fetchUnassignedMeetings()
+  }, [])
 
   const fetchUnassignedMeetings = async () => {
     try {
-      const response = await fetch("/api/admin/crm/meeting-assignments/unassigned");
-      const data = await response.json();
+      const response = await fetch("/api/admin/crm/meeting-assignments/unassigned")
+      const data = await response.json()
       if (data.success) {
-        setMeetings(data.data);
+        setMeetings(data.data)
       }
     } catch (error) {
       toast({
         title: "Error",
         description: "Failed to fetch unassigned meetings",
         variant: "destructive",
-      });
+      })
     } finally {
-      setLoading(false);
+      setLoading(false)
     }
-  };
+  }
 
   const processMeeting = async (meetingId: string) => {
-    setProcessingId(meetingId);
+    setProcessingId(meetingId)
     try {
       const response = await fetch("/api/admin/crm/meeting-assignments/bulk-process", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ meetingIds: [meetingId] }),
-      });
+      })
 
-      const data = await response.json();
+      const data = await response.json()
       if (data.success) {
         toast({
           title: "Success",
           description: `Meeting processed: ${data.data.assigned} assigned, ${data.data.pending} pending`,
           variant: "success",
-        });
-        fetchUnassignedMeetings();
+        })
+        fetchUnassignedMeetings()
       }
     } catch (error) {
       toast({
         title: "Error",
         description: "Failed to process meeting",
         variant: "destructive",
-      });
+      })
     } finally {
-      setProcessingId(null);
+      setProcessingId(null)
     }
-  };
+  }
 
   const processBulk = async () => {
-    setBulkProcessing(true);
+    setBulkProcessing(true)
     try {
       const response = await fetch("/api/admin/crm/meeting-assignments/bulk-process", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-      });
+      })
 
-      const data = await response.json();
+      const data = await response.json()
       if (data.success) {
         toast({
           title: "Bulk Processing Complete",
           description: `Processed ${data.data.processed} meetings: ${data.data.assigned} assigned, ${data.data.pending} pending`,
           variant: "success",
-        });
-        fetchUnassignedMeetings();
+        })
+        fetchUnassignedMeetings()
       }
     } catch (error) {
       toast({
         title: "Error",
         description: "Bulk processing failed",
         variant: "destructive",
-      });
+      })
     } finally {
-      setBulkProcessing(false);
+      setBulkProcessing(false)
     }
-  };
+  }
 
   const filterEmails = (emails: string[] | undefined) => {
-    if (!emails) return [];
+    if (!emails) return []
     return emails.filter(
-      email => !email.includes("@heysquib.com") && !email.includes("@squiblabs.ai")
-    );
-  };
+      (email) => !email.includes("@heysquib.com") && !email.includes("@squiblabs.ai"),
+    )
+  }
 
   if (loading) {
     return (
@@ -120,7 +120,7 @@ export function UnassignedMeetingsTable() {
           <Loader2 className="h-8 w-8 animate-spin" />
         </div>
       </Card>
-    );
+    )
   }
 
   return (

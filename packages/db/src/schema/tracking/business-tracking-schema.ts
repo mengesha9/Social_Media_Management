@@ -1,13 +1,5 @@
 import { relations } from "drizzle-orm"
-import {
-  integer,
-  jsonb,
-  pgEnum,
-  pgTable,
-  text,
-  timestamp,
-  uuid,
-} from "drizzle-orm/pg-core"
+import { integer, jsonb, pgEnum, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core"
 import { usersTable } from "../user/user-schema"
 
 export const arrEnum = pgEnum("annual_rec_rev_enum", ["monthly", "yearly"])
@@ -51,14 +43,8 @@ export const businessesTable = pgTable("businesses", {
 
   competitor: text("competitor"),
   contactList: text("contact_list"),
-  inspirationWebsites: text("inspiration_websites")
-    .array()
-    .notNull()
-    .default([]),
-  inspirationAccounts: text("inspiration_accounts")
-    .array()
-    .notNull()
-    .default([]),
+  inspirationWebsites: text("inspiration_websites").array().notNull().default([]),
+  inspirationAccounts: text("inspiration_accounts").array().notNull().default([]),
   inspirationFiles: jsonb("inspiration_files")
     .array()
     .$type<BusinessFileOld[]>()

@@ -1,23 +1,23 @@
 "use client"
 
-import { AgentInfo } from "@/types/agent"
 import { Button } from "@/components/ui/button"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import CreateAgentButton from "@/features/navigation/right-side-menu/create-agent-button"
+import { AgentInfo } from "@/types/agent"
+import { UserInfo } from "@/types/user"
+import { cn } from "@/utils/ui/utils"
 import {
-  HammerIcon,
-  SparklesIcon,
-  KeyIcon,
-  RocketIcon,
-  CheckIcon,
-  LockIcon,
   ArrowRightIcon,
+  CheckIcon,
+  HammerIcon,
+  KeyIcon,
+  LockIcon,
+  RocketIcon,
+  SparklesIcon,
 } from "lucide-react"
 import { useRouter } from "next/navigation"
-import { cn } from "@/utils/ui/utils"
-import { useState, useEffect } from "react"
-import CreateAgentButton from "@/features/navigation/right-side-menu/create-agent-button"
-import { UserInfo } from "@/types/user"
+import { useEffect, useState } from "react"
 
 interface OnboardingStepsCardProps {
   agent?: AgentInfo<{ withCredentials: true; withIsDraft: true }>

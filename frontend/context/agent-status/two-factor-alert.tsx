@@ -1,9 +1,9 @@
+import AnimatedLogo from "@/components/interface/logo/logo-square"
 import { AlertDialogContent } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { RealtimeChannel } from "@supabase/supabase-js"
 import { RefObject, useEffect, useRef, useState } from "react"
-import AnimatedLogo from "@/components/interface/logo/logo-square"
 
 interface TwoFactorAlertProps {
   channelRef: RefObject<RealtimeChannel | null>

@@ -1,27 +1,23 @@
 "use client"
 
-import {
-  researchFullSchema,
-  researchLocalStorageSchema,
-} from "@/schemas/onboarding/research-schemas"
-import { UserInfoWithOnboarding } from "@/types/user"
-import { useRouter, useSearchParams } from "next/navigation"
-import { createContext, useContext, useEffect, useState } from "react"
-import z from "zod"
+import { trackOnboardingStep } from "@/lib/posthog-product-events"
 import validateFiles from "@/mutations/onboarding/validateFiles"
-import { toast } from "@/utils/toast"
+import { researchLocalStorageSchema } from "@/schemas/onboarding/research-schemas"
+import { AgentInfo } from "@/types/agent"
+import { UserInfoWithOnboarding } from "@/types/user"
 import {
-  getResearchData,
-  setResearchData,
+  clearAgentResearchData,
   clearResearchData,
   getAgentResearchData,
+  getResearchData,
   setAgentResearchData,
-  clearAgentResearchData,
-  PlatformType,
+  setResearchData,
 } from "@/utils/local-storage"
-import { AgentInfo } from "@/types/agent"
-import { trackOnboardingStep } from "@/lib/posthog-product-events"
+import { toast } from "@/utils/toast"
 import { InferSelectModel, onboardingTable } from "@squib/db"
+import { useSearchParams } from "next/navigation"
+import { createContext, useContext, useEffect, useState } from "react"
+import z from "zod"
 
 // i hate to DJ-esque this is
 const stepMap = {
@@ -121,7 +117,8 @@ const formObjectFromOnboardingData = (
   if (Array.isArray(onboarding)) {
     // Find the onboarding record for this specific agent
     onboardingData = agentId
-      ? onboarding.find((o: InferSelectModel<typeof onboardingTable>) => o.agentId === agentId) || null
+      ? onboarding.find((o: InferSelectModel<typeof onboardingTable>) => o.agentId === agentId) ||
+        null
       : onboarding[0] || null // Fallback to first record if no agentId provided
   } else {
     onboardingData = onboarding
@@ -195,17 +192,19 @@ const formObjectFromOnboardingData = (
     // Reddit-specific fields (not yet in DB schema)
     sortBy: (onboardingData as any)?.sortBy || "hot",
     targetSubreddits: (onboardingData as any)?.targetSubreddits || [],
-    avoidNSFW: typeof (onboardingData as any)?.avoidNSFW === "boolean" 
-      ? (onboardingData as any).avoidNSFW 
-      : (onboardingData as any)?.avoidNSFW !== "false",
+    avoidNSFW:
+      typeof (onboardingData as any)?.avoidNSFW === "boolean"
+        ? (onboardingData as any).avoidNSFW
+        : (onboardingData as any)?.avoidNSFW !== "false",
     engagementLevel: (onboardingData as any)?.engagementLevel || "medium",
     postsMode: (onboardingData as any)?.postsMode || "approval",
     postsMaxPerWeek: (onboardingData as any)?.postsMaxPerWeek || 7,
     commentsMode: (onboardingData as any)?.commentsMode || "approval",
     commentsMaxPerWeek: (onboardingData as any)?.commentsMaxPerWeek || 21,
-    upvotesEnabled: typeof (onboardingData as any)?.upvotesEnabled === "boolean"
-      ? (onboardingData as any).upvotesEnabled
-      : (onboardingData as any)?.upvotesEnabled !== "false",
+    upvotesEnabled:
+      typeof (onboardingData as any)?.upvotesEnabled === "boolean"
+        ? (onboardingData as any).upvotesEnabled
+        : (onboardingData as any)?.upvotesEnabled !== "false",
   }
 
   return obj
@@ -258,7 +257,9 @@ export function ResearchProvider({
   // Platform-specific default values
   const platformDefaults = {
     typicalPostLength: agent.client === "linkedin" ? [150, 300] : [15, 50],
-    ...((agent.client === "twitter" || (agent.client as string) === "reddit") && { typicalReplyLength: [10, 30] }),
+    ...((agent.client === "twitter" || (agent.client as string) === "reddit") && {
+      typicalReplyLength: [10, 30],
+    }),
   }
   const [fullFormData, setFullFormData] =
     useState<z.infer<typeof researchLocalStorageSchema>>(baseDefaultValues)
@@ -273,21 +274,15 @@ export function ResearchProvider({
 
   // Platform-specific required fields
   const getRequiredFields = (platform: "twitter" | "linkedin" | "reddit") => {
-    const baseFields = [
-      "personalOrBrand",
-      "name",
-      "shortDescription",
-      "background",
-      "overallGoals",
-    ]
-    
+    const baseFields = ["personalOrBrand", "name", "shortDescription", "background", "overallGoals"]
+
     if (platform === "reddit") {
       return [...baseFields, "targetSubreddits"]
     }
-    
+
     return baseFields
   }
-  
+
   const requiredFields = getRequiredFields(agent.client)
 
   useEffect(() => {
@@ -367,14 +362,12 @@ export function ResearchProvider({
         filteredRequiredFields = filteredRequiredFields.filter((field) => field !== "background")
       }
 
-      const missingFields = filteredRequiredFields.filter(
-        (field) => {
-          const value = data[field as keyof z.infer<typeof researchLocalStorageSchema>]
-          if (!value) return true
-          if (field === "overallGoals" && Array.isArray(value) && value.length === 0) return true
-          return false
-        }
-      )
+      const missingFields = filteredRequiredFields.filter((field) => {
+        const value = data[field as keyof z.infer<typeof researchLocalStorageSchema>]
+        if (!value) return true
+        if (field === "overallGoals" && Array.isArray(value) && value.length === 0) return true
+        return false
+      })
 
       setIsReviewAvailable(missingFields.length === 0)
       setDidValuesLoad(true)
@@ -386,7 +379,7 @@ export function ResearchProvider({
   // Track when research step starts
   useEffect(() => {
     if (didValuesLoad && agent.id) {
-      trackOnboardingStep('research', 'started', agent.id)
+      trackOnboardingStep("research", "started", agent.id)
     }
   }, [didValuesLoad, agent.id])
 
@@ -395,7 +388,7 @@ export function ResearchProvider({
     console.log("Requested step:", step)
     console.log("Current step before change:", formStep)
     console.log("Platform:", agent.client)
-    
+
     setIsAnimatingStepChange(true)
     setTimeout(() => {
       console.log("Setting form step after animation delay...")
@@ -444,18 +437,15 @@ export function ResearchProvider({
         filteredRequiredFields = filteredRequiredFields.filter((field) => field !== "background")
       }
 
-      const missingFields = filteredRequiredFields.filter(
-        (field) => {
-          const value = newData[field as keyof z.infer<typeof researchLocalStorageSchema>]
-          if (!value) return true
-          if (field === "overallGoals" && Array.isArray(value) && value.length === 0) return true
-          return false
-        }
-      )
+      const missingFields = filteredRequiredFields.filter((field) => {
+        const value = newData[field as keyof z.infer<typeof researchLocalStorageSchema>]
+        if (!value) return true
+        if (field === "overallGoals" && Array.isArray(value) && value.length === 0) return true
+        return false
+      })
       setIsReviewAvailable(missingFields.length === 0)
       setFullFormData(newData)
-    } catch (error) {
-    }
+    } catch (error) {}
   }
 
   const handleUploadFileToSupabase = async (files: File[]) => {

@@ -1,46 +1,43 @@
-import logger from "@squib/logger"
 import {
+  Action,
   actionsTable,
-  charactersTable,
-  db,
-  eq,
+  agentMetricsTable,
   and,
   asc,
-  inArray,
-  isNotNull,
-  imageUploadsTable,
-  ImageSummary,
-  InferSelectModel,
-  TwitterAgentSettings,
-  TwitterPostContent,
-  TwitterSuccessData,
-  agentMetricsTable,
+  db,
   desc,
-  sql,
-  TwitterActionData,
-  TwitterPostData,
-  Action,
+  eq,
   gte,
+  ImageSummary,
+  imageUploadsTable,
+  inArray,
+  InferSelectModel,
+  isNotNull,
   KnowledgeCitation,
   KnowledgeGroundingConfig,
   KnowledgeGroundingMode,
+  sql,
+  TwitterAgentSettings,
+  TwitterPostContent,
+  TwitterSuccessData,
 } from "@squib/db"
-import { MemoryAdapter } from "../../memory/MemoryAdapter"
 import callLLM from "@squib/llm"
-import { SigmaRuntime } from "../../core/SigmaRuntime"
-import z from "zod"
-import { ANTHROPIC_KEY } from "../../index"
-import { CONFIG } from "../../config"
-import { getSupabase } from "../../utils/getSupabase"
+import logger from "@squib/logger"
 import { TwitterOAuthClient } from "@squib/twitter-oauth"
+import z from "zod"
+import { CONFIG } from "../../config"
+import { SigmaRuntime } from "../../core/SigmaRuntime"
+import { ANTHROPIC_KEY } from "../../index"
+import { KnowledgeBaseAdapter, KnowledgeSnippet } from "../../knowledge/KnowledgeBaseAdapter"
+import { MemoryAdapter } from "../../memory/MemoryAdapter"
 import { DatabaseScheduler } from "../../scheduling/DatabaseScheduler"
+import { actionClassificationService } from "../../services/ActionClassificationService"
 import { NotificationService } from "../../services/notification-service"
 import { FullTwitterAgent } from "../../types/agent"
-import { buildEnhancedPostGenerationPromptV3 } from "./postGenerationPromptV3"
-import { KnowledgeBaseAdapter, KnowledgeSnippet } from "../../knowledge/KnowledgeBaseAdapter"
-import { stripKnowledgeMarkers } from "../../utils/knowledge"
-import { actionClassificationService } from "../../services/ActionClassificationService"
 import { getActiveDailyTopics } from "../../utils/dailyTopics"
+import { getSupabase } from "../../utils/getSupabase"
+import { stripKnowledgeMarkers } from "../../utils/knowledge"
+import { buildEnhancedPostGenerationPromptV3 } from "./postGenerationPromptV3"
 
 type UserContentInput = {
   type: "string" | "image" | "url" | "document"

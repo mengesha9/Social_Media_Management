@@ -1,6 +1,6 @@
 import { db, eq, usersTable } from "@squib/db"
-import dotenv from "dotenv"
 import logger from "@squib/logger"
+import dotenv from "dotenv"
 import { formatFirstName } from "../utils/format-name"
 
 dotenv.config()

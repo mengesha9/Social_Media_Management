@@ -4,9 +4,7 @@ const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL as string
 const supabaseServiceRole = process.env.SUPABASE_SERVICE_ROLE as string
 
 if (!supabaseUrl || !supabaseServiceRole) {
-  throw new Error(
-    "NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE must be set"
-  )
+  throw new Error("NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE must be set")
 }
 
 export default function createClient() {

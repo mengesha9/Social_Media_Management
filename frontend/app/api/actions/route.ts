@@ -1,27 +1,24 @@
 import { getUserInfo } from "@/fetches/user/getUserInfo"
+import { createAdminClient } from "@/lib/supabase/admin"
 import {
-  actionsTable,
   actionClassificationsTable,
-  db,
-  and,
-  eq,
-  inArray,
-  gte,
-  lte,
-  desc,
-  asc,
-  isNull,
-  count,
-  type SQL,
-  actionTypeEnum,
+  actionsTable,
   actionStatusEnum,
-  usersTable,
+  actionTypeEnum,
+  and,
+  count,
+  db,
+  desc,
+  eq,
+  gte,
+  inArray,
   KnowledgeCitation,
+  lte,
+  usersTable,
+  type SQL,
 } from "@squib/db"
-import { sql } from "drizzle-orm"
 import logger from "@squib/logger"
 import { NextRequest, NextResponse } from "next/server"
-import { createAdminClient } from "@/lib/supabase/admin"
 
 const normalizeKnowledgeCitations = (value: any): KnowledgeCitation[] => {
   if (!value || !Array.isArray(value)) {
@@ -94,39 +91,31 @@ export async function GET(request: NextRequest) {
 
     const { data: user, error: userError } = await getUserInfo()
     if (userError || !user) {
-      logger.error("User not found in actions API", { 
-        endpoint: "/api/actions", 
-        method: "GET", 
+      logger.error("User not found in actions API", {
+        endpoint: "/api/actions",
+        method: "GET",
         error: userError,
-        timestamp: new Date().toISOString()
+        timestamp: new Date().toISOString(),
       })
-      return NextResponse.json(
-        { error: "User not found", data: null },
-        { status: 401 }
-      )
+      return NextResponse.json({ error: "User not found", data: null }, { status: 401 })
     }
-    
+
     if (!agentId) {
-      logger.error("Agent ID not provided in actions API", { 
-        endpoint: "/api/actions", 
+      logger.error("Agent ID not provided in actions API", {
+        endpoint: "/api/actions",
         method: "GET",
         userId: user.id,
         userEmail: user.email,
-        timestamp: new Date().toISOString()
+        timestamp: new Date().toISOString(),
       })
-      return NextResponse.json(
-        { error: "Agent ID is required", data: null },
-        { status: 400 }
-      )
+      return NextResponse.json({ error: "Agent ID is required", data: null }, { status: 400 })
     }
 
     // construct filters
     const whereConditions: SQL[] = [eq(actionsTable.agentId, agentId)]
 
     if (actionType) {
-      const actionTypeList = actionType.split(
-        ","
-      ) as (typeof actionTypeEnum.enumValues)[number][]
+      const actionTypeList = actionType.split(",") as (typeof actionTypeEnum.enumValues)[number][]
       whereConditions.push(inArray(actionsTable.type, actionTypeList))
     }
 
@@ -135,8 +124,8 @@ export async function GET(request: NextRequest) {
       whereConditions.push(
         inArray(
           actionsTable.status,
-          approvalStateList as (typeof actionStatusEnum.enumValues)[number][]
-        )
+          approvalStateList as (typeof actionStatusEnum.enumValues)[number][],
+        ),
       )
     }
 
@@ -171,7 +160,7 @@ export async function GET(request: NextRequest) {
         approvalRateParam ? "approvalRate" : null,
         pendingCountParam ? "pendingCount" : null,
       ],
-      whereConditions
+      whereConditions,
     )
 
     // early return guards
@@ -184,7 +173,7 @@ export async function GET(request: NextRequest) {
           },
           error: null,
         },
-        { status: 200 }
+        { status: 200 },
       )
     }
 
@@ -200,7 +189,7 @@ export async function GET(request: NextRequest) {
             },
             error: null,
           },
-          { status: 200 }
+          { status: 200 },
         )
       }
     }
@@ -241,60 +230,61 @@ export async function GET(request: NextRequest) {
         .from(usersTable)
         .where(inArray(usersTable.id, flaggedUserIds))
 
-      flaggedUsersMap = flaggedUsers.reduce<Record<string, { id: string; fullName: string; email: string }>>(
-        (acc, user) => {
-          acc[user.id] = user
-          return acc
-        },
-        {},
-      )
+      flaggedUsersMap = flaggedUsers.reduce<
+        Record<string, { id: string; fullName: string; email: string }>
+      >((acc, user) => {
+        acc[user.id] = user
+        return acc
+      }, {})
     }
 
     // Generate signed URLs for any media in the actions
     const { supabase } = await createAdminClient()
     let actionsWithSignedUrls = actions
-    
+
     if (supabase) {
       actionsWithSignedUrls = await Promise.all(
         actions.map(async (action) => {
           const actionData = action.data as any
-          
+
           // Validate and fix action data structure for LinkedIn and Twitter
           // Ensure data.type is set from action table (important for placeholder-generated actions)
           if ((action.client === "linkedin" || action.client === "twitter") && actionData) {
             // Ensure actions have required type field (recover from action table if missing)
             if (!actionData.type && action.type) {
-              logger.warn(`${action.client} action missing data.type, recovering from action.type`, {
-                actionId: action.id,
-                actionType: action.type,
-                agentId: action.agentId,
-                client: action.client,
-                dataKeys: Object.keys(actionData || {})
-              })
+              logger.warn(
+                `${action.client} action missing data.type, recovering from action.type`,
+                {
+                  actionId: action.id,
+                  actionType: action.type,
+                  agentId: action.agentId,
+                  client: action.client,
+                  dataKeys: Object.keys(actionData || {}),
+                },
+              )
               actionData.type = action.type
             }
-            
+
             // Ensure client field is present
             if (!actionData.client) {
               actionData.client = action.client
             }
-            
+
             // LinkedIn-specific content structure validation
             if (action.client === "linkedin") {
               // Ensure content structure is valid
-              if (!actionData.content || typeof actionData.content !== 'object') {
-                const textContent = 
-                  typeof actionData === 'string' ? actionData :
-                  actionData?.text || 
-                  actionData?.content?.text || 
-                  "[Content unavailable]"
-                  
+              if (!actionData.content || typeof actionData.content !== "object") {
+                const textContent =
+                  typeof actionData === "string"
+                    ? actionData
+                    : actionData?.text || actionData?.content?.text || "[Content unavailable]"
+
                 actionData.content = {
                   type: "text",
-                  text: textContent
+                  text: textContent,
                 }
               }
-              
+
               // Ensure variations array exists
               if (!Array.isArray(actionData.variations)) {
                 actionData.variations = []
@@ -310,15 +300,21 @@ export async function GET(request: NextRequest) {
               }
 
               actionData.variations = actionData.variations.map((variation: any) => {
-                const normalizedVariationCitations = normalizeKnowledgeCitations(variation?.knowledgeCitations)
+                const normalizedVariationCitations = normalizeKnowledgeCitations(
+                  variation?.knowledgeCitations,
+                )
                 return {
                   ...variation,
                   knowledgeCitations:
-                    normalizedVariationCitations.length > 0 ? normalizedVariationCitations : undefined,
+                    normalizedVariationCitations.length > 0
+                      ? normalizedVariationCitations
+                      : undefined,
                 }
               })
 
-              const normalizedRootCitations = normalizeKnowledgeCitations((actionData as any).knowledgeCitations)
+              const normalizedRootCitations = normalizeKnowledgeCitations(
+                (actionData as any).knowledgeCitations,
+              )
               if (normalizedRootCitations.length > 0) {
                 actionData.knowledgeCitations = normalizedRootCitations
               } else if ("knowledgeCitations" in actionData) {
@@ -326,7 +322,7 @@ export async function GET(request: NextRequest) {
               }
             }
           }
-          
+
           // Process imageData if present
           if (actionData.imageData && Array.isArray(actionData.imageData)) {
             actionData.imageData = await Promise.all(
@@ -336,17 +332,17 @@ export async function GET(request: NextRequest) {
                   const { data: signedUrlData } = await supabase.storage
                     .from("user-media")
                     .createSignedUrl(media.path, 126144000)
-                  
+
                   return {
                     ...media,
-                    url: signedUrlData?.signedUrl || media.url
+                    url: signedUrlData?.signedUrl || media.url,
                   }
                 }
                 return media
-              })
+              }),
             )
           }
-          
+
           // Process videoData if present
           if (actionData.videoData && Array.isArray(actionData.videoData)) {
             actionData.videoData = await Promise.all(
@@ -355,29 +351,29 @@ export async function GET(request: NextRequest) {
                   const { data: signedUrlData } = await supabase.storage
                     .from("user-media")
                     .createSignedUrl(media.path, 126144000)
-                  
+
                   return {
                     ...media,
-                    url: signedUrlData?.signedUrl || media.url
+                    url: signedUrlData?.signedUrl || media.url,
                   }
                 }
                 return media
-              })
+              }),
             )
           }
-          
+
           return {
             ...action,
             data: actionData,
-            flaggedByUser: action.flaggedBy ? flaggedUsersMap[action.flaggedBy] ?? null : null,
+            flaggedByUser: action.flaggedBy ? (flaggedUsersMap[action.flaggedBy] ?? null) : null,
           }
-        })
+        }),
       )
     }
 
     actionsWithSignedUrls = actionsWithSignedUrls.map((action) => ({
       ...action,
-      flaggedByUser: action.flaggedBy ? flaggedUsersMap[action.flaggedBy] ?? null : null,
+      flaggedByUser: action.flaggedBy ? (flaggedUsersMap[action.flaggedBy] ?? null) : null,
     }))
 
     // Filter out placeholders and actions without content for the actions tab
@@ -385,52 +381,68 @@ export async function GET(request: NextRequest) {
     // Calendar tab should still show placeholders (handled separately)
     const actionsWithContent = actionsWithSignedUrls.filter((action) => {
       const actionData = action.data as any
-      
+
       // Exclude placeholder actions
       if (actionData && typeof actionData === "object" && Boolean(actionData.placeholder)) {
         return false
       }
-      
+
       // Exclude actions without content
       if (!actionData || typeof actionData !== "object") {
         return false
       }
-      
+
       // Check if action has content based on type
       const hasContent = (() => {
         // For posts, replies, quotes - check content field
         if (action.type === "post" || action.type === "reply" || action.type === "quote") {
           // For Reddit posts specifically - check title or content
           if (action.type === "post" && action.client === "reddit") {
-            if (actionData.title && typeof actionData.title === "string" && actionData.title.trim().length > 0) {
+            if (
+              actionData.title &&
+              typeof actionData.title === "string" &&
+              actionData.title.trim().length > 0
+            ) {
               return true
             }
-            if (actionData.content && typeof actionData.content === "string" && actionData.content.trim().length > 0) {
+            if (
+              actionData.content &&
+              typeof actionData.content === "string" &&
+              actionData.content.trim().length > 0
+            ) {
               return true
             }
             return false
           }
-          
+
           // For other posts, replies, quotes - check content field
           if (typeof actionData.content === "string" && actionData.content.trim().length > 0) {
             return true
           }
-          if (actionData.content && typeof actionData.content === "object" && actionData.content.text) {
-            return typeof actionData.content.text === "string" && actionData.content.text.trim().length > 0
+          if (
+            actionData.content &&
+            typeof actionData.content === "object" &&
+            actionData.content.text
+          ) {
+            return (
+              typeof actionData.content.text === "string" &&
+              actionData.content.text.trim().length > 0
+            )
           }
           // Check variations as fallback
           if (Array.isArray(actionData.variations) && actionData.variations.length > 0) {
             const firstVariation = actionData.variations[0]
             if (firstVariation && typeof firstVariation === "object" && firstVariation.content) {
-              const varContent = typeof firstVariation.content === "string" 
-                ? firstVariation.content 
-                : firstVariation.content?.text
+              const varContent =
+                typeof firstVariation.content === "string"
+                  ? firstVariation.content
+                  : firstVariation.content?.text
               return typeof varContent === "string" && varContent.trim().length > 0
             }
           }
           return false
         }
-        
+
         // For comments - check content or text
         if (action.type === "comment") {
           if (typeof actionData.content === "string" && actionData.content.trim().length > 0) {
@@ -441,16 +453,21 @@ export async function GET(request: NextRequest) {
           }
           return false
         }
-        
+
         // For likes, reposts, etc. - they have target content, so consider them as having content
-        if (action.type === "like" || action.type === "repost" || action.type === "upvote" || action.type === "downvote") {
+        if (
+          action.type === "like" ||
+          action.type === "repost" ||
+          action.type === "upvote" ||
+          action.type === "downvote"
+        ) {
           return true
         }
-        
+
         // Default: if we can't determine, include it (safer to show than hide)
         return true
       })()
-      
+
       return hasContent
     })
 
@@ -465,28 +482,25 @@ export async function GET(request: NextRequest) {
     const { data: userData } = await getUserInfo().catch(() => ({ data: null }))
     const { searchParams } = new URL(request.url)
     const agentId = searchParams.get("agentId")
-    
-    logger.error("Database error in actions API", { 
-      endpoint: "/api/actions", 
+
+    logger.error("Database error in actions API", {
+      endpoint: "/api/actions",
       method: "GET",
       userId: userData?.id || "unknown",
       userEmail: userData?.email || "unknown",
       agentId: agentId || "not-provided",
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
     })
-    return NextResponse.json(
-      { error: "Failed to fetch actions", data: null },
-      { status: 500 }
-    )
+    return NextResponse.json({ error: "Failed to fetch actions", data: null }, { status: 500 })
   }
 }
 
 const getCounts = async (
   agentId: string,
   countConditions: (string | null)[],
-  whereConditions: SQL[]
+  whereConditions: SQL[],
 ) => {
   try {
     const counts = {
@@ -497,96 +511,77 @@ const getCounts = async (
       pendingCount: undefined as number | undefined,
     }
     const presentConditions = countConditions.filter(
-      (condition): condition is string => condition !== null
+      (condition): condition is string => condition !== null,
     )
-  // get totalCount first, then get rates everything else in a promise.all that is conditional on the counts
-  if (
-    presentConditions.includes("totalCount") ||
-    presentConditions.includes("approvalRate")
-  ) {
-    const [totalCount] = await db
-      .select({ count: count() })
-      .from(actionsTable)
-      .leftJoin(
-        actionClassificationsTable,
-        eq(actionClassificationsTable.actionId, actionsTable.id),
+    // get totalCount first, then get rates everything else in a promise.all that is conditional on the counts
+    if (presentConditions.includes("totalCount") || presentConditions.includes("approvalRate")) {
+      const [totalCount] = await db
+        .select({ count: count() })
+        .from(actionsTable)
+        .leftJoin(
+          actionClassificationsTable,
+          eq(actionClassificationsTable.actionId, actionsTable.id),
+        )
+        .where(eq(actionsTable.agentId, agentId))
+      counts.totalCount = totalCount.count || 0
+    }
+
+    const promises = []
+    if (presentConditions.includes("approvalRate")) {
+      promises.push(
+        (async () => {
+          const [approvalCount] = await db
+            .select({ count: count() })
+            .from(actionsTable)
+            .where(and(eq(actionsTable.agentId, agentId), eq(actionsTable.status, "approved")))
+          if (!approvalCount.count) {
+            return { approvalRate: 0 }
+          }
+          return {
+            approvalRate: approvalCount.count / (counts.totalCount || approvalCount.count),
+          }
+        })(),
       )
-      .where(eq(actionsTable.agentId, agentId))
-    counts.totalCount = totalCount.count || 0
-  }
+    }
+    if (presentConditions.includes("approvalCount")) {
+      promises.push(
+        (async () => {
+          const [approvalCount] = await db
+            .select({ count: count() })
+            .from(actionsTable)
+            .where(and(eq(actionsTable.agentId, agentId), eq(actionsTable.status, "approved")))
+          return { approvalCount: approvalCount.count || 0 }
+        })(),
+      )
+    }
+    if (presentConditions.includes("pendingCount")) {
+      promises.push(
+        (async () => {
+          const [pendingCount] = await db
+            .select({ count: count() })
+            .from(actionsTable)
+            .where(and(eq(actionsTable.agentId, agentId), eq(actionsTable.status, "pending")))
+          return { pendingCount: pendingCount.count || 0 }
+        })(),
+      )
+    }
+    if (presentConditions.includes("countWithFilters")) {
+      promises.push(
+        (async () => {
+          const [filterCount] = await db
+            .select({ count: count() })
+            .from(actionsTable)
+            .leftJoin(
+              actionClassificationsTable,
+              eq(actionClassificationsTable.actionId, actionsTable.id),
+            )
+            .where(and(...whereConditions))
+          return { countWithFilters: filterCount.count || 0 }
+        })(),
+      )
+    }
 
-  const promises = []
-  if (presentConditions.includes("approvalRate")) {
-    promises.push(
-      (async () => {
-        const [approvalCount] = await db
-          .select({ count: count() })
-          .from(actionsTable)
-          .where(
-            and(
-              eq(actionsTable.agentId, agentId),
-              eq(actionsTable.status, "approved")
-            )
-          )
-        if (!approvalCount.count) {
-          return { approvalRate: 0 }
-        }
-        return {
-          approvalRate:
-            approvalCount.count / (counts.totalCount || approvalCount.count),
-        }
-      })()
-    )
-  }
-  if (presentConditions.includes("approvalCount")) {
-    promises.push(
-      (async () => {
-        const [approvalCount] = await db
-          .select({ count: count() })
-          .from(actionsTable)
-          .where(
-            and(
-              eq(actionsTable.agentId, agentId),
-              eq(actionsTable.status, "approved")
-            )
-          )
-        return { approvalCount: approvalCount.count || 0 }
-      })()
-    )
-  }
-  if (presentConditions.includes("pendingCount")) {
-    promises.push(
-      (async () => {
-        const [pendingCount] = await db
-          .select({ count: count() })
-          .from(actionsTable)
-          .where(
-            and(
-              eq(actionsTable.agentId, agentId),
-              eq(actionsTable.status, "pending")
-            )
-          )
-        return { pendingCount: pendingCount.count || 0 }
-      })()
-    )
-  }
-  if (presentConditions.includes("countWithFilters")) {
-    promises.push(
-      (async () => {
-        const [filterCount] = await db
-          .select({ count: count() })
-          .from(actionsTable)
-          .leftJoin(
-            actionClassificationsTable,
-            eq(actionClassificationsTable.actionId, actionsTable.id),
-          )
-          .where(and(...whereConditions))
-        return { countWithFilters: filterCount.count || 0 }
-      })(),
-    )
-  }
-
-  const results = await Promise.all(promises)
+    const results = await Promise.all(promises)
 
     results.forEach((result) => {
       Object.assign(counts, result)
@@ -599,16 +594,16 @@ const getCounts = async (
       agentId,
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
     })
-    
+
     // Return default counts on error
     return {
       totalCount: 0,
       countWithFilters: 0,
       approvalCount: 0,
       approvalRate: 0,
-      pendingCount: 0
+      pendingCount: 0,
     }
   }
 }

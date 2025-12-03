@@ -1,17 +1,15 @@
+import PageHeader from "@/components/interface/page-header"
+import { OAuthMigrationProvider } from "@/components/oauth-migration-provider"
 import EmailAlert from "@/features/accounts/email-verify-alert/email-alert"
 import OverviewAgentList from "@/features/overview/overview-agent-list"
 import OverviewDataView from "@/features/overview/overview-data-view"
-import { getUserInfo } from "@/fetches/user/getUserInfo"
-import { UserInfo } from "@/types/user"
-import { AgentInfo } from "@/types/agent"
-import React from "react"
-import PageHeader from "@/components/interface/page-header"
-import { db } from "@squib/db"
-import { slackConnectInvitationsTable } from "@squib/db"
-import { eq } from "drizzle-orm"
-import SlackConnectCard from "@/features/slack-connect/slack-connect-card"
-import { OAuthMigrationProvider } from "@/components/oauth-migration-provider"
 import PostCheckoutHandler from "@/features/overview/post-checkout-handler"
+import SlackConnectCard from "@/features/slack-connect/slack-connect-card"
+import { getUserInfo } from "@/fetches/user/getUserInfo"
+import { AgentInfo } from "@/types/agent"
+import { UserInfo } from "@/types/user"
+import { db, slackConnectInvitationsTable } from "@squib/db"
+import { eq } from "drizzle-orm"
 
 export const dynamic = "force-dynamic"
 
@@ -19,7 +17,6 @@ export const dynamic = "force-dynamic"
 async function OverviewContent() {
   const { data, error } = await getUserInfo({ withAgents: true, withCredentials: true })
 
-  
   const slackInvitation = data
     ? await db.query.slackConnectInvitationsTable.findFirst({
         where: eq(slackConnectInvitationsTable.userId, data.id),
@@ -51,7 +48,9 @@ async function OverviewContent() {
   }
 
   return (
-    <OAuthMigrationProvider agents={data.agents as AgentInfo<{ withCredentials: true }>[] | undefined}>
+    <OAuthMigrationProvider
+      agents={data.agents as AgentInfo<{ withCredentials: true }>[] | undefined}
+    >
       <PostCheckoutHandler />
       <div className="flex flex-col">
         <PageHeader>Welcome, {data.fullName.split(" ")[0]}</PageHeader>
@@ -65,8 +64,12 @@ async function OverviewContent() {
 
             {data.plan === "pro" && shouldShowSlackCard && <SlackConnectCard userId={data.id} />}
 
-            <OverviewDataView user={data as unknown as UserInfo<{ withAgents: true; withCredentials: true }>} />
-            <OverviewAgentList user={data as unknown as UserInfo<{ withAgents: true; withCredentials: true }>} />
+            <OverviewDataView
+              user={data as unknown as UserInfo<{ withAgents: true; withCredentials: true }>}
+            />
+            <OverviewAgentList
+              user={data as unknown as UserInfo<{ withAgents: true; withCredentials: true }>}
+            />
           </div>
         </div>
       </div>

@@ -46,7 +46,10 @@ export function initPromptLayerController(init: PLInit) {
         plProxied?: boolean
       }
     }) {
-      const { user, agent } = await init.resolveContext({ userId: args.userId, agentId: args.agentId })
+      const { user, agent } = await init.resolveContext({
+        userId: args.userId,
+        agentId: args.agentId,
+      })
 
       // Derive platform from channel:* tag only (explicit wins)
       const existingTags = (args.tracking?.tags ?? []).filter(Boolean)
@@ -60,7 +63,8 @@ export function initPromptLayerController(init: PLInit) {
         ...(init.defaultTags ?? []),
         ...existingTags,
         // If no channel:* tag present but platform known, add it for filtering
-        ...(!existingTags.some((t) => (t || "").toLowerCase().startsWith("channel:")) && derivedPlatform
+        ...(!existingTags.some((t) => (t || "").toLowerCase().startsWith("channel:")) &&
+        derivedPlatform
           ? [`channel:${derivedPlatform}`]
           : []),
       ].filter(Boolean)
@@ -76,7 +80,11 @@ export function initPromptLayerController(init: PLInit) {
           ...(user?.email ? { user_email: user.email } : {}),
           ...(agent?.id ? { agent_id: agent.id } : {}),
           ...(agent?.createdAt ? { agent_created_at: agent.createdAt } : {}),
-          ...(derivedPlatform ? { agent_platform: derivedPlatform } : agent?.platform ? { agent_platform: agent.platform } : {}),
+          ...(derivedPlatform
+            ? { agent_platform: derivedPlatform }
+            : agent?.platform
+              ? { agent_platform: agent.platform }
+              : {}),
           ...(args.tracking?.flowId ? { flow_id: args.tracking.flowId } : {}),
           ...(args.tracking?.flowType ? { flow_type: args.tracking.flowType } : {}),
           ...(args.tracking?.step !== undefined ? { flow_step: String(args.tracking.step) } : {}),
@@ -103,7 +111,10 @@ export function initPromptLayerController(init: PLInit) {
       tracking?: PLTracking
       call: (extra: any) => Promise<[T, string?] | T>
     }): Promise<{ response: T; plRequestId?: string }> {
-      const { user, agent } = await init.resolveContext({ userId: args.userId, agentId: args.agentId })
+      const { user, agent } = await init.resolveContext({
+        userId: args.userId,
+        agentId: args.agentId,
+      })
 
       // Derive platform from channel:* tag only (explicit wins, prevents bleed-over)
       const providedTags = (args.tracking?.tags ?? []).filter(Boolean)
@@ -116,11 +127,9 @@ export function initPromptLayerController(init: PLInit) {
       const hasChannelTag = providedTags.some((t) => (t || "").toLowerCase().startsWith("channel:"))
       const channelTagToAdd = !hasChannelTag && platform ? [`channel:${platform}`] : []
 
-      const pl_tags = [
-        ...(init.defaultTags ?? []),
-        ...providedTags,
-        ...channelTagToAdd,
-      ].filter(Boolean)
+      const pl_tags = [...(init.defaultTags ?? []), ...providedTags, ...channelTagToAdd].filter(
+        Boolean,
+      )
 
       // Ensure tags are plain strings; PromptLayer rejects non-string entries silently
       const sanitizedTags = pl_tags.map((t) => String(t))
@@ -157,7 +166,10 @@ export function initPromptLayerController(init: PLInit) {
         }
 
         if (args.tracking?.flow?.id) {
-          await (pl.track as any).group({ request_id: plRequestId as any, group_id: args.tracking.flow.id as any })
+          await (pl.track as any).group({
+            request_id: plRequestId as any,
+            group_id: args.tracking.flow.id as any,
+          })
         }
 
         const p = args.tracking?.prompt
@@ -179,5 +191,3 @@ export function initPromptLayerController(init: PLInit) {
 
 export type PLObserver = ReturnType<typeof initPromptLayerController>
 export default initPromptLayerController
-
-

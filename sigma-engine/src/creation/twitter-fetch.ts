@@ -1,8 +1,8 @@
+import { db, desc, eq, InferSelectModel, sql, tweetDumpTable, twitterUserTable } from "@squib/db"
+import logger from "@squib/logger"
+import { CursoredData, Rettiwt, Tweet, User } from "rettiwt-api"
 import { COOKIE_LIST } from "./cookies"
 import { PROXY_LIST } from "./proxies"
-import { Rettiwt, User, Tweet, CursoredData } from "rettiwt-api"
-import { InferSelectModel, tweetDumpTable, db, eq, desc, sql, twitterUserTable } from "@squib/db"
-import logger from "@squib/logger"
 
 type DatabaseTweet = InferSelectModel<typeof tweetDumpTable>
 

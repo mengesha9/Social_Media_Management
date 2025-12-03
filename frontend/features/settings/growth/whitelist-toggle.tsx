@@ -1,7 +1,7 @@
 "use client"
 
-import * as React from "react"
 import { Button } from "@/components/ui/button"
+import * as React from "react"
 import { toggleWhitelistAction } from "./actions"
 
 type Props = {
@@ -48,7 +48,7 @@ export default function WhitelistToggle({ agentId }: Props) {
         <input
           value={username}
           onChange={(e) => setUsername(e.target.value)}
-          className="h-9 rounded-md border border-input bg-background px-2 text-sm"
+          className="border-input bg-background h-9 rounded-md border px-2 text-sm"
           placeholder="@handle"
         />
       </div>
@@ -57,7 +57,7 @@ export default function WhitelistToggle({ agentId }: Props) {
         <input
           value={userId}
           onChange={(e) => setUserId(e.target.value)}
-          className="h-9 rounded-md border border-input bg-background px-2 text-sm"
+          className="border-input bg-background h-9 rounded-md border px-2 text-sm"
           placeholder="numeric user id"
         />
       </div>
@@ -66,7 +66,7 @@ export default function WhitelistToggle({ agentId }: Props) {
         <input
           value={reason}
           onChange={(e) => setReason(e.target.value)}
-          className="h-9 rounded-md border border-input bg-background px-2 text-sm"
+          className="border-input bg-background h-9 rounded-md border px-2 text-sm"
           placeholder="manual / VIP / etc."
         />
       </div>
@@ -82,6 +82,3 @@ export default function WhitelistToggle({ agentId }: Props) {
     </div>
   )
 }
-
-
-

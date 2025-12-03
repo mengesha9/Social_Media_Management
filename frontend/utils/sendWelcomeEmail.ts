@@ -1,6 +1,8 @@
 import { getPrivateEnv } from "./getPrivateEnv"
 
-export async function sendWelcomeEmail(userId: string): Promise<{ success: boolean; error?: string }> {
+export async function sendWelcomeEmail(
+  userId: string,
+): Promise<{ success: boolean; error?: string }> {
   try {
     const expressApiUrl = getPrivateEnv("EXPRESS_API_URL")
     const expressSecret = getPrivateEnv("EXPRESS_SECRET")

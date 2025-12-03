@@ -1,11 +1,11 @@
+import { TableOfContents } from "@/app/(landing)/blog/[slug]/table-of-contents"
 import { getBlogPost } from "@/fetches/blog/blog-fetches"
+import "@/styles/blog.css"
+import { ArrowRightIcon } from "lucide-react"
 import { Metadata } from "next"
 import Image from "next/image"
-import { notFound } from "next/navigation"
 import Link from "next/link"
-import { ArrowRightIcon } from "lucide-react"
-import { TableOfContents } from "@/app/(landing)/blog/[slug]/table-of-contents"
-import "@/styles/blog.css"
+import { notFound } from "next/navigation"
 
 type BlogPostPageProps = {
   params: Promise<{ slug: string }>
@@ -55,11 +55,11 @@ export async function generateMetadata({ params }: BlogPostPageProps): Promise<M
 
 export default async function BlogPostPage({ params }: BlogPostPageProps) {
   const { slug } = await params
-  
+
   if (!slug || slug.trim() === "") {
     notFound()
   }
-  
+
   const { data: post, error } = await getBlogPost(slug)
 
   if (error || !post) {

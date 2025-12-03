@@ -39,7 +39,7 @@ export function MarkdownContent({ content, className }: MarkdownContentProps) {
         "prose-table:border-collapse prose-table:border prose-table:border-border",
         "prose-th:border prose-th:border-border prose-th:px-4 prose-th:py-2 prose-th:text-left prose-th:font-semibold prose-th:bg-muted/50 prose-th:text-foreground",
         "prose-td:border prose-td:border-border prose-td:px-4 prose-td:py-2 prose-td:text-muted-foreground",
-        className
+        className,
       )}
     >
       <ReactMarkdown

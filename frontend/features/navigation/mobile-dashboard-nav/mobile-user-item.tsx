@@ -1,5 +1,5 @@
 import { getUserInfo } from "@/fetches/user/getUserInfo"
-import React, { Suspense } from "react"
+import { Suspense } from "react"
 import MobileUserItemClient from "./mobile-user-item-client"
 
 export default async function MobileUserItem() {

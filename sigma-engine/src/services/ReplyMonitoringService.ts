@@ -1,6 +1,15 @@
-import { db, eq, and, isNotNull, or, incomingRepliesTable, actionsTable, type InferSelectModel } from "@squib/db"
+import type { LinkedInSuccessData, TwitterSuccessData } from "@squib/db"
+import {
+  actionsTable,
+  and,
+  db,
+  eq,
+  incomingRepliesTable,
+  isNotNull,
+  or,
+  type InferSelectModel,
+} from "@squib/db"
 import logger from "@squib/logger"
-import type { TwitterSuccessData, LinkedInSuccessData } from "@squib/db"
 import type { RedditComment } from "@squib/reddit-oauth"
 
 export class ReplyMonitoringService {
@@ -21,11 +30,13 @@ export class ReplyMonitoringService {
             eq(actionsTable.client, "twitter"),
             or(eq(actionsTable.type, "post"), eq(actionsTable.type, "reply")),
             eq(actionsTable.status, "approved"),
-            isNotNull(actionsTable.data)
-          )
+            isNotNull(actionsTable.data),
+          ),
         )
 
-      logger.info(`[AutoReply] Found ${postedActions.length} posted Twitter actions for agent ${agentId}`)
+      logger.info(
+        `[AutoReply] Found ${postedActions.length} posted Twitter actions for agent ${agentId}`,
+      )
 
       let totalRepliesFetched = 0
       let newRepliesStored = 0
@@ -64,7 +75,9 @@ export class ReplyMonitoringService {
         }
       }
 
-      logger.info(`[AutoReply] Twitter monitoring complete: ${totalRepliesFetched} total replies found, ${newRepliesStored} new replies stored`)
+      logger.info(
+        `[AutoReply] Twitter monitoring complete: ${totalRepliesFetched} total replies found, ${newRepliesStored} new replies stored`,
+      )
     } catch (error) {
       logger.error(`[AutoReply] Error monitoring Twitter replies for agent ${agentId}:`, error)
     }
@@ -85,8 +98,8 @@ export class ReplyMonitoringService {
             eq(actionsTable.client, "linkedin"),
             or(eq(actionsTable.type, "post"), eq(actionsTable.type, "reply")),
             eq(actionsTable.status, "approved"),
-            isNotNull(actionsTable.data)
-          )
+            isNotNull(actionsTable.data),
+          ),
         )
 
       logger.info(`Found ${postedActions.length} posted LinkedIn actions for agent ${agentId}`)
@@ -125,7 +138,7 @@ export class ReplyMonitoringService {
    */
   private async fetchTwitterReplies(
     tweetId: string,
-    twitterOAuthClient: any
+    twitterOAuthClient: any,
   ): Promise<Array<{ id: string; author_id: string; author_username: string; text: string }>> {
     try {
       // Use Twitter API v2 search with conversation_id
@@ -137,11 +150,15 @@ export class ReplyMonitoringService {
         method: "GET",
       })
 
-      logger.info(`Twitter API response status: ${response.status}, has data: ${!!data?.data}, tweet count: ${data?.data?.length || 0}`)
+      logger.info(
+        `Twitter API response status: ${response.status}, has data: ${!!data?.data}, tweet count: ${data?.data?.length || 0}`,
+      )
 
       if (!response.ok) {
         if (response.status === 429) {
-          logger.error(`[AutoReply] Twitter API rate limit hit for tweet ${tweetId}. Will retry in next polling cycle.`)
+          logger.error(
+            `[AutoReply] Twitter API rate limit hit for tweet ${tweetId}. Will retry in next polling cycle.`,
+          )
         } else {
           logger.warn(`[AutoReply] Twitter API error ${response.status} for tweet ${tweetId}`)
         }
@@ -179,12 +196,12 @@ export class ReplyMonitoringService {
    */
   private async fetchLinkedInComments(
     postId: string,
-    linkedinClient: any
+    linkedinClient: any,
   ): Promise<Array<{ id: string; author_id: string; author_name: string; text: string }>> {
     try {
       // LinkedIn API endpoint for comments
       const response = await linkedinClient.get(
-        `https://api.linkedin.com/v2/socialActions/${postId}/comments`
+        `https://api.linkedin.com/v2/socialActions/${postId}/comments`,
       )
 
       if (!response?.elements) return []
@@ -218,11 +235,13 @@ export class ReplyMonitoringService {
             eq(actionsTable.client, "reddit"),
             or(eq(actionsTable.type, "post"), eq(actionsTable.type, "comment")),
             eq(actionsTable.status, "approved"),
-            isNotNull(actionsTable.data)
-          )
+            isNotNull(actionsTable.data),
+          ),
         )
 
-      logger.info(`[AutoReply] Found ${postedActions.length} posted Reddit actions for agent ${agentId}`)
+      logger.info(
+        `[AutoReply] Found ${postedActions.length} posted Reddit actions for agent ${agentId}`,
+      )
 
       let totalCommentsFetched = 0
       let newCommentsStored = 0
@@ -231,7 +250,7 @@ export class ReplyMonitoringService {
       const commentIdToActionId = new Map<string, string>()
       for (const action of postedActions) {
         const actionData = action.data as any
-        if (action.type === 'comment' && actionData.posted?.id) {
+        if (action.type === "comment" && actionData.posted?.id) {
           commentIdToActionId.set(actionData.posted.id, action.id)
         }
       }
@@ -241,7 +260,7 @@ export class ReplyMonitoringService {
 
         // For Reddit posts, we need the post ID and subreddit
         // For Reddit comments, we skip individual comment checking since we fetch all comments from the root post
-        if (action.type === 'comment') {
+        if (action.type === "comment") {
           continue // Comments are checked as part of the root post's comment tree
         }
 
@@ -270,12 +289,14 @@ export class ReplyMonitoringService {
           // Check if this comment is replying to one of our comments
           // Reddit parentId format: "t1_commentid" or "t3_postid"
           if (comment.parentId) {
-            const parentIdStripped = comment.parentId.replace(/^t[13]_/, '') // Remove t1_ or t3_ prefix
+            const parentIdStripped = comment.parentId.replace(/^t[13]_/, "") // Remove t1_ or t3_ prefix
             if (commentIdToActionId.has(parentIdStripped)) {
               // This comment is replying to one of our comments!
               parentActionId = commentIdToActionId.get(parentIdStripped)!
               parentPlatformId = parentIdStripped
-              logger.debug(`[AutoReply] Comment ${comment.id} is replying to our comment ${parentIdStripped}`)
+              logger.debug(
+                `[AutoReply] Comment ${comment.id} is replying to our comment ${parentIdStripped}`,
+              )
             }
           }
 
@@ -294,7 +315,9 @@ export class ReplyMonitoringService {
         }
       }
 
-      logger.info(`[AutoReply] Reddit monitoring complete: ${totalCommentsFetched} total comments found, ${newCommentsStored} new comments stored`)
+      logger.info(
+        `[AutoReply] Reddit monitoring complete: ${totalCommentsFetched} total comments found, ${newCommentsStored} new comments stored`,
+      )
     } catch (error) {
       logger.error(`[AutoReply] Error monitoring Reddit comments for agent ${agentId}:`, error)
     }
@@ -306,7 +329,7 @@ export class ReplyMonitoringService {
   private async fetchRedditComments(
     postId: string,
     subreddit: string,
-    redditOAuthClient: any
+    redditOAuthClient: any,
   ): Promise<RedditComment[]> {
     try {
       logger.info(`Fetching Reddit comments for post ${postId} in r/${subreddit}`)
@@ -361,7 +384,9 @@ export class ReplyMonitoringService {
         conversationDepth: data.conversationDepth,
       })
 
-      logger.info(`[AutoReply] ✓ Stored new reply ${data.platformReplyId} from @${data.authorUsername}: "${data.replyContent.substring(0, 50)}..."`)
+      logger.info(
+        `[AutoReply] ✓ Stored new reply ${data.platformReplyId} from @${data.authorUsername}: "${data.replyContent.substring(0, 50)}..."`,
+      )
       return true
     } catch (error) {
       logger.error(`[AutoReply] Error storing incoming reply:`, error)

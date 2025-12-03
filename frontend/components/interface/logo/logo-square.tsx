@@ -1,5 +1,4 @@
 import { cn } from "@/utils/ui/utils"
-import React from "react"
 
 export default function LogoSquare({
   className,

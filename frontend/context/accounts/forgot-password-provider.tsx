@@ -8,22 +8,23 @@ import { z } from "zod"
 
 // Form schemas for validation
 export const emailSchema = z.object({
-  email: z.string().email("Invalid email address")
+  email: z.string().email("Invalid email address"),
 })
 
 export const verificationSchema = z.object({
   email: z.string().email("Invalid email address"),
-  token: z.string().min(6, "Verification code must be at least 6 characters")
+  token: z.string().min(6, "Verification code must be at least 6 characters"),
 })
 
 export const passwordSchema = z.object({
-  password: z.string()
+  password: z
+    .string()
     .min(8, "Password must be at least 8 characters")
     .regex(/[A-Z]/, "Password must contain at least one uppercase letter")
     .regex(/[a-z]/, "Password must contain at least one lowercase letter")
     .regex(/[0-9]/, "Password must contain at least one number")
     .regex(/[^A-Za-z0-9]/, "Password must contain at least one special character"),
-  confirmPassword: z.string()
+  confirmPassword: z.string(),
 })
 
 export type EmailFormValues = z.infer<typeof emailSchema>
@@ -47,15 +48,15 @@ type ForgotPasswordContextType = {
   error: string | null
   setError: (error: string | null) => void
   isResetMode: boolean
-  
+
   // Form action functions
   requestPasswordReset: (email: string) => Promise<PasswordResetResult>
   verifyPasswordResetCode: (token: string, email: string) => Promise<PasswordResetResult>
   resetPassword: (password: string, confirmPassword: string) => Promise<PasswordResetResult>
-  
+
   // Helper functions
   handleSignOut: () => Promise<void>
-  
+
   // Content
   headerContent: {
     title: string
@@ -101,13 +102,13 @@ export function ForgotPasswordProvider({ children }: { children: ReactNode }) {
     setIsResetMode(false)
     setError(null)
   }, [])
-  
+
   // Function to handle sign out and reset
   const handleSignOut = useCallback(async () => {
     try {
       // First, try to sign out using the server action
       await signOutUser()
-      
+
       // Also try to sign out on the client side
       try {
         const supabase = createClient()
@@ -115,7 +116,7 @@ export function ForgotPasswordProvider({ children }: { children: ReactNode }) {
       } catch (clientError) {
         // Continue anyway as the server-side sign out should have worked
       }
-      
+
       // Reset all state
       resetAllState()
     } catch (error) {
@@ -136,7 +137,7 @@ export function ForgotPasswordProvider({ children }: { children: ReactNode }) {
       // Clear any existing state to ensure we're starting fresh
       setIsResetMode(false)
       setEmailSent(false)
-      
+
       const { error } = await sendPasswordResetEmail(emailValue)
       if (error) {
         throw new Error(error)
@@ -144,82 +145,83 @@ export function ForgotPasswordProvider({ children }: { children: ReactNode }) {
 
       setEmail(emailValue)
       setEmailSent(true)
-      
+
       // Return success result
-      return { 
-        success: true, 
-        message: "If an account exists with that email, a verification code has been sent." 
+      return {
+        success: true,
+        message: "If an account exists with that email, a verification code has been sent.",
       }
     } catch (err) {
       // For security, we still show success message
       setEmail(emailValue)
       setEmailSent(true)
-      
+
       // Return success result even on error for security
-      return { 
-        success: true, 
-        message: "If an account exists with that email, a verification code has been sent." 
+      return {
+        success: true,
+        message: "If an account exists with that email, a verification code has been sent.",
       }
     } finally {
       setIsLoading(false)
     }
   }
 
-  const verifyPasswordResetCode = useCallback(async (tokenValue: string, emailValue: string): Promise<PasswordResetResult> => {
-    setError(null)
+  const verifyPasswordResetCode = useCallback(
+    async (tokenValue: string, emailValue: string): Promise<PasswordResetResult> => {
+      setError(null)
 
-    if (!tokenValue || tokenValue.length < 6) {
-      setError("Please enter a valid verification code")
-      return { success: false, message: "Please enter a valid verification code" }
-    }
-
-    if (!emailValue) {
-      setError("Email is required")
-      return { success: false, message: "Email is required" }
-    }
-
-    setIsLoading(true)
-
-    try {
-      setIsVerifying(true)
-      const supabase = createClient()
-
-      // Verify the token is valid for password recovery
-      // This call will create an authenticated session if successful
-      const { error } = await supabase.auth.verifyOtp({
-        token: tokenValue,
-        type: "recovery",
-        email: emailValue
-      })
-
-      if (error) {
-        setError(
-          "Invalid or expired verification code. Please check the code and try again."
-        )
-        return { 
-          success: false, 
-          message: "Invalid or expired verification code. Please check the code and try again." 
-        }
-      } else {
-        // Token is valid, show the password reset form
-        setIsResetMode(true)
-        
-        return { 
-          success: true, 
-          message: "Code verified successfully. You can now reset your password." 
-        }
+      if (!tokenValue || tokenValue.length < 6) {
+        setError("Please enter a valid verification code")
+        return { success: false, message: "Please enter a valid verification code" }
       }
-    } catch (err) {
-      setError("An error occurred while verifying your code.")
-      return { 
-        success: false, 
-        message: "An error occurred while verifying your code." 
+
+      if (!emailValue) {
+        setError("Email is required")
+        return { success: false, message: "Email is required" }
       }
-    } finally {
-      setIsVerifying(false)
-      setIsLoading(false)
-    }
-  }, [setError, setIsLoading, setIsVerifying, setIsResetMode]);
+
+      setIsLoading(true)
+
+      try {
+        setIsVerifying(true)
+        const supabase = createClient()
+
+        // Verify the token is valid for password recovery
+        // This call will create an authenticated session if successful
+        const { error } = await supabase.auth.verifyOtp({
+          token: tokenValue,
+          type: "recovery",
+          email: emailValue,
+        })
+
+        if (error) {
+          setError("Invalid or expired verification code. Please check the code and try again.")
+          return {
+            success: false,
+            message: "Invalid or expired verification code. Please check the code and try again.",
+          }
+        } else {
+          // Token is valid, show the password reset form
+          setIsResetMode(true)
+
+          return {
+            success: true,
+            message: "Code verified successfully. You can now reset your password.",
+          }
+        }
+      } catch (err) {
+        setError("An error occurred while verifying your code.")
+        return {
+          success: false,
+          message: "An error occurred while verifying your code.",
+        }
+      } finally {
+        setIsVerifying(false)
+        setIsLoading(false)
+      }
+    },
+    [setError, setIsLoading, setIsVerifying, setIsResetMode],
+  )
 
   // Initialize the provider with a clean state - Always start fresh on mount
   useEffect(() => {
@@ -227,7 +229,10 @@ export function ForgotPasswordProvider({ children }: { children: ReactNode }) {
     resetAllState()
   }, [resetAllState])
 
-  const resetPassword = async (passwordValue: string, confirmPasswordValue: string): Promise<PasswordResetResult> => {
+  const resetPassword = async (
+    passwordValue: string,
+    confirmPasswordValue: string,
+  ): Promise<PasswordResetResult> => {
     setError(null)
 
     if (passwordValue !== confirmPasswordValue) {
@@ -239,15 +244,15 @@ export function ForgotPasswordProvider({ children }: { children: ReactNode }) {
 
     try {
       const supabase = createClient()
-      
+
       // Check if we have a session before attempting to update the password
       const { data: sessionData } = await supabase.auth.getSession()
-      
+
       if (!sessionData.session) {
         setError("Your session has expired. Please restart the password reset process.")
-        return { 
-          success: false, 
-          message: "Your session has expired. Please restart the password reset process." 
+        return {
+          success: false,
+          message: "Your session has expired. Please restart the password reset process.",
         }
       }
 
@@ -268,16 +273,17 @@ export function ForgotPasswordProvider({ children }: { children: ReactNode }) {
       resetAllState()
 
       // Return success - let the component handle redirection after showing toast
-      return { 
-        success: true, 
-        message: "Password updated successfully. You can now log in with your new password." 
+      return {
+        success: true,
+        message: "Password updated successfully. You can now log in with your new password.",
       }
     } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : "Failed to reset password. Please try again."
+      const errorMessage =
+        err instanceof Error ? err.message : "Failed to reset password. Please try again."
       setError(errorMessage)
-      return { 
-        success: false, 
-        message: errorMessage 
+      return {
+        success: false,
+        message: errorMessage,
       }
     } finally {
       setIsLoading(false)
@@ -287,18 +293,15 @@ export function ForgotPasswordProvider({ children }: { children: ReactNode }) {
   const messageContent = {
     forgotPassword: {
       title: "Reset your password",
-      description:
-        "Enter your email to receive a verification code",
+      description: "Enter your email to receive a verification code",
     },
     resetPassword: {
       title: "Reset your password",
-      description:
-        "Enter your new password and confirm it to reset your password",
+      description: "Enter your new password and confirm it to reset your password",
     },
     verifyCode: {
       title: "Enter Verification Code",
-      description:
-        "We've sent a verification code to your email. Please enter it below.",
+      description: "We've sent a verification code to your email. Please enter it below.",
     },
     verifyingCode: {
       title: "Verifying Code",
@@ -324,23 +327,19 @@ export function ForgotPasswordProvider({ children }: { children: ReactNode }) {
     error,
     setError,
     isResetMode,
-    
+
     // Form action functions
     requestPasswordReset,
     verifyPasswordResetCode,
     resetPassword,
-    
+
     // Helper functions
     handleSignOut,
-    
+
     // Content
     headerContent,
-    messageContent
+    messageContent,
   }
 
-  return (
-    <ForgotPasswordContext.Provider value={value}>
-      {children}
-    </ForgotPasswordContext.Provider>
-  )
+  return <ForgotPasswordContext.Provider value={value}>{children}</ForgotPasswordContext.Provider>
 }

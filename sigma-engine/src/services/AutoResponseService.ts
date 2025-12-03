@@ -1,14 +1,7 @@
-import {
-  db,
-  eq,
-  incomingRepliesTable,
-  actionsTable,
-  type InferSelectModel,
-} from "@squib/db"
-import logger from "@squib/logger"
+import { actionsTable, db, eq, incomingRepliesTable, type InferSelectModel } from "@squib/db"
 import callLLM from "@squib/llm"
+import logger from "@squib/logger"
 import { z } from "zod"
-import type { TwitterReplyData } from "@squib/db"
 import getAgentById from "../utils/getAgentById"
 
 export class AutoResponseService {
@@ -17,7 +10,7 @@ export class AutoResponseService {
    * Respects agent's replyBehavior setting (auto/approval/disabled)
    */
   async generateAutoResponse(
-    incomingReply: InferSelectModel<typeof incomingRepliesTable>
+    incomingReply: InferSelectModel<typeof incomingRepliesTable>,
   ): Promise<string | null> {
     try {
       // 1. Get agent and character data
@@ -38,9 +31,9 @@ export class AutoResponseService {
 
       // 3. Get parent action context
       const parentAction = incomingReply.parentActionId
-        ? (await db.query.actionsTable.findFirst({
+        ? ((await db.query.actionsTable.findFirst({
             where: eq(actionsTable.id, incomingReply.parentActionId),
-          })) ?? null
+          })) ?? null)
         : null
 
       // 4. Build conversation context
@@ -112,7 +105,7 @@ export class AutoResponseService {
         .where(eq(incomingRepliesTable.id, incomingReply.id))
 
       logger.info(
-        `Generated auto-response (${replyBehavior === "auto" ? "auto-approved" : "pending approval"}) for reply ${incomingReply.platformReplyId}`
+        `Generated auto-response (${replyBehavior === "auto" ? "auto-approved" : "pending approval"}) for reply ${incomingReply.platformReplyId}`,
       )
 
       return actionId
@@ -127,7 +120,7 @@ export class AutoResponseService {
    */
   private buildConversationContext(
     incomingReply: InferSelectModel<typeof incomingRepliesTable>,
-    parentAction: InferSelectModel<typeof actionsTable> | null
+    parentAction: InferSelectModel<typeof actionsTable> | null,
   ): string {
     if (!parentAction) {
       return `User @${incomingReply.authorUsername} replied to your content.`
@@ -135,9 +128,7 @@ export class AutoResponseService {
 
     const parentData = parentAction.data as any
     const parentContent =
-      parentAction.type === "post"
-        ? parentData.content?.text || ""
-        : parentData.content || ""
+      parentAction.type === "post" ? parentData.content?.text || "" : parentData.content || ""
 
     return `Your ${parentAction.type}:
 "${parentContent}"
@@ -217,7 +208,7 @@ Respond with JSON only:`
             username: params.incomingReply.authorUsername,
             author: {
               username: params.incomingReply.authorUsername,
-              name: params.incomingReply.authorUsername
+              name: params.incomingReply.authorUsername,
             },
             hashtags: [],
             mentions: [params.incomingReply.authorUsername],
@@ -257,19 +248,21 @@ Respond with JSON only:`
 
     // Convert comment ID to full Reddit name format (t1_<id> for comments)
     // If it already starts with t1_ or t3_, use as-is, otherwise add t1_ prefix
-    const parentFullname = params.replyingToPlatformId.startsWith('t')
+    const parentFullname = params.replyingToPlatformId.startsWith("t")
       ? params.replyingToPlatformId
       : `t1_${params.replyingToPlatformId}`
 
     // Build parentPost context for UI display
     // selftext contains what we're replying to (always the user's comment)
-    const parentPost = parentAction ? {
-      id: (parentAction.data as any).posted?.id || params.incomingReply.parentPlatformId,
-      title: (parentAction.data as any).title || "Post",
-      selftext: params.incomingReply.replyContent, // The user's comment we're replying to
-      author: params.incomingReply.authorUsername, // The user who wrote the comment
-      subreddit,
-    } : undefined
+    const parentPost = parentAction
+      ? {
+          id: (parentAction.data as any).posted?.id || params.incomingReply.parentPlatformId,
+          title: (parentAction.data as any).title || "Post",
+          selftext: params.incomingReply.replyContent, // The user's comment we're replying to
+          author: params.incomingReply.authorUsername, // The user who wrote the comment
+          subreddit,
+        }
+      : undefined
 
     const [action] = await db
       .insert(actionsTable)

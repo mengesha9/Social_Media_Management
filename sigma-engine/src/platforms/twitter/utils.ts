@@ -1,6 +1,6 @@
+import { Tweet } from "@squib/db"
 import logger from "@squib/logger"
 import { TwitterClient } from "./client"
-import { Tweet } from "@squib/db"
 
 export function formatTweetForPrompt(tweet: Tweet) {
   if (!tweet.text) {
@@ -27,10 +27,17 @@ export async function sendLikeToTwitter(tweetId: string, client: TwitterClient) 
   return result
 }
 
-export async function sendReplyToTwitter(tweetId: string, content: string, client: TwitterClient, mediaIds?: string[]) {
+export async function sendReplyToTwitter(
+  tweetId: string,
+  content: string,
+  client: TwitterClient,
+  mediaIds?: string[],
+) {
   // Use TwitterClient's createTweet method with reply parameter and media
   const result = await client.createTweet(content, mediaIds, tweetId)
-  logger.info(`Replied to tweet ${tweetId}${mediaIds && mediaIds.length > 0 ? ` with ${mediaIds.length} media items` : ''}`)
+  logger.info(
+    `Replied to tweet ${tweetId}${mediaIds && mediaIds.length > 0 ? ` with ${mediaIds.length} media items` : ""}`,
+  )
   return result
 }
 
@@ -41,10 +48,16 @@ export async function sendRepostToTwitter(tweetId: string, client: TwitterClient
   return result
 }
 
-export async function sendQuoteToTwitter(tweetId: string, content: string, client: TwitterClient, mediaIds?: string[]) {
+export async function sendQuoteToTwitter(
+  tweetId: string,
+  content: string,
+  client: TwitterClient,
+  mediaIds?: string[],
+) {
   // Use TwitterClient's createTweet method with quote parameter and media
   const result = await client.createTweet(content, mediaIds, undefined, tweetId)
-  logger.info(`Quoted tweet ${tweetId}${mediaIds && mediaIds.length > 0 ? ` with ${mediaIds.length} media items` : ''}`)
+  logger.info(
+    `Quoted tweet ${tweetId}${mediaIds && mediaIds.length > 0 ? ` with ${mediaIds.length} media items` : ""}`,
+  )
   return result
 }
-

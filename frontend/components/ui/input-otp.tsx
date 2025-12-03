@@ -15,10 +15,7 @@ function InputOTP({
   return (
     <OTPInput
       data-slot="input-otp"
-      containerClassName={cn(
-        "flex items-center gap-2 has-disabled:opacity-50",
-        containerClassName
-      )}
+      containerClassName={cn("flex items-center gap-2 has-disabled:opacity-50", containerClassName)}
       className={cn("disabled:cursor-not-allowed", className)}
       {...props}
     />
@@ -50,8 +47,8 @@ function InputOTPSlot({
       data-slot="input-otp-slot"
       data-active={isActive}
       className={cn(
-        "data-[active=true]:border-gray-800 aria-invalid:border-destructive data-[active=true]:aria-invalid:border-destructive dark:bg-input/30 border-input relative flex h-10 w-10 items-center justify-center rounded-sm border bg-white shadow-xs transition-all outline-none data-[active=true]:z-10 data-[active=true]:border",
-        className
+        "aria-invalid:border-destructive data-[active=true]:aria-invalid:border-destructive dark:bg-input/30 border-input relative flex h-10 w-10 items-center justify-center rounded-sm border bg-white shadow-xs transition-all outline-none data-[active=true]:z-10 data-[active=true]:border data-[active=true]:border-gray-800",
+        className,
       )}
       {...props}
     >

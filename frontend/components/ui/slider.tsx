@@ -28,16 +28,14 @@ const Slider = React.forwardRef<
       midpointMarker = false,
       ...props
     },
-    ref
+    ref,
   ) => {
     // Get current values for preview
     const values = value || defaultValue || (twoThumbs ? [0, 0] : [0])
 
     return (
       <div className="flex w-full items-center gap-1">
-        {displayBoundaries && (
-          <span className="text-muted-foreground text-xs">{min}</span>
-        )}
+        {displayBoundaries && <span className="text-muted-foreground text-xs">{min}</span>}
         {/* {previewValues && (
           <div className="text-sm w-8 text-center py-0.5 rounded-md border bg-white">
             {Array.isArray(values) ? values[0] : values}
@@ -45,10 +43,7 @@ const Slider = React.forwardRef<
         )} */}
         <SliderPrimitive.Root
           ref={ref}
-          className={cn(
-            "relative flex w-full touch-none items-center select-none",
-            className
-          )}
+          className={cn("relative flex w-full touch-none items-center select-none", className)}
           value={value}
           defaultValue={defaultValue}
           min={min}
@@ -69,7 +64,7 @@ const Slider = React.forwardRef<
               <div
                 className={cn(
                   "bg-popover text-popover-foreground absolute -top-8 left-1/2 w-8 -translate-x-1/2 rounded-md border py-0.5 text-center text-sm opacity-0 transition-opacity group-hover:opacity-100",
-                  hoverPreview ? "block" : "hidden group-hover:block"
+                  hoverPreview ? "block" : "hidden group-hover:block",
                 )}
               >
                 {Array.isArray(values) ? values[0] : values}
@@ -84,7 +79,7 @@ const Slider = React.forwardRef<
                 <div
                   className={cn(
                     "bg-popover text-popover-foreground absolute -top-8 left-1/2 hidden w-8 -translate-x-1/2 rounded-md border py-0.5 text-center text-sm opacity-0 transition-opacity group-hover:block group-hover:opacity-100",
-                    hoverPreview ? "block" : "hidden group-hover:block"
+                    hoverPreview ? "block" : "hidden group-hover:block",
                   )}
                 >
                   {Array.isArray(values) ? values[1] : values}
@@ -98,12 +93,10 @@ const Slider = React.forwardRef<
             {Array.isArray(values) ? values[1] : values}
           </div>
         )} */}
-        {displayBoundaries && (
-          <span className="text-muted-foreground text-xs">{max}</span>
-        )}
+        {displayBoundaries && <span className="text-muted-foreground text-xs">{max}</span>}
       </div>
     )
-  }
+  },
 )
 Slider.displayName = SliderPrimitive.Root.displayName
 

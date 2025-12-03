@@ -1,5 +1,5 @@
-import { db, sql } from "@squib/db";
-import logger from "@squib/logger";
+import { db, sql } from "@squib/db"
+import logger from "@squib/logger"
 
 /**
  * Migration script to process historical meetings and create assignments
@@ -7,7 +7,7 @@ import logger from "@squib/logger";
  */
 export async function migrateMeetingAssignments() {
   try {
-    logger.info("Starting meeting assignments migration...");
+    logger.info("Starting meeting assignments migration...")
 
     // Single bulk upsert query for all unassigned meetings
     const result = await db.execute(sql`
@@ -100,10 +100,10 @@ export async function migrateMeetingAssignments() {
       WHERE user_id IS NOT NULL
       DO NOTHING
       RETURNING *
-    `);
+    `)
 
-    const rowCount = result.rows.length;
-    logger.info(`✅ Migration completed. Created ${rowCount} meeting assignments`);
+    const rowCount = result.rows.length
+    logger.info(`✅ Migration completed. Created ${rowCount} meeting assignments`)
 
     // Get statistics
     const stats = await db.execute(sql`
@@ -114,24 +114,24 @@ export async function migrateMeetingAssignments() {
       FROM meeting_assignments
       GROUP BY status, assignment_type
       ORDER BY status, assignment_type
-    `);
+    `)
 
-    logger.info("Assignment statistics after migration:");
+    logger.info("Assignment statistics after migration:")
     stats.rows.forEach((row: any) => {
-      logger.info(`  ${row.status} (${row.assignment_type || 'N/A'}): ${row.count}`);
-    });
+      logger.info(`  ${row.status} (${row.assignment_type || "N/A"}): ${row.count}`)
+    })
 
     return {
       success: true,
       assignmentsCreated: rowCount,
       statistics: stats.rows,
-    };
+    }
   } catch (error) {
-    logger.error("❌ Migration failed:", error);
+    logger.error("❌ Migration failed:", error)
     return {
       success: false,
       error: error instanceof Error ? error.message : "Unknown error",
-    };
+    }
   }
 }
 
@@ -140,15 +140,15 @@ if (require.main === module) {
   migrateMeetingAssignments()
     .then((result) => {
       if (result.success) {
-        logger.info("Migration completed successfully");
-        process.exit(0);
+        logger.info("Migration completed successfully")
+        process.exit(0)
       } else {
-        logger.error("Migration failed:", result.error);
-        process.exit(1);
+        logger.error("Migration failed:", result.error)
+        process.exit(1)
       }
     })
     .catch((error) => {
-      logger.error("Unexpected error:", error);
-      process.exit(1);
-    });
+      logger.error("Unexpected error:", error)
+      process.exit(1)
+    })
 }

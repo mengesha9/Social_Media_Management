@@ -120,9 +120,7 @@ function createUserInfoBlocks(user: User, metadata: UserMetadata) {
         {
           type: "mrkdwn",
           text: `*Stripe ID:*\n${
-            metadata.stripe_customer_id
-              ? `\`${metadata.stripe_customer_id}\``
-              : "Not created"
+            metadata.stripe_customer_id ? `\`${metadata.stripe_customer_id}\`` : "Not created"
           }`,
         },
         {
@@ -150,10 +148,7 @@ function buildSlackMessage(user: User, metadata: UserMetadata): SlackMessage {
 /**
  * Creates a simple fallback message for when rich formatting fails
  */
-function createFallbackMessage(
-  user: User,
-  metadata: UserMetadata
-): { text: string } {
+function createFallbackMessage(user: User, metadata: UserMetadata): { text: string } {
   const displayName = metadata.full_name || "Unknown"
   const displayEmail = metadata.email || user.email
 
@@ -167,7 +162,7 @@ function createFallbackMessage(
  */
 async function sendWebhookMessage(
   webhookUrl: string,
-  message: SlackMessage | { text: string }
+  message: SlackMessage | { text: string },
 ): Promise<{ success: boolean; error?: string }> {
   try {
     const response = await fetch(webhookUrl, {
@@ -199,7 +194,7 @@ async function sendWebhookMessage(
 async function sendMessageWithFallback(
   webhookUrl: string,
   user: User,
-  metadata: UserMetadata
+  metadata: UserMetadata,
 ): Promise<void> {
   // Try sending rich message first
   const richMessage = buildSlackMessage(user, metadata)
@@ -210,7 +205,6 @@ async function sendMessageWithFallback(
     return
   }
 
-
   // Fallback to simple message
   const fallbackMessage = createFallbackMessage(user, metadata)
 
@@ -218,9 +212,7 @@ async function sendMessageWithFallback(
 
   if (fallbackResult.success) {
   } else {
-    throw new Error(
-      `Both rich and fallback messages failed: ${fallbackResult.error}`
-    )
+    throw new Error(`Both rich and fallback messages failed: ${fallbackResult.error}`)
   }
 }
 
@@ -272,6 +264,5 @@ export const sendRegisterMessage = async (user: User): Promise<void> => {
 
     if (error instanceof Error) {
     }
-
   }
 }

@@ -1,12 +1,4 @@
-import { useState } from "react"
 import { Button } from "@/components/ui/button"
-import { InferSelectModel, actionsTable, TwitterLikeData } from "@squib/db"
-import { Textarea } from "@/components/ui/textarea"
-import { toast } from "@/utils/toast"
-import { trpc } from "@/lib/trpc/react"
-import { useAgentAnalytics } from "@/features/NEW_analytics/analytics-provider"
-import { trackError } from "@/lib/posthog-events"
-import { trackContentInteraction } from "@/lib/posthog-product-events"
 import {
   Dialog,
   DialogContent,
@@ -17,7 +9,15 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog"
 import { Label } from "@/components/ui/label"
+import { Textarea } from "@/components/ui/textarea"
+import { useAgentAnalytics } from "@/features/NEW_analytics/analytics-provider"
+import { trackError } from "@/lib/posthog-events"
+import { trackContentInteraction } from "@/lib/posthog-product-events"
+import { trpc } from "@/lib/trpc/react"
+import { toast } from "@/utils/toast"
+import { actionsTable, InferSelectModel, TwitterLikeData } from "@squib/db"
 import { FlagIcon } from "lucide-react"
+import { useState } from "react"
 import FlaggedBanner from "./flagged-banner"
 
 interface LikeApprovalFooterProps {

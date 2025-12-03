@@ -1,17 +1,17 @@
 #!/usr/bin/env node
 
 import { config } from "dotenv"
-import { 
-  updateUserTrialAvailability, 
-  grantPromotionalAccess, 
-  endPromotionalAccess 
+import {
+  endPromotionalAccess,
+  grantPromotionalAccess,
+  updateUserTrialAvailability,
 } from "../src/admin/updateUserTrialAvailability"
 
 // Load environment variables
 config({ path: "../../.env" })
 
 // Parse command line arguments
-const [,, command, userId, ...args] = process.argv
+const [, , command, userId, ...args] = process.argv
 
 function printUsage() {
   console.log(`
@@ -52,13 +52,13 @@ async function main() {
     case "grant": {
       const plan = args[0] as "standard" | "pro"
       const days = args[1] ? parseInt(args[1]) : undefined
-      
+
       if (!["standard", "pro"].includes(plan)) {
         console.error("❌ Error: Plan must be 'standard' or 'pro'")
         printUsage()
       }
-      
-      console.log(`Granting ${plan} access to user ${userId} for ${days || 'unlimited'} days...`)
+
+      console.log(`Granting ${plan} access to user ${userId} for ${days || "unlimited"} days...`)
       const result = await grantPromotionalAccess(userId, plan, days)
       if (result.success) {
         console.log("✅ Success:", result.data)
@@ -89,7 +89,7 @@ async function main() {
   process.exit(0)
 }
 
-main().catch(error => {
+main().catch((error) => {
   console.error("❌ Unexpected error:", error)
   process.exit(1)
 })

@@ -1,11 +1,5 @@
 "use client"
 
-import { useState, useMemo, useEffect, useRef } from "react"
-import { BlogPostListItem } from "@/types/blog"
-import { X } from "lucide-react"
-import Link from "next/link"
-import Image from "next/image"
-import { useBlogPrefetch } from "@/hooks/use-blog-prefetch"
 import {
   Select,
   SelectContent,
@@ -13,6 +7,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
+import { useBlogPrefetch } from "@/hooks/use-blog-prefetch"
+import { BlogPostListItem } from "@/types/blog"
+import { X } from "lucide-react"
+import Image from "next/image"
+import Link from "next/link"
+import { useEffect, useMemo, useRef, useState } from "react"
 
 type BlogFilterViewProps = {
   initialPosts: BlogPostListItem[]

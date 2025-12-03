@@ -9,13 +9,13 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { useAgentAnalytics } from "@/features/NEW_analytics/analytics-provider"
-import { trpc } from "@/lib/trpc/react"
 import { fetchWithAuthClient } from "@/lib/fetches/fetchWithAuthClient"
+import { trpc } from "@/lib/trpc/react"
+import updateRedditAgentBehavior from "@/mutations/agent/settings/updateRedditAgentBehavior"
 import { toast } from "@/utils/toast"
 import { actionsTable, InferSelectModel } from "@squib/db"
 import { AlertCircle, RefreshCw, X } from "lucide-react"
 import { useState } from "react"
-import updateRedditAgentBehavior from "@/mutations/agent/settings/updateRedditAgentBehavior"
 
 export function FeedItemRedditFailed({
   action,

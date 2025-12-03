@@ -1,28 +1,28 @@
 "use client"
-import React, { useEffect, useState } from "react"
-import { useAgentAnalytics } from "../../analytics-provider"
-import { useForm } from "react-hook-form"
-import { researchGoalsSchema } from "@/schemas/onboarding/research-schemas"
-import { zodResolver } from "@hookform/resolvers/zod"
-import { z } from "zod"
+import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
 import {
   Form,
+  FormControl,
   FormField,
   FormItem,
   FormLabel,
-  FormControl,
   FormMessage,
 } from "@/components/ui/form"
-import { Button } from "@/components/ui/button"
-import updateGoals from "@/mutations/agent/settings/updateGoals"
-import { toast } from "@/utils/toast"
 import TextareaWithLimit from "@/components/ui/textarea-with-limit"
-import { Checkbox } from "@/components/ui/checkbox"
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
+import updateGoals from "@/mutations/agent/settings/updateGoals"
+import { researchGoalsSchema } from "@/schemas/onboarding/research-schemas"
 import researchGoalsCheckboxItems from "@/types/onboarding-goal-object"
-import { InferSelectModel, onboardingTable } from "@squib/db"
-import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from "@/components/ui/tooltip"
+import { toast } from "@/utils/toast"
 import { LightBulbIcon } from "@heroicons/react/24/outline"
+import { zodResolver } from "@hookform/resolvers/zod"
+import { InferSelectModel, onboardingTable } from "@squib/db"
 import { ChartBarIcon, ChartLineIcon, ShoppingBagIcon } from "lucide-react"
+import { useEffect, useState } from "react"
+import { useForm } from "react-hook-form"
+import { z } from "zod"
+import { useAgentAnalytics } from "../../analytics-provider"
 
 type OnboardingData = InferSelectModel<typeof onboardingTable>
 

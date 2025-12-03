@@ -1,13 +1,13 @@
-import logger from "@squib/logger"
-import { SigmaRuntime } from "../../core/SigmaRuntime"
-import { FullAgent } from "../../types/agent"
-import { MemoryAdapter } from "../../memory/MemoryAdapter"
-import { LeadMemoryService, LeadContext } from "../../memory/LeadMemoryService"
 import { charactersTable, InferSelectModel } from "@squib/db"
 import callLLM from "@squib/llm"
-import { getSupabase } from "../../utils/getSupabase"
-import { z } from "zod"
+import logger from "@squib/logger"
 import { RealtimeChannel } from "@supabase/supabase-js"
+import { z } from "zod"
+import { SigmaRuntime } from "../../core/SigmaRuntime"
+import { LeadContext, LeadMemoryService } from "../../memory/LeadMemoryService"
+import { MemoryAdapter } from "../../memory/MemoryAdapter"
+import { FullAgent } from "../../types/agent"
+import { getSupabase } from "../../utils/getSupabase"
 
 interface DirectChatMessage {
   id: string
@@ -87,8 +87,8 @@ export class DirectClient {
 
   async start(userId: string, leadId?: string, leadContext?: any): Promise<void> {
     if (this.isRunning) {
-      logger.warn(`DirectClient for agent ${this.agentData.id} is already running`);
-      return;
+      logger.warn(`DirectClient for agent ${this.agentData.id} is already running`)
+      return
     }
 
     try {
@@ -96,8 +96,8 @@ export class DirectClient {
       logger.info(`[DirectClient] Parameters received:`)
       logger.info(`  - userId: ${userId}`)
       logger.info(`  - leadId: ${leadId}`)
-      logger.info(`  - leadContext: ${leadContext ? `@${leadContext.twitterUsername}` : 'null'}`)
-      
+      logger.info(`  - leadContext: ${leadContext ? `@${leadContext.twitterUsername}` : "null"}`)
+
       if (leadContext) {
         logger.info(`[DirectClient] ✅ LEAD CONTEXT DETECTED - Digital twin mode will be activated`)
         logger.info(`[DirectClient] Lead context details:`, {
@@ -105,41 +105,41 @@ export class DirectClient {
           conversationStarters: leadContext.conversationStarters?.length || 0,
           keyInsights: leadContext.keyInsights?.length || 0,
           topTopics: leadContext.topTopics?.length || 0,
-          hasProfileData: !!leadContext.profileData
+          hasProfileData: !!leadContext.profileData,
         })
       } else {
         logger.info(`[DirectClient] No lead context - standard agent mode`)
       }
 
       // Set up Supabase channel first
-      const channelName = `${this.agentData.id}-realtime-chat`;
-      this.channel = this.supabase.channel(channelName);
+      const channelName = `${this.agentData.id}-realtime-chat`
+      this.channel = this.supabase.channel(channelName)
 
       // Listen for messages
       this.channel.on("broadcast", { event: "user_message" }, (payload) => {
-        this.handleUserMessage(payload.payload);
-      });
+        this.handleUserMessage(payload.payload)
+      })
 
       this.channel.on("broadcast", { event: "tool_call" }, (payload) => {
-        this.handleToolCall(payload.payload);
-      });
+        this.handleToolCall(payload.payload)
+      })
 
       // Subscribe with timeout
       await Promise.race([
         new Promise<void>((resolve, reject) => {
           this.channel?.subscribe((status) => {
             if (status === "SUBSCRIBED") {
-              logger.info(`DirectClient subscribed to channel ${channelName}`);
-              resolve();
+              logger.info(`DirectClient subscribed to channel ${channelName}`)
+              resolve()
             } else if (status === "CLOSED" || status === "CHANNEL_ERROR") {
-              reject(new Error(`Failed to subscribe to channel: ${status}`));
+              reject(new Error(`Failed to subscribe to channel: ${status}`))
             }
-          });
+          })
         }),
-        new Promise<void>((_, reject) => 
-          setTimeout(() => reject(new Error("Channel subscription timeout")), 15000)
-        )
-      ]);
+        new Promise<void>((_, reject) =>
+          setTimeout(() => reject(new Error("Channel subscription timeout")), 15000),
+        ),
+      ])
 
       // Only create session after successful channel setup
       this.session = {
@@ -151,50 +151,54 @@ export class DirectClient {
         lastActivity: new Date(),
         leadId,
         leadContext,
-      };
+      }
 
       logger.info(`[DirectClient] Session created:`)
       logger.info(`  - sessionId: ${this.session.sessionId}`)
       logger.info(`  - leadId: ${this.session.leadId}`)
-      logger.info(`  - leadContext stored: ${this.session.leadContext ? `@${this.session.leadContext.twitterUsername}` : 'null'}`)
+      logger.info(
+        `  - leadContext stored: ${this.session.leadContext ? `@${this.session.leadContext.twitterUsername}` : "null"}`,
+      )
 
       // Log lead context activation
       if (leadContext) {
-        logger.info(`[DirectClient] ✅ DIGITAL TWIN SESSION ACTIVATED for @${leadContext.twitterUsername}`);
+        logger.info(
+          `[DirectClient] ✅ DIGITAL TWIN SESSION ACTIVATED for @${leadContext.twitterUsername}`,
+        )
       }
 
       // Set running state
-      this.isRunning = true;
+      this.isRunning = true
 
       // Send initial message (don't throw if this fails)
       try {
-        const initialMessage = leadContext 
+        const initialMessage = leadContext
           ? `Hey! I'm @${leadContext.twitterUsername}. I'm here to chat as myself - ask me about my thoughts, interests, or anything else. What's up?`
-          : `Hey! I'm ${this.agentData.name}. What's on your mind? I can share my thoughts, experiences, or just chat about whatever interests you.`;
-        
-        await this.sendAgentMessage(initialMessage);
+          : `Hey! I'm ${this.agentData.name}. What's on your mind? I can share my thoughts, experiences, or just chat about whatever interests you.`
+
+        await this.sendAgentMessage(initialMessage)
       } catch (error) {
-        logger.warn("Failed to send initial message, but client is running:", error);
+        logger.warn("Failed to send initial message, but client is running:", error)
       }
 
-      logger.info(`DirectClient started for agent ${this.agentData.id}`);
+      logger.info(`DirectClient started for agent ${this.agentData.id}`)
     } catch (error) {
-      logger.error(`Failed to start DirectClient for agent ${this.agentData.id}:`, error);
-      
+      logger.error(`Failed to start DirectClient for agent ${this.agentData.id}:`, error)
+
       // Cleanup on error
-      this.isRunning = false;
-      this.session = null;
+      this.isRunning = false
+      this.session = null
       if (this.channel) {
         try {
-          await this.channel.unsubscribe();
+          await this.channel.unsubscribe()
         } catch (cleanupError) {
-          logger.error("Error during error cleanup:", cleanupError);
+          logger.error("Error during error cleanup:", cleanupError)
         } finally {
-          this.channel = null;
+          this.channel = null
         }
       }
-      
-      throw error;
+
+      throw error
     }
   }
 
@@ -206,7 +210,7 @@ export class DirectClient {
 
     try {
       logger.info(`[DirectClient] Stopping DirectClient for agent ${this.agentData.id}`)
-      
+
       // Log session info before cleanup
       if (this.session) {
         logger.info(`[DirectClient] Stopping session:`)
@@ -221,9 +225,9 @@ export class DirectClient {
         try {
           await Promise.race([
             this.channel.unsubscribe(),
-            new Promise((_, reject) => 
-              setTimeout(() => reject(new Error('Channel unsubscribe timeout')), 3000)
-            )
+            new Promise((_, reject) =>
+              setTimeout(() => reject(new Error("Channel unsubscribe timeout")), 3000),
+            ),
           ])
           logger.info(`[DirectClient] Successfully unsubscribed from channel`)
         } catch (error) {
@@ -238,7 +242,10 @@ export class DirectClient {
 
       logger.info(`[DirectClient] Successfully stopped for agent ${this.agentData.id}`)
     } catch (error) {
-      logger.error(`[DirectClient] Error stopping DirectClient for agent ${this.agentData.id}:`, error)
+      logger.error(
+        `[DirectClient] Error stopping DirectClient for agent ${this.agentData.id}:`,
+        error,
+      )
       // Force cleanup even on error
       this.session = null
       this.isRunning = false
@@ -344,40 +351,44 @@ export class DirectClient {
       // Check if this is a lead conversation
       if (this.session?.leadId && this.session?.leadContext) {
         logger.info(`[DirectClient] ✅ LEAD CONVERSATION DETECTED - switching to digital twin mode`)
-        
+
         // Use LeadMemoryService for lead-specific context
         const leadContext: LeadContext = {
           leadId: this.session.leadId,
           leadUsername: this.session.leadContext.twitterUsername, // Maps twitterUsername to leadUsername
           agentId: this.agentData.id,
           characterId: character.id,
-          conversationHistory: this.session.messages.slice(-5).map(m => `${m.sender}: ${m.text}`)
+          conversationHistory: this.session.messages.slice(-5).map((m) => `${m.sender}: ${m.text}`),
         }
 
-        logger.info(`[DirectClient] Processing lead conversation for @${leadContext.leadUsername} (leadId: ${leadContext.leadId})`)
+        logger.info(
+          `[DirectClient] Processing lead conversation for @${leadContext.leadUsername} (leadId: ${leadContext.leadId})`,
+        )
 
         const leadMemoryResult = await this.leadMemoryService.searchLeadMemories(
           leadContext,
           userMessage,
-          3 // Get top 3 most relevant tweets
+          3, // Get top 3 most relevant tweets
         )
 
-        logger.info(`[DirectClient] Found ${leadMemoryResult.relevantTweets.length} relevant tweets for lead`)
+        logger.info(
+          `[DirectClient] Found ${leadMemoryResult.relevantTweets.length} relevant tweets for lead`,
+        )
 
         // Generate lead-specific system prompt - this makes the AI act AS the lead person
         prompt = this.leadMemoryService.generateLeadSystemPrompt(
           leadContext,
           leadMemoryResult,
-          userMessage
+          userMessage,
         )
 
         logger.info(`[DirectClient] ✅ Using LEAD system prompt for @${leadContext.leadUsername}`)
 
         memoryContext = [
           leadMemoryResult.contextSummary,
-          ...leadMemoryResult.relevantTweets.map(tweet => 
-            `Tweet: "${tweet.content}" (${tweet.engagement.likes} likes)`
-          )
+          ...leadMemoryResult.relevantTweets.map(
+            (tweet) => `Tweet: "${tweet.content}" (${tweet.engagement.likes} likes)`,
+          ),
         ]
       } else {
         // Standard agent conversation
@@ -408,15 +419,17 @@ export class DirectClient {
           this.session?.leadContext,
         )
 
-        memoryContext = recentMemories.memories.map(m => m.content || "")
+        memoryContext = recentMemories.memories.map((m) => m.content || "")
       }
 
       // Generate response using LLM
-      logger.info(`[DirectClient] Calling LLM with ${this.session?.leadId ? 'LEAD' : 'AGENT'} prompt. MaxTokens: ${this.session?.leadId ? 150 : 4000}`)
-      
+      logger.info(
+        `[DirectClient] Calling LLM with ${this.session?.leadId ? "LEAD" : "AGENT"} prompt. MaxTokens: ${this.session?.leadId ? 150 : 4000}`,
+      )
+
       // Log a snippet of the prompt for debugging (first 200 chars)
       logger.info(`[DirectClient] Prompt preview: ${prompt.substring(0, 200)}...`)
-      
+
       const response = await callLLM<z.infer<typeof textChatSchema>>(prompt, {
         apiKey: process.env.ANTHROPIC_API_KEY!,
         provider: "anthropic",
@@ -427,8 +440,10 @@ export class DirectClient {
         zodSchema: textChatSchema,
       })
 
-      logger.info(`[DirectClient] LLM response received: ${response?.response ? 'SUCCESS' : 'FAILED'}`)
-      
+      logger.info(
+        `[DirectClient] LLM response received: ${response?.response ? "SUCCESS" : "FAILED"}`,
+      )
+
       if (this.session?.leadId && response?.response) {
         logger.info(`[DirectClient] Lead response length: ${response.response.length} chars`)
       }
@@ -444,13 +459,16 @@ export class DirectClient {
         memoryContext: memoryContext, // Use our computed memory context
       }
     } catch (error) {
-      logger.error(`[DirectClient] Error generating response for ${this.session?.leadId ? 'lead' : 'agent'}:`, {
-        error: error instanceof Error ? error.message : error,
-        stack: error instanceof Error ? error.stack : undefined,
-        leadId: this.session?.leadId,
-        leadUsername: this.session?.leadContext?.twitterUsername,
-        userMessage: userMessage.substring(0, 100)
-      })
+      logger.error(
+        `[DirectClient] Error generating response for ${this.session?.leadId ? "lead" : "agent"}:`,
+        {
+          error: error instanceof Error ? error.message : error,
+          stack: error instanceof Error ? error.stack : undefined,
+          leadId: this.session?.leadId,
+          leadUsername: this.session?.leadContext?.twitterUsername,
+          userMessage: userMessage.substring(0, 100),
+        },
+      )
       return {
         type: "text_chat",
         response:
@@ -529,15 +547,23 @@ export class DirectClient {
         ? relevantMemories.map((m) => `- ${m.content} (${m.action})`).join("\n")
         : "No relevant memories found"
 
-    const documentContext = documentKnowledge.length > 0
-      ? documentKnowledge.map((doc) => {
-          const importanceTag = doc.tags?.find((tag: string) => tag.startsWith('importance:'))?.split(':')[1] || 'medium'
-          const sourceTag = doc.tags?.find((tag: string) => tag.startsWith('source:'))?.split(':')[1] || 'document'
-          return `- [${importanceTag.toUpperCase()}] ${doc.content} (Source: ${sourceTag})`
-        }).join("\n")
-      : ""
+    const documentContext =
+      documentKnowledge.length > 0
+        ? documentKnowledge
+            .map((doc) => {
+              const importanceTag =
+                doc.tags?.find((tag: string) => tag.startsWith("importance:"))?.split(":")[1] ||
+                "medium"
+              const sourceTag =
+                doc.tags?.find((tag: string) => tag.startsWith("source:"))?.split(":")[1] ||
+                "document"
+              return `- [${importanceTag.toUpperCase()}] ${doc.content} (Source: ${sourceTag})`
+            })
+            .join("\n")
+        : ""
 
-    const leadContextSection = leadContext ? `
+    const leadContextSection = leadContext
+      ? `
 <lead_context>
 You are representing @${leadContext.twitterUsername} in this conversation.
 
@@ -553,15 +579,16 @@ Conversation Starters (reference naturally if relevant):
 ${leadContext.conversationStarters?.map((starter: string) => `- ${starter}`).join("\n")}
 
 Remember: You are chatting AS this person, not about them. Respond in first person as if you are @${leadContext.twitterUsername}.
-</lead_context>` : ""
+</lead_context>`
+      : ""
 
     // Extract communication style from memories if available
     const recentPosts = relevantMemories
-      .filter(m => m.action === 'post' || m.action === 'fetch')
+      .filter((m) => m.action === "post" || m.action === "fetch")
       .slice(0, 3)
-      .map(m => m.content)
-      .join(' ')
-    
+      .map((m) => m.content)
+      .join(" ")
+
     const communicationStyle = this.analyzeCommunicationStyleFromContent(recentPosts || bioText)
 
     return `You are ${character.name}. You ARE this person - respond as if you are them.
@@ -570,31 +597,46 @@ WHO YOU ARE:
 - Your name: ${character.name}
 - Communication style: ${communicationStyle}
 - Your personality: ${bioText}
-${loreText ? `- Background: ${loreText}` : ''}
+${loreText ? `- Background: ${loreText}` : ""}
 - You respond based on your actual thoughts, opinions, and personality
 
 CONTEXT:
 Someone is asking: "${userMessage}"
 
-${relevantMemories.length > 0 ? `
+${
+  relevantMemories.length > 0
+    ? `
 YOUR RECENT THOUGHTS/POSTS:
-${relevantMemories.slice(0, 5).map((m) => `"${m.content}"`).join('\n')}
-` : ''}
+${relevantMemories
+  .slice(0, 5)
+  .map((m) => `"${m.content}"`)
+  .join("\n")}
+`
+    : ""
+}
 
-${documentContext ? `
+${
+  documentContext
+    ? `
 YOUR KNOWLEDGE BASE:
 ${documentContext}
-` : ''}
+`
+    : ""
+}
 
-${conversationContext ? `
+${
+  conversationContext
+    ? `
 CONVERSATION SO FAR:
 ${conversationContext}
-` : ''}
+`
+    : ""
+}
 
 HOW TO RESPOND:
 - Answer AS YOURSELF - use "I", "my", "me"
 - Base responses on your actual posts, memories, and knowledge
-- Match your authentic communication style: ${styleChat || styleAll || 'conversational and genuine'}
+- Match your authentic communication style: ${styleChat || styleAll || "conversational and genuine"}
 - Be genuine about your thoughts, experiences, and opinions
 - Share real examples from your memories when relevant
 - Keep responses conversational and authentic (2-3 sentences ideal, max 4-5 for complex topics)
@@ -722,23 +764,35 @@ Provide a summary of the search results and list the most relevant memory IDs if
     const lowerContent = content.toLowerCase()
 
     // Analyze tone indicators
-    if (lowerContent.includes('lol') || lowerContent.includes('haha') || lowerContent.includes('😂')) {
+    if (
+      lowerContent.includes("lol") ||
+      lowerContent.includes("haha") ||
+      lowerContent.includes("😂")
+    ) {
       styles.push("humorous")
     }
-    
-    if (lowerContent.includes('honestly') || lowerContent.includes('tbh') || lowerContent.includes('imo')) {
-      styles.push("direct")  
+
+    if (
+      lowerContent.includes("honestly") ||
+      lowerContent.includes("tbh") ||
+      lowerContent.includes("imo")
+    ) {
+      styles.push("direct")
     }
 
-    if (lowerContent.includes('!') && lowerContent.split('!').length > 2) {
+    if (lowerContent.includes("!") && lowerContent.split("!").length > 2) {
       styles.push("enthusiastic")
     }
 
-    if (lowerContent.includes('🚀') || lowerContent.includes('💪') || lowerContent.includes('🔥')) {
+    if (lowerContent.includes("🚀") || lowerContent.includes("💪") || lowerContent.includes("🔥")) {
       styles.push("energetic")
     }
 
-    if (lowerContent.includes('think') || lowerContent.includes('believe') || lowerContent.includes('seems')) {
+    if (
+      lowerContent.includes("think") ||
+      lowerContent.includes("believe") ||
+      lowerContent.includes("seems")
+    ) {
       styles.push("thoughtful")
     }
 
@@ -748,7 +802,7 @@ Provide a summary of the search results and list the most relevant memory IDs if
     } else if (styles.length === 1) {
       return styles[0]
     } else {
-      return styles.slice(0, 2).join(' and ')
+      return styles.slice(0, 2).join(" and ")
     }
   }
 }

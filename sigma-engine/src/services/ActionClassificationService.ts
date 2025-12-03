@@ -56,4 +56,3 @@ class ActionClassificationService {
 }
 
 export const actionClassificationService = new ActionClassificationService()
-

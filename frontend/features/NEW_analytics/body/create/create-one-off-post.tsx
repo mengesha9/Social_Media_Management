@@ -1,54 +1,23 @@
 "use client"
-import React, { useState } from "react"
-import { toast } from "@/utils/toast"
-import { FileRejection, useDropzone } from "react-dropzone"
-import TextareaWithLimit from "@/components/ui/textarea-with-limit"
-import { Textarea } from "@/components/ui/textarea"
-import { Separator } from "@/components/ui/separator"
-import {
-  BookOpenIcon,
-  ExternalLinkIcon,
-  ImagePlusIcon,
-  XIcon,
-  ChevronDownIcon,
-  Sparkles,
-  Info,
-  Wand2,
-} from "lucide-react"
-import { Button } from "@/components/ui/button"
-import CreateOneOffSubmitDialog from "./create-one-off-submit-dialog"
-import { deleteImageWithStorage } from "@/mutations/agent/create/deleteImageWithStorage"
-import { useForm } from "react-hook-form"
-import z from "zod"
-import { createOneOffPostSchema, uploadedFileSchema } from "@/schemas/create/upload-schema"
-import { zodResolver } from "@hookform/resolvers/zod"
-import {
-  Form,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormControl,
-  FormMessage,
-} from "@/components/ui/form"
-import { uploadImagesToSupabase } from "./create-one-off-utils"
-import { createPost } from "@/mutations/agent/create/createPost"
-import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
-import { useAgentAnalytics } from "../../analytics-provider"
-import { trackFeatureUsed } from "@/lib/posthog-events"
-import { trackFeatureDiscovery } from "@/lib/posthog-product-events"
-import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip"
-import { Alert, AlertDescription } from "@/components/ui/alert"
-import { Checkbox } from "@/components/ui/checkbox"
-import { Label } from "@/components/ui/label"
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
-import { Switch } from "@/components/ui/switch"
-import GetFromKnowledgeDialog from "./get-from-knowledge-dialog"
 import {
   Accordion,
   AccordionContent,
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion"
+import { Alert, AlertDescription } from "@/components/ui/alert"
+import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form"
+import { Label } from "@/components/ui/label"
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import {
   Select,
   SelectContent,
@@ -56,7 +25,36 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
+import { Separator } from "@/components/ui/separator"
+import { Switch } from "@/components/ui/switch"
+import { Textarea } from "@/components/ui/textarea"
+import TextareaWithLimit from "@/components/ui/textarea-with-limit"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
+import { trackFeatureUsed } from "@/lib/posthog-events"
+import { trackFeatureDiscovery } from "@/lib/posthog-product-events"
+import { createPost } from "@/mutations/agent/create/createPost"
+import { createOneOffPostSchema } from "@/schemas/create/upload-schema"
+import { toast } from "@/utils/toast"
+import { zodResolver } from "@hookform/resolvers/zod"
 import { RedditAgentSettings } from "@squib/db"
+import {
+  BookOpenIcon,
+  ChevronDownIcon,
+  ExternalLinkIcon,
+  ImagePlusIcon,
+  Info,
+  Sparkles,
+  XIcon,
+} from "lucide-react"
+import React, { useState } from "react"
+import { FileRejection, useDropzone } from "react-dropzone"
+import { useForm } from "react-hook-form"
+import z from "zod"
+import { useAgentAnalytics } from "../../analytics-provider"
+import CreateOneOffSubmitDialog from "./create-one-off-submit-dialog"
+import { uploadImagesToSupabase } from "./create-one-off-utils"
+import GetFromKnowledgeDialog from "./get-from-knowledge-dialog"
 
 // Image upload constants
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024 // 5MB

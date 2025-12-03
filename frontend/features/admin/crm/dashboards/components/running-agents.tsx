@@ -1,6 +1,5 @@
 "use client"
 
-import React from "react"
 import { CustomerSegment } from "./customer-segment"
 
 export function RunningAgents() {
@@ -16,8 +15,8 @@ export function RunningAgents() {
         {
           key: "agentName",
           label: "Agent Name",
-          accessor: "agentName"
-        }
+          accessor: "agentName",
+        },
       ]}
     />
   )

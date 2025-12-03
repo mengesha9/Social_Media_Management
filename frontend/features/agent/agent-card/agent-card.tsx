@@ -1,7 +1,9 @@
 "use client"
 
-import TwitterIcon from "@/components/interface/brand-icons/twitter-icon"
+import LinkedInIcon from "@/components/interface/brand-icons/linkedin-icon"
 import RedditIcon from "@/components/interface/brand-icons/reddit-icon"
+import TwitterIcon from "@/components/interface/brand-icons/twitter-icon"
+import { Badge } from "@/components/ui/badge"
 import { Button, buttonVariants } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -10,31 +12,28 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
 import deleteAgent from "@/mutations/agent/settings/deleteAgent"
 import { AgentInfo } from "@/types/agent"
 import { UserInfo } from "@/types/user"
 import { toast } from "@/utils/toast"
-import { PlayIcon, StopIcon } from "@heroicons/react/24/outline"
 import {
+  AlertCircle,
   ChartBarIcon,
+  EditIcon,
   EllipsisVerticalIcon,
+  LinkIcon,
   Loader2,
   TrashIcon,
-  EditIcon,
-  LinkIcon,
 } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import StatusBadge from "./status-badge"
-import { DeleteAgentModal } from "./delete-agent-modal"
-import StartStopButton from "../start-stop-button"
-import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
-import AgentCardSkeleton from "./agent-card-skeleton"
-import LinkedInIcon from "@/components/interface/brand-icons/linkedin-icon"
-import RelinkCredentialsDialog from "./relink-credentials-dialog"
-import { AlertCircle } from "lucide-react"
-import { Badge } from "@/components/ui/badge"
 import { useState } from "react"
+import StartStopButton from "../start-stop-button"
+import AgentCardSkeleton from "./agent-card-skeleton"
+import { DeleteAgentModal } from "./delete-agent-modal"
+import RelinkCredentialsDialog from "./relink-credentials-dialog"
+import StatusBadge from "./status-badge"
 // Helper function to determine which onboarding step to resume from
 const getResumeStep = async (agent: AgentInfo<{ withCredentials: true; withIsDraft: true }>) => {
   // If agent has a character, they can go to curation

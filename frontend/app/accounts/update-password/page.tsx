@@ -14,9 +14,9 @@
  * @since 1.0.0
  */
 
-import type { Metadata } from "next"
 import AuthPageWrapper from "@/features/accounts/auth-page-wrapper"
 import UpdatePassword from "@/features/accounts/update-password"
+import type { Metadata } from "next"
 
 export const metadata: Metadata = {
   robots: {

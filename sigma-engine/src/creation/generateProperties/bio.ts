@@ -1,5 +1,5 @@
-import z from "zod"
 import callLLM from "@squib/llm"
+import z from "zod"
 import { CharacterFileData, GenerationError } from "../client"
 
 type LinkedInDataForBio = {

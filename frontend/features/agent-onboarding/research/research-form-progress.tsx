@@ -1,22 +1,13 @@
 "use client"
 
 import { Progress } from "@/components/ui/progress"
-import { useResearch } from "./research-provider"
-import z from "zod"
-import { researchLocalStorageSchema } from "@/schemas/onboarding/research-schemas"
-import {
-  ChevronRightIcon,
-  HelpCircle,
-  TargetIcon,
-  UserIcon,
-} from "lucide-react"
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip"
 import { Separator } from "@/components/ui/separator"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import { researchLocalStorageSchema } from "@/schemas/onboarding/research-schemas"
+import { ChevronRightIcon, HelpCircle, TargetIcon, UserIcon } from "lucide-react"
 import React from "react"
+import z from "zod"
+import { useResearch } from "./research-provider"
 
 // base ones are part of progress always, the rest are conditional
 const baseTargetFields_TEXT = [
@@ -31,37 +22,26 @@ const baseTargetFields_TEXT = [
 
 const conditionalTargetFields = ["personalOrBrand", "overallGoals"]
 
-const baseTargetFields_ARRAY = [
-  "overallGoals",
-  "phrases",
-  "websites",
-  "otherTwitterAccounts",
-]
+const baseTargetFields_ARRAY = ["overallGoals", "phrases", "websites", "otherTwitterAccounts"]
 
-const TOTAL_FIELDS =
-  baseTargetFields_TEXT.length + baseTargetFields_ARRAY.length
+const TOTAL_FIELDS = baseTargetFields_TEXT.length + baseTargetFields_ARRAY.length
 
-const getProgressPercentage = (
-  formData: z.infer<typeof researchLocalStorageSchema>
-) => {
+const getProgressPercentage = (formData: z.infer<typeof researchLocalStorageSchema>) => {
   const filledFields = baseTargetFields_TEXT.filter(
-    (field) =>
-      formData[field as keyof z.infer<typeof researchLocalStorageSchema>]
+    (field) => formData[field as keyof z.infer<typeof researchLocalStorageSchema>],
   )
   const filledConditionalFields = conditionalTargetFields.reduce(
     (acc, field) => {
-      const fieldValue =
-        formData[field as keyof z.infer<typeof researchLocalStorageSchema>]
+      const fieldValue = formData[field as keyof z.infer<typeof researchLocalStorageSchema>]
       if (fieldValue !== "" && fieldValue !== null) {
         acc[field] = fieldValue
       }
       return acc
     },
-    {} as Record<string, any>
+    {} as Record<string, any>,
   )
   const filledArrayFields = baseTargetFields_ARRAY.filter((field) => {
-    const fieldValue =
-      formData[field as keyof z.infer<typeof researchLocalStorageSchema>]
+    const fieldValue = formData[field as keyof z.infer<typeof researchLocalStorageSchema>]
     return Array.isArray(fieldValue) && fieldValue.length > 0
   })
 
@@ -108,49 +88,39 @@ const getProgressPercentage = (
   )
 }
 
-const requiredFieldsLabelMap = (
-  formData: z.infer<typeof researchLocalStorageSchema>
-) => ({
+const requiredFieldsLabelMap = (formData: z.infer<typeof researchLocalStorageSchema>) => ({
   personalOrBrand: (
-    <span
-      className={`text-muted-foreground flex items-center gap-0 py-0.5 text-sm`}
-    >
+    <span className={`text-muted-foreground flex items-center gap-0 py-0.5 text-sm`}>
       <UserIcon className="size-4" />
       <ChevronRightIcon className="size-4" />
       Company or Personal
     </span>
   ),
   name: (
-    <span
-      className={`text-muted-foreground flex items-center gap-0 py-0.5 text-sm`}
-    >
+    <span className={`text-muted-foreground flex items-center gap-0 py-0.5 text-sm`}>
       <UserIcon className="size-4" />
       <ChevronRightIcon className="size-4" />
       Name
     </span>
   ),
   overallGoals: (
-    <span
-      className={`text-muted-foreground flex items-center gap-0 py-0.5 text-sm`}
-    >
+    <span className={`text-muted-foreground flex items-center gap-0 py-0.5 text-sm`}>
       <TargetIcon className="size-4" />
       <ChevronRightIcon className="size-4" />
       Overall Goals
     </span>
   ),
   shortDescription: (
-    <span
-      className={`text-muted-foreground flex items-center gap-0 py-0.5 text-sm`}
-    >
+    <span className={`text-muted-foreground flex items-center gap-0 py-0.5 text-sm`}>
       <UserIcon className="size-4" />
       <ChevronRightIcon className="size-4" />
-      {formData.personalOrBrand === "personal" ? "In 1-3 sentences, what do you do?" : "What does your business do?"}
+      {formData.personalOrBrand === "personal"
+        ? "In 1-3 sentences, what do you do?"
+        : "What does your business do?"}
     </span>
   ),
   background: (
-    <span
-      className={`text-muted-foreground flex items-center gap-0 py-0.5 text-sm`}
-    >
+    <span className={`text-muted-foreground flex items-center gap-0 py-0.5 text-sm`}>
       <UserIcon className="size-4" />
       <ChevronRightIcon className="size-4" />
       Briefly, what is your background?
@@ -163,19 +133,17 @@ export default function ResearchFormProgress() {
 
   const progressPercentage = getProgressPercentage(fullFormData)
 
-  const getMissingRequiredFields = (
-    formData: z.infer<typeof researchLocalStorageSchema>
-  ) => {
+  const getMissingRequiredFields = (formData: z.infer<typeof researchLocalStorageSchema>) => {
     let filteredRequiredFields = [...requiredFields]
-    
+
     if (formData.personalOrBrand === "brand") {
-      filteredRequiredFields = filteredRequiredFields.filter(field => field !== "background")
+      filteredRequiredFields = filteredRequiredFields.filter((field) => field !== "background")
     }
 
     const missingFields = filteredRequiredFields.filter(
       (field) =>
         !formData[field as keyof z.infer<typeof researchLocalStorageSchema>] ||
-        (field === "overallGoals" && formData.overallGoals.length === 0)
+        (field === "overallGoals" && formData.overallGoals.length === 0),
     )
 
     if (missingFields.length > 0) {
@@ -217,9 +185,7 @@ export default function ResearchFormProgress() {
               </TooltipContent>
             </Tooltip>
           </span>
-          <span className="text-muted-foreground text-xs">
-            {progressPercentage.toFixed(0)}%
-          </span>
+          <span className="text-muted-foreground text-xs">{progressPercentage.toFixed(0)}%</span>
         </div>
         <Progress value={progressPercentage} />
       </div>

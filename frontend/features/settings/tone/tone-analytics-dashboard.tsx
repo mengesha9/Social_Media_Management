@@ -1,13 +1,12 @@
 "use client"
 
-import { useState, useEffect } from "react"
-import { Card } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
+import { Card } from "@/components/ui/card"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Loader2, TrendingUp, Target, CheckCircle2, Eye, ArrowUp, ArrowDown } from "lucide-react"
 import { getToneAnalytics, type TonePerformanceAnalysis } from "@/fetches/agent/getToneAnalytics"
 import { toast } from "@/utils/toast"
+import { ArrowDown, ArrowUp, CheckCircle2, Eye, Loader2, TrendingUp } from "lucide-react"
+import { useEffect, useState } from "react"
 
 const TONE_COLORS: Record<string, string> = {
   professional: "bg-blue-500",
@@ -46,7 +45,7 @@ export default function ToneAnalyticsDashboard({ agentId }: { agentId: string })
   if (isLoading) {
     return (
       <div className="flex justify-center py-12">
-        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+        <Loader2 className="text-muted-foreground h-8 w-8 animate-spin" />
       </div>
     )
   }
@@ -54,12 +53,12 @@ export default function ToneAnalyticsDashboard({ agentId }: { agentId: string })
   if (!analysis) {
     return (
       <Card className="border-dashed">
-        <div className="flex flex-col items-center justify-center py-12 px-6 text-center">
-          <Eye className="h-12 w-12 text-muted-foreground mb-4" />
-          <h4 className="text-lg font-semibold mb-2">Not Enough Data</h4>
-          <p className="text-muted-foreground text-sm max-w-md">
-            Generate at least 10 tone variants to see performance analytics. Keep creating
-            content with tone variants to unlock insights.
+        <div className="flex flex-col items-center justify-center px-6 py-12 text-center">
+          <Eye className="text-muted-foreground mb-4 h-12 w-12" />
+          <h4 className="mb-2 text-lg font-semibold">Not Enough Data</h4>
+          <p className="text-muted-foreground max-w-md text-sm">
+            Generate at least 10 tone variants to see performance analytics. Keep creating content
+            with tone variants to unlock insights.
           </p>
         </div>
       </Card>
@@ -91,7 +90,7 @@ export default function ToneAnalyticsDashboard({ agentId }: { agentId: string })
       <div className="grid gap-4 sm:grid-cols-3">
         {topTones.map(([tone, stats], index) => (
           <Card key={tone} className="p-4">
-            <div className="flex items-center gap-2 mb-2">
+            <div className="mb-2 flex items-center gap-2">
               <Badge variant="outline" className="capitalize">
                 #{index + 1}
               </Badge>
@@ -99,13 +98,13 @@ export default function ToneAnalyticsDashboard({ agentId }: { agentId: string })
             </div>
             <div className="space-y-1">
               <div className="flex items-center justify-between">
-                <span className="text-xs text-muted-foreground">Selection Rate</span>
+                <span className="text-muted-foreground text-xs">Selection Rate</span>
                 <span className="text-sm font-semibold">
                   {(stats.selectionRate * 100).toFixed(0)}%
                 </span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-xs text-muted-foreground">Avg Engagement</span>
+                <span className="text-muted-foreground text-xs">Avg Engagement</span>
                 <span className="text-sm font-semibold">
                   {(stats.avgEngagement * 100).toFixed(2)}%
                 </span>
@@ -118,7 +117,7 @@ export default function ToneAnalyticsDashboard({ agentId }: { agentId: string })
       {/* Current vs Recommended Weights */}
       <Card className="p-6">
         <div className="mb-4">
-          <h4 className="font-semibold mb-1">Tone Weight Recommendations</h4>
+          <h4 className="mb-1 font-semibold">Tone Weight Recommendations</h4>
           <p className="text-muted-foreground text-sm">
             Based on user selection patterns and engagement data
           </p>
@@ -126,8 +125,10 @@ export default function ToneAnalyticsDashboard({ agentId }: { agentId: string })
 
         <div className="space-y-4">
           {Object.entries(analysis.statistics).map(([tone, stats]) => {
-            const currentWeight = analysis.currentWeights[tone as keyof typeof analysis.currentWeights] || 0
-            const recommendedWeight = analysis.recommendedWeights[tone as keyof typeof analysis.recommendedWeights] || 0
+            const currentWeight =
+              analysis.currentWeights[tone as keyof typeof analysis.currentWeights] || 0
+            const recommendedWeight =
+              analysis.recommendedWeights[tone as keyof typeof analysis.recommendedWeights] || 0
             const change = recommendedWeight - currentWeight
             const hasIncrease = change > 2
             const hasDecrease = change < -2
@@ -136,16 +137,16 @@ export default function ToneAnalyticsDashboard({ agentId }: { agentId: string })
               <div key={tone} className="space-y-2">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <div className={`w-2 h-2 rounded-full ${TONE_COLORS[tone] || 'bg-gray-500'}`} />
+                    <div className={`h-2 w-2 rounded-full ${TONE_COLORS[tone] || "bg-gray-500"}`} />
                     <span className="text-sm font-medium capitalize">{tone}</span>
                   </div>
                   <div className="flex items-center gap-4">
                     <div className="text-right">
-                      <p className="text-xs text-muted-foreground">Current</p>
+                      <p className="text-muted-foreground text-xs">Current</p>
                       <p className="text-sm font-semibold">{currentWeight}%</p>
                     </div>
                     <div className="text-right">
-                      <p className="text-xs text-muted-foreground">Recommended</p>
+                      <p className="text-muted-foreground text-xs">Recommended</p>
                       <div className="flex items-center gap-1">
                         <p className="text-sm font-semibold">{recommendedWeight}%</p>
                         {hasIncrease && <ArrowUp className="h-3 w-3 text-green-500" />}
@@ -154,13 +155,10 @@ export default function ToneAnalyticsDashboard({ agentId }: { agentId: string })
                     </div>
                   </div>
                 </div>
-                <div className="flex gap-2 h-2">
+                <div className="flex h-2 gap-2">
+                  <div className="bg-muted rounded-full" style={{ width: `${currentWeight}%` }} />
                   <div
-                    className="bg-muted rounded-full"
-                    style={{ width: `${currentWeight}%` }}
-                  />
-                  <div
-                    className={`${TONE_COLORS[tone] || 'bg-gray-500'} opacity-30 rounded-full`}
+                    className={`${TONE_COLORS[tone] || "bg-gray-500"} rounded-full opacity-30`}
                     style={{ width: `${recommendedWeight}%` }}
                   />
                 </div>
@@ -172,35 +170,37 @@ export default function ToneAnalyticsDashboard({ agentId }: { agentId: string })
 
       {/* Detailed Statistics */}
       <Card className="p-6">
-        <h4 className="font-semibold mb-4">Detailed Statistics</h4>
+        <h4 className="mb-4 font-semibold">Detailed Statistics</h4>
         <div className="overflow-x-auto">
           <table className="w-full">
             <thead>
               <tr className="border-b">
-                <th className="text-left py-2 px-2 text-sm font-medium">Tone</th>
-                <th className="text-right py-2 px-2 text-sm font-medium">Generated</th>
-                <th className="text-right py-2 px-2 text-sm font-medium">Selected</th>
-                <th className="text-right py-2 px-2 text-sm font-medium">Published</th>
-                <th className="text-right py-2 px-2 text-sm font-medium">Selection Rate</th>
-                <th className="text-right py-2 px-2 text-sm font-medium">Engagement</th>
+                <th className="px-2 py-2 text-left text-sm font-medium">Tone</th>
+                <th className="px-2 py-2 text-right text-sm font-medium">Generated</th>
+                <th className="px-2 py-2 text-right text-sm font-medium">Selected</th>
+                <th className="px-2 py-2 text-right text-sm font-medium">Published</th>
+                <th className="px-2 py-2 text-right text-sm font-medium">Selection Rate</th>
+                <th className="px-2 py-2 text-right text-sm font-medium">Engagement</th>
               </tr>
             </thead>
             <tbody>
               {Object.entries(analysis.statistics).map(([tone, stats]) => (
                 <tr key={tone} className="border-b last:border-b-0">
-                  <td className="py-3 px-2">
+                  <td className="px-2 py-3">
                     <div className="flex items-center gap-2">
-                      <div className={`w-2 h-2 rounded-full ${TONE_COLORS[tone] || 'bg-gray-500'}`} />
+                      <div
+                        className={`h-2 w-2 rounded-full ${TONE_COLORS[tone] || "bg-gray-500"}`}
+                      />
                       <span className="text-sm capitalize">{tone}</span>
                     </div>
                   </td>
-                  <td className="text-right py-3 px-2 text-sm">{stats.generatedCount}</td>
-                  <td className="text-right py-3 px-2 text-sm">{stats.selectedCount}</td>
-                  <td className="text-right py-3 px-2 text-sm">{stats.publishedCount}</td>
-                  <td className="text-right py-3 px-2 text-sm font-medium">
+                  <td className="px-2 py-3 text-right text-sm">{stats.generatedCount}</td>
+                  <td className="px-2 py-3 text-right text-sm">{stats.selectedCount}</td>
+                  <td className="px-2 py-3 text-right text-sm">{stats.publishedCount}</td>
+                  <td className="px-2 py-3 text-right text-sm font-medium">
                     {(stats.selectionRate * 100).toFixed(0)}%
                   </td>
-                  <td className="text-right py-3 px-2 text-sm font-medium">
+                  <td className="px-2 py-3 text-right text-sm font-medium">
                     {(stats.avgEngagement * 100).toFixed(2)}%
                   </td>
                 </tr>
@@ -213,14 +213,14 @@ export default function ToneAnalyticsDashboard({ agentId }: { agentId: string })
       {/* Insights */}
       {analysis.reasoning.length > 0 && (
         <Card className="p-6">
-          <h4 className="font-semibold mb-3 flex items-center gap-2">
+          <h4 className="mb-3 flex items-center gap-2 font-semibold">
             <TrendingUp className="h-4 w-4" />
             Key Insights
           </h4>
           <ul className="space-y-2">
             {analysis.reasoning.map((insight, index) => (
               <li key={index} className="flex items-start gap-2 text-sm">
-                <CheckCircle2 className="h-4 w-4 text-green-500 mt-0.5 flex-shrink-0" />
+                <CheckCircle2 className="mt-0.5 h-4 w-4 flex-shrink-0 text-green-500" />
                 <span>{insight}</span>
               </li>
             ))}
@@ -230,6 +230,3 @@ export default function ToneAnalyticsDashboard({ agentId }: { agentId: string })
     </div>
   )
 }
-
-
-

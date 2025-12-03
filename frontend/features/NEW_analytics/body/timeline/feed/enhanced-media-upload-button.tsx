@@ -1,10 +1,9 @@
 "use client"
-import React, { useState } from "react"
 import { Button } from "@/components/ui/button"
-import { ImagePlusIcon } from "lucide-react"
-import MediaLibraryPopover from "./media-library-popover"
 import { UserMedia } from "@/fetches/user/getUserMedia"
 import { toast } from "@/utils/toast"
+import { ImagePlusIcon } from "lucide-react"
+import MediaLibraryPopover from "./media-library-popover"
 
 interface EnhancedMediaUploadButtonProps {
   media: File[]

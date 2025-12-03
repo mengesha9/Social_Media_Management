@@ -1,12 +1,8 @@
 "use client"
-import React, { useMemo, useState } from "react"
-import { useDropzone, FileRejection } from "react-dropzone"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
-import { Separator } from "@/components/ui/separator"
-import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from "@/components/ui/tooltip"
-import { 
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import {
   Dialog,
   DialogContent,
   DialogDescription,
@@ -14,28 +10,31 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { toast } from "@/utils/toast"
-import { uploadImagesToSupabase } from "../NEW_analytics/body/create/create-one-off-utils"
-import { uploadDocumentsToSupabase } from "../NEW_analytics/body/create/document-upload-utils"
-import { deleteImageWithStorage } from "@/mutations/agent/create/deleteImageWithStorage"
-import { deleteDocumentWithStorage } from "@/mutations/agent/create/deleteDocumentWithStorage"
-import { triggerImageDescription } from "@/mutations/agent/create/triggerImageDescription"
-import { triggerDocumentSummary } from "@/mutations/agent/create/triggerDocumentParsing"
+import { Separator } from "@/components/ui/separator"
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import { trackKnowledgeBaseUsage } from "@/lib/posthog-product-events"
-import { 
+import { deleteDocumentWithStorage } from "@/mutations/agent/create/deleteDocumentWithStorage"
+import { deleteImageWithStorage } from "@/mutations/agent/create/deleteImageWithStorage"
+import { triggerDocumentSummary } from "@/mutations/agent/create/triggerDocumentParsing"
+import { triggerImageDescription } from "@/mutations/agent/create/triggerImageDescription"
+import { toast } from "@/utils/toast"
+import { formatDistanceToNow } from "date-fns"
+import {
+  AlertCircleIcon,
+  CheckCircleIcon,
+  CrownIcon,
   FileTextIcon,
   ImageIcon,
-  Loader2Icon,
-  XIcon,
-  UploadIcon,
   InfoIcon,
-  FileIcon,
-  CheckCircleIcon,
-  AlertCircleIcon,
-  CrownIcon,
+  Loader2Icon,
+  UploadIcon,
+  XIcon,
 } from "lucide-react"
 import Link from "next/link"
-import { formatDistanceToNow } from "date-fns"
+import { useMemo, useState } from "react"
+import { FileRejection, useDropzone } from "react-dropzone"
+import { uploadImagesToSupabase } from "../NEW_analytics/body/create/create-one-off-utils"
+import { uploadDocumentsToSupabase } from "../NEW_analytics/body/create/document-upload-utils"
 
 // File type configurations - base configuration
 const BASE_FILE_CONFIGS = {
@@ -69,15 +68,15 @@ const getFileConfigs = (userPlan: "free" | "trial" | "standard" | "pro" = "free"
   // Trial users get Pro benefits (unlimited uploads)
   const isPro = userPlan === "pro" || userPlan === "trial"
   const isStandard = userPlan === "standard"
-  
+
   return {
     images: {
       ...BASE_FILE_CONFIGS.images,
-      maxCount: isPro ? 999 : (isStandard ? 5 : 2), // Pro/Trial: unlimited (999), Standard: 5, Free: 2
+      maxCount: isPro ? 999 : isStandard ? 5 : 2, // Pro/Trial: unlimited (999), Standard: 5, Free: 2
     },
     documents: {
       ...BASE_FILE_CONFIGS.documents,
-      maxCount: isPro ? 999 : (isStandard ? 10 : 2), // Pro/Trial: unlimited (999), Standard: 10, Free: 2
+      maxCount: isPro ? 999 : isStandard ? 10 : 2, // Pro/Trial: unlimited (999), Standard: 10, Free: 2
     },
   }
 }
@@ -88,7 +87,10 @@ const ALL_ACCEPTED_TYPES = {
   ...BASE_FILE_CONFIGS.documents.acceptedTypes,
 }
 
-const MAX_FILE_SIZE = Math.max(BASE_FILE_CONFIGS.images.maxSize, BASE_FILE_CONFIGS.documents.maxSize)
+const MAX_FILE_SIZE = Math.max(
+  BASE_FILE_CONFIGS.images.maxSize,
+  BASE_FILE_CONFIGS.documents.maxSize,
+)
 
 interface FileWithStatus {
   file: File
@@ -117,10 +119,10 @@ const formatFileSize = (size: number) => {
 const formatFileName = (name: string, cutoff: number = 25) => {
   const lastDotIndex = name.lastIndexOf(".")
   if (lastDotIndex === -1) return [name, ""]
-  
+
   const baseName = name.substring(0, lastDotIndex)
   const extension = name.substring(lastDotIndex + 1)
-  
+
   if (baseName.length > cutoff) {
     return [`${baseName.slice(0, cutoff)}...`, extension]
   }
@@ -130,7 +132,7 @@ const formatFileName = (name: string, cutoff: number = 25) => {
 const getFileType = (file: File): "image" | "document" | null => {
   const imageTypes = Object.keys(BASE_FILE_CONFIGS.images.acceptedTypes)
   const documentTypes = Object.keys(BASE_FILE_CONFIGS.documents.acceptedTypes)
-  
+
   if (imageTypes.includes(file.type)) return "image"
   if (documentTypes.includes(file.type)) return "document"
   return null
@@ -147,7 +149,10 @@ export default function UnifiedFileUpload({
   const [filesQueue, setFilesQueue] = useState<FileWithStatus[]>([])
   const [isUploading, setIsUploading] = useState(false)
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
-  const [itemToDelete, setItemToDelete] = useState<{ type: "image" | "document", item: any } | null>(null)
+  const [itemToDelete, setItemToDelete] = useState<{
+    type: "image" | "document"
+    item: any
+  } | null>(null)
   const [isDeleting, setIsDeleting] = useState(false)
   const [reprocessingDocs, setReprocessingDocs] = useState<Record<string, boolean>>({})
 
@@ -162,7 +167,7 @@ export default function UnifiedFileUpload({
   const onDrop = async (acceptedFiles: File[], rejectedFiles: FileRejection[]) => {
     // Process rejected files
     const errorMessages: string[] = []
-    
+
     rejectedFiles.forEach((rejection) => {
       const error = rejection.errors[0]
       if (error.code === "file-too-large") {
@@ -200,15 +205,18 @@ export default function UnifiedFileUpload({
             // Pro/Trial users hit technical limit
             errorMessages.push(`Cannot add more than 999 images`)
           } else {
-            const limitText = userPlan === "standard" 
-              ? `Standard plan limit: ${FILE_CONFIGS.images.maxCount} images` 
-              : `Free plan limit: ${FILE_CONFIGS.images.maxCount} images`
-            errorMessages.push(`Cannot add more images. ${limitText}. Upgrade to Pro for unlimited.`)
+            const limitText =
+              userPlan === "standard"
+                ? `Standard plan limit: ${FILE_CONFIGS.images.maxCount} images`
+                : `Free plan limit: ${FILE_CONFIGS.images.maxCount} images`
+            errorMessages.push(
+              `Cannot add more images. ${limitText}. Upgrade to Pro for unlimited.`,
+            )
           }
           return
         }
         // Check for duplicates
-        if (images.some(img => img.name === file.name && img.size === file.size)) {
+        if (images.some((img) => img.name === file.name && img.size === file.size)) {
           errorMessages.push(`${file.name}: Already uploaded`)
           return
         }
@@ -223,15 +231,18 @@ export default function UnifiedFileUpload({
             // Pro/Trial users hit technical limit
             errorMessages.push(`Cannot add more than 999 documents`)
           } else {
-            const limitText = userPlan === "standard" 
-              ? `Standard plan limit: ${FILE_CONFIGS.documents.maxCount} documents` 
-              : `Free plan limit: ${FILE_CONFIGS.documents.maxCount} documents`
-            errorMessages.push(`Cannot add more documents. ${limitText}. Upgrade to Pro for unlimited.`)
+            const limitText =
+              userPlan === "standard"
+                ? `Standard plan limit: ${FILE_CONFIGS.documents.maxCount} documents`
+                : `Free plan limit: ${FILE_CONFIGS.documents.maxCount} documents`
+            errorMessages.push(
+              `Cannot add more documents. ${limitText}. Upgrade to Pro for unlimited.`,
+            )
           }
           return
         }
         // Check for duplicates
-        if (documents.some(doc => doc.name === file.name && doc.size === file.size)) {
+        if (documents.some((doc) => doc.name === file.name && doc.size === file.size)) {
           errorMessages.push(`${file.name}: Already uploaded`)
           return
         }
@@ -256,7 +267,7 @@ export default function UnifiedFileUpload({
     if (newFiles.length === 0) return
 
     // Add files to queue
-    setFilesQueue(prev => [...prev, ...newFiles])
+    setFilesQueue((prev) => [...prev, ...newFiles])
 
     // Start upload process
     await uploadFiles(imageFiles, documentFiles)
@@ -269,27 +280,31 @@ export default function UnifiedFileUpload({
       // Upload images if any
       if (imageFiles.length > 0) {
         const { data, error } = await uploadImagesToSupabase(imageFiles, agentId)
-        
+
         if (data && !error) {
           // Track usage
-          data.forEach(img => {
+          data.forEach((img) => {
             trackKnowledgeBaseUsage("file_uploaded", "image", img.size || 0, agentId)
           })
 
           // Trigger AI descriptions
-          const imageIds = data.map(img => img.id)
+          const imageIds = data.map((img) => img.id)
           triggerImageDescription(imageIds)
 
           // Update parent component
           onImagesUpdate([...images, ...data])
 
           // Update queue status
-          setFilesQueue(prev => 
-            prev.map(f => 
-              imageFiles.includes(f.file) 
-                ? { ...f, status: "success" as const, uploadedData: data.find(d => d.name === f.file.name) }
-                : f
-            )
+          setFilesQueue((prev) =>
+            prev.map((f) =>
+              imageFiles.includes(f.file)
+                ? {
+                    ...f,
+                    status: "success" as const,
+                    uploadedData: data.find((d) => d.name === f.file.name),
+                  }
+                : f,
+            ),
           )
 
           toast({
@@ -298,12 +313,12 @@ export default function UnifiedFileUpload({
           })
         } else {
           // Mark image files as failed
-          setFilesQueue(prev => 
-            prev.map(f => 
-              imageFiles.includes(f.file) 
+          setFilesQueue((prev) =>
+            prev.map((f) =>
+              imageFiles.includes(f.file)
                 ? { ...f, status: "error" as const, error: "Upload failed" }
-                : f
-            )
+                : f,
+            ),
           )
         }
       }
@@ -311,16 +326,17 @@ export default function UnifiedFileUpload({
       // Upload documents if any
       if (documentFiles.length > 0) {
         const { data, error } = await uploadDocumentsToSupabase(documentFiles, agentId)
-        
+
         if (data && !error) {
           // Track usage
-          data.forEach(doc => {
+          data.forEach((doc) => {
             trackKnowledgeBaseUsage("file_uploaded", "document", doc.size || 0, agentId)
           })
 
           // Trigger document processing
-          const documentIds = data.map(doc => doc.id)
-          const { triggerDocumentParsing } = await import("@/mutations/agent/create/triggerDocumentParsing")
+          const documentIds = data.map((doc) => doc.id)
+          const { triggerDocumentParsing } =
+            await import("@/mutations/agent/create/triggerDocumentParsing")
           await triggerDocumentParsing(documentIds)
           await triggerDocumentSummary(documentIds)
 
@@ -328,12 +344,16 @@ export default function UnifiedFileUpload({
           onDocumentsUpdate([...documents, ...data])
 
           // Update queue status
-          setFilesQueue(prev => 
-            prev.map(f => 
-              documentFiles.includes(f.file) 
-                ? { ...f, status: "success" as const, uploadedData: data.find(d => d.name === f.file.name) }
-                : f
-            )
+          setFilesQueue((prev) =>
+            prev.map((f) =>
+              documentFiles.includes(f.file)
+                ? {
+                    ...f,
+                    status: "success" as const,
+                    uploadedData: data.find((d) => d.name === f.file.name),
+                  }
+                : f,
+            ),
           )
 
           toast({
@@ -342,12 +362,12 @@ export default function UnifiedFileUpload({
           })
         } else {
           // Mark document files as failed
-          setFilesQueue(prev => 
-            prev.map(f => 
-              documentFiles.includes(f.file) 
+          setFilesQueue((prev) =>
+            prev.map((f) =>
+              documentFiles.includes(f.file)
                 ? { ...f, status: "error" as const, error: "Upload failed" }
-                : f
-            )
+                : f,
+            ),
           )
         }
       }
@@ -362,7 +382,7 @@ export default function UnifiedFileUpload({
       setIsUploading(false)
       // Clear successful uploads from queue after a delay
       setTimeout(() => {
-        setFilesQueue(prev => prev.filter(f => f.status !== "success"))
+        setFilesQueue((prev) => prev.filter((f) => f.status !== "success"))
       }, 3000)
     }
   }
@@ -371,13 +391,13 @@ export default function UnifiedFileUpload({
     if (!itemToDelete) return
 
     setIsDeleting(true)
-    
+
     try {
       if (itemToDelete.type === "image") {
         const { error } = await deleteImageWithStorage(itemToDelete.item.id)
         if (!error) {
           trackKnowledgeBaseUsage("file_deleted", "image", itemToDelete.item.size || 0, agentId)
-          onImagesUpdate(images.filter(img => img.id !== itemToDelete.item.id))
+          onImagesUpdate(images.filter((img) => img.id !== itemToDelete.item.id))
           toast({
             title: "Image deleted",
             description: "The image has been removed",
@@ -387,7 +407,7 @@ export default function UnifiedFileUpload({
         const { error } = await deleteDocumentWithStorage(itemToDelete.item.id)
         if (!error) {
           trackKnowledgeBaseUsage("file_deleted", "document", itemToDelete.item.size || 0, agentId)
-          onDocumentsUpdate(documents.filter(doc => doc.id !== itemToDelete.item.id))
+          onDocumentsUpdate(documents.filter((doc) => doc.id !== itemToDelete.item.id))
           toast({
             title: "Document deleted",
             description: "The document has been removed",
@@ -413,7 +433,8 @@ export default function UnifiedFileUpload({
     setReprocessingDocs((prev) => ({ ...prev, [document.id]: true }))
 
     try {
-      const { triggerDocumentParsing } = await import("@/mutations/agent/create/triggerDocumentParsing")
+      const { triggerDocumentParsing } =
+        await import("@/mutations/agent/create/triggerDocumentParsing")
 
       await triggerDocumentParsing([document.id])
       await triggerDocumentSummary([document.id])
@@ -434,7 +455,8 @@ export default function UnifiedFileUpload({
 
       toast({
         title: "Re-index triggered",
-        description: "We’re refreshing this document’s knowledge. This usually takes a few moments.",
+        description:
+          "We’re refreshing this document’s knowledge. This usually takes a few moments.",
       })
     } catch (error) {
       toast({
@@ -470,7 +492,7 @@ export default function UnifiedFileUpload({
   }, [documents, reprocessingDocs])
 
   const removeFromQueue = (index: number) => {
-    setFilesQueue(prev => prev.filter((_, i) => i !== index))
+    setFilesQueue((prev) => prev.filter((_, i) => i !== index))
   }
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
@@ -482,7 +504,7 @@ export default function UnifiedFileUpload({
   })
 
   return (
-    <div className="flex flex-col h-full gap-4 overflow-hidden">
+    <div className="flex h-full flex-col gap-4 overflow-hidden">
       {/* Upload Area */}
       <Card className="flex-shrink-0">
         <CardHeader>
@@ -496,83 +518,90 @@ export default function UnifiedFileUpload({
         </CardHeader>
         <CardContent className="space-y-4">
           {/* Stats */}
-          <div className="flex flex-wrap gap-4 items-center">
+          <div className="flex flex-wrap items-center gap-4">
             <div className="flex items-center gap-2">
-              <ImageIcon className="h-4 w-4 text-muted-foreground" />
+              <ImageIcon className="text-muted-foreground h-4 w-4" />
               <span className="text-sm">
-                <span className="font-medium">{currentImageCount}</span> / {FILE_CONFIGS.images.maxCount === 999 ? "Unlimited" : FILE_CONFIGS.images.maxCount} images
+                <span className="font-medium">{currentImageCount}</span> /{" "}
+                {FILE_CONFIGS.images.maxCount === 999 ? "Unlimited" : FILE_CONFIGS.images.maxCount}{" "}
+                images
               </span>
             </div>
             <div className="flex items-center gap-2">
-              <FileTextIcon className="h-4 w-4 text-muted-foreground" />
+              <FileTextIcon className="text-muted-foreground h-4 w-4" />
               <span className="text-sm">
-                <span className="font-medium">{currentDocumentCount}</span> / {FILE_CONFIGS.documents.maxCount === 999 ? "Unlimited" : FILE_CONFIGS.documents.maxCount} documents
+                <span className="font-medium">{currentDocumentCount}</span> /{" "}
+                {FILE_CONFIGS.documents.maxCount === 999
+                  ? "Unlimited"
+                  : FILE_CONFIGS.documents.maxCount}{" "}
+                documents
               </span>
             </div>
             {userPlan !== "pro" && userPlan !== "trial" && (
               <Badge variant="outline" className="ml-auto">
-                <CrownIcon className="h-3 w-3 mr-1" />
+                <CrownIcon className="mr-1 h-3 w-3" />
                 {userPlan === "standard" ? "Standard" : "Free"} Plan
               </Badge>
             )}
             {userPlan === "trial" && (
               <Badge variant="default" className="ml-auto">
-                <CrownIcon className="h-3 w-3 mr-1" />
+                <CrownIcon className="mr-1 h-3 w-3" />
                 Pro Trial
               </Badge>
             )}
           </div>
 
           {/* Upgrade prompt for non-pro/non-trial users */}
-          {userPlan !== "pro" && userPlan !== "trial" && (currentImageCount >= FILE_CONFIGS.images.maxCount || currentDocumentCount >= FILE_CONFIGS.documents.maxCount) && (
-            <div className="rounded-lg border border-amber-500/50 bg-amber-500/10 p-3">
-              <div className="flex items-center gap-2">
-                <CrownIcon className="h-4 w-4 text-amber-500" />
-                <span className="text-sm font-medium">
-                  {currentImageCount >= FILE_CONFIGS.images.maxCount ? "Image" : "Document"} limit reached
-                </span>
+          {userPlan !== "pro" &&
+            userPlan !== "trial" &&
+            (currentImageCount >= FILE_CONFIGS.images.maxCount ||
+              currentDocumentCount >= FILE_CONFIGS.documents.maxCount) && (
+              <div className="rounded-lg border border-amber-500/50 bg-amber-500/10 p-3">
+                <div className="flex items-center gap-2">
+                  <CrownIcon className="h-4 w-4 text-amber-500" />
+                  <span className="text-sm font-medium">
+                    {currentImageCount >= FILE_CONFIGS.images.maxCount ? "Image" : "Document"} limit
+                    reached
+                  </span>
+                </div>
+                <p className="text-muted-foreground mt-1 text-xs">
+                  Upgrade to Pro for unlimited uploads and advanced features.
+                </p>
+                <Link href="/dashboard/billing">
+                  <Button size="sm" variant="outline" className="mt-2">
+                    Upgrade to Pro
+                  </Button>
+                </Link>
               </div>
-              <p className="text-xs text-muted-foreground mt-1">
-                Upgrade to Pro for unlimited uploads and advanced features.
-              </p>
-              <Link href="/dashboard/billing">
-                <Button size="sm" variant="outline" className="mt-2">
-                  Upgrade to Pro
-                </Button>
-              </Link>
-            </div>
-          )}
+            )}
 
           {/* Dropzone */}
           <div
             {...getRootProps()}
-            className={`
-              cursor-pointer rounded-lg border-2 border-dashed p-6 sm:p-8 text-center transition-all
-              ${isDragActive 
-                ? "border-primary bg-primary/5" 
+            className={`cursor-pointer rounded-lg border-2 border-dashed p-6 text-center transition-all sm:p-8 ${
+              isDragActive
+                ? "border-primary bg-primary/5"
                 : "border-muted-foreground/25 hover:border-primary/50 hover:bg-accent/5"
-              }
-              ${isUploading ? "cursor-not-allowed opacity-50" : ""}
-            `}
+            } ${isUploading ? "cursor-not-allowed opacity-50" : ""} `}
           >
             <input {...getInputProps()} />
             <div className="flex flex-col items-center gap-3">
               {isUploading ? (
                 <>
-                  <Loader2Icon className="h-8 sm:h-10 w-8 sm:w-10 animate-spin text-muted-foreground" />
-                  <p className="text-base sm:text-lg font-medium">Uploading files...</p>
+                  <Loader2Icon className="text-muted-foreground h-8 w-8 animate-spin sm:h-10 sm:w-10" />
+                  <p className="text-base font-medium sm:text-lg">Uploading files...</p>
                 </>
               ) : (
                 <>
                   <div>
-                    <p className="text-base sm:text-lg font-medium">
+                    <p className="text-base font-medium sm:text-lg">
                       {isDragActive ? "Drop files here" : "Drag & drop files here"}
                     </p>
-                    <p className="text-xs sm:text-sm text-muted-foreground mt-1">
+                    <p className="text-muted-foreground mt-1 text-xs sm:text-sm">
                       or click to browse
                     </p>
                   </div>
-                  <div className="flex flex-wrap gap-2 justify-center mt-2">
+                  <div className="mt-2 flex flex-wrap justify-center gap-2">
                     <Badge variant="secondary" className="text-xs">
                       Images: PNG, JPG, WEBP, GIF (max 5MB)
                     </Badge>
@@ -591,29 +620,29 @@ export default function UnifiedFileUpload({
               <Separator />
               <div className="space-y-2">
                 <h4 className="text-sm font-medium">Upload Queue</h4>
-                <div className="space-y-2 max-h-[150px] overflow-y-auto">
+                <div className="max-h-[150px] space-y-2 overflow-y-auto">
                   {filesQueue.map((item, index) => {
                     const [fileName, fileExt] = formatFileName(item.file.name)
                     const Icon = item.type === "image" ? ImageIcon : FileTextIcon
-                    
+
                     return (
                       <div
                         key={index}
                         className="flex items-center justify-between rounded-lg border p-2"
                       >
-                        <div className="flex items-center gap-2 flex-1 min-w-0">
+                        <div className="flex min-w-0 flex-1 items-center gap-2">
                           <Icon className="h-4 w-4 shrink-0" />
-                          <span className="text-xs sm:text-sm truncate">
+                          <span className="truncate text-xs sm:text-sm">
                             {fileName}.{fileExt}
                           </span>
-                          <Badge variant="secondary" className="text-xs shrink-0">
+                          <Badge variant="secondary" className="shrink-0 text-xs">
                             {item.type}
                           </Badge>
                         </div>
-                        
-                        <div className="flex items-center gap-2 shrink-0">
+
+                        <div className="flex shrink-0 items-center gap-2">
                           {item.status === "pending" && (
-                            <span className="text-xs text-muted-foreground">Pending</span>
+                            <span className="text-muted-foreground text-xs">Pending</span>
                           )}
                           {item.status === "uploading" && (
                             <Loader2Icon className="h-4 w-4 animate-spin" />
@@ -625,15 +654,13 @@ export default function UnifiedFileUpload({
                             <TooltipProvider>
                               <Tooltip>
                                 <TooltipTrigger>
-                                  <AlertCircleIcon className="h-4 w-4 text-destructive" />
+                                  <AlertCircleIcon className="text-destructive h-4 w-4" />
                                 </TooltipTrigger>
-                                <TooltipContent>
-                                  {item.error || "Upload failed"}
-                                </TooltipContent>
+                                <TooltipContent>{item.error || "Upload failed"}</TooltipContent>
                               </Tooltip>
                             </TooltipProvider>
                           )}
-                          
+
                           {item.status !== "uploading" && (
                             <Button
                               variant="ghost"
@@ -656,9 +683,9 @@ export default function UnifiedFileUpload({
       </Card>
 
       {/* Existing Files Display - Now fills remaining height */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 flex-1 min-h-0 overflow-hidden">
+      <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 overflow-hidden lg:grid-cols-2">
         {/* Images Section */}
-        <Card className="flex flex-col min-h-0 overflow-hidden">
+        <Card className="flex min-h-0 flex-col overflow-hidden">
           <CardHeader className="flex-shrink-0">
             <div className="flex items-center justify-between">
               <CardTitle className="flex items-center gap-2 text-lg">
@@ -679,14 +706,14 @@ export default function UnifiedFileUpload({
               </TooltipProvider>
             </div>
           </CardHeader>
-          <CardContent className="flex-1 overflow-y-auto min-h-0">
+          <CardContent className="min-h-0 flex-1 overflow-y-auto">
             {images.length === 0 ? (
-              <div className="flex flex-col items-center justify-center h-full min-h-[200px] text-center">
-                <ImageIcon className="h-10 w-10 text-muted-foreground mb-3" />
-                <p className="text-sm text-muted-foreground">No images uploaded yet</p>
+              <div className="flex h-full min-h-[200px] flex-col items-center justify-center text-center">
+                <ImageIcon className="text-muted-foreground mb-3 h-10 w-10" />
+                <p className="text-muted-foreground text-sm">No images uploaded yet</p>
               </div>
             ) : (
-              <div className="grid grid-cols-2 xl:grid-cols-3 gap-2 sm:gap-3">
+              <div className="grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-3">
                 {images.map((image) => (
                   <ImageCard
                     key={image.id}
@@ -703,7 +730,7 @@ export default function UnifiedFileUpload({
         </Card>
 
         {/* Documents Section */}
-        <Card className="flex flex-col min-h-0 overflow-hidden">
+        <Card className="flex min-h-0 flex-col overflow-hidden">
           <CardHeader className="flex-shrink-0">
             <div className="flex items-center justify-between">
               <CardTitle className="flex items-center gap-2 text-lg">
@@ -724,7 +751,7 @@ export default function UnifiedFileUpload({
               </TooltipProvider>
             </div>
           </CardHeader>
-          <CardContent className="flex-1 overflow-y-auto min-h-0">
+          <CardContent className="min-h-0 flex-1 overflow-y-auto">
             <div className="mb-3 flex flex-wrap items-center gap-2 text-[10px] sm:text-xs">
               <Badge variant="secondary" className="flex items-center gap-1">
                 <CheckCircleIcon className="h-3 w-3" />
@@ -746,9 +773,9 @@ export default function UnifiedFileUpload({
               )}
             </div>
             {documents.length === 0 ? (
-              <div className="flex flex-col items-center justify-center h-full min-h-[200px] text-center">
-                <FileTextIcon className="h-10 w-10 text-muted-foreground mb-3" />
-                <p className="text-sm text-muted-foreground">No documents uploaded yet</p>
+              <div className="flex h-full min-h-[200px] flex-col items-center justify-center text-center">
+                <FileTextIcon className="text-muted-foreground mb-3 h-10 w-10" />
+                <p className="text-muted-foreground text-sm">No documents uploaded yet</p>
               </div>
             ) : (
               <div className="space-y-2">
@@ -774,9 +801,12 @@ export default function UnifiedFileUpload({
       <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Delete {itemToDelete?.type === "image" ? "Image" : "Document"}</DialogTitle>
+            <DialogTitle>
+              Delete {itemToDelete?.type === "image" ? "Image" : "Document"}
+            </DialogTitle>
             <DialogDescription>
-              Are you sure you want to delete "{itemToDelete?.item?.name}"? This action cannot be undone.
+              Are you sure you want to delete "{itemToDelete?.item?.name}"? This action cannot be
+              undone.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -787,12 +817,8 @@ export default function UnifiedFileUpload({
             >
               Cancel
             </Button>
-            <Button 
-              variant="destructive" 
-              onClick={handleDelete} 
-              disabled={isDeleting}
-            >
-              {isDeleting && <Loader2Icon className="h-4 w-4 animate-spin mr-2" />}
+            <Button variant="destructive" onClick={handleDelete} disabled={isDeleting}>
+              {isDeleting && <Loader2Icon className="mr-2 h-4 w-4 animate-spin" />}
               Delete
             </Button>
           </DialogFooter>
@@ -805,43 +831,32 @@ export default function UnifiedFileUpload({
 // Image Card Component
 function ImageCard({ image, onDelete }: { image: any; onDelete: () => void }) {
   const [fileName, fileExt] = formatFileName(image.name, 12)
-  
+
   if (!image.signedUrl) {
-    return (
-      <div className="aspect-square rounded-lg border bg-muted animate-pulse" />
-    )
+    return <div className="bg-muted aspect-square animate-pulse rounded-lg border" />
   }
 
   return (
-    <div className="group relative rounded-lg border overflow-hidden">
-      <div className="aspect-square relative">
-        <img 
-          src={image.signedUrl} 
-          alt={image.name} 
-          className="w-full h-full object-cover"
-        />
-        <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-          <Button
-            variant="destructive"
-            size="sm"
-            onClick={onDelete}
-            className="text-xs"
-          >
-            <XIcon className="h-3 w-3 mr-1" />
+    <div className="group relative overflow-hidden rounded-lg border">
+      <div className="relative aspect-square">
+        <img src={image.signedUrl} alt={image.name} className="h-full w-full object-cover" />
+        <div className="absolute inset-0 flex items-center justify-center bg-black/60 opacity-0 transition-opacity group-hover:opacity-100">
+          <Button variant="destructive" size="sm" onClick={onDelete} className="text-xs">
+            <XIcon className="mr-1 h-3 w-3" />
             Delete
           </Button>
         </div>
       </div>
       <div className="p-1.5 sm:p-2">
-        <p className="text-[10px] sm:text-xs truncate" title={image.name}>
+        <p className="truncate text-[10px] sm:text-xs" title={image.name}>
           {fileName}.{fileExt}
         </p>
-        <div className="flex items-center justify-between mt-0.5">
-          <span className="text-[10px] sm:text-xs text-muted-foreground">
+        <div className="mt-0.5 flex items-center justify-between">
+          <span className="text-muted-foreground text-[10px] sm:text-xs">
             {formatFileSize(image.size)}
           </span>
           {image.ai_summary && (
-            <Badge variant="secondary" className="text-[10px] h-4 px-1">
+            <Badge variant="secondary" className="h-4 px-1 text-[10px]">
               AI
             </Badge>
           )}
@@ -864,7 +879,7 @@ function DocumentCard({
   isReprocessing: boolean
 }) {
   const [fileName, fileExt] = formatFileName(document.name, 25)
-  
+
   const getDocumentIcon = () => {
     switch (document.mimeType) {
       case "application/pdf":
@@ -920,33 +935,34 @@ function DocumentCard({
   const summaryTitle = document.ai_summary?.title || document.ai_summary?.summary
 
   return (
-    <div className="group flex items-start justify-between rounded-lg border p-2 sm:p-3 hover:bg-accent/5">
-      <div className="flex items-start gap-2 sm:gap-3 min-w-0 flex-1">
-        <span className="text-lg sm:text-2xl shrink-0">{getDocumentIcon()}</span>
+    <div className="group hover:bg-accent/5 flex items-start justify-between rounded-lg border p-2 sm:p-3">
+      <div className="flex min-w-0 flex-1 items-start gap-2 sm:gap-3">
+        <span className="shrink-0 text-lg sm:text-2xl">{getDocumentIcon()}</span>
         <div className="min-w-0 flex-1">
-          <p className="text-xs sm:text-sm font-medium truncate" title={document.name}>
+          <p className="truncate text-xs font-medium sm:text-sm" title={document.name}>
             {fileName}.{fileExt}
           </p>
-          <div className="flex flex-wrap items-center gap-2 mt-0.5 sm:mt-1">
-            <span className="text-[10px] sm:text-xs text-muted-foreground">
+          <div className="mt-0.5 flex flex-wrap items-center gap-2 sm:mt-1">
+            <span className="text-muted-foreground text-[10px] sm:text-xs">
               {formatFileSize(document.size)}
             </span>
-            <Badge variant={status.variant} className="flex items-center gap-1 text-[10px] sm:text-xs h-4 sm:h-5 px-1 sm:px-2">
+            <Badge
+              variant={status.variant}
+              className="flex h-4 items-center gap-1 px-1 text-[10px] sm:h-5 sm:px-2 sm:text-xs"
+            >
               {status.icon}
               {status.label}
             </Badge>
             {lastUpdated && (
-              <span className="text-[10px] sm:text-xs text-muted-foreground">
+              <span className="text-muted-foreground text-[10px] sm:text-xs">
                 Updated {lastUpdated}
               </span>
             )}
           </div>
           {document.parseError ? (
-            <p className="text-[10px] sm:text-xs text-destructive mt-1">
-              {document.parseError}
-            </p>
+            <p className="text-destructive mt-1 text-[10px] sm:text-xs">{document.parseError}</p>
           ) : summaryTitle ? (
-            <p className="text-[10px] sm:text-xs text-muted-foreground mt-1 line-clamp-1">
+            <p className="text-muted-foreground mt-1 line-clamp-1 text-[10px] sm:text-xs">
               {summaryTitle}
             </p>
           ) : null}
@@ -962,12 +978,7 @@ function DocumentCard({
         >
           Re-index
         </Button>
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={onDelete}
-          className="h-6 w-6 sm:h-8 sm:w-8 p-0"
-        >
+        <Button variant="ghost" size="sm" onClick={onDelete} className="h-6 w-6 p-0 sm:h-8 sm:w-8">
           <XIcon className="h-3 w-3 sm:h-4 sm:w-4" />
         </Button>
       </div>

@@ -1,6 +1,6 @@
-import React from "react"
-import Link from "next/link"
 import { cn } from "@/utils/ui/utils"
+import Link from "next/link"
+import React from "react"
 
 const HeaderButton = ({
   children,
@@ -69,7 +69,7 @@ const HeaderButton = ({
     hoverEffect && hoverClasses,
     insetBorder &&
       "border-0 shadow-[inset_0_0_0_1px_currentColor] hover:shadow-[inset_0_0_0_1px_currentColor]",
-    className
+    className,
   )
 
   if (action === "link") {
@@ -79,8 +79,7 @@ const HeaderButton = ({
         className={`${buttonClasses} ${disabled ? "pointer-events-none" : ""}`}
       >
         <span className={fontSizeClasses[size]}>{children}</span>
-        {icon &&
-          React.createElement(icon, { className: "w-5 h-5 stroke-[1.5]" })}
+        {icon && React.createElement(icon, { className: "w-5 h-5 stroke-[1.5]" })}
       </Link>
     )
   }

@@ -4,10 +4,7 @@
 
 import { createClient } from "@/lib/supabase/client"
 
-export const fetchWithAuthClient = async (
-  input: RequestInfo | URL,
-  init?: RequestInit
-) => {
+export const fetchWithAuthClient = async (input: RequestInfo | URL, init?: RequestInit) => {
   const supabase = createClient()
   const {
     data: { session },

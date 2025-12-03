@@ -1,6 +1,6 @@
-import AccountSettingsWrapper from "@/features/settings/account/account-settings-wrapper"
 import { AccountSettingsSkeleton } from "@/features/settings/account/account-settings-skeleton"
-import React, { Suspense } from "react"
+import AccountSettingsWrapper from "@/features/settings/account/account-settings-wrapper"
+import { Suspense } from "react"
 
 export const dynamic = "force-dynamic"
 

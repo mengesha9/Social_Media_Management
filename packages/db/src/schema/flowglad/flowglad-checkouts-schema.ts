@@ -1,6 +1,6 @@
-import { pgTable, uuid, text, boolean, timestamp } from "drizzle-orm/pg-core"
-import { usersTable } from "../user/user-schema"
+import { boolean, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core"
 import { agentsTable } from "../sigma/sigma-schema"
+import { usersTable } from "../user/user-schema"
 
 export const flowgladCheckoutsTable = pgTable("flowglad_checkouts", {
   id: uuid("id").primaryKey().defaultRandom(),

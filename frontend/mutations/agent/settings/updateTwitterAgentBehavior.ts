@@ -5,13 +5,13 @@ import { createServerTRPCClient } from "@/lib/trpc/server"
 import { withUpdateLock } from "@/lib/utils/updateLocks"
 import { twitterAgentBehaviorSchema } from "@/schemas/analytics/agent-settings-schema"
 import {
-  db,
-  eq,
   agentSettingsTable,
   agentsTable,
   charactersTable,
-  TwitterAgentSettings,
+  db,
+  eq,
   InferSelectModel,
+  TwitterAgentSettings,
 } from "@squib/db"
 import z from "zod"
 

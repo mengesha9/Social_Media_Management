@@ -1,27 +1,30 @@
 "use client"
-import React, { useEffect, useState } from "react"
-import { useAgentAnalytics } from "../../analytics-provider"
-import { useForm } from "react-hook-form"
-import { researchReferencesSchema } from "@/schemas/onboarding/research-schemas"
-import { zodResolver } from "@hookform/resolvers/zod"
-import { z } from "zod"
+import ArrayInput from "@/components/ui/array-input"
+import { Button } from "@/components/ui/button"
 import {
   Form,
+  FormControl,
   FormField,
   FormItem,
   FormLabel,
-  FormControl,
   FormMessage,
 } from "@/components/ui/form"
-import { Button } from "@/components/ui/button"
-import updateReferences from "@/mutations/agent/settings/updateReferences"
-import { toast } from "@/utils/toast"
-import TextareaWithLimit from "@/components/ui/textarea-with-limit"
-import ArrayInput from "@/components/ui/array-input"
 import { Input } from "@/components/ui/input"
+import TextareaWithLimit from "@/components/ui/textarea-with-limit"
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
+import updateReferences from "@/mutations/agent/settings/updateReferences"
+import {
+  researchReferencesSchema,
+  twitterUsernameSchema,
+  websiteSchema,
+} from "@/schemas/onboarding/research-schemas"
+import { toast } from "@/utils/toast"
+import { zodResolver } from "@hookform/resolvers/zod"
 import { InferSelectModel, onboardingTable } from "@squib/db"
-import { twitterUsernameSchema, websiteSchema } from "@/schemas/onboarding/research-schemas"
-import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from "@/components/ui/tooltip"
+import { useEffect, useState } from "react"
+import { useForm } from "react-hook-form"
+import { z } from "zod"
+import { useAgentAnalytics } from "../../analytics-provider"
 
 type OnboardingData = InferSelectModel<typeof onboardingTable>
 
@@ -126,25 +129,26 @@ export const ReferencesSettings = () => {
           render={({ field }) => (
             <FormItem>
               <FormLabel className="flex items-start sm:min-h-[2rem] md:min-h-[2rem]">
-                If you want your persona to clone your X profile, enter your X handle without the '@' (Optional and should be if you have post history)
+                If you want your persona to clone your X profile, enter your X handle without the
+                '@' (Optional and should be if you have post history)
               </FormLabel>
               <FormControl>
                 <Input
                   {...field}
                   placeholder="LeoDiCaprio"
-                  className="bg-background-secondary opacity-60 cursor-not-allowed"
+                  className="bg-background-secondary cursor-not-allowed opacity-60"
                   disabled={true}
                   maxLength={28}
                 />
               </FormControl>
-              <p className="text-sm text-muted-foreground mt-1">
-                Social media accounts cannot be changed after agent creation. To use different accounts, please create a new agent.
+              <p className="text-muted-foreground mt-1 text-sm">
+                Social media accounts cannot be changed after agent creation. To use different
+                accounts, please create a new agent.
               </p>
               <FormMessage />
             </FormItem>
           )}
         />
-
 
         {/* Other Twitter/X Accounts - READ ONLY */}
         <FormField
@@ -153,8 +157,8 @@ export const ReferencesSettings = () => {
           render={({ field }) => (
             <FormItem>
               <FormLabel className="flex items-start sm:min-h-[2rem] md:min-h-[2rem]">
-                Do you want your persona to take inspiration from any other X accounts? (Enter
-                X handle without '@').
+                Do you want your persona to take inspiration from any other X accounts? (Enter X
+                handle without '@').
               </FormLabel>
               <FormControl>
                 <ArrayInput
@@ -167,7 +171,7 @@ export const ReferencesSettings = () => {
                   disabled={true}
                 />
               </FormControl>
-              <p className="text-sm text-muted-foreground mt-1">
+              <p className="text-muted-foreground mt-1 text-sm">
                 Social media accounts cannot be changed after agent creation.
               </p>
               <FormMessage />
@@ -182,18 +186,19 @@ export const ReferencesSettings = () => {
           render={({ field }) => (
             <FormItem>
               <FormLabel className="flex items-start sm:min-h-[2rem] md:min-h-[2rem]">
-                Would you like your agent to analyze your LinkedIn profile? If so, enter your full LinkedIn profile URL.
+                Would you like your agent to analyze your LinkedIn profile? If so, enter your full
+                LinkedIn profile URL.
               </FormLabel>
               <FormControl>
                 <Input
                   {...field}
                   placeholder="https://www.linkedin.com/company/squiblabs"
-                  className="bg-background-secondary opacity-60 cursor-not-allowed"
+                  className="bg-background-secondary cursor-not-allowed opacity-60"
                   disabled={true}
                   maxLength={255}
                 />
               </FormControl>
-              <p className="text-sm text-muted-foreground mt-1">
+              <p className="text-muted-foreground mt-1 text-sm">
                 Social media accounts cannot be changed after agent creation.
               </p>
               <FormMessage />
@@ -208,8 +213,8 @@ export const ReferencesSettings = () => {
           render={({ field }) => (
             <FormItem>
               <FormLabel className="flex items-start sm:min-h-[2rem] md:min-h-[2rem]">
-                What websites do you want your persona to take inspiration from? (Enter full
-                website URL)
+                What websites do you want your persona to take inspiration from? (Enter full website
+                URL)
               </FormLabel>
               <FormControl>
                 <ArrayInput
@@ -242,12 +247,12 @@ export const ReferencesSettings = () => {
                     <TextareaWithLimit
                       {...field}
                       placeholder="e.g., Simon Sinek, Brené Brown..."
-                      className="bg-background-secondary min-h-[80px] opacity-60 cursor-not-allowed"
+                      className="bg-background-secondary min-h-[80px] cursor-not-allowed opacity-60"
                       maxLength={400}
                       disabled={true}
                     />
                   </FormControl>
-                  <p className="text-sm text-muted-foreground mt-1">
+                  <p className="text-muted-foreground mt-1 text-sm">
                     LinkedIn references cannot be changed after agent creation.
                   </p>
                   <FormMessage />
@@ -317,8 +322,8 @@ export const ReferencesSettings = () => {
                       >
                         <div className="space-y-2">
                           <p>
-                            Share any final details about your personality, interests, or
-                            context that would help your agent represent you better.
+                            Share any final details about your personality, interests, or context
+                            that would help your agent represent you better.
                           </p>
                           <p className="text-xs">
                             This is your last chance to add important information that wasn't

@@ -1,7 +1,7 @@
-import z from "zod"
 import callLLM from "@squib/llm"
-import { CharacterFileData, GenerationError } from "../client"
+import z from "zod"
 import { LinkedInPost } from "../../platforms/linkedin/types"
+import { CharacterFileData, GenerationError } from "../client"
 
 const postExamplesResponseSchema = z.array(z.string())
 
@@ -44,7 +44,7 @@ export default async function generatePostExamples(data: CharacterFileData) {
 
   const isLinkedIn = isLinkedInFocused(data)
   const platform = isLinkedIn ? "LinkedIn" : "Twitter"
-  
+
   // Use user's preferred post length for both platforms
   // Note: typicalPostLength is stored in WORDS, convert to CHARACTERS (1 word ≈ 5 chars)
   const minLength = Math.min(promptData.typicalPostLength[0] * 5, 3000)
@@ -97,8 +97,14 @@ IMPORTANT: Return only valid XML. Do not include any other text or explanation.`
 
   // If LinkedIn, ensure no hashtags or emojis
   if (isLinkedIn) {
-    return response.map((post) => 
-      post.replace(/#\w+/g, "").replace(/[\u{1F600}-\u{1F64F}]|[\u{1F300}-\u{1F5FF}]|[\u{1F680}-\u{1F6FF}]|[\u{1F1E0}-\u{1F1FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/gu, "").trim()
+    return response.map((post) =>
+      post
+        .replace(/#\w+/g, "")
+        .replace(
+          /[\u{1F600}-\u{1F64F}]|[\u{1F300}-\u{1F5FF}]|[\u{1F680}-\u{1F6FF}]|[\u{1F1E0}-\u{1F1FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/gu,
+          "",
+        )
+        .trim(),
     )
   }
 

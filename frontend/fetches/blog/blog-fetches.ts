@@ -1,6 +1,6 @@
 import "server-only"
 
-import { db, blogTable, and, desc, eq } from "@squib/db"
+import { and, blogTable, db, desc, eq } from "@squib/db"
 import { getUserInfo } from "../user/getUserInfo"
 
 // Get all blog posts (requires authentication)
@@ -16,8 +16,7 @@ export async function getAllBlogPosts() {
 
     // Sort in JavaScript to avoid Drizzle version conflicts
     const sortedPosts = posts.sort(
-      (a, b) =>
-        new Date(b.updatedAt!).getTime() - new Date(a.updatedAt!).getTime()
+      (a, b) => new Date(b.updatedAt!).getTime() - new Date(a.updatedAt!).getTime(),
     )
 
     return { data: sortedPosts, error: null }
@@ -48,7 +47,6 @@ export async function getBlogPostForEdit(id: string) {
     return { data: null, error: "Failed to fetch blog post" }
   }
 }
-
 
 // Get a single published blog post by slug (public)
 export async function getBlogPost(slug: string) {

@@ -23,9 +23,5 @@ export default async function SentryUserWrapper({ children }: SentryUserWrapperP
     // Silently handle auth errors - user will be null
   }
 
-  return (
-    <SentryUserProvider user={user}>
-      {children}
-    </SentryUserProvider>
-  )
-} 
+  return <SentryUserProvider user={user}>{children}</SentryUserProvider>
+}

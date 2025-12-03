@@ -1,45 +1,45 @@
-import type { Request, Response, NextFunction } from "express";
-import { createClient } from "@supabase/supabase-js";
-import logger from "@squib/logger";
+import logger from "@squib/logger"
+import { createClient } from "@supabase/supabase-js"
+import type { NextFunction, Request, Response } from "express"
 
-const supabaseUrl = process.env.SUPABASE_URL!;
-const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
+const supabaseUrl = process.env.SUPABASE_URL!
+const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!
 
 /**
  * Middleware to validate Supabase JWT tokens
  * Attaches userId, email, and isAdmin to req object
  */
 export async function validateSupabaseJWT(req: Request, res: Response, next: NextFunction) {
-  const authHeader = req.headers.authorization;
+  const authHeader = req.headers.authorization
 
   if (!authHeader || !authHeader.startsWith("Bearer ")) {
-    return res.status(401).json({ error: "Missing or invalid Authorization header" });
+    return res.status(401).json({ error: "Missing or invalid Authorization header" })
   }
 
   try {
-    const token = authHeader.substring(7);
-    const supabase = createClient(supabaseUrl, supabaseServiceKey);
+    const token = authHeader.substring(7)
+    const supabase = createClient(supabaseUrl, supabaseServiceKey)
 
     // Verify the JWT token
     const {
       data: { user },
       error,
-    } = await supabase.auth.getUser(token);
+    } = await supabase.auth.getUser(token)
 
     if (error || !user) {
-      logger.warn("Invalid JWT token", { error: error?.message });
-      return res.status(401).json({ error: "Invalid token" });
+      logger.warn("Invalid JWT token", { error: error?.message })
+      return res.status(401).json({ error: "Invalid token" })
     }
 
     // Attach user info to request
-    (req as any).userId = user.id;
-    (req as any).email = user.email;
-    (req as any).isAdmin = user.email?.endsWith("@heysquib.com") ?? false;
+    ;(req as any).userId = user.id
+    ;(req as any).email = user.email
+    ;(req as any).isAdmin = user.email?.endsWith("@heysquib.com") ?? false
 
-    next();
+    next()
   } catch (error) {
-    logger.error("Error validating JWT token", { error });
-    return res.status(500).json({ error: "Authentication failed" });
+    logger.error("Error validating JWT token", { error })
+    return res.status(500).json({ error: "Authentication failed" })
   }
 }
 
@@ -49,9 +49,9 @@ export async function validateSupabaseJWT(req: Request, res: Response, next: Nex
  */
 export function requireAdmin(req: Request, res: Response, next: NextFunction) {
   if (!(req as any).isAdmin) {
-    return res.status(403).json({ error: "Admin access required" });
+    return res.status(403).json({ error: "Admin access required" })
   }
-  next();
+  next()
 }
 
 /**
@@ -59,7 +59,7 @@ export function requireAdmin(req: Request, res: Response, next: NextFunction) {
  * Checks X-Express-Secret header
  */
 export function validateExpressSecret(req: Request, res: Response, next: NextFunction) {
-  const secret = req.get("X-Express-Secret");
+  const secret = req.get("X-Express-Secret")
 
   if (!secret || secret !== process.env.EXPRESS_SECRET) {
     logger.warn("UNAUTHORIZED SERVICE ACCESS ATTEMPT", {
@@ -68,11 +68,11 @@ export function validateExpressSecret(req: Request, res: Response, next: NextFun
       method: req.method,
       path: req.path,
       userAgent: req.get("User-Agent"),
-    });
-    return res.status(403).json({ error: "Forbidden" });
+    })
+    return res.status(403).json({ error: "Forbidden" })
   }
 
-  next();
+  next()
 }
 
 /**
@@ -80,7 +80,7 @@ export function validateExpressSecret(req: Request, res: Response, next: NextFun
  * Checks X-Sigma-Secret header
  */
 export function validateSigmaSecret(req: Request, res: Response, next: NextFunction) {
-  const secret = req.get("X-Sigma-Secret");
+  const secret = req.get("X-Sigma-Secret")
 
   if (!secret || secret !== process.env.SIGMA_SECRET) {
     logger.warn("UNAUTHORIZED SIGMA ACCESS ATTEMPT", {
@@ -88,9 +88,9 @@ export function validateSigmaSecret(req: Request, res: Response, next: NextFunct
       ip: req.ip,
       method: req.method,
       path: req.path,
-    });
-    return res.status(403).json({ error: "Forbidden" });
+    })
+    return res.status(403).json({ error: "Forbidden" })
   }
 
-  next();
+  next()
 }

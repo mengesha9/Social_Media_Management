@@ -1,7 +1,7 @@
-import { getUserInfo } from "@/fetches/user/getUserInfo"
-import { notFound } from "next/navigation"
 import ResearchClient from "@/features/agent-onboarding/research/research-client"
 import { getAgentInfo } from "@/fetches/agent/getAgentInfo"
+import { getUserInfo } from "@/fetches/user/getUserInfo"
+import { notFound } from "next/navigation"
 
 type SetupPageProps = {
   params: Promise<{

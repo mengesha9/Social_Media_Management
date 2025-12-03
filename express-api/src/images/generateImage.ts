@@ -1,9 +1,9 @@
-import { Request, Response } from "express"
-import { db, agentsTable, imageUploadsTable, eq } from "@squib/db"
+import { agentsTable, db, eq, imageUploadsTable } from "@squib/db"
 import logger from "@squib/logger"
-import OpenAI from "openai"
 import crypto from "crypto"
+import { Request, Response } from "express"
 import fetch from "node-fetch"
+import OpenAI from "openai"
 import createSupabaseClient from "../utils/createClient"
 
 // Lazy-load OpenAI client

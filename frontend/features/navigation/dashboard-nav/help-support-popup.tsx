@@ -1,10 +1,8 @@
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
+import DiscordIcon from "@/components/interface/brand-icons/discord-icon"
+import SlackIcon from "@/components/interface/brand-icons/slack-icon"
 import { Button } from "@/components/ui/button"
-import Link from "next/link"
-import { useState } from "react"
-import { Textarea } from "@/components/ui/textarea"
-import { CheckCircle, ArrowLeft, XCircle, AlertCircle, Loader2 } from "lucide-react"
-import { createSupportMessage } from "@/mutations/user/support"
+import { Input } from "@/components/ui/input"
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import {
   Select,
   SelectContent,
@@ -12,11 +10,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { Input } from "@/components/ui/input"
-import DiscordIcon from "@/components/interface/brand-icons/discord-icon"
-import SlackIcon from "@/components/interface/brand-icons/slack-icon"
+import { Textarea } from "@/components/ui/textarea"
 import { createClient } from "@/lib/supabase/client"
-import { useEffect } from "react"
+import { createSupportMessage } from "@/mutations/user/support"
+import { AlertCircle, ArrowLeft, CheckCircle, XCircle } from "lucide-react"
+import Link from "next/link"
+import { useEffect, useState } from "react"
 
 export default function HelpSupportPopup({ children }: { children: React.ReactNode }) {
   const [message, setMessage] = useState("")
@@ -46,8 +45,7 @@ export default function HelpSupportPopup({ children }: { children: React.ReactNo
             setUserPlan(result.data.plan)
           }
         }
-      } catch (error) {
-      }
+      } catch (error) {}
     }
 
     fetchUserPlan()

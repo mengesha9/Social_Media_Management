@@ -1,17 +1,3 @@
-import React, { useState } from "react"
-import { useAgentAnalytics } from "../../analytics-provider"
-import { Button } from "@/components/ui/button"
-import { ChevronDownIcon, Trash2Icon } from "lucide-react"
-import { toast } from "@/utils/toast"
-import deleteAgentHistory from "@/mutations/agent/settings/deleteAgentHistory"
-import deleteAgent from "@/mutations/agent/settings/deleteAgent"
-import { useRouter } from "next/navigation"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -21,10 +7,24 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
-import CredentialSelector from "./credential-selector"
-import { useBilling } from "@flowglad/react"
-import { SubscriptionAdjustment } from "@/types/flowglad"
+import { Button } from "@/components/ui/button"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+import deleteAgent from "@/mutations/agent/settings/deleteAgent"
+import deleteAgentHistory from "@/mutations/agent/settings/deleteAgentHistory"
 import { adjustSubscriptionMetadata } from "@/mutations/flowglad/adjustSubscription"
+import { SubscriptionAdjustment } from "@/types/flowglad"
+import { toast } from "@/utils/toast"
+import { useBilling } from "@flowglad/react"
+import { ChevronDownIcon, Trash2Icon } from "lucide-react"
+import { useRouter } from "next/navigation"
+import { useState } from "react"
+import { useAgentAnalytics } from "../../analytics-provider"
+import CredentialSelector from "./credential-selector"
 
 export default function AgentDangerZoneForm() {
   return (

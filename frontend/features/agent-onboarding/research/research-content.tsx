@@ -1,13 +1,12 @@
 "use client"
-import React from "react"
+import { Loader2Icon } from "lucide-react"
 import { useResearch } from "./research-provider"
 import BasicInformationResearch from "./steps/basic-information-research"
 import GoalsResearch from "./steps/goals-research"
-import VoiceResearch from "./steps/voice-research"
 import PostLengthResearch from "./steps/post-length-research"
 import ReferencesResearch from "./steps/references-research"
 import ReviewResearch from "./steps/review-research"
-import { Loader2Icon } from "lucide-react"
+import VoiceResearch from "./steps/voice-research"
 
 export default function ResearchContent() {
   const { formStep, isAnimatingStepChange, fullFormData, didValuesLoad, platform } = useResearch()
@@ -28,7 +27,10 @@ export default function ResearchContent() {
   }
 
   console.log("Determining which step to render...")
-  console.log("Step 3 check: formStep === 3 && platform === 'linkedin':", formStep === 3 && platform === "linkedin")
+  console.log(
+    "Step 3 check: formStep === 3 && platform === 'linkedin':",
+    formStep === 3 && platform === "linkedin",
+  )
   console.log("Step 4 check: formStep === 4:", formStep === 4)
 
   return (

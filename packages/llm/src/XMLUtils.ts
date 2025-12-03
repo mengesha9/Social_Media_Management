@@ -1,5 +1,5 @@
-import z from "zod"
 import { XMLParser } from "fast-xml-parser"
+import z from "zod"
 
 // Extract array field paths from Zod schema
 function extractArrayPaths(schema: z.ZodTypeAny, path: string = ""): Set<string> {
@@ -318,9 +318,16 @@ export function XMLTextToJSON(xmlText: string, zodSchema?: z.ZodTypeAny): any {
         // Parse as JSON for known object fields or if schema expects object/record type
         if (trimmedValue.startsWith("{") && trimmedValue.endsWith("}")) {
           // List of field names that should always be parsed as JSON objects
-          const jsonObjectFields = ["conditions", "metadata", "context", "parameters", "config", "settings"]
-          const isKnownJsonField = jsonObjectFields.some(fieldName => path.includes(fieldName))
-          
+          const jsonObjectFields = [
+            "conditions",
+            "metadata",
+            "context",
+            "parameters",
+            "config",
+            "settings",
+          ]
+          const isKnownJsonField = jsonObjectFields.some((fieldName) => path.includes(fieldName))
+
           if (expectedType === "ZodRecord" || expectedType === "ZodObject" || isKnownJsonField) {
             try {
               return JSON.parse(trimmedValue)
@@ -334,7 +341,11 @@ export function XMLTextToJSON(xmlText: string, zodSchema?: z.ZodTypeAny): any {
         }
 
         // Try to parse as boolean only if schema expects boolean OR if it's a clear boolean value
-        if (expectedType === "ZodBoolean" || trimmedValue.toLowerCase() === "true" || trimmedValue.toLowerCase() === "false") {
+        if (
+          expectedType === "ZodBoolean" ||
+          trimmedValue.toLowerCase() === "true" ||
+          trimmedValue.toLowerCase() === "false"
+        ) {
           if (trimmedValue.toLowerCase() === "true") return true
           if (trimmedValue.toLowerCase() === "false") return false
         }
@@ -365,7 +376,13 @@ export function XMLTextToJSON(xmlText: string, zodSchema?: z.ZodTypeAny): any {
           const currentPath = path ? `${path}.${objKey}` : objKey
 
           // Handle empty objects that should be arrays
-          if (arrayPaths.has(currentPath) && typeof objValue === "object" && objValue !== null && !Array.isArray(objValue) && Object.keys(objValue).length === 0) {
+          if (
+            arrayPaths.has(currentPath) &&
+            typeof objValue === "object" &&
+            objValue !== null &&
+            !Array.isArray(objValue) &&
+            Object.keys(objValue).length === 0
+          ) {
             processed[objKey] = []
             continue
           }

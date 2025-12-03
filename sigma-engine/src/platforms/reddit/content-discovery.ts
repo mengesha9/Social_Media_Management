@@ -1,5 +1,5 @@
-import logger from "@squib/logger"
 import callLLM from "@squib/llm"
+import logger from "@squib/logger"
 import { z } from "zod"
 
 /**
@@ -29,10 +29,7 @@ interface PersonaContext {
  * NewsAPI.org - Free tier available, good for general news
  * Rate limit: 100 requests/day on free tier, 1000/day on paid
  */
-async function fetchFromNewsAPI(
-  keywords: string[],
-  limit: number = 10
-): Promise<ContentSource[]> {
+async function fetchFromNewsAPI(keywords: string[], limit: number = 10): Promise<ContentSource[]> {
   try {
     const apiKey = process.env.NEWSAPI_KEY
     if (!apiKey) {
@@ -63,10 +60,12 @@ async function fetchFromNewsAPI(
         if (!article.url || !article.title) return false
         const url = article.url.toLowerCase()
         // Strictly exclude Reddit and other social media aggregators
-        return !url.includes("reddit.com") && 
-               !url.includes("reddit.") &&
-               !url.includes("/r/") &&
-               !url.includes("redd.it")
+        return (
+          !url.includes("reddit.com") &&
+          !url.includes("reddit.") &&
+          !url.includes("/r/") &&
+          !url.includes("redd.it")
+        )
       })
       .map((article: any) => ({
         url: article.url,
@@ -121,20 +120,32 @@ const INDUSTRY_RSS_FEEDS: Record<string, string[]> = {
  */
 async function fetchFromRSS(
   subredditIndustry: string,
-  limit: number = 15
+  limit: number = 15,
 ): Promise<ContentSource[]> {
   try {
     // Determine which feed category to use based on industry
     const industryKey = subredditIndustry.toLowerCase()
     let feedUrls: string[] = []
-    
-    if (industryKey.includes("health") || industryKey.includes("wellness") || industryKey.includes("medical")) {
+
+    if (
+      industryKey.includes("health") ||
+      industryKey.includes("wellness") ||
+      industryKey.includes("medical")
+    ) {
       feedUrls = INDUSTRY_RSS_FEEDS.health
-    } else if (industryKey.includes("tech") || industryKey.includes("software") || industryKey.includes("programming")) {
+    } else if (
+      industryKey.includes("tech") ||
+      industryKey.includes("software") ||
+      industryKey.includes("programming")
+    ) {
       feedUrls = INDUSTRY_RSS_FEEDS.technology
     } else if (industryKey.includes("business") || industryKey.includes("entrepreneur")) {
       feedUrls = INDUSTRY_RSS_FEEDS.business
-    } else if (industryKey.includes("finance") || industryKey.includes("invest") || industryKey.includes("trading")) {
+    } else if (
+      industryKey.includes("finance") ||
+      industryKey.includes("invest") ||
+      industryKey.includes("trading")
+    ) {
       feedUrls = INDUSTRY_RSS_FEEDS.finance
     } else if (industryKey.includes("science")) {
       feedUrls = INDUSTRY_RSS_FEEDS.science
@@ -142,7 +153,7 @@ async function fetchFromRSS(
       // Default to health feeds as general fallback
       feedUrls = INDUSTRY_RSS_FEEDS.health
     }
-    
+
     logger.info("Fetching RSS content from industry-matched feeds", {
       industry: subredditIndustry,
       feedCount: feedUrls.length,
@@ -154,8 +165,8 @@ async function fetchFromRSS(
         const response = await fetch(feedUrl, {
           signal: AbortSignal.timeout(5000),
           headers: {
-            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
-            'Accept': 'application/rss+xml, application/xml, text/xml, */*',
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+            Accept: "application/rss+xml, application/xml, text/xml, */*",
           },
         })
 
@@ -166,31 +177,34 @@ async function fetchFromRSS(
 
         const xmlText = await response.text()
         const items: ContentSource[] = []
-        
+
         // Parse RSS feed items
         const itemMatches = Array.from(xmlText.matchAll(/<item>([\s\S]*?)<\/item>/g))
-        
+
         for (const match of itemMatches) {
           const itemXml = match[1]
-          
-          const title = itemXml.match(/<title><!\[CDATA\[(.*?)\]\]><\/title>/)?.[1] ||
-                        itemXml.match(/<title>(.*?)<\/title>/)?.[1]
-          
-          const url = itemXml.match(/<link><!\[CDATA\[(.*?)\]\]><\/link>/)?.[1] ||
-                      itemXml.match(/<link>(.*?)<\/link>/)?.[1] ||
-                      itemXml.match(/<guid[^>]*>(https?:\/\/[^<]+)<\/guid>/)?.[1]
-          
+
+          const title =
+            itemXml.match(/<title><!\[CDATA\[(.*?)\]\]><\/title>/)?.[1] ||
+            itemXml.match(/<title>(.*?)<\/title>/)?.[1]
+
+          const url =
+            itemXml.match(/<link><!\[CDATA\[(.*?)\]\]><\/link>/)?.[1] ||
+            itemXml.match(/<link>(.*?)<\/link>/)?.[1] ||
+            itemXml.match(/<guid[^>]*>(https?:\/\/[^<]+)<\/guid>/)?.[1]
+
           const pubDate = itemXml.match(/<pubDate>(.*?)<\/pubDate>/)?.[1]
-          
-          const description = itemXml.match(/<description><!\[CDATA\[(.*?)\]\]><\/description>/)?.[1] ||
-                             itemXml.match(/<description>(.*?)<\/description>/)?.[1]
-          
+
+          const description =
+            itemXml.match(/<description><!\[CDATA\[(.*?)\]\]><\/description>/)?.[1] ||
+            itemXml.match(/<description>(.*?)<\/description>/)?.[1]
+
           if (title && url) {
             // Filter out Reddit
             if (url.toLowerCase().includes("reddit.com") || url.toLowerCase().includes("redd.it")) {
               continue
             }
-            
+
             try {
               const domain = new URL(url).hostname.replace(/^www\./, "")
               items.push({
@@ -205,7 +219,7 @@ async function fetchFromRSS(
               continue
             }
           }
-          
+
           if (items.length >= limit) break
         }
 
@@ -247,14 +261,14 @@ async function fetchFromGenericRSS(limit: number = 15): Promise<ContentSource[]>
     "https://feeds.bbci.co.uk/news/health/rss.xml",
     "https://www.sciencedaily.com/rss/health_medicine.xml",
   ]
-  
+
   for (const feedUrl of sources) {
     try {
       const response = await fetch(feedUrl, {
         signal: AbortSignal.timeout(5000),
         headers: {
-          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
-          'Accept': 'application/rss+xml, application/xml, text/xml',
+          "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+          Accept: "application/rss+xml, application/xml, text/xml",
         },
       })
 
@@ -265,17 +279,20 @@ async function fetchFromGenericRSS(limit: number = 15): Promise<ContentSource[]>
       const xmlText = await response.text()
       const items: ContentSource[] = []
       const itemMatches = xmlText.matchAll(/<item>([\s\S]*?)<\/item>/g)
-      
+
       for (const match of itemMatches) {
         const itemXml = match[1]
-        const title = itemXml.match(/<title><!\[CDATA\[(.*?)\]\]><\/title>/)?.[1] ||
-                      itemXml.match(/<title>(.*?)<\/title>/)?.[1]
-        const url = itemXml.match(/<link>(.*?)<\/link>/)?.[1] ||
-                    itemXml.match(/<guid[^>]*>(.*?)<\/guid>/)?.[1]
+        const title =
+          itemXml.match(/<title><!\[CDATA\[(.*?)\]\]><\/title>/)?.[1] ||
+          itemXml.match(/<title>(.*?)<\/title>/)?.[1]
+        const url =
+          itemXml.match(/<link>(.*?)<\/link>/)?.[1] ||
+          itemXml.match(/<guid[^>]*>(.*?)<\/guid>/)?.[1]
         const pubDate = itemXml.match(/<pubDate>(.*?)<\/pubDate>/)?.[1]
-        const description = itemXml.match(/<description><!\[CDATA\[(.*?)\]\]><\/description>/)?.[1] ||
-                           itemXml.match(/<description>(.*?)<\/description>/)?.[1]
-        
+        const description =
+          itemXml.match(/<description><!\[CDATA\[(.*?)\]\]><\/description>/)?.[1] ||
+          itemXml.match(/<description>(.*?)<\/description>/)?.[1]
+
         if (title && url && !url.includes("reddit")) {
           try {
             const domain = new URL(url).hostname.replace(/^www\./, "")
@@ -291,7 +308,7 @@ async function fetchFromGenericRSS(limit: number = 15): Promise<ContentSource[]>
             continue
           }
         }
-        
+
         if (items.length >= limit) break
       }
 
@@ -344,18 +361,18 @@ async function fetchFromHackerNews(limit: number = 20): Promise<ContentSource[]>
       }
     })
 
-    const stories = (await Promise.all(storyPromises)).filter(
-      (s): s is any => {
-        if (!s || !s.url) return false
-        const url = s.url.toLowerCase()
-        // Strictly exclude Reddit URLs and require minimum engagement
-        return !url.includes("reddit.com") && 
-               !url.includes("reddit.") &&
-               !url.includes("/r/") &&
-               !url.includes("redd.it") &&
-               s.score > 20
-      }
-    )
+    const stories = (await Promise.all(storyPromises)).filter((s): s is any => {
+      if (!s || !s.url) return false
+      const url = s.url.toLowerCase()
+      // Strictly exclude Reddit URLs and require minimum engagement
+      return (
+        !url.includes("reddit.com") &&
+        !url.includes("reddit.") &&
+        !url.includes("/r/") &&
+        !url.includes("redd.it") &&
+        s.score > 20
+      )
+    })
 
     return stories.map((story) => ({
       url: story.url,
@@ -402,7 +419,7 @@ async function selectRelevantContent(
   subreddit: string,
   count: number = 5,
   agentId: string,
-  userId?: string
+  userId?: string,
 ): Promise<ContentSource[]> {
   try {
     const sourceTitles = sources.map((s, i) => `${i + 1}. ${s.title} (${s.domain})`).join("\n")
@@ -435,9 +452,9 @@ Return ONLY a JSON array of ${count} numbers, ordered by relevance (most relevan
     const selectionSchema = z.object({
       selections: z.array(z.number()).min(1).max(count),
     })
-    
+
     type SelectionResponse = z.infer<typeof selectionSchema>
-    
+
     const response = await callLLM<SelectionResponse>(prompt, {
       provider: "anthropic",
       modelSize: "small",
@@ -490,16 +507,14 @@ export async function discoverContent(
   agentId: string,
   userId?: string,
   requestedCount: number = 5,
-  usedLinks: string[] = []
+  usedLinks: string[] = [],
 ): Promise<ContentSource[]> {
   try {
     // Build simple keywords for NewsAPI (only used if API key is configured)
     // RSS uses subredditIndustry directly for simplicity
-    const keywords = [
-      persona.subredditIndustry,
-      persona.industry,
-      ...persona.topics.slice(0, 2)
-    ].filter((k): k is string => Boolean(k)).slice(0, 5)
+    const keywords = [persona.subredditIndustry, persona.industry, ...persona.topics.slice(0, 2)]
+      .filter((k): k is string => Boolean(k))
+      .slice(0, 5)
 
     logger.info("Starting content discovery", {
       agentId,
@@ -511,10 +526,11 @@ export async function discoverContent(
 
     // Fetch from multiple sources in parallel
     // Only use HackerNews if subreddit is tech-focused
-    const isTechSubreddit = persona.subredditIndustry?.toLowerCase().includes("tech") || 
-                            persona.subredditIndustry?.toLowerCase().includes("software") ||
-                            persona.subredditIndustry?.toLowerCase().includes("programming")
-    
+    const isTechSubreddit =
+      persona.subredditIndustry?.toLowerCase().includes("tech") ||
+      persona.subredditIndustry?.toLowerCase().includes("software") ||
+      persona.subredditIndustry?.toLowerCase().includes("programming")
+
     const [newsApiResults, hackerNewsResults, rssResults] = await Promise.all([
       fetchFromNewsAPI(keywords, 20), // Fetch more to account for filtering (only if API key configured)
       isTechSubreddit ? fetchFromHackerNews(20) : Promise.resolve([]),
@@ -524,12 +540,12 @@ export async function discoverContent(
     // Combine and deduplicate by URL
     const allSources = [...newsApiResults, ...hackerNewsResults, ...rssResults]
     const uniqueSources = Array.from(
-      new Map(allSources.map((source) => [source.url, source])).values()
+      new Map(allSources.map((source) => [source.url, source])).values(),
     )
 
     // Filter out used links
     const usedLinkSet = new Set(usedLinks)
-    const freshSources = uniqueSources.filter(source => !usedLinkSet.has(source.url))
+    const freshSources = uniqueSources.filter((source) => !usedLinkSet.has(source.url))
 
     logger.info("Aggregated and filtered content sources", {
       agentId,
@@ -568,7 +584,7 @@ export async function discoverContent(
       subreddit,
       requestedCount,
       agentId,
-      userId
+      userId,
     )
 
     logger.info("Content discovery completed", {

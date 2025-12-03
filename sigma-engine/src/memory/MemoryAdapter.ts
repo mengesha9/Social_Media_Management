@@ -1,26 +1,13 @@
-import {
-  db,
-  eq,
-  and,
-  or,
-  desc,
-  asc,
-  gte,
-  lte,
-  inArray,
-  sql,
-  cosineDistance,
-  memoriesTable,
-} from "@squib/db"
+import { and, cosineDistance, db, desc, eq, gte, lte, memoriesTable, sql } from "@squib/db"
 import logger from "@squib/logger"
 import { EmbeddingService } from "./embedding"
 import {
-  Memory,
-  MemorySearchOptions,
-  MemoryCreateOptions,
-  MemoryUpdateOptions,
-  MemoryRetrievalResult,
   FeedbackPattern,
+  Memory,
+  MemoryCreateOptions,
+  MemoryRetrievalResult,
+  MemorySearchOptions,
+  MemoryUpdateOptions,
 } from "./types"
 
 export class MemoryAdapter {
@@ -55,7 +42,7 @@ export class MemoryAdapter {
             contentLength: options.content.length,
             platform: options.platform,
             action: options.action,
-            tags: options.tags
+            tags: options.tags,
           })
         }
       }
@@ -118,7 +105,7 @@ export class MemoryAdapter {
         } catch (error) {
           logger.warn("Failed to generate query embedding, falling back to text search:", {
             error: error instanceof Error ? error.message : String(error),
-            query: options.query?.substring(0, 100)
+            query: options.query?.substring(0, 100),
           })
         }
       } else if (options.embedding) {

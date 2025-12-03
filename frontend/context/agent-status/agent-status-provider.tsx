@@ -1,13 +1,13 @@
 "use client"
-import { toast } from "@/utils/toast"
-import React, { createContext, useContext, useEffect, useRef, useState } from "react"
-import { createClient } from "@/lib/supabase/client"
-import { RealtimeChannel } from "@supabase/supabase-js"
 import { AlertDialog } from "@/components/ui/alert-dialog"
-import TwoFactorAlert from "./two-factor-alert"
 import { trackAgentStarted, trackAgentStopped, trackError } from "@/lib/posthog-events"
+import { createClient } from "@/lib/supabase/client"
 import { trpc } from "@/lib/trpc/client"
+import { toast } from "@/utils/toast"
+import { RealtimeChannel } from "@supabase/supabase-js"
+import React, { createContext, useContext, useEffect, useRef, useState } from "react"
 import ConcurrencyLimitDialog from "./concurrency-limit-dialog"
+import TwoFactorAlert from "./two-factor-alert"
 
 export type AgentStatus = {
   id: string

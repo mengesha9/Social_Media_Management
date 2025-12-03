@@ -13,18 +13,18 @@ import { resetOnboarding } from "@/mutations/onboarding/resetOnboarding"
 import setNotifyUserOnComplete from "@/mutations/onboarding/setNotifyUserOnComplete"
 import { UserInfo } from "@/types/user"
 import { toast } from "@/utils/toast"
-import { ProgressData, onboardingTable, InferSelectModel } from "@squib/db"
+import { InferSelectModel, ProgressData, onboardingTable } from "@squib/db"
+import { format } from "date-fns"
 import { AlertTriangleIcon, CheckCircle2Icon, CircleHelpIcon, Loader2Icon } from "lucide-react"
+import Link from "next/link"
+import { useRouter } from "next/navigation"
+import React, { useEffect, useRef, useState } from "react"
 
 const Loading = () => (
   <div className="flex h-screen items-center justify-center">
     <Loader2Icon className="text-muted-foreground size-14 animate-spin" />
   </div>
 )
-import Link from "next/link"
-import { useRouter } from "next/navigation"
-import React, { useEffect, useRef, useState } from "react"
-import { format } from "date-fns"
 
 type GenerationData = {
   status: "running" | "completed" | "failed" | "pending" | "refining"

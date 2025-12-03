@@ -1,10 +1,7 @@
 import { revokeReviewerLink } from "@/lib/review/express-client"
 import { NextRequest, NextResponse } from "next/server"
 
-export async function POST(
-  _request: NextRequest,
-  { params }: { params: Promise<{ id: string }> },
-) {
+export async function POST(_request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
 
   if (!id) {
@@ -27,4 +24,3 @@ export async function POST(
     { status: response.status },
   )
 }
-

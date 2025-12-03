@@ -1,9 +1,8 @@
 "use client"
 
-import { useEffect, useState } from "react"
-import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
 import AnimatedLogoOutline from "@/components/interface/logo/animated-logo-outline"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import {
   Dialog,
@@ -13,21 +12,22 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { toast } from "@/utils/toast"
-import { UserInfo } from "@/types/user"
-import { InfoIcon, Check } from "lucide-react"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-import { cn } from "@/utils/ui/utils"
-import { getCurrentPlanServer } from "@/mutations/flowglad/getCurrentPlan"
-import { getPlanSubscriptionMapServer } from "@/mutations/flowglad/getPlanSubscriptionMap"
-import { useBilling } from "@flowglad/react"
-import { PricingModelDetailsRecord } from "@flowglad/node/resources/shared"
-import { Subscription, SubscriptionAdjustment } from "@/types/flowglad"
-import { BaseAgentInfo } from "@/types/agent"
-import { getPlanAgentMapServer } from "@/mutations/flowglad/getPlanAgentMap"
-import { getSubscriptionIdCancellableAgentMapServer } from "@/mutations/flowglad/getSubscriptionIdCancellableAgentMap"
 import { adjustSubscriptionMetadata } from "@/mutations/flowglad/adjustSubscription"
+import { getCurrentPlanServer } from "@/mutations/flowglad/getCurrentPlan"
+import { getPlanAgentMapServer } from "@/mutations/flowglad/getPlanAgentMap"
+import { getPlanSubscriptionMapServer } from "@/mutations/flowglad/getPlanSubscriptionMap"
+import { getSubscriptionIdCancellableAgentMapServer } from "@/mutations/flowglad/getSubscriptionIdCancellableAgentMap"
 import { uncancelSubscription } from "@/mutations/flowglad/uncancelSubscription"
+import { BaseAgentInfo } from "@/types/agent"
+import { Subscription, SubscriptionAdjustment } from "@/types/flowglad"
+import { UserInfo } from "@/types/user"
+import { toast } from "@/utils/toast"
+import { cn } from "@/utils/ui/utils"
+import { PricingModelDetailsRecord } from "@flowglad/node/resources/shared"
+import { useBilling } from "@flowglad/react"
+import { Check, InfoIcon } from "lucide-react"
+import { useEffect, useState } from "react"
 
 interface SubscriptionViewProps {
   user: UserInfo<{ withAgents: true }>

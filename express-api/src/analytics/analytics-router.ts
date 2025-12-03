@@ -1,8 +1,8 @@
 import { agentClientEnum, agentsTable, db, eq, TwitterCredentials } from "@squib/db"
-import { Router } from "express"
 import logger from "@squib/logger"
-import updateFollowerCounts from "./updateFollowerCounts"
+import { Router } from "express"
 import { getLatestCadenceSnapshot, recomputeCadenceSnapshot } from "./cadence-service"
+import updateFollowerCounts from "./updateFollowerCounts"
 
 const router = Router()
 
@@ -75,7 +75,11 @@ router.post("/cadence/:agentId/recompute", async (req, res) => {
 
   try {
     const result = await recomputeCadenceSnapshot(agentId, platform, { lookbackDays })
-    res.json({ snapshot: result.snapshot, sampleSize: result.sampleSize, confidenceScore: result.confidenceScore })
+    res.json({
+      snapshot: result.snapshot,
+      sampleSize: result.sampleSize,
+      confidenceScore: result.confidenceScore,
+    })
   } catch (error) {
     logger.error("Failed to recompute cadence snapshot", { agentId, platform, error })
     res.status(500).json({ message: "Unable to recompute cadence snapshot" })

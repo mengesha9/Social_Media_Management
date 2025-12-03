@@ -1,10 +1,10 @@
-"use client";
+"use client"
 
-import { useState, useEffect } from "react"
-import { useRouter } from "next/navigation"
 import CheckoutForm from "@/components/custom/stripe-billing"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { useRouter } from "next/navigation"
+import { useEffect, useState } from "react"
 
 export default function PayPage() {
   const router = useRouter()
@@ -22,8 +22,8 @@ export default function PayPage() {
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
-            planType: "pro",  // This page is for Pro plan ($500/month)
-            billingInterval: "monthly"
+            planType: "pro", // This page is for Pro plan ($500/month)
+            billingInterval: "monthly",
           }),
         })
 
@@ -47,17 +47,15 @@ export default function PayPage() {
   if (loading) {
     return (
       <div className="flex flex-grow flex-col gap-3">
-        <div className="flex flex-col mb-6">
+        <div className="mb-6 flex flex-col">
           <h2 className="text-2xl font-medium">Upgrade to Pro Plan</h2>
-          <p className="text-muted-foreground text-sm">
-            Setting up your payment...
-          </p>
+          <p className="text-muted-foreground text-sm">Setting up your payment...</p>
         </div>
         <Card>
           <CardContent className="pt-6">
             <div className="flex items-center justify-center p-8">
               <div className="text-center">
-                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900 mx-auto mb-4"></div>
+                <div className="mx-auto mb-4 h-8 w-8 animate-spin rounded-full border-b-2 border-gray-900"></div>
                 <p className="text-muted-foreground">Loading payment form...</p>
               </div>
             </div>
@@ -70,7 +68,7 @@ export default function PayPage() {
   if (error) {
     return (
       <div className="flex flex-grow flex-col gap-3">
-        <div className="flex flex-col mb-6">
+        <div className="mb-6 flex flex-col">
           <h2 className="text-2xl font-medium">Payment Error</h2>
           <p className="text-muted-foreground text-sm">
             There was an issue setting up your payment
@@ -79,12 +77,10 @@ export default function PayPage() {
         <Card>
           <CardHeader>
             <CardTitle className="text-red-600">Error</CardTitle>
-            <CardDescription>
-              {error}
-            </CardDescription>
+            <CardDescription>{error}</CardDescription>
           </CardHeader>
           <CardContent>
-            <Button 
+            <Button
               onClick={() => router.push("/dashboard/settings/subscription")}
               variant="outline"
               className="w-full"
@@ -100,11 +96,9 @@ export default function PayPage() {
   if (!clientSecret) {
     return (
       <div className="flex flex-grow flex-col gap-3">
-        <div className="flex flex-col mb-6">
+        <div className="mb-6 flex flex-col">
           <h2 className="text-2xl font-medium">Payment Setup Issue</h2>
-          <p className="text-muted-foreground text-sm">
-            Unable to initialize payment form
-          </p>
+          <p className="text-muted-foreground text-sm">Unable to initialize payment form</p>
         </div>
       </div>
     )
@@ -112,19 +106,17 @@ export default function PayPage() {
 
   return (
     <div className="flex flex-grow flex-col gap-3">
-      <div className="flex flex-col mb-6">
+      <div className="mb-6 flex flex-col">
         <h2 className="text-2xl font-medium">Upgrade to Monthly Plan</h2>
         <p className="text-muted-foreground text-sm">
           Complete your payment to upgrade your subscription
         </p>
       </div>
-      
+
       <Card>
         <CardHeader>
           <CardTitle>Pro Plan - Monthly</CardTitle>
-          <CardDescription>
-            $500.00 / month - Get 10 agents and premium features
-          </CardDescription>
+          <CardDescription>$500.00 / month - Get 10 agents and premium features</CardDescription>
         </CardHeader>
         <CardContent>
           <CheckoutForm clientSecret={clientSecret} />
@@ -132,7 +124,7 @@ export default function PayPage() {
       </Card>
 
       <div className="mt-4">
-        <Button 
+        <Button
           onClick={() => router.push("/dashboard/settings/subscription")}
           variant="ghost"
           className="w-full"

@@ -1,8 +1,8 @@
+import BuildAgentDropdown from "@/features/navigation/right-side-menu/build-agent-dropdown"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
+import { db, eq, onboardingTable } from "@squib/db"
 import { redirect } from "next/navigation"
 import CurationPageClient from "./curation-page-client"
-import { db, eq, onboardingTable } from "@squib/db"
-import BuildAgentDropdown from "@/features/navigation/right-side-menu/build-agent-dropdown"
 
 type CurationPageProps = {
   params: Promise<{

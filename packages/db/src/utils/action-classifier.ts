@@ -209,4 +209,3 @@ function detectKeywords(text: string): string[] {
 
   return Array.from(keywords)
 }
-

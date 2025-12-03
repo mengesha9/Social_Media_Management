@@ -1,7 +1,14 @@
 "use server"
 
 import { getUserInfo } from "@/fetches/user/getUserInfo"
-import { credentialsTable, db, oauthTokensTable, InferSelectModel, type RedditCredentialsOAuth, eq } from "@squib/db"
+import {
+  InferSelectModel,
+  type RedditCredentialsOAuth,
+  credentialsTable,
+  db,
+  eq,
+  oauthTokensTable,
+} from "@squib/db"
 import logger from "@squib/logger"
 
 export async function updateRedditOAuthCredentials(
@@ -29,11 +36,11 @@ export async function updateRedditOAuthCredentials(
               userId: credentials.userId,
               oauthData: {
                 // Don't store tokens in credentials table - use oauthTokensTable as single source of truth
-                accessToken: "", 
+                accessToken: "",
                 refreshToken: "",
                 expiresAt: new Date(0),
-                scope: credentials.oauthData.scope
-              }
+                scope: credentials.oauthData.scope,
+              },
             } as any,
             lastError: null,
             updatedAt: new Date(),
@@ -47,12 +54,15 @@ export async function updateRedditOAuthCredentials(
           credentialsId: credentialsId,
           accessToken: credentials.oauthData.accessToken,
           refreshToken: credentials.oauthData.refreshToken,
-          tokenType: 'bearer',
+          tokenType: "bearer",
           expiresAt: credentials.oauthData.expiresAt,
           scope: credentials.oauthData.scope,
         })
-        
-        logger.info('Updated Reddit OAuth credentials', { credentialsId, username: credentials.username })
+
+        logger.info("Updated Reddit OAuth credentials", {
+          credentialsId,
+          username: credentials.username,
+        })
       } else {
         // Insert new credentials (basic info only, not tokens)
         const [newCredentials] = await tx
@@ -66,15 +76,15 @@ export async function updateRedditOAuthCredentials(
               userId: credentials.userId,
               oauthData: {
                 // Don't store tokens in credentials table - use oauthTokensTable as single source of truth
-                accessToken: "", 
+                accessToken: "",
                 refreshToken: "",
                 expiresAt: new Date(0),
-                scope: credentials.oauthData.scope
-              }
+                scope: credentials.oauthData.scope,
+              },
             } as any,
           })
           .returning()
-        
+
         credentials_result = newCredentials
 
         // Insert OAuth tokens in dedicated table (single source of truth)
@@ -83,14 +93,14 @@ export async function updateRedditOAuthCredentials(
             credentialsId: newCredentials.id,
             accessToken: credentials.oauthData.accessToken,
             refreshToken: credentials.oauthData.refreshToken,
-            tokenType: 'bearer',
+            tokenType: "bearer",
             expiresAt: credentials.oauthData.expiresAt,
             scope: credentials.oauthData.scope,
           })
-          
-          logger.info('Created new Reddit OAuth credentials', { 
-            credentialsId: newCredentials.id, 
-            username: credentials.username 
+
+          logger.info("Created new Reddit OAuth credentials", {
+            credentialsId: newCredentials.id,
+            username: credentials.username,
           })
         }
       }
@@ -99,7 +109,7 @@ export async function updateRedditOAuthCredentials(
     })
     return { data: updatedCredentials, error: null }
   } catch (error) {
-    logger.error('Failed to update Reddit OAuth credentials', { error })
+    logger.error("Failed to update Reddit OAuth credentials", { error })
     return { data: null, error: "Failed to update Reddit OAuth credentials" }
   }
 }

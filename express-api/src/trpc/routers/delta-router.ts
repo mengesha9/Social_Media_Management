@@ -1,13 +1,13 @@
-import { router, protectedProcedure } from "@squib/trpc"
 import {
-  generateImageSummarySchema,
   generateDocumentSummarySchema,
   generateImageSchema,
+  generateImageSummarySchema,
 } from "@squib/schemas"
+import { protectedProcedure, router } from "@squib/trpc"
 import {
-  handleGenerateImageSummary,
   handleGenerateDocumentSummary,
   handleGenerateImage,
+  handleGenerateImageSummary,
 } from "../../delta/delta-utils"
 
 export const deltaRouter = router({

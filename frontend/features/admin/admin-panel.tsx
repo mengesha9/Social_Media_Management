@@ -1,6 +1,6 @@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { UserInfo } from "@/types/user"
-import React, { Suspense } from "react"
+import { Suspense } from "react"
 import CRMPanel from "./crm/crm-panel"
 import FlaggedActionsPanel from "./flagged/flagged-actions-panel"
 
@@ -9,11 +9,11 @@ export default function AdminPanel({ user }: { user: UserInfo }) {
     <div className="space-y-6">
       <div>
         <h2 className="text-2xl font-semibold">Admin Panel</h2>
-        <p className="text-muted-foreground text-sm mt-1">
+        <p className="text-muted-foreground mt-1 text-sm">
           You are logged in as {user.fullName} ({user.email})
         </p>
       </div>
-      
+
       <div className="space-y-6">
         <Tabs defaultValue="crm_analytics" className="flex flex-col">
           <TabsList className="w-fit overflow-x-auto">

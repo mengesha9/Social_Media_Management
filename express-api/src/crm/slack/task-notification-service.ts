@@ -1,85 +1,75 @@
-import logger from "@squib/logger";
-import { TaskScheduleData } from "../hubspot/hubspot-task-service";
-import HubSpotTaskService from "../hubspot/hubspot-task-service";
-import EmailGeneratorService, {
-  GeneratedEmail,
-} from "../claude/email-generator-service";
+import logger from "@squib/logger"
+import EmailGeneratorService, { GeneratedEmail } from "../claude/email-generator-service"
+import HubSpotTaskService, { TaskScheduleData } from "../hubspot/hubspot-task-service"
 
 interface SlackTaskNotification {
-  text: string;
-  blocks?: any[];
-  username?: string;
-  icon_emoji?: string;
+  text: string
+  blocks?: any[]
+  username?: string
+  icon_emoji?: string
 }
 
 class TaskNotificationService {
-  private webhookUrl: string;
-  private fallbackWebhookUrl: string;
-  private defaultChannel: string;
-  private botUsername: string;
-  private botIcon: string;
-  private emailGenerator: EmailGeneratorService;
-  private hubspotTaskService: HubSpotTaskService;
+  private webhookUrl: string
+  private fallbackWebhookUrl: string
+  private defaultChannel: string
+  private botUsername: string
+  private botIcon: string
+  private emailGenerator: EmailGeneratorService
+  private hubspotTaskService: HubSpotTaskService
 
   constructor() {
-    this.webhookUrl = process.env.SLACK_CRM_WEBHOOK_URL || "";
-    this.fallbackWebhookUrl = process.env.SLACK_WEBHOOK_URL || "";
-    this.defaultChannel = process.env.SLACK_DEFAULT_CHANNEL || "#crm-tasks";
-    this.botUsername = process.env.SLACK_BOT_USERNAME || "Squib Task Bot";
-    this.botIcon = process.env.SLACK_BOT_ICON || ":alarm_clock:";
-    this.emailGenerator = new EmailGeneratorService();
-    this.hubspotTaskService = new HubSpotTaskService();
+    this.webhookUrl = process.env.SLACK_CRM_WEBHOOK_URL || ""
+    this.fallbackWebhookUrl = process.env.SLACK_WEBHOOK_URL || ""
+    this.defaultChannel = process.env.SLACK_DEFAULT_CHANNEL || "#crm-tasks"
+    this.botUsername = process.env.SLACK_BOT_USERNAME || "Squib Task Bot"
+    this.botIcon = process.env.SLACK_BOT_ICON || ":alarm_clock:"
+    this.emailGenerator = new EmailGeneratorService()
+    this.hubspotTaskService = new HubSpotTaskService()
 
     if (!this.webhookUrl && !this.fallbackWebhookUrl) {
-      logger.warn("No Slack webhook URLs configured for task notifications");
+      logger.warn("No Slack webhook URLs configured for task notifications")
     }
   }
 
   // Sends formatted Slack messages via webhook with error handling and payload logging, returning success status of message delivery.
-  private async sendSlackMessage(
-    message: SlackTaskNotification
-  ): Promise<boolean> {
-    const webhookUrl = this.webhookUrl || this.fallbackWebhookUrl;
+  private async sendSlackMessage(message: SlackTaskNotification): Promise<boolean> {
+    const webhookUrl = this.webhookUrl || this.fallbackWebhookUrl
 
     if (!webhookUrl) {
-      logger.error("No Slack webhook URL available for task notification");
-      return false;
+      logger.error("No Slack webhook URL available for task notification")
+      return false
     }
 
     const payload = {
       ...message,
       username: message.username || this.botUsername,
       icon_emoji: message.icon_emoji || this.botIcon,
-    };
+    }
 
     try {
-
       const response = await fetch(webhookUrl, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
         body: JSON.stringify(payload),
-      });
+      })
 
       if (!response.ok) {
-        const errorText = await response
-          .text()
-          .catch(() => "Unable to read response");
-        logger.error(
-          `Slack webhook failed: ${response.status} ${response.statusText}`
-        );
-        logger.error(`Response body: ${errorText}`);
-        logger.error(`Payload sent:`, JSON.stringify(payload, null, 2));
-        return false;
+        const errorText = await response.text().catch(() => "Unable to read response")
+        logger.error(`Slack webhook failed: ${response.status} ${response.statusText}`)
+        logger.error(`Response body: ${errorText}`)
+        logger.error(`Payload sent:`, JSON.stringify(payload, null, 2))
+        return false
       }
 
-      const responseText = await response.text();
-      return true;
+      const responseText = await response.text()
+      return true
     } catch (error) {
-      logger.error("Failed to send task notification to Slack:", error);
-      logger.error("Payload that failed:", JSON.stringify(payload, null, 2));
-      return false;
+      logger.error("Failed to send task notification to Slack:", error)
+      logger.error("Payload that failed:", JSON.stringify(payload, null, 2))
+      return false
     }
   }
 
@@ -87,13 +77,13 @@ class TaskNotificationService {
   private formatPriorityIcon(priority: string): string {
     switch (priority.toLowerCase()) {
       case "high":
-        return "🔴";
+        return "🔴"
       case "medium":
-        return "🟡";
+        return "🟡"
       case "low":
-        return "🟢";
+        return "🟢"
       default:
-        return "⚪";
+        return "⚪"
     }
   }
 
@@ -104,19 +94,17 @@ class TaskNotificationService {
       // Generate email using Claude
       const emailResult = await this.emailGenerator.generateEmailForTask({
         taskData,
-      });
+      })
 
       if (!emailResult.success || !emailResult.email) {
-        logger.error(
-          "Failed to generate email, falling back to basic notification"
-        );
-        return this.sendBasicTaskReminder(taskData);
+        logger.error("Failed to generate email, falling back to basic notification")
+        return this.sendBasicTaskReminder(taskData)
       }
 
-      return this.sendEmailTaskNotification(taskData, emailResult.email);
+      return this.sendEmailTaskNotification(taskData, emailResult.email)
     } catch (error) {
-      logger.error("Error in sendTaskReminder:", error);
-      return this.sendBasicTaskReminder(taskData);
+      logger.error("Error in sendTaskReminder:", error)
+      return this.sendBasicTaskReminder(taskData)
     }
   }
 
@@ -124,31 +112,30 @@ class TaskNotificationService {
   // buttons for task management.
   private async sendEmailTaskNotification(
     taskData: TaskScheduleData,
-    generatedEmail: GeneratedEmail
+    generatedEmail: GeneratedEmail,
   ): Promise<boolean> {
-
     // Calculate overdue status
-    const now = Date.now();
-    const isOverdue = taskData.reminderTimestamp < now;
-    const timeDifference = Math.abs(now - taskData.reminderTimestamp);
-    const hoursOverdue = Math.floor(timeDifference / (1000 * 60 * 60));
-    const daysOverdue = Math.floor(timeDifference / (1000 * 60 * 60 * 24));
+    const now = Date.now()
+    const isOverdue = taskData.reminderTimestamp < now
+    const timeDifference = Math.abs(now - taskData.reminderTimestamp)
+    const hoursOverdue = Math.floor(timeDifference / (1000 * 60 * 60))
+    const daysOverdue = Math.floor(timeDifference / (1000 * 60 * 60 * 24))
 
-    let overdueStatus = "";
-    let headerEmoji = "📧";
+    let overdueStatus = ""
+    let headerEmoji = "📧"
 
     // If our service goes down or for any reason we don't catch tasks quickly, we get
     // stronger ( ⏰ -> ⚠️ -> 🚨) emojis to get the attention of the team.
     if (isOverdue) {
       if (daysOverdue >= 7) {
-        overdueStatus = `🚨 CRITICAL: ${daysOverdue} days overdue`;
-        headerEmoji = "🚨";
+        overdueStatus = `🚨 CRITICAL: ${daysOverdue} days overdue`
+        headerEmoji = "🚨"
       } else if (daysOverdue >= 1) {
-        overdueStatus = `⚠️ URGENT: ${daysOverdue} day(s) overdue`;
-        headerEmoji = "⚠️";
+        overdueStatus = `⚠️ URGENT: ${daysOverdue} day(s) overdue`
+        headerEmoji = "⚠️"
       } else if (hoursOverdue >= 1) {
-        overdueStatus = `⏰ ${hoursOverdue} hour(s) overdue`;
-        headerEmoji = "⏰";
+        overdueStatus = `⏰ ${hoursOverdue} hour(s) overdue`
+        headerEmoji = "⏰"
       }
     }
 
@@ -229,30 +216,28 @@ class TaskNotificationService {
           },
         ],
       },
-    ];
+    ]
 
     const message: SlackTaskNotification = {
       text: `Task Email Generated: ${generatedEmail.subject}${overdueStatus ? ` (${overdueStatus})` : ""}`,
       blocks,
       icon_emoji: isOverdue ? ":warning:" : ":email:",
-    };
+    }
 
-    return await this.sendSlackMessage(message);
+    return await this.sendSlackMessage(message)
   }
 
   // Sends basic task reminder notifications without AI-generated content, providing essential task details and HubSpot integration links.
-  private async sendBasicTaskReminder(
-    taskData: TaskScheduleData
-  ): Promise<boolean> {
-    const priorityIcon = this.formatPriorityIcon(taskData.priority);
-    const reminderTime = new Date(taskData.reminderTimestamp).toLocaleString();
+  private async sendBasicTaskReminder(taskData: TaskScheduleData): Promise<boolean> {
+    const priorityIcon = this.formatPriorityIcon(taskData.priority)
+    const reminderTime = new Date(taskData.reminderTimestamp).toLocaleString()
 
-    const sanitizedTitle = taskData.title?.substring(0, 150) || "Untitled Task";
-    const sanitizedNotes = taskData.notes?.substring(0, 500) || "";
+    const sanitizedTitle = taskData.title?.substring(0, 150) || "Untitled Task"
+    const sanitizedNotes = taskData.notes?.substring(0, 500) || ""
     const contactsDisplay =
       taskData.contactEmails?.length > 0
         ? taskData.contactEmails.slice(0, 5).join(", ")
-        : "No contacts";
+        : "No contacts"
 
     const blocks: any[] = [
       {
@@ -280,7 +265,7 @@ class TaskNotificationService {
           },
         ],
       },
-    ];
+    ]
 
     if (sanitizedNotes.trim()) {
       blocks.push({
@@ -289,7 +274,7 @@ class TaskNotificationService {
           type: "mrkdwn",
           text: `*Notes:* ${sanitizedNotes}`,
         },
-      });
+      })
     }
 
     // Add action buttons for task management
@@ -317,15 +302,15 @@ class TaskNotificationService {
           action_id: "mark_task_complete",
         },
       ],
-    });
+    })
 
     const message: SlackTaskNotification = {
       text: `Task Reminder: ${sanitizedTitle}`,
       blocks,
       icon_emoji: ":alarm_clock:",
-    };
+    }
 
-    return await this.sendSlackMessage(message);
+    return await this.sendSlackMessage(message)
   }
 
   // Sends notifications for newly created tasks with contact information and reminder scheduling details,
@@ -335,10 +320,10 @@ class TaskNotificationService {
     taskId: string,
     contactEmails: string[],
     reminderDate: Date,
-    priority: string
+    priority: string,
   ): Promise<boolean> {
     try {
-      const priorityIcon = this.formatPriorityIcon(priority);
+      const priorityIcon = this.formatPriorityIcon(priority)
 
       const message: SlackTaskNotification = {
         text: `New Task Created: ${taskTitle}`,
@@ -361,12 +346,12 @@ class TaskNotificationService {
           },
         ],
         icon_emoji: ":new:",
-      };
+      }
 
-      return await this.sendSlackMessage(message);
+      return await this.sendSlackMessage(message)
     } catch (error) {
-      logger.error("Failed to send task created notification:", error);
-      return false;
+      logger.error("Failed to send task created notification:", error)
+      return false
     }
   }
 
@@ -375,7 +360,7 @@ class TaskNotificationService {
   async sendTaskCompletedNotification(
     taskTitle: string,
     taskId: string,
-    completedBy?: string
+    completedBy?: string,
   ): Promise<boolean> {
     try {
       const message: SlackTaskNotification = {
@@ -390,21 +375,18 @@ class TaskNotificationService {
           },
         ],
         icon_emoji: ":white_check_mark:",
-      };
+      }
 
-      return await this.sendSlackMessage(message);
+      return await this.sendSlackMessage(message)
     } catch (error) {
-      logger.error("Failed to send task completed notification:", error);
-      return false;
+      logger.error("Failed to send task completed notification:", error)
+      return false
     }
   }
 
   // Sends error notifications for task processing failures with context information and debugging details,
   // returning notification status.
-  async sendTaskErrorNotification(
-    error: string,
-    context?: string
-  ): Promise<boolean> {
+  async sendTaskErrorNotification(error: string, context?: string): Promise<boolean> {
     try {
       const message: SlackTaskNotification = {
         text: `Task System Error: ${error}`,
@@ -418,12 +400,12 @@ class TaskNotificationService {
           },
         ],
         icon_emoji: ":warning:",
-      };
+      }
 
-      return await this.sendSlackMessage(message);
+      return await this.sendSlackMessage(message)
     } catch (error) {
-      logger.error("Failed to send task error notification:", error);
-      return false;
+      logger.error("Failed to send task error notification:", error)
+      return false
     }
   }
 
@@ -432,29 +414,29 @@ class TaskNotificationService {
   async sendTaskSystemNotification(
     title: string,
     message: string,
-    type: "info" | "success" | "warning" | "error" = "info"
+    type: "info" | "success" | "warning" | "error" = "info",
   ): Promise<boolean> {
     try {
-      let icon: string;
-      let color: string;
+      let icon: string
+      let color: string
 
       switch (type) {
         case "success":
-          icon = ":white_check_mark:";
-          color = "good";
-          break;
+          icon = ":white_check_mark:"
+          color = "good"
+          break
         case "warning":
-          icon = ":warning:";
-          color = "warning";
-          break;
+          icon = ":warning:"
+          color = "warning"
+          break
         case "error":
-          icon = ":x:";
-          color = "danger";
-          break;
+          icon = ":x:"
+          color = "danger"
+          break
         default:
-          icon = ":information_source:";
-          color = "#36a64f";
-          break;
+          icon = ":information_source:"
+          color = "#36a64f"
+          break
       }
 
       const slackMessage: SlackTaskNotification = {
@@ -469,20 +451,20 @@ class TaskNotificationService {
           },
         ],
         icon_emoji: icon,
-      };
+      }
 
-      return await this.sendSlackMessage(slackMessage);
+      return await this.sendSlackMessage(slackMessage)
     } catch (error) {
-      logger.error("Failed to send system notification:", error);
-      return false;
+      logger.error("Failed to send system notification:", error)
+      return false
     }
   }
 
   // Processes Slack interactive button payload for task completion, handling user interaction data
   // and coordinating with HubSpot API and Slack response formatting.
   async handleSlackTaskCompletion(payload: any): Promise<{
-    success: boolean;
-    slackResponse: any;
+    success: boolean
+    slackResponse: any
   }> {
     try {
       // Verify this is a button interaction we care about
@@ -493,26 +475,26 @@ class TaskNotificationService {
             response_type: "ephemeral",
             text: "Unknown interaction type",
           },
-        };
+        }
       }
 
-      const action = payload.actions[0];
-      const user = payload.user;
+      const action = payload.actions[0]
+      const user = payload.user
 
       // Handle "Mark Complete" button clicks
       if (action.action_id === "mark_task_complete") {
-        const taskId = action.value;
-        const completedBy = user.real_name || user.name;
+        const taskId = action.value
+        const completedBy = user.real_name || user.name
 
         // Use the comprehensive task completion handler from HubSpot service
         const result = await this.hubspotTaskService.handleTaskCompletion(
           taskId,
           completedBy,
-          this // Pass this service for completion notifications
-        );
+          this, // Pass this service for completion notifications
+        )
 
         if (result.success && result.taskDetails) {
-          const taskTitle = result.taskDetails.title;
+          const taskTitle = result.taskDetails.title
 
           return {
             success: true,
@@ -545,9 +527,9 @@ class TaskNotificationService {
                 },
               ],
             },
-          };
+          }
         } else {
-          const taskTitle = result.taskDetails?.title || "Unknown Task";
+          const taskTitle = result.taskDetails?.title || "Unknown Task"
 
           return {
             success: false,
@@ -555,7 +537,7 @@ class TaskNotificationService {
               response_type: "ephemeral",
               text: `❌ Failed to mark task "${taskTitle}" as completed. ${result.error || "Please try again or check HubSpot directly."}`,
             },
-          };
+          }
         }
       } else {
         // Unknown action
@@ -565,10 +547,10 @@ class TaskNotificationService {
             response_type: "ephemeral",
             text: "Unknown action. Please try again.",
           },
-        };
+        }
       }
     } catch (error) {
-      logger.error("❌ Slack task completion error:", error);
+      logger.error("❌ Slack task completion error:", error)
 
       return {
         success: false,
@@ -576,9 +558,9 @@ class TaskNotificationService {
           response_type: "ephemeral",
           text: "❌ An error occurred processing your request. Please try again.",
         },
-      };
+      }
     }
   }
 }
 
-export default TaskNotificationService;
+export default TaskNotificationService

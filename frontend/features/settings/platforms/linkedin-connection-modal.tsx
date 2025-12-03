@@ -1,5 +1,7 @@
 "use client"
 
+import LinkedInIcon from "@/components/interface/brand-icons/linkedin-icon"
+import { Button } from "@/components/ui/button"
 import {
   Dialog,
   DialogContent,
@@ -7,10 +9,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { Button } from "@/components/ui/button"
-import LinkedInIcon from "@/components/interface/brand-icons/linkedin-icon"
 import { UserInfo } from "@/types/user"
-import { ExternalLinkIcon, CheckCircleIcon } from "lucide-react"
+import { CheckCircleIcon, ExternalLinkIcon } from "lucide-react"
 import { useRouter } from "next/navigation"
 
 interface LinkedInConnectionModalProps {
@@ -80,9 +80,9 @@ export function LinkedInConnectionModal({
                 <div className="rounded-lg border p-4">
                   <p className="text-sm font-medium">Connected Account:</p>
                   <p className="text-muted-foreground mt-1 text-sm">
-                    {linkedInCredential.client === "linkedin" && 'email' in linkedInCredential.data 
-                      ? linkedInCredential.data.email 
-                      : 'LinkedIn Account Connected'}
+                    {linkedInCredential.client === "linkedin" && "email" in linkedInCredential.data
+                      ? linkedInCredential.data.email
+                      : "LinkedIn Account Connected"}
                   </p>
                 </div>
               )}
