@@ -9,13 +9,13 @@
     "dev:watch": "tsx watch --clear-screen=false src/index.ts",
     "build": "tsc && tsc-alias",
     "start": "node dist/sigma-engine/src/index.js",
+    "type-check": "tsc --noEmit",
     "test": "jest",
     "lint": "eslint src --ext .ts,.tsx",
     "lint:fix": "eslint src --ext .ts,.tsx --fix",
     "knip": "knip"
   },
   "dependencies": {
-    "@flowglad/node": "^0.22.0",
     "@sigma/promptlayer-integration": "workspace:*",
     "@squib/db": "workspace:*",
     "@squib/encryption": "workspace:*",
@@ -67,5 +67,3 @@
   "author": "Your Name",
   "license": "MIT"
 }
-
-

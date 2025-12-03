@@ -14,13 +14,8 @@ import {
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
-import {
-  AGENT_ACTION_FLAG_URL,
-  AGENT_ACTION_REJECT_URL,
-} from "@/constants/api"
 import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
 import { useAgentAnalytics } from "@/features/NEW_analytics/analytics-provider"
-import { fetchWithAuthClient } from "@/lib/fetches/fetchWithAuthClient"
 import { toast } from "@/utils/toast"
 import { trpc } from "@/lib/trpc/react"
 import {
@@ -37,7 +32,15 @@ import {
 import { trackError } from "@/lib/posthog-events"
 import { trackContentInteraction } from "@/lib/posthog-product-events"
 import { format } from "date-fns"
-import { BotIcon, CalendarIcon, ZapIcon, RulerIcon, ChevronDownIcon, RefreshCwIcon, FlagIcon } from "lucide-react"
+import {
+  BotIcon,
+  CalendarIcon,
+  ZapIcon,
+  RulerIcon,
+  ChevronDownIcon,
+  RefreshCwIcon,
+  FlagIcon,
+} from "lucide-react"
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip"
 import React, { useRef, useState, useEffect } from "react"
 import { LengthControlSlider } from "@/components/custom/length-control-slider"
@@ -47,6 +50,7 @@ import { Switch } from "@/components/ui/switch"
 import { Label } from "@/components/ui/label"
 import regenerateActionContent from "@/mutations/agent/actions/regenerateActionContent"
 import FlaggedBanner, { FlaggedActionInfo } from "./flagged-banner"
+import { fetchWithAuthClient } from "@/lib/fetches/fetchWithAuthClient"
 
 export default function FeedItemFooter({
   action,
@@ -67,6 +71,9 @@ export default function FeedItemFooter({
   const [flagReason, setFlagReason] = useState("")
   const rejectionRef = useRef<HTMLInputElement>(null)
   const { agentStatus } = useAgentStatus()
+
+  const rejectMutation = trpc.actions.reject.useMutation()
+  const flagMutation = trpc.actions.flag.useMutation()
 
   // Use provided state or fallback to local state
   const [localIsOpen, setLocalIsOpen] = useState(false)
@@ -162,15 +169,10 @@ export default function FeedItemFooter({
 
     setIsLoading(true)
     try {
-      const res = await fetchWithAuthClient(AGENT_ACTION_REJECT_URL(action.id), {
-        method: "POST",
-        body: JSON.stringify({
-          rejectionReason: rejectionReason,
-        }),
+      await rejectMutation.mutateAsync({
+        id: action.id,
+        rejectionReason: rejectionReason,
       })
-      if (!res.ok) {
-        throw new Error("Failed to reject action")
-      }
     } catch (error) {
       // Revert the optimistic update on error
       setActions((prev) =>
@@ -196,15 +198,10 @@ export default function FeedItemFooter({
     const trimmedReason = flagReason.trim()
     setIsLoading(true)
     try {
-      const res = await fetchWithAuthClient(AGENT_ACTION_FLAG_URL(action.id), {
-        method: "POST",
-        body: JSON.stringify({
-          reason: trimmedReason || undefined,
-        }),
+      await flagMutation.mutateAsync({
+        id: action.id,
+        reason: trimmedReason || undefined,
       })
-      if (!res.ok) {
-        throw new Error(await res.text())
-      }
 
       trackContentInteraction(
         "flagged",
@@ -212,16 +209,15 @@ export default function FeedItemFooter({
         action.agentId,
       )
 
-    setActions((prev) => prev.filter((a) => a.id !== action.id))
+      setActions((prev) => prev.filter((a) => a.id !== action.id))
       setIsFlagDialogOpen(false)
       setFlagReason("")
       toast({
         title: "Flagged for review",
-        description: "We’ll notify the admin team to review this action.",
+        description: "We'll notify the admin team to review this action.",
       })
     } catch (error) {
-      const message =
-        error instanceof Error ? error.message : "Failed to flag action for review"
+      const message = error instanceof Error ? error.message : "Failed to flag action for review"
       trackError("content_flag_failed", "Failed to flag action", {
         agent_id: action.agentId,
         action_id: action.id,
@@ -298,9 +294,13 @@ export default function FeedItemFooter({
               <Dialog open={isOpen} onOpenChange={setIsOpen}>
                 <DialogTrigger asChild>
                   <Button size="sm" loading={isLoading}>
-                    {action.type === "post" ? "Approve Post" : 
-                     action.type === "reply" ? "Approve Reply" : 
-                     action.type === "quote" ? "Approve Quote" : "Approve"}
+                    {action.type === "post"
+                      ? "Approve Post"
+                      : action.type === "reply"
+                        ? "Approve Reply"
+                        : action.type === "quote"
+                          ? "Approve Quote"
+                          : "Approve"}
                   </Button>
                 </DialogTrigger>
                 <DialogContent className="max-w-2xl!">
@@ -316,11 +316,13 @@ export default function FeedItemFooter({
             )}
 
             {/* Regenerate Button - Only for posts, replies, and quotes */}
-            {(actionData.type === "post" || actionData.type === "reply" || actionData.type === "quote") && (
+            {(actionData.type === "post" ||
+              actionData.type === "reply" ||
+              actionData.type === "quote") && (
               <Dialog open={isRegenerateOpen} onOpenChange={setIsRegenerateOpen}>
                 <DialogTrigger asChild>
                   <Button size="sm" variant="outline" loading={isLoading}>
-                    <RefreshCwIcon className="size-4 mr-2" />
+                    <RefreshCwIcon className="mr-2 size-4" />
                     Regenerate
                   </Button>
                 </DialogTrigger>
@@ -353,7 +355,7 @@ export default function FeedItemFooter({
                   loading={isLoading}
                   onClick={() => setIsFlagDialogOpen(true)}
                 >
-                  <FlagIcon className="size-4 mr-2" />
+                  <FlagIcon className="mr-2 size-4" />
                   Flag for Admin
                 </Button>
               </DialogTrigger>
@@ -443,7 +445,7 @@ export default function FeedItemFooter({
     return (
       <div className="flex flex-col gap-3">
         <FlaggedBanner action={action} />
-        <p className="text-xs text-muted-foreground">
+        <p className="text-muted-foreground text-xs">
           This action is waiting for an admin to review it.
         </p>
       </div>
@@ -490,38 +492,45 @@ const ApproveDialog = ({
   })
 
   // Determine if this action type supports length override (posts, replies, quotes)
-  const supportsLengthOverride = 
-    actionData.type === "post" || 
-    actionData.type === "reply" || 
-    actionData.type === "quote"
-  
+  const supportsLengthOverride =
+    actionData.type === "post" || actionData.type === "reply" || actionData.type === "quote"
+
   // Get character for default length constraints
   const character = agentData?.character
   const platform = action.client || "twitter"
-  
+
   // Determine defaults based on action type and platform
   const getDefaultLengthConstraints = () => {
     if (!character) return [8, 56] as [number, number]
-    
+
     if (platform === "linkedin") {
-      return character.postLengthConstraints 
-        ? [character.postLengthConstraints.min / 5, character.postLengthConstraints.max / 5] as [number, number]
-        : [150, 300] as [number, number]
+      return character.postLengthConstraints
+        ? ([character.postLengthConstraints.min / 5, character.postLengthConstraints.max / 5] as [
+            number,
+            number,
+          ])
+        : ([150, 300] as [number, number])
     }
-    
+
     // Twitter
     if (actionData.type === "reply") {
       return character.replyLengthConstraints
-        ? [character.replyLengthConstraints.min / 5, character.replyLengthConstraints.max / 5] as [number, number]
-        : [10, 30] as [number, number]
+        ? ([character.replyLengthConstraints.min / 5, character.replyLengthConstraints.max / 5] as [
+            number,
+            number,
+          ])
+        : ([10, 30] as [number, number])
     }
-    
+
     // Post or quote
     return character.postLengthConstraints
-      ? [character.postLengthConstraints.min / 5, character.postLengthConstraints.max / 5] as [number, number]
-      : [15, 45] as [number, number]
+      ? ([character.postLengthConstraints.min / 5, character.postLengthConstraints.max / 5] as [
+          number,
+          number,
+        ])
+      : ([15, 45] as [number, number])
   }
-  
+
   const form = useForm({
     defaultValues: {
       lengthOverride: getDefaultLengthConstraints(),
@@ -572,12 +581,13 @@ const ApproveDialog = ({
 
     try {
       // Prepare length override if enabled and supported
-      const lengthOverride = enableLengthOverride && supportsLengthOverride
-        ? {
-            min: Math.round(form.getValues("lengthOverride")[0]),
-            max: Math.round(form.getValues("lengthOverride")[1]),
-          }
-        : undefined
+      const lengthOverride =
+        enableLengthOverride && supportsLengthOverride
+          ? {
+              min: Math.round(form.getValues("lengthOverride")[0]),
+              max: Math.round(form.getValues("lengthOverride")[1]),
+            }
+          : undefined
 
       // Call tRPC mutation
       const result = await approveMutation.mutateAsync({
@@ -670,7 +680,6 @@ const ApproveDialog = ({
       setIsLoading(false)
     }
   }
-
 
   const handleDateSelect = (selectedDate: Date) => {
     setPostDate((prev) => {
@@ -777,14 +786,14 @@ const ApproveDialog = ({
           />
         </div>
       )}
-      
+
       {/* Length Override Section - Only for posts, replies, and quotes */}
       {supportsLengthOverride && (
         <div className="space-y-3 rounded-md border p-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <RulerIcon className="size-4 text-muted-foreground" />
-              <Label htmlFor="length-override" className="text-sm font-medium cursor-pointer">
+              <RulerIcon className="text-muted-foreground size-4" />
+              <Label htmlFor="length-override" className="cursor-pointer text-sm font-medium">
                 Customize Length (Optional)
               </Label>
             </div>
@@ -794,7 +803,7 @@ const ApproveDialog = ({
               onCheckedChange={setEnableLengthOverride}
             />
           </div>
-          
+
           {enableLengthOverride && (
             <Form {...form}>
               <LengthControlSlider
@@ -855,30 +864,39 @@ const RegenerateDialog = ({
   // Get character for default length constraints
   const character = agentData?.character
   const platform = action.client || "twitter"
-  
+
   // Determine defaults based on action type and platform
   const getDefaultLengthConstraints = () => {
     if (!character) return [8, 56] as [number, number]
-    
+
     if (platform === "linkedin") {
-      return character.postLengthConstraints 
-        ? [character.postLengthConstraints.min / 5, character.postLengthConstraints.max / 5] as [number, number]
-        : [150, 300] as [number, number]
+      return character.postLengthConstraints
+        ? ([character.postLengthConstraints.min / 5, character.postLengthConstraints.max / 5] as [
+            number,
+            number,
+          ])
+        : ([150, 300] as [number, number])
     }
-    
+
     // Twitter
     if (actionData.type === "reply") {
       return character.replyLengthConstraints
-        ? [character.replyLengthConstraints.min / 5, character.replyLengthConstraints.max / 5] as [number, number]
-        : [10, 30] as [number, number]
+        ? ([character.replyLengthConstraints.min / 5, character.replyLengthConstraints.max / 5] as [
+            number,
+            number,
+          ])
+        : ([10, 30] as [number, number])
     }
-    
+
     // Post or quote
     return character.postLengthConstraints
-      ? [character.postLengthConstraints.min / 5, character.postLengthConstraints.max / 5] as [number, number]
-      : [15, 45] as [number, number]
+      ? ([character.postLengthConstraints.min / 5, character.postLengthConstraints.max / 5] as [
+          number,
+          number,
+        ])
+      : ([15, 45] as [number, number])
   }
-  
+
   const form = useForm({
     defaultValues: {
       lengthOverride: getDefaultLengthConstraints(),
@@ -907,10 +925,9 @@ const RegenerateDialog = ({
 
       // Update local state with new content
       if (result.action) {
-
         setActions((prev) => {
           const updatedActions = prev.map((a) =>
-            a.id === action.id ? { ...a, ...result.action } : a
+            a.id === action.id ? { ...a, ...result.action } : a,
           )
           const updatedActionInState = updatedActions.find((a) => a.id === action.id)
           const finalContent = (updatedActionInState?.data as any)?.content
@@ -943,17 +960,17 @@ const RegenerateDialog = ({
     <>
       <DialogHeader>
         <DialogTitle>Regenerate Content</DialogTitle>
-        <p className="text-sm text-muted-foreground">
+        <p className="text-muted-foreground text-sm">
           Generate new content for this {actionData.type} with optional length adjustments
         </p>
       </DialogHeader>
-      
+
       {/* Length Override Section */}
       <div className="space-y-3 rounded-md border p-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <RulerIcon className="size-4 text-muted-foreground" />
-            <Label htmlFor="regen-length-override" className="text-sm font-medium cursor-pointer">
+            <RulerIcon className="text-muted-foreground size-4" />
+            <Label htmlFor="regen-length-override" className="cursor-pointer text-sm font-medium">
               Customize Length (Optional)
             </Label>
           </div>
@@ -963,7 +980,7 @@ const RegenerateDialog = ({
             onCheckedChange={setEnableLengthOverride}
           />
         </div>
-        
+
         {enableLengthOverride && (
           <Form {...form}>
             <LengthControlSlider
@@ -985,7 +1002,7 @@ const RegenerateDialog = ({
           </Form>
         )}
       </div>
-      
+
       <DialogFooter>
         <DialogClose asChild>
           <Button variant="ghost" disabled={isLoading}>
@@ -993,7 +1010,7 @@ const RegenerateDialog = ({
           </Button>
         </DialogClose>
         <Button onClick={handleRegenerate} loading={isLoading}>
-          <RefreshCwIcon className="size-4 mr-2" />
+          <RefreshCwIcon className="mr-2 size-4" />
           Regenerate
         </Button>
       </DialogFooter>

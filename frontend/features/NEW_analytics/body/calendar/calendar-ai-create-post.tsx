@@ -354,9 +354,9 @@ export default function CalendarAICreatePost() {
                               </div>
                             </div>
 
-                            {field.value.length > 0 && (
+                            {(field.value?.length ?? 0) > 0 && (
                               <div className="grid grid-cols-2 gap-2">
-                                {field.value.map((image, idx) => {
+                                {field.value?.map((image, idx) => {
                                   const url =
                                     image instanceof File
                                       ? URL.createObjectURL(image)
@@ -368,7 +368,7 @@ export default function CalendarAICreatePost() {
                                       filePath={url}
                                       fileSize={formatFileSize(image.size)}
                                       onRemove={async () => {
-                                        const updatedImages = field.value.filter(
+                                        const updatedImages = field.value?.filter(
                                           (_, i) => i !== idx,
                                         )
                                         field.onChange(updatedImages)

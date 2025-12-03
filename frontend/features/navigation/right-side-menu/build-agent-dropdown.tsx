@@ -4,12 +4,9 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { BUILD_NEW_AGENT_DROPDOWN_LINKS } from "@/constants/ui/dashboard-ui-constants"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
-import { canCreateAgent } from "@/fetches/agent/canCreateAgent"
-import { ChevronDownIcon, AlertCircle, ChevronRightIcon } from "lucide-react"
+import { ChevronRightIcon } from "lucide-react"
 import { Suspense } from "react"
-import CreateButton from "./create-button"
-import AgentLimitReached from "./agent-limit-reached"
-import CreateButtonNew from "./create-button-new"
+import CreateAgentButton from "./create-agent-button"
 
 export default function BuildAgentDropdown() {
   return (
@@ -20,7 +17,7 @@ export default function BuildAgentDropdown() {
 }
 
 async function BuildAgentDropdownInner() {
-  const { data, error } = await getUserInfo()
+  const { data, error } = await getUserInfo({ withAgents: true })
 
   if (error || !data) {
     return <EmailNotVerifiedBuild />
@@ -30,20 +27,21 @@ async function BuildAgentDropdownInner() {
     return <EmailNotVerifiedBuild />
   }
 
+  // TODO: update logic here
   // Check if user can create more agents
-  const agentCheck = await canCreateAgent()
+  // const agentCheck = await canCreateAgent()
 
-  // If user has reached their limit, show disabled button with tooltip
-  if (!agentCheck.canCreate) {
-    return (
-      <AgentLimitReached
-        message={agentCheck.message}
-        currentCount={agentCheck.currentCount}
-        limit={agentCheck.limit}
-        userPlan={data.plan}
-      />
-    )
-  }
+  // // If user has reached their limit, show disabled button with tooltip
+  // if (!agentCheck.canCreate) {
+  //   return (
+  //     <AgentLimitReached
+  //       message={agentCheck.message}
+  //       currentCount={agentCheck.currentCount}
+  //       limit={agentCheck.limit}
+  //       userPlan={data.plan}
+  //     />
+  //   )
+  // }
 
   // Split links into active and coming soon
   const activeLinks = BUILD_NEW_AGENT_DROPDOWN_LINKS.filter((link) => !link.isDisabled)
@@ -60,19 +58,9 @@ async function BuildAgentDropdownInner() {
       <PopoverContent className="w-80 p-4">
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-3">
-            {process.env.NEXT_PUBLIC_USE_FLOWGLAD === "true" ? (
-              <>
-                <CreateButtonNew client="twitter" userPlan={data.plan} />
-                <CreateButtonNew client="linkedin" userPlan={data.plan} />
-                <CreateButtonNew client="reddit" userPlan={data.plan} />
-              </>
-            ) : (
-              <>
-                <CreateButton client="twitter" userPlan={data.plan} />
-                <CreateButton client="linkedin" userPlan={data.plan} />
-                <CreateButton client="reddit" userPlan={data.plan} />
-              </>
-            )}
+            <CreateAgentButton client="twitter" user={data} />
+            <CreateAgentButton client="linkedin" user={data} />
+            <CreateAgentButton client="reddit" user={data} />
           </div>
 
           {/* Coming soon platforms in stacked list */}

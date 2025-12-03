@@ -28,16 +28,13 @@ import { useRouter } from "next/navigation"
 import StatusBadge from "./status-badge"
 import { DeleteAgentModal } from "./delete-agent-modal"
 import StartStopButton from "../start-stop-button"
-import { AgentStatus, useAgentStatus } from "@/context/agent-status/agent-status-provider"
+import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
 import AgentCardSkeleton from "./agent-card-skeleton"
 import LinkedInIcon from "@/components/interface/brand-icons/linkedin-icon"
 import RelinkCredentialsDialog from "./relink-credentials-dialog"
 import { AlertCircle } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { useState } from "react"
-import { useBilling } from "@flowglad/react"
-import { adjustSubscriptionMetadata } from "@/mutations/flowglad/adjustSubscription"
-import { SubscriptionAdjustment } from "@/types/flowglad"
 // Helper function to determine which onboarding step to resume from
 const getResumeStep = async (agent: AgentInfo<{ withCredentials: true; withIsDraft: true }>) => {
   // If agent has a character, they can go to curation
@@ -85,25 +82,6 @@ export default function AgentCard({
   const router = useRouter()
   const [deleteModalOpen, setDeleteModalOpen] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
-  const { catalog, currentSubscriptions } = useBilling()
-  const subscription = currentSubscriptions?.find((subscription) =>
-    subscription.subscriptionItems?.some(
-      (item) =>
-        !item.expiredAt &&
-        (item.metadata?.agentId === agent.id ||
-          item.metadata?.agentId1 === agent.id ||
-          item.metadata?.agentId2 === agent.id),
-    ),
-  )
-  const priceId = subscription?.priceId
-  const product = catalog?.products?.find((product) => product.defaultPrice.id === priceId)
-
-  const isAgentLimited =
-    product?.features.some(
-      (feature) =>
-        feature.type === "usage_credit_grant" &&
-        feature.slug?.toLowerCase().includes("engagement_only"),
-    ) ?? false
 
   const status: "starting" | "running" | "stopped" =
     agentStatus?.find((agentStatus) => agentStatus.id === agent.id)?.status || "starting"
@@ -120,95 +98,12 @@ export default function AgentCard({
         })
         return
       }
-      if (process.env.NEXT_PUBLIC_USE_FLOWGLAD === "true") {
-        // Update Flowglad subscription metadata
-        console.log("about to update flowglad sub metadata in agent-card")
-        let usingSlot = 0 // agency plans have 3 slots total
-        const subscriptionToUpdate = currentSubscriptions?.find((subscription) => {
-          if (
-            subscription.subscriptionItems?.some(
-              (item) => !item.expiredAt && item.metadata?.agentId === agent.id,
-            )
-          ) {
-            console.log("[agent card delete] using slot 0")
-            usingSlot = 0
-            return true
-          } else if (
-            subscription.subscriptionItems?.some(
-              (item) => !item.expiredAt && item.metadata?.agentId1 === agent.id,
-            )
-          ) {
-            console.log("[agent card delete] using slot 1")
-            usingSlot = 1
-            return true
-          } else if (
-            subscription.subscriptionItems?.some(
-              (item) => !item.expiredAt && item.metadata?.agentId2 === agent.id,
-            )
-          ) {
-            console.log("[agent card delete] using slot 2")
-            usingSlot = 2
-            return true
-          }
-          return false
-        })
-        console.log("[agent card delete] currentSubscriptions", currentSubscriptions)
-        console.log("[agent card delete] subscriptionToUpdate", subscriptionToUpdate)
-        if (!subscriptionToUpdate) {
-          toast({
-            title: "Agent deleted",
-            description: "Agent deleted successfully (Flowglad subscription not found)",
-          })
-          return
-        }
-        const subscriptionItem = subscriptionToUpdate?.subscriptionItems?.find(
-          (item) =>
-            !item.expiredAt &&
-            (item.metadata?.agentId === agent.id ||
-              item.metadata?.agentId1 === agent.id ||
-              item.metadata?.agentId2 === agent.id),
-        )
-        console.log("[agent card delete] subscriptionItem", subscriptionItem)
-        if (!subscriptionItem) {
-          toast({
-            title: "Agent deleted",
-            description: "Agent deleted successfully (Flowglad subscription item not found)",
-          })
-          return
-        }
-        const adjustment: SubscriptionAdjustment = {
-          timing: "immediately",
-          newSubscriptionItems: subscriptionToUpdate
-            ? [
-                {
-                  subscriptionId: subscriptionToUpdate.id,
-                  priceId: subscriptionItem?.priceId ?? "",
-                  quantity: subscriptionItem?.quantity ?? 1,
-                  unitPrice: subscriptionItem?.unitPrice ?? 0,
-                  addedDate: subscriptionItem?.addedDate ?? Date.now(),
-                  type: "static",
-                  name: subscriptionItem?.name ?? "",
-                  metadata: {
-                    ...(subscriptionItem?.metadata ?? {}),
-                    ...(usingSlot === 0 ? { deleted: true } : {}),
-                    ...(usingSlot === 1 ? { deleted1: true } : {}),
-                    ...(usingSlot === 2 ? { deleted2: true } : {}),
-                  },
-                },
-              ]
-            : [],
-          prorateCurrentBillingPeriod: false,
-        }
-        console.log("delete adjustment", adjustment)
-        if (subscriptionToUpdate) {
-          await adjustSubscriptionMetadata(subscriptionToUpdate.id, adjustment)
-        }
-      } else {
-        toast({
-          title: "Agent deleted",
-          description: "Agent deleted successfully",
-        })
-      }
+
+      toast({
+        title: "Agent deleted",
+        description: "Agent deleted successfully",
+      })
+
       setDeleteModalOpen(false)
     } finally {
       setIsDeleting(false)
@@ -259,7 +154,7 @@ export default function AgentCard({
               <div className="flex items-center gap-2">
                 <>
                   <Badge className="gap-1 text-xs">
-                    {isAgentLimited ? "Engagement only" : "Full access"}
+                    {agent.type === "engagement_only" ? "Engagement only" : "Full access"}
                   </Badge>
                 </>
                 {agent.isDraft ? (
@@ -287,13 +182,7 @@ export default function AgentCard({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" side="bottom" sideOffset={10}>
-              <FunctionalDropdownStartStopButtons
-                statusLoading={status === "starting"}
-                isRunning={status === "running"}
-                handleStartAgent={() => handleStartAgent(agent.id)}
-                handleStopAgent={() => handleStopAgent(agent.id)}
-                isDraft={agent.isDraft}
-              />
+              <StartStopButton agent={agent} dropdownButtons={true} />
               {!agent.credentials && !agent.isDraft && (
                 <>
                   <DropdownMenuItem asChild>
@@ -361,62 +250,4 @@ export default function AgentCard({
       />
     </>
   )
-}
-
-const FunctionalDropdownStartStopButtons = ({
-  statusLoading,
-  isRunning,
-  handleStartAgent,
-  handleStopAgent,
-  isDraft,
-}: {
-  statusLoading: boolean
-  isRunning: boolean
-  handleStartAgent: () => void
-  handleStopAgent: () => void
-  isDraft: boolean
-}) => {
-  const router = useRouter()
-
-  if (statusLoading) {
-    return (
-      <DropdownMenuItem asChild>
-        <span className="!text-muted-foreground pointer-events-none flex w-full cursor-pointer items-center justify-between gap-6 rounded px-1.5 py-1 text-sm opacity-50 transition-colors duration-75">
-          Agent loading
-          <Loader2 className="h-4 w-4 animate-spin" />
-        </span>
-      </DropdownMenuItem>
-    )
-  } else if (isDraft) {
-    return (
-      <DropdownMenuItem asChild>
-        <span className="!text-muted-foreground pointer-events-none flex w-full cursor-pointer items-center justify-between gap-6 rounded px-1.5 py-1 text-sm opacity-50 transition-colors duration-75">
-          Draft agent
-        </span>
-      </DropdownMenuItem>
-    )
-  } else if (isRunning) {
-    return (
-      <DropdownMenuItem asChild>
-        <span
-          onClick={handleStopAgent}
-          className="!text-destructive flex w-full cursor-pointer items-center justify-between gap-6 rounded px-1.5 py-1 text-sm transition-colors duration-75"
-        >
-          Stop agent
-          <StopIcon className="!text-destructive h-4 w-4" />
-        </span>
-      </DropdownMenuItem>
-    )
-  } else {
-    return (
-      <DropdownMenuItem asChild>
-        <span
-          onClick={handleStartAgent}
-          className="!text-success flex w-full cursor-pointer items-center justify-between gap-6 rounded px-1.5 py-1 text-sm transition-colors duration-75"
-        >
-          Start agent <PlayIcon className="!text-success h-4 w-4" />
-        </span>
-      </DropdownMenuItem>
-    )
-  }
 }

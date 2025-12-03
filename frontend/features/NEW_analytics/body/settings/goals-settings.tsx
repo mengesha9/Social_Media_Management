@@ -149,7 +149,7 @@ export const GoalsSettings = () => {
                             checked={field.value?.includes(item.value)}
                             onCheckedChange={(checked) => {
                               const newValues = checked
-                                ? [...field.value, item.value]
+                                ? [...(field.value ?? []), item.value]
                                 : field.value?.filter((value) => value !== item.value)
                               field.onChange(newValues)
                             }}
@@ -203,8 +203,8 @@ export const GoalsSettings = () => {
                             Describe who you want to reach and engage with through your content.
                           </p>
                           <p className="text-xs">
-                            Be specific about demographics, interests, or professional roles.
-                            This helps your agent tailor its communication style and topics.
+                            Be specific about demographics, interests, or professional roles. This
+                            helps your agent tailor its communication style and topics.
                           </p>
                         </div>
                       </TooltipContent>
@@ -234,8 +234,7 @@ export const GoalsSettings = () => {
               <FormItem>
                 <FormLabel className="flex items-center gap-2">
                   <ChartLineIcon className="size-3" />
-                  What is the target funnel you are looking to drive users to through your
-                  socials?
+                  What is the target funnel you are looking to drive users to through your socials?
                 </FormLabel>
                 <FormControl>
                   <TextareaWithLimit
@@ -432,12 +431,12 @@ export const GoalsSettings = () => {
                       >
                         <div className="space-y-2">
                           <p>
-                            Share measurable objectives or outcomes you want to achieve with
-                            your agent.
+                            Share measurable objectives or outcomes you want to achieve with your
+                            agent.
                           </p>
                           <p className="text-xs">
-                            Examples: "Increase engagement by 20%", "Generate 10 leads per
-                            month", or "Build thought leadership in AI".
+                            Examples: "Increase engagement by 20%", "Generate 10 leads per month",
+                            or "Build thought leadership in AI".
                           </p>
                         </div>
                       </TooltipContent>

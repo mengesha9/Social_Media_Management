@@ -1,11 +1,10 @@
 "use server"
 
-import { AGENT_API_VALIDATE_TWITTER_CREDENTIALS_URL } from "@/constants/api"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
-import { fetchWithAuthServer } from "@/lib/fetches/fetchWithAuthServer"
 import { configLoginSchema } from "@/schemas/onboarding/config-schemas"
 import { credentialsTable, db, eq, InferSelectModel } from "@squib/db"
 import { encryptPassword } from "@squib/encryption"
+import { createServerTRPCClient } from "@/lib/trpc/server"
 import z from "zod"
 
 export async function updateTwitterCredentials(
@@ -25,25 +24,18 @@ export async function updateTwitterCredentials(
     if (!encryptedPassword) {
       return { data: null, error: "Failed to encrypt password" }
     }
+    const trpc = await createServerTRPCClient()
 
-    const validationBody = {
-      client: "twitter",
-      username: values.username,
-      email: values.email,
-      password: encryptedPassword,
-      ...(values.cookieData && { cookieData: values.cookieData }),
-    }
-
-    const validationResponse = await fetchWithAuthServer(
-      AGENT_API_VALIDATE_TWITTER_CREDENTIALS_URL,
-      {
-        method: "POST",
-        body: JSON.stringify(validationBody),
-      },
-    )
-    if (!validationResponse.ok) {
-      const resText = await validationResponse.text()
-      return { data: null, error: resText }
+    try {
+      await trpc.sigma.validateCredentials.mutate({
+        client: "twitter",
+        username: values.username,
+        email: values.email,
+        password: encryptedPassword,
+        ...(values.cookieData && { cookieData: values.cookieData }),
+      })
+    } catch (error) {
+      return { data: null, error: error instanceof Error ? error.message : "Validation failed" }
     }
 
     if (credentialsId) {

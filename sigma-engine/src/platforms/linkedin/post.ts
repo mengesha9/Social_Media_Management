@@ -38,10 +38,7 @@ import { SigmaRuntime } from "../../core/SigmaRuntime"
 import { getSupabase } from "../../utils/getSupabase"
 import { buildEnhancedPostGenerationPromptV3 } from "./postGenerationPromptV3"
 import { getActiveDailyTopics } from "../../utils/dailyTopics"
-import {
-  KnowledgeBaseAdapter,
-  KnowledgeSnippet,
-} from "../../knowledge/KnowledgeBaseAdapter"
+import { KnowledgeBaseAdapter, KnowledgeSnippet } from "../../knowledge/KnowledgeBaseAdapter"
 
 type UserContentInput = {
   type: "string" | "image" | "url" | "document"
@@ -107,8 +104,8 @@ export class LinkedInPostClient {
           typeof entry.sourceName === "string" && entry.sourceName.trim().length > 0
             ? entry.sourceName.trim()
             : typeof entry.marker === "string"
-            ? entry.marker.trim()
-            : "",
+              ? entry.marker.trim()
+              : "",
         snippet:
           typeof entry.snippet === "string" && entry.snippet.trim().length > 0
             ? entry.snippet.trim()
@@ -129,7 +126,6 @@ export class LinkedInPostClient {
       mode: configured?.mode ?? defaults.mode,
     }
   }
-
 
   constructor(agentData: FullLinkedinAgent, runtime: SigmaRuntime) {
     this.agentData = agentData
@@ -337,8 +333,11 @@ export class LinkedInPostClient {
               : await sendLinkedInTextPost(linkedinContent.text, this.personSub, decryptedToken)
         } catch (error: any) {
           // Check for rate limit error
-          const isRateLimitError = error?.message?.includes("429") || error?.message?.includes("rate limit") || error?.message?.includes("Too Many Requests")
-          
+          const isRateLimitError =
+            error?.message?.includes("429") ||
+            error?.message?.includes("rate limit") ||
+            error?.message?.includes("Too Many Requests")
+
           if (isRateLimitError) {
             logger.error("LinkedIn rate limit error during post creation", error)
             try {
@@ -346,7 +345,8 @@ export class LinkedInPostClient {
                 agentId: this.agentData.id,
                 level: "warn",
                 data: {
-                  message: "Your agent has been taking too many actions and will chill out for a bit. Post creation is temporarily paused to avoid rate limits.",
+                  message:
+                    "Your agent has been taking too many actions and will chill out for a bit. Post creation is temporarily paused to avoid rate limits.",
                   code: 429,
                   hasAction: false,
                   data: {
@@ -361,7 +361,7 @@ export class LinkedInPostClient {
               logger.error("Failed to log rate limit error to agentUserLogsTable:", logError)
             }
           }
-          
+
           if (error?.message?.includes("Failed to upload media to LinkedIn")) {
             logger.error("Media upload failed, not posting to LinkedIn", error)
             // Check if it's a video-specific error
@@ -562,7 +562,12 @@ export class LinkedInPostClient {
     actionId?: string,
     generateAIImages: boolean = false,
     aiImageCount: number = 1,
-    aiImageModel: "dall-e-3" | "gpt-image-1" | "flux-pro" | "flux-dev" | "flux-schnell" = "dall-e-3",
+    aiImageModel:
+      | "dall-e-3"
+      | "gpt-image-1"
+      | "flux-pro"
+      | "flux-dev"
+      | "flux-schnell" = "dall-e-3",
     customImagePrompt: string = "",
     knowledgeGroundingEnabled?: boolean,
     knowledgeGroundingMode: "loose" | "strict" = "loose",
@@ -574,7 +579,7 @@ export class LinkedInPostClient {
       // If actionId is provided, this is a regeneration request - update existing action
       if (actionId && generateVariations) {
         logger.info(`Regenerating variations for LinkedIn post action ${actionId}`)
-        
+
         const existingAction = await db.query.actionsTable.findFirst({
           where: eq(actionsTable.id, actionId),
         })
@@ -600,7 +605,7 @@ export class LinkedInPostClient {
         const { variations, thought } = await this.handleCreatePost(
           userContent,
           false, // Don't re-analyze images for regeneration
-          true,  // Always generate variations for regeneration
+          true, // Always generate variations for regeneration
           {
             context: "manual",
             enabled: knowledgeGroundingEnabled,
@@ -621,9 +626,13 @@ export class LinkedInPostClient {
         }))
 
         // Generate AI images if requested - for EACH variation INCLUDING original
-        logger.info(`🔍 IMAGE GENERATION CHECK (variations regeneration): generateAIImages=${generateAIImages}, aiImageCount=${aiImageCount}, variationCount=${newVariations.length}`)
+        logger.info(
+          `🔍 IMAGE GENERATION CHECK (variations regeneration): generateAIImages=${generateAIImages}, aiImageCount=${aiImageCount}, variationCount=${newVariations.length}`,
+        )
         if (generateAIImages && aiImageCount > 0) {
-          logger.info(`🎨 Starting AI image generation for ${newVariations.length} variations (including original) with ${aiImageCount} image(s) each`)
+          logger.info(
+            `🎨 Starting AI image generation for ${newVariations.length} variations (including original) with ${aiImageCount} image(s) each`,
+          )
           try {
             // Generate images for EACH variation (including the original at index 0)
             const variationsWithImages = await Promise.all(
@@ -631,8 +640,15 @@ export class LinkedInPostClient {
                 try {
                   const varContent = v.content
                   const varLabel = v.isOriginal ? "original" : `variation ${index}`
-                  logger.info(`🎨 Generating images for ${varLabel}: "${varContent.substring(0, 50)}..."`)
-                  const varImages = await this.generateImagesFromPost(varContent, aiImageCount, aiImageModel, customImagePrompt)
+                  logger.info(
+                    `🎨 Generating images for ${varLabel}: "${varContent.substring(0, 50)}..."`,
+                  )
+                  const varImages = await this.generateImagesFromPost(
+                    varContent,
+                    aiImageCount,
+                    aiImageModel,
+                    customImagePrompt,
+                  )
                   logger.info(`🎨 Generated ${varImages.length} images for ${varLabel}`)
                   return {
                     content: v.content,
@@ -659,9 +675,9 @@ export class LinkedInPostClient {
                     knowledgeCitations: v.knowledgeCitations || [],
                   }
                 }
-              })
+              }),
             )
-            
+
             // Update the existing action with variations and their images
             // The first variation (index 0) is the original with its own unique images
             await db
@@ -675,7 +691,7 @@ export class LinkedInPostClient {
                 },
               })
               .where(eq(actionsTable.id, actionId))
-            
+
             // Track tone analytics for generated variants
             if (variationsWithImages.some((v: any) => v.tone?.label)) {
               try {
@@ -693,14 +709,18 @@ export class LinkedInPostClient {
                   tones: variationsWithImages.map((v: any) => v.tone?.label).filter(Boolean),
                 })
               } catch (trackError) {
-                logger.warn("Failed to track LinkedIn tone variant generation", { error: trackError })
+                logger.warn("Failed to track LinkedIn tone variant generation", {
+                  error: trackError,
+                })
               }
             }
-            
-            logger.info(`✅ Successfully attached unique images to all ${variationsWithImages.length} variations (including original)`)
+
+            logger.info(
+              `✅ Successfully attached unique images to all ${variationsWithImages.length} variations (including original)`,
+            )
           } catch (error) {
             logger.error("❌ Failed to generate AI images:", error)
-            logger.error("❌ Error stack:", error instanceof Error ? error.stack : 'No stack trace')
+            logger.error("❌ Error stack:", error instanceof Error ? error.stack : "No stack trace")
             // Don't fail the entire regeneration if image generation fails - just save variations without images
             await db
               .update(actionsTable)
@@ -714,7 +734,9 @@ export class LinkedInPostClient {
               .where(eq(actionsTable.id, actionId))
           }
         } else {
-          logger.info(`⏭️ Skipping AI image generation (generateAIImages=${generateAIImages}, aiImageCount=${aiImageCount})`)
+          logger.info(
+            `⏭️ Skipping AI image generation (generateAIImages=${generateAIImages}, aiImageCount=${aiImageCount})`,
+          )
           // Update the existing action with new variations (no images)
           await db
             .update(actionsTable)
@@ -726,7 +748,7 @@ export class LinkedInPostClient {
               },
             })
             .where(eq(actionsTable.id, actionId))
-          
+
           // Track tone analytics for generated variants
           if (newVariations.some((v: any) => v.tone?.label)) {
             try {
@@ -744,12 +766,16 @@ export class LinkedInPostClient {
                 tones: newVariations.map((v: any) => v.tone?.label).filter(Boolean),
               })
             } catch (trackError) {
-              logger.warn("Failed to track LinkedIn tone variant generation in bypass", { error: trackError })
+              logger.warn("Failed to track LinkedIn tone variant generation in bypass", {
+                error: trackError,
+              })
             }
           }
         }
 
-        logger.info(`✅ Successfully regenerated ${newVariations.length} variations for LinkedIn post ${actionId}`)
+        logger.info(
+          `✅ Successfully regenerated ${newVariations.length} variations for LinkedIn post ${actionId}`,
+        )
 
         return {
           actionId: actionId,
@@ -761,7 +787,7 @@ export class LinkedInPostClient {
       // Handle single post regeneration (regenerate button without variations)
       if (actionId && !generateVariations) {
         logger.info(`Regenerating content for LinkedIn post action ${actionId}`)
-        
+
         const existingAction = await db.query.actionsTable.findFirst({
           where: eq(actionsTable.id, actionId),
         })
@@ -775,7 +801,7 @@ export class LinkedInPostClient {
         }
 
         const actionData = existingAction.data as any
-        
+
         // Generate new post content (empty context triggers AI generation)
         const userContent: UserContentInput = {
           type: "string",
@@ -1009,21 +1035,37 @@ export class LinkedInPostClient {
         }
 
         // Generate AI images if requested - for EACH variation if variations exist
-        logger.info(`🔍 IMAGE GENERATION CHECK (pending): generateAIImages=${generateAIImages}, aiImageCount=${aiImageCount}, customPrompt="${customImagePrompt}", hasVariations=${variations && variations.length > 0}`)
+        logger.info(
+          `🔍 IMAGE GENERATION CHECK (pending): generateAIImages=${generateAIImages}, aiImageCount=${aiImageCount}, customPrompt="${customImagePrompt}", hasVariations=${variations && variations.length > 0}`,
+        )
         if (generateAIImages && aiImageCount > 0 && variations && variations.length > 0) {
-          logger.info(`🎨 Starting AI image generation for ${variations.length + 1} variations with ${aiImageCount} image(s) each`)
+          logger.info(
+            `🎨 Starting AI image generation for ${variations.length + 1} variations with ${aiImageCount} image(s) each`,
+          )
           try {
             // Generate images for the original post
-            const originalImages = await this.generateImagesFromPost(post, aiImageCount, aiImageModel, customImagePrompt)
+            const originalImages = await this.generateImagesFromPost(
+              post,
+              aiImageCount,
+              aiImageModel,
+              customImagePrompt,
+            )
             logger.info(`🎨 Generated ${originalImages.length} images for original post`)
-            
+
             // Generate images for each variation
             const variationsWithImages = await Promise.all(
               variations.map(async (v: any, index: number) => {
                 try {
                   const varContent = v.post || v.content
-                  logger.info(`🎨 Generating images for variation ${index + 1}: "${varContent.substring(0, 50)}..."`)
-                  const varImages = await this.generateImagesFromPost(varContent, aiImageCount, aiImageModel, customImagePrompt)
+                  logger.info(
+                    `🎨 Generating images for variation ${index + 1}: "${varContent.substring(0, 50)}..."`,
+                  )
+                  const varImages = await this.generateImagesFromPost(
+                    varContent,
+                    aiImageCount,
+                    aiImageModel,
+                    customImagePrompt,
+                  )
                   logger.info(`🎨 Generated ${varImages.length} images for variation ${index + 1}`)
                   return {
                     content: varContent,
@@ -1044,9 +1086,9 @@ export class LinkedInPostClient {
                     imageData: [],
                   }
                 }
-              })
+              }),
             )
-            
+
             // Update action with original images and variations with their own images
             const updateResult = await db
               .update(actionsTable)
@@ -1073,23 +1115,34 @@ export class LinkedInPostClient {
               })
               .where(eq(actionsTable.id, pendingActionResult[0].id))
               .returning()
-            
-            logger.info(`✅ Successfully attached images to all ${variationsWithImages.length + 1} variations`)
+
+            logger.info(
+              `✅ Successfully attached images to all ${variationsWithImages.length + 1} variations`,
+            )
           } catch (error) {
             logger.error("❌ Failed to generate AI images:", error)
-            logger.error("❌ Error stack:", error instanceof Error ? error.stack : 'No stack trace')
+            logger.error("❌ Error stack:", error instanceof Error ? error.stack : "No stack trace")
             // Don't fail the entire post creation if image generation fails
           }
         } else if (generateAIImages && aiImageCount > 0) {
           // No variations, just generate for single post
-          logger.info(`🎨 Starting AI image generation for ${aiImageCount} image(s) from post: "${post}"`)
+          logger.info(
+            `🎨 Starting AI image generation for ${aiImageCount} image(s) from post: "${post}"`,
+          )
           try {
-            const generatedImages = await this.generateImagesFromPost(post, aiImageCount, aiImageModel, customImagePrompt)
+            const generatedImages = await this.generateImagesFromPost(
+              post,
+              aiImageCount,
+              aiImageModel,
+              customImagePrompt,
+            )
             logger.info(`🎨 Generated images result:`, JSON.stringify(generatedImages, null, 2))
-            
+
             if (generatedImages && generatedImages.length > 0) {
-              logger.info(`🎨 Updating pending action ${pendingActionResult[0].id} with ${generatedImages.length} images`)
-              
+              logger.info(
+                `🎨 Updating pending action ${pendingActionResult[0].id} with ${generatedImages.length} images`,
+              )
+
               // Update the action with generated images
               const updateResult = await db
                 .update(actionsTable)
@@ -1106,19 +1159,23 @@ export class LinkedInPostClient {
                 })
                 .where(eq(actionsTable.id, pendingActionResult[0].id))
                 .returning()
-              
-              logger.info(`✅ Successfully attached ${generatedImages.length} AI-generated images to pending action ${pendingActionResult[0].id}`)
+
+              logger.info(
+                `✅ Successfully attached ${generatedImages.length} AI-generated images to pending action ${pendingActionResult[0].id}`,
+              )
               logger.info(`✅ Updated action data:`, JSON.stringify(updateResult[0]?.data, null, 2))
             } else {
               logger.warn(`⚠️ No images were generated (empty result)`)
             }
           } catch (error) {
             logger.error("❌ Failed to generate AI images:", error)
-            logger.error("❌ Error stack:", error instanceof Error ? error.stack : 'No stack trace')
+            logger.error("❌ Error stack:", error instanceof Error ? error.stack : "No stack trace")
             // Don't fail the entire post creation if image generation fails
           }
         } else {
-          logger.info(`⏭️ Skipping AI image generation for pending action (generateAIImages=${generateAIImages}, aiImageCount=${aiImageCount})`)
+          logger.info(
+            `⏭️ Skipping AI image generation for pending action (generateAIImages=${generateAIImages}, aiImageCount=${aiImageCount})`,
+          )
         }
 
         logger.debug(`Post queued for approval with action ID ${pendingActionResult[0].id}`)
@@ -1158,9 +1215,7 @@ export class LinkedInPostClient {
       const overrideEnabled = groundingOverride.enabled
       const overrideMode = groundingOverride.mode
       const knowledgeEnabled =
-        overrideMode != null
-          ? true
-          : overrideEnabled ?? defaultGrounding.enabled
+        overrideMode != null ? true : (overrideEnabled ?? defaultGrounding.enabled)
       const effectiveKnowledgeMode: EffectiveGroundingMode = knowledgeEnabled
         ? (overrideMode ?? defaultGrounding.mode)
         : "off"
@@ -1282,9 +1337,14 @@ export class LinkedInPostClient {
       // Extract daily engagement rules from character
       let dailyEngagementRules: Array<{ topic: string; guideline: string }> | null = null
       if (character.dailyEngagementRules && Array.isArray(character.dailyEngagementRules)) {
-        dailyEngagementRules = character.dailyEngagementRules as Array<{ topic: string; guideline: string }>
+        dailyEngagementRules = character.dailyEngagementRules as Array<{
+          topic: string
+          guideline: string
+        }>
         logger.info(`✅ LINKEDIN POST - Found ${dailyEngagementRules.length} engagement rules`)
-        logger.info(`📋 LINKEDIN POST - Engagement rules topics: ${dailyEngagementRules.map(r => r.topic).join(", ")}`)
+        logger.info(
+          `📋 LINKEDIN POST - Engagement rules topics: ${dailyEngagementRules.map((r) => r.topic).join(", ")}`,
+        )
       } else {
         logger.info(`❌ LINKEDIN POST - No engagement rules found in character data`)
       }
@@ -1300,19 +1360,22 @@ export class LinkedInPostClient {
 
       // Determine tone distribution for prompt
       let toneDistributionForPrompt: any = null
-      
+
       if (activePreset) {
         // Use tone preset to influence selection
         const platformOverride = activePreset.platformOverrides?.linkedin
         toneDistributionForPrompt = platformOverride || activePreset.toneDistribution
-        
-        logger.info(`🎨 Using active tone preset for LinkedIn post generation: "${activePreset.name}"`, {
-          presetId: activePreset.id,
-          primaryTone: activePreset.primaryTone,
-          secondaryTone: activePreset.secondaryTone,
-          platform: platformOverride ? 'linkedin-override' : 'base',
-        })
-        
+
+        logger.info(
+          `🎨 Using active tone preset for LinkedIn post generation: "${activePreset.name}"`,
+          {
+            presetId: activePreset.id,
+            primaryTone: activePreset.primaryTone,
+            secondaryTone: activePreset.secondaryTone,
+            platform: platformOverride ? "linkedin-override" : "base",
+          },
+        )
+
         logger.info(`📊 Tone distribution breakdown:`, {
           professional: `${toneDistributionForPrompt.professional}%`,
           conversational: `${toneDistributionForPrompt.conversational}%`,
@@ -1332,7 +1395,8 @@ export class LinkedInPostClient {
         // No preset: use current random selection (backward compatible)
         logger.info(`🎲 No active tone preset, using random topic/adjective selection`)
         selectedTopic = character.topics?.[Math.floor(Math.random() * character.topics.length)]
-        selectedAdjective = character.adjectives?.[Math.floor(Math.random() * character.adjectives.length)]
+        selectedAdjective =
+          character.adjectives?.[Math.floor(Math.random() * character.adjectives.length)]
       }
 
       // Determine if we should use all topics and adjectives for user content
@@ -1346,10 +1410,10 @@ export class LinkedInPostClient {
         selectedTopic && selectedAdjective
           ? `${selectedTopic} ${selectedAdjective} professional insights`
           : selectedTopic
-          ? `${selectedTopic} professional insights`
-          : selectedAdjective
-          ? `${selectedAdjective} LinkedIn insights`
-          : "general professional insights"
+            ? `${selectedTopic} professional insights`
+            : selectedAdjective
+              ? `${selectedAdjective} LinkedIn insights`
+              : "general professional insights"
 
       if (effectiveKnowledgeMode !== "off") {
         const retrievalMode: "strict" | "loose" =
@@ -1360,8 +1424,8 @@ export class LinkedInPostClient {
               ? 10
               : 8
             : effectiveKnowledgeMode === "strict"
-            ? 8
-            : 6
+              ? 8
+              : 6
 
         try {
           const knowledgeAdapter = new KnowledgeBaseAdapter(this.memoryAdapter || undefined)
@@ -1382,7 +1446,7 @@ export class LinkedInPostClient {
               (snippet.source?.slug ? snippet.source.slug.replace(/_/g, " ") : undefined) ??
               `Document ${index + 1}`
 
-          return {
+            return {
               marker: `KB${index + 1}`,
               sourceName,
               documentId: snippet.source?.id,
@@ -1507,7 +1571,7 @@ ${docKnowledge}
       // Defensive check: ensure min <= max (fix bad data from old bug)
       if (minLength > maxLength) {
         logger.warn(
-          `LinkedIn post constraints had min > max (${minLength} > ${maxLength}). Swapping values.`
+          `LinkedIn post constraints had min > max (${minLength} > ${maxLength}). Swapping values.`,
         )
         const temp = minLength
         minLength = maxLength
@@ -1553,15 +1617,15 @@ ${docKnowledge}
       let rulesApplied: string[] = []
       let avoidedPatterns: string[] = []
       let variations: any[] = []
-      
+
       // Determine ephemeral context: use provided OR fetch persisted from database
       let ephemeralContext = providedEphemeralContext || undefined
-      
+
       // If no ephemeral context provided, check for persisted context in database
       if (!ephemeralContext && character.ephemeralContext) {
         const expiresAt = new Date(character.ephemeralContext.expiresAt)
         const now = new Date()
-        
+
         if (expiresAt > now) {
           ephemeralContext = character.ephemeralContext.text
           logger.info("[LinkedInPostClient] Using persisted ephemeral context", {
@@ -1648,12 +1712,15 @@ ${docKnowledge}
               count: knowledgeCitations.length,
             })
           } else if (effectiveKnowledgeMode === "strict") {
-            logger.error("[LinkedInPostClient] Strict grounding failed: LLM returned no citations", {
-              agentId: this.agentData.id,
-              context: groundingContext,
-              mode: effectiveKnowledgeMode,
-              query: documentQuery,
-            })
+            logger.error(
+              "[LinkedInPostClient] Strict grounding failed: LLM returned no citations",
+              {
+                agentId: this.agentData.id,
+                context: groundingContext,
+                mode: effectiveKnowledgeMode,
+                query: documentQuery,
+              },
+            )
             throw new Error(
               "Knowledge grounding (strict) failed: the model did not cite any approved knowledge.",
             )
@@ -1667,7 +1734,9 @@ ${docKnowledge}
           }
 
           logger.info("📝 OUTPUT:")
-          logger.info(`   POST (${generatedPost.length} chars): "${generatedPost.substring(0, 200)}..."`)
+          logger.info(
+            `   POST (${generatedPost.length} chars): "${generatedPost.substring(0, 200)}..."`,
+          )
           logger.info(`   THOUGHT: "${thought.substring(0, 150)}..."`)
           logger.info(`   RULES: ${rulesApplied.length}, AVOIDED: ${avoidedPatterns.length}`)
           logger.info("=".repeat(80))
@@ -1676,8 +1745,11 @@ ${docKnowledge}
           const tolerance = 0.2
           const minWithTolerance = minLength * (1 - tolerance)
           const maxWithTolerance = maxLength * (1 + tolerance)
-          
-          if (generatedPost.length >= minWithTolerance && generatedPost.length <= maxWithTolerance) {
+
+          if (
+            generatedPost.length >= minWithTolerance &&
+            generatedPost.length <= maxWithTolerance
+          ) {
             success = true
             // Log if outside strict bounds but within tolerance
             if (generatedPost.length < minLength || generatedPost.length > maxLength) {
@@ -1691,7 +1763,7 @@ ${docKnowledge}
             logger.info(
               `Post length ${generatedPost.length} is outside range. Attempting to adjust to ${minLength}-${maxLength} characters`,
             )
-            
+
             try {
               const adjustedPost = await this.adjustPostLength(
                 generatedPost,
@@ -1700,8 +1772,12 @@ ${docKnowledge}
                 maxLength,
                 character,
               )
-              
-              if (adjustedPost && adjustedPost.length >= minWithTolerance && adjustedPost.length <= maxWithTolerance) {
+
+              if (
+                adjustedPost &&
+                adjustedPost.length >= minWithTolerance &&
+                adjustedPost.length <= maxWithTolerance
+              ) {
                 generatedPost = adjustedPost
                 success = true
                 logger.info(
@@ -1716,7 +1792,7 @@ ${docKnowledge}
             } catch (adjustError) {
               logger.warn(`Failed to adjust post length:`, adjustError)
             }
-            
+
             retryCount++
             logger.warn(
               `Post length validation failed (${generatedPost.length} chars). Target: ${minLength}-${maxLength} (with tolerance: ${minWithTolerance}-${maxWithTolerance}). Retry ${retryCount}/${maxRetries}`,
@@ -1751,10 +1827,10 @@ ${docKnowledge}
         try {
           const { ToneVariantGenerator } = await import("../../services/ToneVariantGenerator")
           const { ToneAnalyticsTracker } = await import("../../services/ToneAnalyticsTracker")
-          
+
           const toneGenerator = new ToneVariantGenerator()
           const analyticsTracker = new ToneAnalyticsTracker()
-          
+
           const toneVariants = await toneGenerator.generateToneVariants({
             agentData: this.agentData,
             character,
@@ -1776,19 +1852,19 @@ ${docKnowledge}
             lengthType: variant.lengthType,
             knowledgeCitations: [],
           }))
-          
+
           logger.info(`✅ TONE VARIANTS GENERATED: ${variations.length} variants`, {
-            tones: variations.map(v => v.tone?.label),
+            tones: variations.map((v) => v.tone?.label),
           })
-          
+
           // Add original post as first variation with tone preset metadata (if used)
           let originalToneMetadata: any
-          
+
           if (activePreset) {
             // Use the platform-specific override if available, otherwise use base distribution
             const platformOverride = activePreset.platformOverrides?.linkedin
             const toneDistribution = platformOverride || activePreset.toneDistribution
-            
+
             originalToneMetadata = {
               label: "original",
               description: `Generated using the "${activePreset.name}" tone profile`,
@@ -1801,10 +1877,13 @@ ${docKnowledge}
               syntaxPreference: `${activePreset.primaryTone} tone via preset`,
               emojiPreference: "none" as const,
             }
-            
-            logger.info(`📊 Original LinkedIn post metadata includes tone preset: "${activePreset.name}"`, {
-              distribution: toneDistribution,
-            })
+
+            logger.info(
+              `📊 Original LinkedIn post metadata includes tone preset: "${activePreset.name}"`,
+              {
+                distribution: toneDistribution,
+              },
+            )
           } else {
             // No preset: use the selected adjective as the tone
             originalToneMetadata = {
@@ -1819,10 +1898,12 @@ ${docKnowledge}
               syntaxPreference: "Default character style",
               emojiPreference: "none" as const,
             }
-            
-            logger.info(`📊 Original LinkedIn post metadata: default tone (${selectedAdjective || "default"})`)
+
+            logger.info(
+              `📊 Original LinkedIn post metadata: default tone (${selectedAdjective || "default"})`,
+            )
           }
-          
+
           variations.unshift({
             content: generatedPost,
             thought,
@@ -1856,8 +1937,7 @@ ${docKnowledge}
               thought: thought,
               userContent: userContent?.content,
               characterName: character.name,
-              groundingMode:
-                effectiveKnowledgeMode !== "off" ? effectiveKnowledgeMode : undefined,
+              groundingMode: effectiveKnowledgeMode !== "off" ? effectiveKnowledgeMode : undefined,
               knowledgeCitations:
                 knowledgeCitations.length > 0
                   ? knowledgeCitations.map((citation) => citation.marker)
@@ -2271,20 +2351,9 @@ Respond with your post, thought process, and metadata about rules applied and pa
     }
 
     // Check if agent is engagement-only (cannot post)
-    if (process.env.USE_FLOWGLAD === "true" && this.agentData.userId) {
-      try {
-        const { isAgentLimited } = await import("../../services/flowglad")
-        const isLimited = await isAgentLimited(this.agentData.userId, this.agentData.id)
-        if (isLimited) {
-          logger.info("Agent is engagement-only, skipping posting interval setup", {
-            agentId: this.agentData.id,
-            userId: this.agentData.userId,
-          })
-          return
-        }
-      } catch (error) {
-        logger.error("Failed to check if agent is limited, continuing with posting setup:", error)
-      }
+    if (this.agentData.type === "engagement_only") {
+      logger.info("Agent is engagement-only, skipping posting interval setup")
+      return
     }
 
     // Calculate interval in milliseconds
@@ -2394,43 +2463,57 @@ Respond with your post, thought process, and metadata about rules applied and pa
     }
   }
 
-  private async generateImagesFromPost(postContent: string, imageCount: number, model: "dall-e-3" | "gpt-image-1" | "flux-pro" | "flux-dev" | "flux-schnell" = "dall-e-3", customPrompt?: string): Promise<Array<{ id: string; url: string }>> {
+  private async generateImagesFromPost(
+    postContent: string,
+    imageCount: number,
+    model: "dall-e-3" | "gpt-image-1" | "flux-pro" | "flux-dev" | "flux-schnell" = "dall-e-3",
+    customPrompt?: string,
+  ): Promise<Array<{ id: string; url: string }>> {
     try {
-      logger.info(`🎨 [generateImagesFromPost] Starting for post: "${postContent.substring(0, 100)}...", count: ${imageCount}`)
+      logger.info(
+        `🎨 [generateImagesFromPost] Starting for post: "${postContent.substring(0, 100)}...", count: ${imageCount}`,
+      )
       logger.info(`🎨 [generateImagesFromPost] Express API URL: ${process.env.EXPRESS_API_URL}`)
-      logger.info(`🎨 [generateImagesFromPost] User ID: ${this.agentData.userId}, Agent ID: ${this.agentData.id}`)
-      
+      logger.info(
+        `🎨 [generateImagesFromPost] User ID: ${this.agentData.userId}, Agent ID: ${this.agentData.id}`,
+      )
+
       // ALWAYS analyze the post content to ensure unique images for variations
       // Custom prompt can be used as additional context but shouldn't override content analysis
       let imagePrompt: string
-      
-      logger.info("🎨 [generateImagesFromPost] Analyzing post content for unique image generation...")
-      const llmResponse = await callLLM(`Analyze this social media post and create a visual concept for an image:
+
+      logger.info(
+        "🎨 [generateImagesFromPost] Analyzing post content for unique image generation...",
+      )
+      const llmResponse = await callLLM(
+        `Analyze this social media post and create a visual concept for an image:
 
 Post: "${postContent}"
 
-${customPrompt && customPrompt.trim() ? `Additional style guidance: ${customPrompt}\n` : ''}
+${customPrompt && customPrompt.trim() ? `Additional style guidance: ${customPrompt}\n` : ""}
 Create a specific, descriptive image prompt that:
 1. Captures the post's main theme and message
 2. Is suitable for DALL-E 3 image generation
 3. Is professional and engaging
 4. Matches a corporate/professional aesthetic
-${customPrompt && customPrompt.trim() ? '5. Incorporates the style guidance provided above' : ''}
+${customPrompt && customPrompt.trim() ? "5. Incorporates the style guidance provided above" : ""}
 
-Return ONLY the image prompt, nothing else.`, {
-        apiKey: process.env.OPENAI_API_KEY || "",
-        maxTokens: 200,
-        temperature: 0.8,
-        provider: "openai",
-      })
-      imagePrompt = (typeof llmResponse === 'string' ? llmResponse : "") || ""
+Return ONLY the image prompt, nothing else.`,
+        {
+          apiKey: process.env.OPENAI_API_KEY || "",
+          maxTokens: 200,
+          temperature: 0.8,
+          provider: "openai",
+        },
+      )
+      imagePrompt = (typeof llmResponse === "string" ? llmResponse : "") || ""
 
       logger.info(`🎨 [generateImagesFromPost] Using prompt: "${imagePrompt}"`)
 
       // Call image generation API via Express API
       const apiUrl = `${process.env.EXPRESS_API_URL}/images/generate`
       logger.info(`🎨 [generateImagesFromPost] Calling Express API: ${apiUrl}`)
-      
+
       const response = await fetch(apiUrl, {
         method: "POST",
         headers: {
@@ -2449,16 +2532,18 @@ Return ONLY the image prompt, nothing else.`, {
       })
 
       logger.info(`🎨 [generateImagesFromPost] Response status: ${response.status}`)
-      
+
       if (!response.ok) {
         const errorText = await response.text()
-        logger.error(`❌ [generateImagesFromPost] API returned error ${response.status}: ${errorText}`)
+        logger.error(
+          `❌ [generateImagesFromPost] API returned error ${response.status}: ${errorText}`,
+        )
         throw new Error(`Image generation failed: ${response.status} - ${errorText}`)
       }
 
       const result = await response.json()
       logger.info(`🎨 [generateImagesFromPost] API response:`, JSON.stringify(result, null, 2))
-      
+
       if (!result.success || !result.images) {
         logger.error(`❌ [generateImagesFromPost] Invalid response structure:`, result)
         throw new Error("Image generation returned no images")
@@ -2469,13 +2554,22 @@ Return ONLY the image prompt, nothing else.`, {
         id: img.id,
         url: img.signedUrl,
       }))
-      logger.info(`✅ [generateImagesFromPost] Successfully generated ${images.length} images:`, JSON.stringify(images, null, 2))
-      
+      logger.info(
+        `✅ [generateImagesFromPost] Successfully generated ${images.length} images:`,
+        JSON.stringify(images, null, 2),
+      )
+
       return images
     } catch (error) {
       logger.error("❌ [generateImagesFromPost] FAILED:", error)
-      logger.error("❌ [generateImagesFromPost] Error details:", error instanceof Error ? error.message : String(error))
-      logger.error("❌ [generateImagesFromPost] Stack trace:", error instanceof Error ? error.stack : 'No stack')
+      logger.error(
+        "❌ [generateImagesFromPost] Error details:",
+        error instanceof Error ? error.message : String(error),
+      )
+      logger.error(
+        "❌ [generateImagesFromPost] Stack trace:",
+        error instanceof Error ? error.stack : "No stack",
+      )
       throw error
     }
   }
@@ -2617,7 +2711,7 @@ Return ONLY the image prompt, nothing else.`, {
   ): Promise<string> {
     const targetLength = Math.floor((minLength + maxLength) / 2)
     const action = currentLength > maxLength ? "shorten" : "lengthen"
-    
+
     logger.info(
       `Attempting to ${action} post from ${currentLength} to approximately ${targetLength} characters (range: ${minLength}-${maxLength})`,
     )

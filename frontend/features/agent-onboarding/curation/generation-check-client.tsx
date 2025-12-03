@@ -15,11 +15,6 @@ import { UserInfo } from "@/types/user"
 import { toast } from "@/utils/toast"
 import { ProgressData, onboardingTable, InferSelectModel } from "@squib/db"
 import { AlertTriangleIcon, CheckCircle2Icon, CircleHelpIcon, Loader2Icon } from "lucide-react"
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-import { ChevronRightIcon, AlertCircle } from "lucide-react"
-import CreateButton from "@/features/navigation/right-side-menu/create-button"
-import { canCreateAgent } from "@/fetches/agent/canCreateAgent"
 
 const Loading = () => (
   <div className="flex h-screen items-center justify-center">
@@ -30,7 +25,6 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import React, { useEffect, useRef, useState } from "react"
 import { format } from "date-fns"
-import CreateButtonNew from "@/features/navigation/right-side-menu/create-button-new"
 
 type GenerationData = {
   status: "running" | "completed" | "failed" | "pending" | "refining"
@@ -63,105 +57,14 @@ const getStepToOpen = (generationData: GenerationData) => {
   return undefined
 }
 
-// Component for the Build new Agent button with limit checking
-const BuildNewAgentButton = ({ user }: { user: UserInfo }) => {
-  const [agentCheck, setAgentCheck] = useState<{
-    canCreate: boolean
-    currentCount: number
-    limit: number
-    message: string
-    plan?: string
-  } | null>(null)
-
-  useEffect(() => {
-    const checkAgentLimit = async () => {
-      const result = await canCreateAgent()
-      setAgentCheck(result)
-    }
-    checkAgentLimit()
-  }, [])
-
-  // Show loading state while checking
-  if (!agentCheck) {
-    return (
-      <Button disabled variant="ghost" className="group/popover">
-        Build new Agent
-        <ChevronRightIcon className="h-4 w-4" />
-      </Button>
-    )
-  }
-
-  // If user has reached their limit, show disabled button with tooltip
-  if (!agentCheck.canCreate) {
-    const handleClick = () => {
-      if (user.plan === "free") {
-        if (process.env.NEXT_PUBLIC_USE_FLOWGLAD === "true") {
-          window.location.href = "/dashboard/agents/checkout-new"
-        } else {
-          window.location.href = "/dashboard/agents/checkout"
-        }
-      }
-    }
-
-    return (
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <Button
-            disabled={user.plan !== "free"}
-            variant="ghost"
-            onClick={handleClick}
-            className="group/popover opacity-50"
-          >
-            <AlertCircle className="mr-1 h-4 w-4 text-orange-500" />
-            You've hit the agent limit {agentCheck.currentCount}/{agentCheck.limit}
-            <ChevronRightIcon className="h-4 w-4" />
-          </Button>
-        </TooltipTrigger>
-        <TooltipContent className="max-w-xs">
-          <p>{agentCheck.message}</p>
-        </TooltipContent>
-      </Tooltip>
-    )
-  }
-
-  // User can create more agents - show normal popover
-  return (
-    <Popover>
-      <PopoverTrigger asChild>
-        <Button variant="ghost" className="group/popover">
-          Build new Agent
-          <ChevronRightIcon className="h-4 w-4 transition-transform duration-150 group-data-[state=open]/popover:rotate-90" />
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent className="w-80 p-4">
-        <div className="space-y-4">
-          <div className="grid grid-cols-2 gap-3">
-            {process.env.NEXT_PUBLIC_USE_FLOWGLAD === "true" ? (
-              <>
-                <CreateButtonNew client="twitter" />
-                <CreateButtonNew client="linkedin" />
-                <CreateButtonNew client="reddit" />
-              </>
-            ) : (
-              <>
-                <CreateButton client="twitter" />
-                <CreateButton client="linkedin" />
-                <CreateButton client="reddit" />
-              </>
-            )}
-          </div>
-        </div>
-      </PopoverContent>
-    </Popover>
-  )
-}
-
 export default function GenerationCheckClient({
   user,
   onboarding,
+  children,
 }: {
-  user: UserInfo
+  user: UserInfo<{ withAgents: true }>
   onboarding: InferSelectModel<typeof onboardingTable>
+  children: React.ReactNode
 }) {
   const router = useRouter()
   const [generationData, setGenerationData] = useState<GenerationData>({
@@ -292,9 +195,7 @@ export default function GenerationCheckClient({
           />
           <SquibIcon className="xs:w-26 w-22" />
         </Link>
-        <div className="flex items-center gap-2">
-          <BuildNewAgentButton user={user} />
-        </div>
+        <div className="flex items-center gap-2">{children}</div>
       </nav>
       <section className="mt-12 text-center sm:mt-24">
         <h1 className="mb-2 text-2xl font-medium">

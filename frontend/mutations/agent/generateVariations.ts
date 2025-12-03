@@ -1,12 +1,7 @@
 "use server"
 
-import {
-  CREATE_POST_URL,
-  GENERATE_REPLY_VARIATIONS_URL,
-  GENERATE_QUOTE_VARIATIONS_URL,
-} from "@/constants/api"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
-import { fetchWithAuthServer } from "@/lib/fetches/fetchWithAuthServer"
+import { createServerTRPCClient } from "@/lib/trpc/server"
 import { agentsTable, InferSelectModel } from "@squib/db"
 
 interface Variation {
@@ -49,80 +44,68 @@ export async function generateVariations(
       }
     }
 
-    // Determine which URL and request body to use based on action type
-    let url: string
-    let requestBody: any
+    const trpc = await createServerTRPCClient()
+    let result: any
 
-    switch (actionType) {
-      case "post":
-        if (!actionId) {
+    try {
+      switch (actionType) {
+        case "post":
+          if (!actionId) {
+            return {
+              data: null,
+              error: "Action ID is required for post variations",
+            }
+          }
+          result = await trpc.sigma.createPost.mutate({
+            agentId: agentId,
+            text: content,
+            imageIds: [],
+            generateVariations: true,
+            actionId: actionId,
+            generateAIImages: generateAIImages || false,
+            aiImageCount: aiImageCount || 1,
+            aiImageModel: aiImageModel || "dall-e-3",
+            customImagePrompt: customImagePrompt || "",
+          })
+          break
+        case "reply":
+          if (!actionId) {
+            return {
+              data: null,
+              error: "Action ID is required for reply variations",
+            }
+          }
+          result = await trpc.sigma.generateReplyVariations.mutate({
+            agentId: agentId,
+            actionId: actionId,
+            existingContent: content,
+          })
+          break
+        case "quote":
+          if (!actionId) {
+            return {
+              data: null,
+              error: "Action ID is required for quote variations",
+            }
+          }
+          result = await trpc.sigma.generateQuoteVariations.mutate({
+            agentId: agentId,
+            actionId: actionId,
+            existingContent: content,
+          })
+          break
+        default:
           return {
             data: null,
-            error: "Action ID is required for post variations",
+            error: `Unsupported action type: ${actionType}`,
           }
-        }
-        url = CREATE_POST_URL
-        requestBody = {
-          agentId: agentId,
-          text: content,
-          imageIds: [],
-          generateVariations: true,
-          actionId: actionId,
-          generateAIImages: generateAIImages || false,
-          aiImageCount: aiImageCount || 1,
-          aiImageModel: aiImageModel || "dall-e-3",
-          customImagePrompt: customImagePrompt || "",
-        }
-        break
-      case "reply":
-        if (!actionId) {
-          return {
-            data: null,
-            error: "Action ID is required for reply variations",
-          }
-        }
-        url = GENERATE_REPLY_VARIATIONS_URL
-        requestBody = {
-          agentId: agentId,
-          actionId: actionId,
-          existingContent: content,
-        }
-        break
-      case "quote":
-        if (!actionId) {
-          return {
-            data: null,
-            error: "Action ID is required for quote variations",
-          }
-        }
-        url = GENERATE_QUOTE_VARIATIONS_URL
-        requestBody = {
-          agentId: agentId,
-          actionId: actionId,
-          existingContent: content,
-        }
-        break
-      default:
-        return {
-          data: null,
-          error: `Unsupported action type: ${actionType}`,
-        }
-    }
-
-    const response = await fetchWithAuthServer(url, {
-      method: "POST",
-      body: JSON.stringify(requestBody),
-    })
-
-    if (!response.ok) {
-      const errorText = await response.text()
+      }
+    } catch (error) {
       return {
         data: null,
-        error: errorText || "Failed to generate variations",
+        error: error instanceof Error ? error.message : "Failed to generate variations",
       }
     }
-
-    const result = await response.json()
 
     // Handle different response formats based on action type
     if (result.success) {

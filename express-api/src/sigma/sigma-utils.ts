@@ -1,27 +1,19 @@
-import { db, eq, agentsTable } from "@squib/db"
+import { db, eq, agentsTable, and, or } from "@squib/db"
 import logger from "@squib/logger"
+import {
+  getAgentStatusSchema,
+  restartAgentSchema,
+  startAgentSchema,
+  stopAgentSchema,
+  validateCredentialsSchema,
+  createPostSchema,
+  generateReplyVariationsSchema,
+  generateQuoteVariationsSchema,
+} from "@squib/schemas"
 import { TRPCContext } from "@squib/trpc"
 import { TRPCError } from "@trpc/server"
-
-export interface StartAgentInput {
-  id: string
-}
-
-export interface StopAgentInput {
-  id: string
-}
-
-export interface RestartAgentInput {
-  id: string
-}
-
-export interface ValidateCredentialsInput {
-  client: "twitter"
-  username: string
-  password: string
-  email: string
-  cookieData?: unknown
-}
+import z from "zod"
+import { checkAgentStartEligibility, getFlowgladClient } from "../flowglad"
 
 /**
  * Validates that an agent belongs to the specified user
@@ -49,8 +41,9 @@ async function validateAgentOwnership(agentId: string, userId: string) {
   return agent
 }
 
-export async function startAgent(input: StartAgentInput, ctx: TRPCContext) {
+export async function startAgent(input: z.infer<typeof startAgentSchema>, ctx: TRPCContext) {
   const { id } = input
+  const flowglad = await getFlowgladClient()
 
   if (!ctx.userId) {
     throw new TRPCError({
@@ -60,29 +53,36 @@ export async function startAgent(input: StartAgentInput, ctx: TRPCContext) {
   }
 
   // Validate that the user owns this agent
-  await validateAgentOwnership(id, ctx.userId)
+  const [agent, runningAgents, { currentSubscriptions }] = await Promise.all([
+    validateAgentOwnership(id, ctx.userId),
+    db.query.agentsTable.findMany({
+      where: and(
+        eq(agentsTable.userId, ctx.userId),
+        or(eq(agentsTable.status, "running"), eq(agentsTable.status, "starting")),
+      ),
+    }),
+    flowglad.customers.retrieveBilling(ctx.userId),
+  ])
 
   // Check payment eligibility before starting agent
-  const { checkAgentStartEligibility } = await import("../flowglad.js")
-  const eligibilityResult = await checkAgentStartEligibility(ctx.userId, id)
 
-  if (!eligibilityResult.ok) {
-    logger.error("Failed to check agent eligibility", {
-      agentId: id,
-      userId: ctx.userId,
-      error: eligibilityResult.error,
-    })
-    throw new TRPCError({
-      code: "INTERNAL_SERVER_ERROR",
-      message: "Failed to verify subscription status. Please try again.",
-    })
+  if (agent.type === "engagement_only") {
+    const currentRunningOfType =
+      runningAgents.filter((a) => a.type === "engagement_only").length ?? 0
+    const limit =
+      currentSubscriptions?.filter((s) =>
+        s.subscriptionItems.some((i) => i.price?.slug?.includes("engagement_only")),
+      ).length ?? 0
+    if (currentRunningOfType >= limit) {
+      throw new TRPCError({
+        code: "BAD_REQUEST",
+        message: `You can only run ${limit} ${agent.client} engagement only agent(s) at a time`,
+      })
+    }
   }
-
-  if (!eligibilityResult.data.eligible) {
-    throw new TRPCError({
-      code: "FORBIDDEN",
-      message: eligibilityResult.data.error || "You are not eligible to start this agent",
-    })
+  if (agent.type === "full_access") {
+    // here we also check the client
+    // TODO: call matt about this, this shit makes no sense
   }
 
   const sigmaUrl = process.env.SIGMA_URL
@@ -143,7 +143,7 @@ export async function startAgent(input: StartAgentInput, ctx: TRPCContext) {
   }
 }
 
-export async function stopAgent(input: StopAgentInput, ctx: TRPCContext) {
+export async function stopAgent(input: z.infer<typeof stopAgentSchema>, ctx: TRPCContext) {
   const { id } = input
 
   if (!ctx.userId) {
@@ -212,7 +212,7 @@ export async function stopAgent(input: StopAgentInput, ctx: TRPCContext) {
   }
 }
 
-export async function restartAgent(input: RestartAgentInput, ctx: TRPCContext) {
+export async function restartAgent(input: z.infer<typeof restartAgentSchema>, ctx: TRPCContext) {
   const { id } = input
 
   if (!ctx.userId) {
@@ -275,7 +275,10 @@ export async function restartAgent(input: RestartAgentInput, ctx: TRPCContext) {
   }
 }
 
-export async function validateCredentials(input: ValidateCredentialsInput, ctx: TRPCContext) {
+export async function validateCredentials(
+  input: z.infer<typeof validateCredentialsSchema>,
+  ctx: TRPCContext,
+) {
   const { client, username, password, email, cookieData } = input
 
   if (!ctx.userId) {
@@ -373,6 +376,297 @@ export async function validateCredentials(input: ValidateCredentialsInput, ctx: 
     throw new TRPCError({
       code: "INTERNAL_SERVER_ERROR",
       message: error instanceof Error ? error.message : "Failed to validate credentials",
+    })
+  }
+}
+
+export async function getAgentStatus(
+  input: z.infer<typeof getAgentStatusSchema>,
+  ctx: TRPCContext,
+) {
+  const { agentIds } = input
+
+  if (!ctx.userId) {
+    throw new TRPCError({
+      code: "UNAUTHORIZED",
+      message: "You must be logged in to get agent status",
+    })
+  }
+
+  try {
+    // If specific agent IDs are provided, filter by them; otherwise get all user's agents
+    const agents =
+      agentIds && agentIds.length > 0
+        ? await db.query.agentsTable.findMany({
+            where: (agents, { and, eq, inArray }) =>
+              and(eq(agents.userId, ctx.userId!), inArray(agents.id, agentIds)),
+          })
+        : await db.query.agentsTable.findMany({
+            where: eq(agentsTable.userId, ctx.userId),
+          })
+
+    return agents.map((agent) => ({
+      id: agent.id,
+      type: agent.type,
+      client: agent.client,
+      status: agent.status,
+      lastActivity: agent.lastActivity,
+      statusReason: agent.statusReason,
+    }))
+  } catch (error) {
+    logger.error("Failed to get agent status", { userId: ctx.userId, error })
+    throw new TRPCError({
+      code: "INTERNAL_SERVER_ERROR",
+      message: error instanceof Error ? error.message : "Failed to get agent status",
+    })
+  }
+}
+
+export async function createPost(input: z.infer<typeof createPostSchema>, ctx: TRPCContext) {
+  const {
+    agentId,
+    text,
+    imageIds = [],
+    generateVariations = false,
+    actionId,
+    subreddit,
+    generateAIImages = false,
+    aiImageCount = 0,
+    aiImageModel,
+    customImagePrompt,
+    knowledgeGroundingEnabled,
+    knowledgeGroundingMode,
+    ephemeralContext,
+  } = input
+
+  if (!ctx.userId) {
+    throw new TRPCError({
+      code: "UNAUTHORIZED",
+      message: "You must be logged in to create a post",
+    })
+  }
+
+  // Validate that the user owns this agent
+  await validateAgentOwnership(agentId, ctx.userId)
+
+  const sigmaUrl = process.env.SIGMA_URL
+  const sigmaSecret = process.env.SIGMA_SECRET
+
+  if (!sigmaUrl || !sigmaSecret) {
+    logger.error("Missing SIGMA_URL or SIGMA_SECRET environment variables")
+    throw new TRPCError({
+      code: "INTERNAL_SERVER_ERROR",
+      message: "Server configuration error",
+    })
+  }
+
+  try {
+    const requestBody: Record<string, unknown> = {
+      agentId,
+      context: text,
+      imageIds,
+      generateVariations,
+      actionId,
+      subreddit,
+      generateAIImages,
+      aiImageCount,
+      aiImageModel,
+      customImagePrompt,
+    }
+
+    if (knowledgeGroundingEnabled !== undefined) {
+      requestBody.knowledgeGroundingEnabled = knowledgeGroundingEnabled
+    }
+    if (knowledgeGroundingMode) {
+      requestBody.knowledgeGroundingMode = knowledgeGroundingMode
+    }
+    if (ephemeralContext) {
+      logger.info(`[createPost] Forwarding ephemeral context to Sigma: ${ephemeralContext}`)
+      requestBody.ephemeralContext = ephemeralContext
+    }
+
+    const response = await fetch(`${sigmaUrl}/create-post`, {
+      method: "POST",
+      headers: {
+        "X-Sigma-Secret": sigmaSecret,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(requestBody),
+    })
+
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}))
+
+      logger.error("Sigma create post failed", {
+        agentId,
+        status: response.status,
+        statusText: response.statusText,
+        error: errorData,
+      })
+
+      throw new TRPCError({
+        code: "INTERNAL_SERVER_ERROR",
+        message: errorData.message || "Failed to create post",
+      })
+    }
+
+    const data = await response.json()
+    return data
+  } catch (error) {
+    if (error instanceof TRPCError) {
+      throw error
+    }
+
+    logger.error("Failed to create post", { agentId, error })
+    throw new TRPCError({
+      code: "INTERNAL_SERVER_ERROR",
+      message: error instanceof Error ? error.message : "Failed to create post",
+    })
+  }
+}
+
+export async function generateReplyVariations(
+  input: z.infer<typeof generateReplyVariationsSchema>,
+  ctx: TRPCContext,
+) {
+  const { agentId, actionId, existingContent } = input
+
+  if (!ctx.userId) {
+    throw new TRPCError({
+      code: "UNAUTHORIZED",
+      message: "You must be logged in to generate reply variations",
+    })
+  }
+
+  // Validate that the user owns this agent
+  await validateAgentOwnership(agentId, ctx.userId)
+
+  const sigmaUrl = process.env.SIGMA_URL
+  const sigmaSecret = process.env.SIGMA_SECRET
+
+  if (!sigmaUrl || !sigmaSecret) {
+    logger.error("Missing SIGMA_URL or SIGMA_SECRET environment variables")
+    throw new TRPCError({
+      code: "INTERNAL_SERVER_ERROR",
+      message: "Server configuration error",
+    })
+  }
+
+  try {
+    const response = await fetch(`${sigmaUrl}/generate-reply-variations`, {
+      method: "POST",
+      headers: {
+        "X-Sigma-Secret": sigmaSecret,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        agentId,
+        actionId,
+        existingContent,
+      }),
+    })
+
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}))
+
+      logger.error("Sigma generate reply variations failed", {
+        agentId,
+        actionId,
+        status: response.status,
+        statusText: response.statusText,
+        error: errorData,
+      })
+
+      throw new TRPCError({
+        code: "INTERNAL_SERVER_ERROR",
+        message: errorData.message || "Failed to generate reply variations",
+      })
+    }
+
+    const data = await response.json()
+    return data
+  } catch (error) {
+    if (error instanceof TRPCError) {
+      throw error
+    }
+
+    logger.error("Failed to generate reply variations", { agentId, actionId, error })
+    throw new TRPCError({
+      code: "INTERNAL_SERVER_ERROR",
+      message: error instanceof Error ? error.message : "Failed to generate reply variations",
+    })
+  }
+}
+
+export async function generateQuoteVariations(
+  input: z.infer<typeof generateQuoteVariationsSchema>,
+  ctx: TRPCContext,
+) {
+  const { agentId, actionId, existingContent } = input
+
+  if (!ctx.userId) {
+    throw new TRPCError({
+      code: "UNAUTHORIZED",
+      message: "You must be logged in to generate quote variations",
+    })
+  }
+
+  // Validate that the user owns this agent
+  await validateAgentOwnership(agentId, ctx.userId)
+
+  const sigmaUrl = process.env.SIGMA_URL
+  const sigmaSecret = process.env.SIGMA_SECRET
+
+  if (!sigmaUrl || !sigmaSecret) {
+    logger.error("Missing SIGMA_URL or SIGMA_SECRET environment variables")
+    throw new TRPCError({
+      code: "INTERNAL_SERVER_ERROR",
+      message: "Server configuration error",
+    })
+  }
+
+  try {
+    const response = await fetch(`${sigmaUrl}/generate-quote-variations`, {
+      method: "POST",
+      headers: {
+        "X-Sigma-Secret": sigmaSecret,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        agentId,
+        actionId,
+        existingContent,
+      }),
+    })
+
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}))
+
+      logger.error("Sigma generate quote variations failed", {
+        agentId,
+        actionId,
+        status: response.status,
+        statusText: response.statusText,
+        error: errorData,
+      })
+
+      throw new TRPCError({
+        code: "INTERNAL_SERVER_ERROR",
+        message: errorData.message || "Failed to generate quote variations",
+      })
+    }
+
+    const data = await response.json()
+    return data
+  } catch (error) {
+    if (error instanceof TRPCError) {
+      throw error
+    }
+
+    logger.error("Failed to generate quote variations", { agentId, actionId, error })
+    throw new TRPCError({
+      code: "INTERNAL_SERVER_ERROR",
+      message: error instanceof Error ? error.message : "Failed to generate quote variations",
     })
   }
 }

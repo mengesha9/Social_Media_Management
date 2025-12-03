@@ -1,12 +1,12 @@
-export { RedditOAuthClient } from './client.js'
-export { RedditAPIClient } from './api-client.js'
+export { RedditOAuthClient } from "./client"
+export { RedditAPIClient } from "./api-client"
 export {
   generateAuthorizationUrl,
   exchangeCodeForTokens,
   refreshAccessToken,
   getUserInfo,
-  REQUIRED_SCOPES
-} from './oauth-flow.js'
+  REQUIRED_SCOPES,
+} from "./oauth-flow"
 export type {
   RedditTokens,
   RedditUserInfo,
@@ -15,5 +15,5 @@ export type {
   RedditPost,
   RedditComment,
   SubredditInfo,
-  SubredditRule
-} from './types.js'
+  SubredditRule,
+} from "./types"

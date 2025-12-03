@@ -181,7 +181,10 @@ export default function PostCheckoutHandler() {
           try {
             // Create the agent
             console.log("about to create agent in post-checkout-handler (overview)")
-            const { data, error } = await createNewAgent(createAgentType, engagementOnly)
+            const { data, error } = await createNewAgent(
+              createAgentType,
+              engagementOnly ? "engagement_only" : "full_access",
+            )
 
             if (error || !data) {
               toast({

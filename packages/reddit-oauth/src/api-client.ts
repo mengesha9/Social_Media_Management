@@ -1,5 +1,5 @@
-import logger from '@squib/logger'
-import { RedditPost, RedditComment, SubredditInfo } from './types.js'
+import logger from "@squib/logger"
+import { RedditPost, RedditComment, SubredditInfo } from "./types"
 
 interface RateLimitInfo {
   remaining: number
@@ -11,7 +11,7 @@ export class RedditAPIClient {
   private rateLimitInfo: RateLimitInfo = {
     remaining: 60,
     reset: new Date(Date.now() + 60000),
-    used: 0
+    used: 0,
   }
   private requestQueue: Array<() => Promise<any>> = []
   private isProcessingQueue = false
@@ -20,50 +20,50 @@ export class RedditAPIClient {
 
   private async checkRateLimit(): Promise<void> {
     const now = new Date()
-    
+
     // Reset rate limit if the window has passed
     if (now >= this.rateLimitInfo.reset) {
       this.rateLimitInfo = {
         remaining: 60,
         reset: new Date(now.getTime() + 60000),
-        used: 0
+        used: 0,
       }
     }
 
     // If we've hit the rate limit, wait until reset
     if (this.rateLimitInfo.remaining <= 0) {
       const waitTime = this.rateLimitInfo.reset.getTime() - now.getTime()
-      logger.warn('Reddit rate limit reached, waiting', {
+      logger.warn("Reddit rate limit reached, waiting", {
         waitTime,
-        resetAt: this.rateLimitInfo.reset
+        resetAt: this.rateLimitInfo.reset,
       })
-      await new Promise(resolve => setTimeout(resolve, waitTime))
-      
+      await new Promise((resolve) => setTimeout(resolve, waitTime))
+
       // Reset after waiting
       this.rateLimitInfo = {
         remaining: 60,
         reset: new Date(Date.now() + 60000),
-        used: 0
+        used: 0,
       }
     }
   }
 
   private async executeWithRateLimit<T>(fn: () => Promise<T>): Promise<T> {
     await this.checkRateLimit()
-    
+
     try {
       const result = await fn()
-      
+
       // Update rate limit
       this.rateLimitInfo.remaining--
       this.rateLimitInfo.used++
-      
+
       return result
     } catch (error) {
       // If we get a 429 (rate limit), update our tracking
-      if (error instanceof Error && error.message.includes('429')) {
+      if (error instanceof Error && error.message.includes("429")) {
         this.rateLimitInfo.remaining = 0
-        logger.warn('Reddit rate limit hit (429 response)')
+        logger.warn("Reddit rate limit hit (429 response)")
       }
       throw error
     }
@@ -73,7 +73,7 @@ export class RedditAPIClient {
     return this.executeWithRateLimit(async () => {
       const data = await this.makeRequest(`/r/${subreddit}/about`)
       const subredditData = data.data
-      
+
       return {
         displayName: subredditData.display_name,
         displayNamePrefixed: subredditData.display_name_prefixed,
@@ -85,7 +85,7 @@ export class RedditAPIClient {
         created: subredditData.created,
         createdUtc: subredditData.created_utc,
         over18: subredditData.over18,
-        rules: []
+        rules: [],
       }
     })
   }
@@ -98,24 +98,24 @@ export class RedditAPIClient {
   }
 
   async getSubredditFeed(
-    subreddit: string, 
-    sort: 'hot' | 'new' | 'top' | 'rising' = 'hot',
+    subreddit: string,
+    sort: "hot" | "new" | "top" | "rising" = "hot",
     limit: number = 25,
-    after?: string
-  ): Promise<{ posts: RedditPost[], after: string | null }> {
+    after?: string,
+  ): Promise<{ posts: RedditPost[]; after: string | null }> {
     return this.executeWithRateLimit(async () => {
       const params: any = {
         limit: limit.toString(),
-        raw_json: '1'
+        raw_json: "1",
       }
-      
+
       if (after) {
         params.after = after
       }
-      
+
       const queryString = new URLSearchParams(params).toString()
       const data = await this.makeRequest(`/r/${subreddit}/${sort}?${queryString}`)
-      
+
       const posts: RedditPost[] = data.data.children.map((child: any) => {
         const post = child.data
         return {
@@ -135,13 +135,13 @@ export class RedditAPIClient {
           spoiler: post.spoiler,
           locked: post.locked,
           stickied: post.stickied,
-          permalink: post.permalink
+          permalink: post.permalink,
         }
       })
-      
+
       return {
         posts,
-        after: data.data.after
+        after: data.data.after,
       }
     })
   }
@@ -149,24 +149,24 @@ export class RedditAPIClient {
   async getPostComments(
     subreddit: string,
     postId: string,
-    limit: number = 100
+    limit: number = 100,
   ): Promise<RedditComment[]> {
     return this.executeWithRateLimit(async () => {
       const data = await this.makeRequest(
-        `/r/${subreddit}/comments/${postId}?limit=${limit}&raw_json=1`
+        `/r/${subreddit}/comments/${postId}?limit=${limit}&raw_json=1`,
       )
-      
+
       // Reddit returns two listings: [post, comments]
       if (!data || data.length < 2) {
         return []
       }
-      
+
       const commentsListing = data[1]
       const comments: RedditComment[] = []
-      
+
       const extractComments = (children: any[]) => {
         for (const child of children) {
-          if (child.kind === 't1') {
+          if (child.kind === "t1") {
             const comment = child.data
             comments.push({
               id: comment.id,
@@ -179,9 +179,9 @@ export class RedditAPIClient {
               subreddit: comment.subreddit,
               parentId: comment.parent_id,
               linkId: comment.link_id,
-              permalink: comment.permalink
+              permalink: comment.permalink,
             })
-            
+
             // Recursively extract replies
             if (comment.replies && comment.replies.data && comment.replies.data.children) {
               extractComments(comment.replies.data.children)
@@ -189,11 +189,11 @@ export class RedditAPIClient {
           }
         }
       }
-      
+
       if (commentsListing.data && commentsListing.data.children) {
         extractComments(commentsListing.data.children)
       }
-      
+
       return comments
     })
   }
@@ -202,10 +202,10 @@ export class RedditAPIClient {
     return this.executeWithRateLimit(async () => {
       const params = new URLSearchParams({
         q: query,
-        type: 'sr',
-        limit: limit.toString()
+        type: "sr",
+        limit: limit.toString(),
       })
-      
+
       const data = await this.makeRequest(`/subreddits/search?${params.toString()}`)
       return data.data.children.map((child: any) => child.data)
     })

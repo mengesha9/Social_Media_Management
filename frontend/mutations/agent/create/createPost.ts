@@ -1,16 +1,15 @@
 "use server"
 
-import { AGENT_GENERATE_IMAGE_SUMMARY_URL, CREATE_POST_URL } from "@/constants/api"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
-import { fetchWithAuthServer } from "@/lib/fetches/fetchWithAuthServer"
+import { createServerTRPCClient } from "@/lib/trpc/server"
 import { createOneOffPostSchema, uploadedFileSchema } from "@/schemas/create/upload-schema"
 import { agentsTable, InferSelectModel } from "@squib/db"
 import z from "zod"
 
 export async function createPost(
-  data: z.infer<typeof createOneOffPostSchema>, 
-  agentId: string, 
-  generateVariations: boolean = false, 
+  data: z.infer<typeof createOneOffPostSchema>,
+  agentId: string,
+  generateVariations: boolean = false,
   analyzeImages: boolean = false,
   generateAIImages: boolean = false,
   aiImageCount: number = 1,
@@ -27,7 +26,7 @@ export async function createPost(
       error: validatedData.error,
     }
   }
-  
+
   // Additional server-side validation to ensure text is not empty
   if (!validatedData.data.text.trim()) {
     return {
@@ -53,7 +52,9 @@ export async function createPost(
     }
   }
 
-  const foundAgent = userData.agents.find((agent: InferSelectModel<typeof agentsTable>) => agent.id === agentId)
+  const foundAgent = userData.agents.find(
+    (agent: InferSelectModel<typeof agentsTable>) => agent.id === agentId,
+  )
   if (!foundAgent) {
     return {
       data: null,
@@ -127,28 +128,25 @@ const startPostCreationJob = async (
   }
 
   if (uploadedImageIds.length !== 0 && analyzeImages) {
-    const res = await fetchWithAuthServer(AGENT_GENERATE_IMAGE_SUMMARY_URL, {
-      method: "POST",
-      body: JSON.stringify({
-        userId: userId,
+    try {
+      const trpc = await createServerTRPCClient()
+      await trpc.delta.generateImageSummary.mutate({
         uploadedImages: uploadedImageIds,
-      }),
-    })
-    if (!res.ok) {
+      })
+    } catch (error) {
       // TODO: add a user log to show this error
     }
   }
 
   // now that summaries are generated (if requested), we tell sigma to start creating the post
   try {
-  const res = await fetchWithAuthServer(CREATE_POST_URL, {
-    method: "POST",
-    body: JSON.stringify({
+    const trpc = await createServerTRPCClient()
+
+    await trpc.sigma.createPost.mutate({
       agentId: agentId,
       text: text,
       imageIds: uploadedImageIds,
       generateVariations: generateVariations,
-      analyzeImages: analyzeImages,
       subreddit: subreddit,
       generateAIImages: generateAIImages,
       aiImageCount: aiImageCount,
@@ -156,29 +154,13 @@ const startPostCreationJob = async (
       customImagePrompt: customImagePrompt,
       knowledgeGroundingEnabled,
       knowledgeGroundingMode,
-        ephemeralContext: ephemeralContext && ephemeralContext.trim() ? ephemeralContext.trim() : undefined,
-    }),
-  })
-
-  if (!res.ok) {
-      let errorMessage: string | undefined
-      try {
-        const responseJson = await res.json()
-        errorMessage = responseJson?.message || responseJson?.error
-      } catch (jsonError) {
-        errorMessage = await res.text()
-      }
-
-      return {
-        success: false,
-        error: errorMessage || "Failed to create post",
-      }
-    }
+      ephemeralContext:
+        ephemeralContext && ephemeralContext.trim() ? ephemeralContext.trim() : undefined,
+    })
 
     return { success: true }
   } catch (error) {
-    const errorMessage =
-      error instanceof Error ? error.message : "Failed to create post"
+    const errorMessage = error instanceof Error ? error.message : "Failed to create post"
     return {
       success: false,
       error: errorMessage,

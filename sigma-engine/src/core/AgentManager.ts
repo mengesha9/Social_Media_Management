@@ -9,7 +9,6 @@ import { CreationClient } from "../creation/client"
 import { DatabaseScheduler } from "../scheduling/DatabaseScheduler"
 import { TimelinePoolManager } from "../utils/TimelinePoolManager"
 import { AutoReplyOrchestrator } from "../services/AutoReplyOrchestrator"
-import { getConcurrentAgentLimit } from "../services/flowglad"
 
 export interface AgentStatus {
   id: string
@@ -75,9 +74,12 @@ export class AgentManager {
     }, CONFIG.manager.healthCheckInterval)
 
     // Auto-reply processing interval (every 5 minutes)
-    setInterval(async () => {
-      await this.processAutoReplies()
-    }, 5 * 60 * 1000) // 5 minutes
+    setInterval(
+      async () => {
+        await this.processAutoReplies()
+      },
+      5 * 60 * 1000,
+    ) // 5 minutes
   }
 
   async restartAgent(agentId: string): Promise<StartAgentResult> {
@@ -189,8 +191,6 @@ export class AgentManager {
         }
       }
 
-      // CHECK USER PLAN BEFORE STARTING AGENT
-      // This prevents agents from starting if user's plan doesn't allow it
       if (!agentData.userId) {
         logger.error("Agent has no userId", {
           context: "AgentManager.startAgent",

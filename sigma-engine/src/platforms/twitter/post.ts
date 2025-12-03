@@ -278,18 +278,12 @@ export class TwitterPostClient {
       logger.info("Creating Twitter post")
 
       const autoGrounding = this.getKnowledgeGroundingDefaults("auto")
-      const {
-        post,
-        memoryId,
-        variations,
-        thought,
-        knowledgeCitations,
-        imageData,
-      } = await this.handleCreatePost(undefined, false, false, {
-        context: "auto",
-        enabled: autoGrounding.enabled,
-        mode: autoGrounding.mode,
-      })
+      const { post, memoryId, variations, thought, knowledgeCitations, imageData } =
+        await this.handleCreatePost(undefined, false, false, {
+          context: "auto",
+          enabled: autoGrounding.enabled,
+          mode: autoGrounding.mode,
+        })
 
       if (imageData && imageData.length > 0) {
         logger.info("📸 Post includes media:", {
@@ -459,10 +453,8 @@ export class TwitterPostClient {
       const defaultGrounding = this.getKnowledgeGroundingDefaults(groundingContext)
       const overrideEnabled = groundingOverride.enabled
       const overrideMode = groundingOverride.mode
-        const knowledgeEnabled =
-          overrideMode != null
-            ? true
-            : overrideEnabled ?? defaultGrounding.enabled
+      const knowledgeEnabled =
+        overrideMode != null ? true : (overrideEnabled ?? defaultGrounding.enabled)
       const effectiveKnowledgeMode: EffectiveGroundingMode = knowledgeEnabled
         ? (overrideMode ?? defaultGrounding.mode)
         : "off"
@@ -579,9 +571,14 @@ export class TwitterPostClient {
       // Extract daily engagement rules from character
       let dailyEngagementRules: Array<{ topic: string; guideline: string }> | null = null
       if (character.dailyEngagementRules && Array.isArray(character.dailyEngagementRules)) {
-        dailyEngagementRules = character.dailyEngagementRules as Array<{ topic: string; guideline: string }>
+        dailyEngagementRules = character.dailyEngagementRules as Array<{
+          topic: string
+          guideline: string
+        }>
         logger.info(`✅ POST - Found ${dailyEngagementRules.length} engagement rules`)
-        logger.info(`📋 POST - Engagement rules topics: ${dailyEngagementRules.map(r => r.topic).join(", ")}`)
+        logger.info(
+          `📋 POST - Engagement rules topics: ${dailyEngagementRules.map((r) => r.topic).join(", ")}`,
+        )
       } else {
         logger.info(`❌ POST - No engagement rules found in character data`)
       }
@@ -597,10 +594,13 @@ export class TwitterPostClient {
 
       if (activePreset) {
         // Use tone preset to influence selection
-        logger.info(`🎨 Using active tone preset for initial post generation: "${activePreset.name}"`, {
-          primaryTone: activePreset.primaryTone,
-          secondaryTone: activePreset.secondaryTone,
-        })
+        logger.info(
+          `🎨 Using active tone preset for initial post generation: "${activePreset.name}"`,
+          {
+            primaryTone: activePreset.primaryTone,
+            secondaryTone: activePreset.secondaryTone,
+          },
+        )
 
         // Select topic normally (or could bias based on tone in future)
         selectedTopic = character.topics?.[Math.floor(Math.random() * character.topics.length)]
@@ -611,7 +611,8 @@ export class TwitterPostClient {
         // No preset: use current random selection (backward compatible)
         logger.info(`🎲 No active tone preset, using random topic/adjective selection`)
         selectedTopic = character.topics?.[Math.floor(Math.random() * character.topics.length)]
-        selectedAdjective = character.adjectives?.[Math.floor(Math.random() * character.adjectives.length)]
+        selectedAdjective =
+          character.adjectives?.[Math.floor(Math.random() * character.adjectives.length)]
       }
 
       // Determine if we should use all topics and adjectives for user content
@@ -633,13 +634,15 @@ export class TwitterPostClient {
       // Defensive check: ensure min <= max (fix bad data from old bug)
       if (minLength > maxLength) {
         logger.warn(
-          `Twitter post constraints had min > max (${minLength} > ${maxLength}). Using defaults.`
+          `Twitter post constraints had min > max (${minLength} > ${maxLength}). Using defaults.`,
         )
         minLength = 60
         maxLength = 280
       }
 
-      logger.debug(`[TwitterPostClient] Post length constraints: raw(${rawMinLength}-${rawMaxLength}) → adjusted(${minLength}-${maxLength})`)
+      logger.debug(
+        `[TwitterPostClient] Post length constraints: raw(${rawMinLength}-${rawMaxLength}) → adjusted(${minLength}-${maxLength})`,
+      )
 
       const postSchema = z.object({
         post: z.string(),
@@ -681,12 +684,12 @@ export class TwitterPostClient {
 
       // Determine ephemeral context: use provided OR fetch persisted from database
       let ephemeralContext = providedEphemeralContext || undefined
-      
+
       // If no ephemeral context provided, check for persisted context in database
       if (!ephemeralContext && character.ephemeralContext) {
         const expiresAt = new Date(character.ephemeralContext.expiresAt)
         const now = new Date()
-        
+
         if (expiresAt > now) {
           ephemeralContext = character.ephemeralContext.text
           logger.info("[TwitterPostClient] Using persisted ephemeral context", {
@@ -704,10 +707,10 @@ export class TwitterPostClient {
         selectedTopic && selectedAdjective
           ? `${selectedTopic} ${selectedAdjective} insights`
           : selectedTopic
-          ? `${selectedTopic} insights`
-          : selectedAdjective
-          ? `${selectedAdjective} content insights`
-          : "general knowledge insights"
+            ? `${selectedTopic} insights`
+            : selectedAdjective
+              ? `${selectedAdjective} content insights`
+              : "general knowledge insights"
 
       let knowledgeSnippets: KnowledgeSnippet[] = []
       let knowledgeSourceMap: KnowledgeCitation[] = []
@@ -721,8 +724,8 @@ export class TwitterPostClient {
               ? 10
               : 8
             : effectiveKnowledgeMode === "strict"
-            ? 8
-            : 6
+              ? 8
+              : 6
 
         try {
           const knowledgeAdapter = new KnowledgeBaseAdapter(this.memoryAdapter || undefined)
@@ -897,7 +900,12 @@ ${docKnowledge}
               agentId: this.agentData.id,
               userId: this.agentData.userId ?? undefined,
               flowType: "agent-workflow",
-              tags: ["sigma-engine", "channel:twitter", "operation:compose", `kb:${effectiveKnowledgeMode}`],
+              tags: [
+                "sigma-engine",
+                "channel:twitter",
+                "operation:compose",
+                `kb:${effectiveKnowledgeMode}`,
+              ],
             },
           })
           const llmDuration = Date.now() - llmStartTime
@@ -963,7 +971,10 @@ ${docKnowledge}
           const minWithTolerance = minLength * (1 - tolerance)
           const maxWithTolerance = maxLength * (1 + tolerance)
 
-          if (generatedPost.length >= minWithTolerance && generatedPost.length <= maxWithTolerance) {
+          if (
+            generatedPost.length >= minWithTolerance &&
+            generatedPost.length <= maxWithTolerance
+          ) {
             success = true
             if (generatedPost.length < minLength || generatedPost.length > maxLength) {
               logger.info(
@@ -1018,10 +1029,10 @@ ${docKnowledge}
         try {
           const { ToneVariantGenerator } = await import("../../services/ToneVariantGenerator")
           const { ToneAnalyticsTracker } = await import("../../services/ToneAnalyticsTracker")
-          
+
           const toneGenerator = new ToneVariantGenerator()
           const analyticsTracker = new ToneAnalyticsTracker()
-          
+
           const toneVariants = await toneGenerator.generateToneVariants({
             agentData: this.agentData,
             character,
@@ -1044,19 +1055,19 @@ ${docKnowledge}
             lengthType: variant.lengthType,
             knowledgeCitations: [],
           }))
-          
+
           logger.info(`✅ TONE VARIANTS GENERATED: ${variations.length} variants`, {
-            tones: variations.map(v => v.tone?.label),
+            tones: variations.map((v) => v.tone?.label),
           })
-          
+
           // Add original post as first variation with tone preset metadata (if used)
           let originalToneMetadata: any
-          
+
           if (activePreset) {
             // Use the platform-specific override if available, otherwise use base distribution
             const platformOverride = activePreset.platformOverrides?.twitter
             const toneDistribution = platformOverride || activePreset.toneDistribution
-            
+
             originalToneMetadata = {
               label: "original",
               description: `Generated using the ${activePreset.name} tone profile`,
@@ -1069,7 +1080,7 @@ ${docKnowledge}
               syntaxPreference: `${activePreset.primaryTone} tone via preset`,
               emojiPreference: "none" as const,
             }
-            
+
             logger.info(`📊 Original post metadata includes tone preset: "${activePreset.name}"`, {
               distribution: toneDistribution,
             })
@@ -1087,10 +1098,12 @@ ${docKnowledge}
               syntaxPreference: "Default character style",
               emojiPreference: "none" as const,
             }
-            
-            logger.info(`📊 Original post metadata: default tone (${selectedAdjective || "default"})`)
+
+            logger.info(
+              `📊 Original post metadata: default tone (${selectedAdjective || "default"})`,
+            )
           }
-          
+
           variations.unshift({
             content: generatedPost,
             thought,
@@ -1137,7 +1150,9 @@ ${docKnowledge}
               ...(imageData.length > 0 ? ["has_image"] : []),
               ...(variations.length > 0 ? ["has_variations"] : []),
               ...(knowledgeCitations.length > 0 ? ["has_knowledge_citations"] : []),
-              ...(effectiveKnowledgeMode !== "off" ? [`kb_grounding_${effectiveKnowledgeMode}`] : []),
+              ...(effectiveKnowledgeMode !== "off"
+                ? [`kb_grounding_${effectiveKnowledgeMode}`]
+                : []),
             ],
             generateEmbedding: true,
           })
@@ -1205,242 +1220,6 @@ ${docKnowledge}
       logger.error("Failed to generate Twitter post:", error)
       throw error
     }
-  }
-
-  /**
-   * Build enhanced prompt with multi-modal memories and structured context
-   */
-  private async buildEnhancedPostGenerationPromptV2(
-    character: InferSelectModel<typeof charactersTable>,
-    selectedTopic: string | null,
-    selectedAdjective: string | null,
-    useAllTopicsAndAdjectives: boolean,
-    userContent?: string,
-    minLength?: number,
-    maxLength?: number,
-    imageContext?: string,
-  ): Promise<string> {
-    const bioText = Array.isArray(character.bio) ? character.bio.join(" ") : character.bio
-    const loreText = character.lore?.join(" ") || ""
-
-    let memorySections: string[] = []
-    if (this.memoryAdapter) {
-      const fiveRecentPosts = await this.memoryAdapter.searchMemories({
-        agentId: this.agentData.id,
-        action: "post",
-        limit: 5,
-        orderBy: "recency",
-      })
-      const fiveRejectedPosts = await this.memoryAdapter.searchMemories({
-        agentId: this.agentData.id,
-        action: "post",
-        limit: 10,
-        orderBy: "recency",
-        status: "rejected",
-      })
-      const fiveRelevantPosts = await this.memoryAdapter.searchMemories({
-        agentId: this.agentData.id,
-        action: "post",
-        limit: 5,
-        orderBy: "relevance",
-        query: `Post about ${selectedTopic} with a ${selectedAdjective} tone/perspective`,
-      })
-
-      logger.info(
-        "recent feedback: " +
-          fiveRejectedPosts.memories.map((memory) => memory.feedback?.reason).join("\n"),
-      )
-
-      if (fiveRecentPosts.memories.length > 0) {
-        memorySections.push(`Do not repeat content from the recent posts
-        <recent_posts>
-        ${fiveRecentPosts.memories.map((memory) => `<post>${memory.content}</post>`).join("\n")}
-        </recent_posts>`)
-      }
-      if (fiveRejectedPosts.memories.length > 0) {
-        memorySections.push(`These posts were rejected by the user, if the user provided a reason, it is given, use it to avoid more rejections.
-        <rejected_posts>
-        ${fiveRejectedPosts.memories.map((memory) => `<post>${memory.content}${memory.feedback?.reason ? ` Feedback: "${memory.feedback.reason}"` : ""}</post>`).join("\n")}
-        </rejected_posts>`)
-      }
-      if (fiveRelevantPosts.memories.length > 0) {
-        memorySections.push(`These posts are relevant to the topic and tone/perspective, use them to understand the user's preferences. Your post should be unique from these posts.
-        <relevant_posts>
-        ${fiveRelevantPosts.memories.map((memory) => `<post>${memory.content}</post>`).join("\n")}
-        </relevant_posts>`)
-      }
-
-      // Get relevant document knowledge (low weight, topic-triggered)
-      const relevantDocumentKnowledge = await this.memoryAdapter.searchMemories({
-        agentId: this.agentData.id,
-        action: "knowledge",
-        platform: "document",
-        limit: 3, // Keep it light - only 3 most relevant chunks
-        orderBy: "relevance",
-        query: `${selectedTopic} ${selectedAdjective} knowledge insights`,
-      })
-
-      // Add document knowledge as supplementary context (low weight)
-      if (relevantDocumentKnowledge.memories.length > 0) {
-        const docKnowledge = relevantDocumentKnowledge.memories
-          .map((memory) => {
-            const importanceTag =
-              memory.tags?.find((tag) => tag.startsWith("importance:"))?.split(":")[1] || "medium"
-            const sourceTag =
-              memory.tags?.find((tag) => tag.startsWith("source:"))?.split(":")[1] || "document"
-            return `[${importanceTag.toUpperCase()}] ${memory.content} (Source: ${sourceTag})`
-          })
-          .join("\n")
-
-        memorySections.push(`You may reference relevant knowledge from your uploaded documents if it naturally fits the topic. This is supplementary context - don't force it into every post.
-        <document_knowledge>
-        ${docKnowledge}
-        </document_knowledge>`)
-      }
-
-      logger.debug(
-        `Adjective: ${selectedAdjective} Topic: ${selectedTopic} We got memory text: ` +
-          memorySections.join("\n"),
-      )
-    }
-
-    // Handle topics and adjectives based on mode
-    let topicsText: string
-    let adjectivesText: string
-    let focusInstruction: string
-
-    if (useAllTopicsAndAdjectives) {
-      topicsText = character.topics?.join(", ") || ""
-      adjectivesText = character.adjectives?.join(", ") || ""
-
-      if (imageContext) {
-        focusInstruction = userContent
-          ? `Create a post about the images I'm sharing along with this context: "${userContent}". Use your expertise and perspective to provide valuable insights about the images.`
-          : "Create a post about the images I'm sharing. Use your expertise and perspective to provide valuable insights about what you see."
-      } else {
-        focusInstruction = userContent
-          ? `Create a post about: "${userContent}". Use your expertise and perspective to provide valuable insights on this topic.`
-          : "Create a post on any topic that interests you."
-      }
-    } else {
-      topicsText = selectedTopic || ""
-      adjectivesText = selectedAdjective || ""
-      focusInstruction = `Create a post about "${selectedTopic}" with a ${selectedAdjective} tone/perspective.`
-    }
-
-    const postExamples = character.postExamples?.slice(0, 3).join("\n- ") || ""
-
-    // Get style guidelines
-    const styleAll = character.style?.all?.join(", ") || ""
-    const stylePost = character.style?.post?.join(", ") || ""
-
-    return `You are ${character.name}, creating a Twitter post that reflects your unique voice and perspective. Your post must be less than 280 characters.
-
-<character>
-<name>${character.name}</name>
-<bio>${bioText}</bio>
-<lore>${loreText}</lore>
-<topics>${topicsText}</topics>
-<adjectives>${adjectivesText}</adjectives>
-<style_guidelines>${styleAll} ${stylePost}</style_guidelines>
-</character>
-
-<post_examples>
-${postExamples}
-</post_examples>
-
-${memorySections.length > 0 ? `<memories>\n${memorySections.join("\n")}\n</memories>` : ""}
-
-${imageContext ? `\n<images>\n${imageContext}\n</images>` : ""}
-
-<task>
-${focusInstruction}
-</task>
-
-<requirements>
-- YOUR POST CONTENT MUST BE LESS THAN 280 CHARACTERS !! IMPORTANT
-- Write a Twitter post in ${character.name}'s voice and style
-- The post should be engaging and authentic to the character
-- CRITICAL: Follow all constraints and avoid patterns mentioned in the constraints section
-- CRITICAL: Pay attention to topic preferences and style guidelines from user feedback
-- Use insights from your bio, lore, and areas of expertise
-- Keep it concise and impactful for a social media audience
-- Length: ${minLength}-${maxLength} characters (Twitter has strict limits)
-- DO NOT copy or closely paraphrase the recent posts listed above
-- First think about what you want to communicate, then write the post
-- Make every character count - Twitter posts should be punchy and memorable
-- Apply the rules listed above and avoid the patterns mentioned
-- Track which rules you applied and which patterns you avoided
-- YOUR POST CONTENT MUST BE LESS THAN 280 CHARACTERS !! IMPORTANT
-
-STYLE REQUIREMENTS:
-• SHOULD use clear, simple language.
-• SHOULD be spartan and informative.
-• SHOULD use short, impactful sentences.
-• SHOULD use active voice; avoid passive voice.
-• SHOULD use bullet point lists in social media posts.
-• SHOULD use data and examples to support claims when possible.
-• SHOULD use "you" and "your" to directly address the reader.
-• AVOID using em dashes (—) anywhere in your response. Use only commas, periods, or other standard punctuation. If you need to connect ideas, use a period or a semicolon, but never an em dash.
-• AVOID constructions like "...not just this, but also this".
-• AVOID metaphors and clichés.
-• AVOID generalizations.
-• AVOID common setup language in any sentence, including: in conclusion, in closing, etc.
-• AVOID output warnings or notes, just the output requested.
-• AVOID unnecessary adjectives and adverbs.
-• AVOID hashtags.
-• AVOID semicolons.
-• AVOID markdown.
-• AVOID asterisks.
-• AVOID these words: "can, may, just, that, very, really, literally, actually, certainly, probably, basically, could, maybe, delve, embark, enlightening, esteemed, shed light, craft, crafting, imagine, realm, game-changer, unlock, discover, skyrocket, abyss, not alone, in a world where, revolutionize, disruptive, utilize, utilizing, dive deep, tapestry, illuminate, unveil, pivotal, intricate, elucidate, hence, furthermore, realm, however, harness, exciting, groundbreaking, cutting-edge, remarkable, it, remains to be seen, glimpse into, navigating, landscape, stark, testament, in summary, in conclusion, moreover, boost, skyrocketing, opened up, powerful, inquiries, ever-evolving
-
-Most responses should be 1-2 sentences max. Sound human and don't use dashes or you will fail the game. Have a personality and talk like people do on Twitter.</requirements>
-
-Respond with your post, thought process, and metadata about rules applied and patterns avoided. When responding about rules applied and patterns avoided, respond with a single dimensional list.`
-  }
-
-  /**
-   * Build prompt for generating variations of the original post
-   */
-  private buildVariationsPrompt(
-    character: InferSelectModel<typeof charactersTable>,
-    originalPost: string,
-    originalThought: string,
-    selectedTopic: string | null,
-    selectedAdjective: string | null,
-    minLength: number,
-    maxLength: number,
-  ): string {
-    const bioText = Array.isArray(character.bio) ? character.bio.join(" ") : character.bio
-    const characterName = character.name
-
-    return `You are ${characterName}. You've just created this Twitter post:
-
-<original_post>
-${originalPost}
-</original_post>
-
-<original_thought>
-${originalThought}
-</original_thought>
-
-Now create 4 variations of this post that maintain the same core message but offer different approaches:
-
-1. A shorter, more concise version (${Math.floor(minLength * 0.8)}-${Math.floor(maxLength * 0.8)} chars)
-2. A standard variation with slightly different wording and perspective
-3. A longer, more detailed version (up to ${maxLength} chars)
-4. An alternative angle or framing of the same topic
-
-<requirements>
-- Each variation must stay true to ${characterName}'s voice and character
-- Maintain the core message and intent of the original post
-- Ensure each variation feels natural and not forced
-- Each must be within Twitter's character limits
-- Provide distinct value - not just minor word changes
-- Include metadata about the style and objectives of each variation
-</requirements>
-
-Create variations that give the user meaningful options to choose from.`
   }
 
   /**
@@ -1591,7 +1370,7 @@ Create variations that give the user meaningful options to choose from.`
       const oauthFailurePatterns = [
         "invalid_token",
         "token_expired",
-        "invalid_grant", 
+        "invalid_grant",
         "invalid_client",
         "token_revoked",
         "authorization_revoked",
@@ -1682,13 +1461,13 @@ Create variations that give the user meaningful options to choose from.`
 
       // Check if this is an OAuth error that requires re-authentication
       const lowerErrorMessage = errorMessage.toLowerCase()
-      
+
       // ONLY actual OAuth errors that require re-authentication (conservative approach)
       // Removed broad patterns like "unauthorized", "forbidden", "access denied" that could be temporary
       const oauthFailurePatterns = [
         "invalid_token",
         "token_expired",
-        "invalid_grant", 
+        "invalid_grant",
         "invalid_client",
         "token_revoked",
         "authorization_revoked",
@@ -1747,20 +1526,9 @@ Create variations that give the user meaningful options to choose from.`
     }
 
     // Check if agent is engagement-only (cannot post)
-    if (process.env.USE_FLOWGLAD === "true" && this.agentData.userId) {
-      try {
-        const { isAgentLimited } = await import("../../services/flowglad")
-        const isLimited = await isAgentLimited(this.agentData.userId, this.agentData.id)
-        if (isLimited) {
-          logger.info("Agent is engagement-only, skipping posting interval setup", {
-            agentId: this.agentData.id,
-            userId: this.agentData.userId,
-          })
-          return
-        }
-      } catch (error) {
-        logger.error("Failed to check if agent is limited, continuing with posting setup:", error)
-      }
+    if (this.agentData.type === "engagement_only") {
+      logger.info("Agent is engagement-only, skipping posting interval setup")
+      return
     }
 
     // Use DatabaseScheduler if available, otherwise fallback to setInterval
@@ -1897,7 +1665,12 @@ Create variations that give the user meaningful options to choose from.`
     actionId?: string,
     generateAIImages: boolean = false,
     aiImageCount: number = 1,
-    aiImageModel: "dall-e-3" | "gpt-image-1" | "flux-pro" | "flux-dev" | "flux-schnell" = "dall-e-3",
+    aiImageModel:
+      | "dall-e-3"
+      | "gpt-image-1"
+      | "flux-pro"
+      | "flux-dev"
+      | "flux-schnell" = "dall-e-3",
     customImagePrompt: string = "",
     knowledgeGroundingEnabled?: boolean,
     knowledgeGroundingMode: KnowledgeGroundingMode = "loose",
@@ -1945,20 +1718,14 @@ Create variations that give the user meaningful options to choose from.`
         mode: knowledgeGroundingMode,
       }
 
-      const {
-        post,
-        memoryId,
-        variations,
-        thought,
-        knowledgeCitations,
-        imageData,
-      } = await this.handleCreatePost(
-        userContent,
-        generateVariations,
-        analyzeImages,
-        manualGroundingOverride,
-        ephemeralContext,
-      )
+      const { post, memoryId, variations, thought, knowledgeCitations, imageData } =
+        await this.handleCreatePost(
+          userContent,
+          generateVariations,
+          analyzeImages,
+          manualGroundingOverride,
+          ephemeralContext,
+        )
 
       if (imageData && imageData.length > 0) {
         logger.info("📸 Manual post generated with media:", {
@@ -1978,15 +1745,15 @@ Create variations that give the user meaningful options to choose from.`
       // Handle single post generation for placeholder actions (actionId without variations)
       if (actionId && !generateVariations) {
         logger.info(`Generating content for placeholder Twitter post action ${actionId}`)
-        
+
         const existingAction = await db.query.actionsTable.findFirst({
           where: eq(actionsTable.id, actionId),
         })
-        
+
         if (!existingAction) {
           throw new Error(`Action not found: ${actionId}`)
         }
-        
+
         // Check action type and client from the action table, not from data
         if (existingAction.client !== "twitter") {
           throw new Error("Action is not a Twitter action")
@@ -1994,12 +1761,13 @@ Create variations that give the user meaningful options to choose from.`
         if (existingAction.type !== "post") {
           throw new Error("Action is not a post")
         }
-        
+
         const existingActionData = existingAction.data as Action
-        
+
         // Update the action with generated content, removing placeholder flag
         // Remove placeholder-specific fields and ensure proper data structure
-        const { placeholder, actionType, slotType, note, ...restActionData } = existingActionData as any
+        const { placeholder, actionType, slotType, note, ...restActionData } =
+          existingActionData as any
         const updatedData = {
           client: existingAction.client, // Ensure client is set
           type: existingAction.type, // Add type from action table (not from data)
@@ -2012,21 +1780,21 @@ Create variations that give the user meaningful options to choose from.`
               objectives: ["Auto-generated content for placeholder"],
               isOriginal: true,
               knowledgeCitations,
-            }
+            },
           ],
           selectedIndex: 0,
           imageData: imageData,
         }
-        
+
         await db
           .update(actionsTable)
           .set({
             data: updatedData as any,
           })
           .where(eq(actionsTable.id, actionId))
-        
+
         logger.info(`✅ Successfully generated content for placeholder Twitter post ${actionId}`)
-        
+
         return {
           actionId: actionId,
           post: post,
@@ -2041,7 +1809,7 @@ Create variations that give the user meaningful options to choose from.`
         if (!existingAction) {
           throw new Error("Action not found")
         }
-        
+
         // Check action type and client from the action table, not from data
         if (existingAction.client !== "twitter") {
           throw new Error("Action is not a Twitter action")
@@ -2049,27 +1817,41 @@ Create variations that give the user meaningful options to choose from.`
         if (existingAction.type !== "post") {
           throw new Error("Action is not a post")
         }
-        
+
         const existingActionData = existingAction.data as Action
 
-      
-
         // Generate AI images if requested - for EACH variation
-        logger.info(`🔍 IMAGE GENERATION CHECK: generateAIImages=${generateAIImages}, aiImageCount=${aiImageCount}`)
+        logger.info(
+          `🔍 IMAGE GENERATION CHECK: generateAIImages=${generateAIImages}, aiImageCount=${aiImageCount}`,
+        )
         if (generateAIImages && aiImageCount > 0) {
-          logger.info(`🎨 Starting AI image generation for ${variations.length + 1} variations with ${aiImageCount} image(s) each`)
+          logger.info(
+            `🎨 Starting AI image generation for ${variations.length + 1} variations with ${aiImageCount} image(s) each`,
+          )
           try {
             // Generate images for the original post
-            const originalImages = await this.generateImagesFromPost(post, aiImageCount, aiImageModel, customImagePrompt)
+            const originalImages = await this.generateImagesFromPost(
+              post,
+              aiImageCount,
+              aiImageModel,
+              customImagePrompt,
+            )
             logger.info(`🎨 Generated ${originalImages.length} images for original post`)
-            
+
             // Generate images for each variation
             const variationsWithImages = await Promise.all(
               variations.map(async (v: any, index: number) => {
                 try {
                   const varContent = v.post || v.content
-                  logger.info(`🎨 Generating images for variation ${index + 1}: "${varContent.substring(0, 50)}..."`)
-                  const varImages = await this.generateImagesFromPost(varContent, aiImageCount, aiImageModel, customImagePrompt)
+                  logger.info(
+                    `🎨 Generating images for variation ${index + 1}: "${varContent.substring(0, 50)}..."`,
+                  )
+                  const varImages = await this.generateImagesFromPost(
+                    varContent,
+                    aiImageCount,
+                    aiImageModel,
+                    customImagePrompt,
+                  )
                   logger.info(`🎨 Generated ${varImages.length} images for variation ${index + 1}`)
                   return {
                     content: varContent,
@@ -2079,7 +1861,7 @@ Create variations that give the user meaningful options to choose from.`
                     objectives: v.objectives,
                     lengthType: v.lengthType,
                     imageData: varImages,
-                  knowledgeCitations: TwitterPostClient.normalizeCitations(v.knowledgeCitations),
+                    knowledgeCitations: TwitterPostClient.normalizeCitations(v.knowledgeCitations),
                   }
                 } catch (error) {
                   logger.error(`❌ Failed to generate images for variation ${index + 1}:`, error)
@@ -2091,12 +1873,12 @@ Create variations that give the user meaningful options to choose from.`
                     objectives: v.objectives,
                     lengthType: v.lengthType,
                     imageData: [],
-                  knowledgeCitations: TwitterPostClient.normalizeCitations(v.knowledgeCitations),
+                    knowledgeCitations: TwitterPostClient.normalizeCitations(v.knowledgeCitations),
                   }
                 }
-              })
+              }),
             )
-            
+
             // Variations already include the original at index 0, map them with images
             const allVariationsWithImages = variations.map((v: any, index: number) => ({
               content: v.content,
@@ -2106,10 +1888,11 @@ Create variations that give the user meaningful options to choose from.`
               objectives: v.objectives,
               lengthType: v.lengthType,
               isOriginal: v.isOriginal,
-              imageData: index === 0 ? originalImages : (variationsWithImages[index - 1]?.imageData || []),
+              imageData:
+                index === 0 ? originalImages : variationsWithImages[index - 1]?.imageData || [],
               knowledgeCitations: v.knowledgeCitations || [],
             }))
-            
+
             // Update action with original images and variations with their own images
             const updateResult = await db
               .update(actionsTable)
@@ -2122,7 +1905,7 @@ Create variations that give the user meaningful options to choose from.`
               })
               .where(eq(actionsTable.id, actionId))
               .returning()
-            
+
             // Track tone analytics for generated variants
             if (allVariationsWithImages.some((v: any) => v.tone?.label)) {
               try {
@@ -2135,19 +1918,25 @@ Create variations that give the user meaningful options to choose from.`
                   "twitter",
                 )
               } catch (trackError) {
-                logger.warn("Failed to track tone variant generation in bypass", { error: trackError })
+                logger.warn("Failed to track tone variant generation in bypass", {
+                  error: trackError,
+                })
               }
             }
-            
-            logger.info(`✅ Successfully attached images to all ${variationsWithImages.length + 1} variations`)
+
+            logger.info(
+              `✅ Successfully attached images to all ${variationsWithImages.length + 1} variations`,
+            )
           } catch (error) {
             logger.error("❌ Failed to generate AI images:", error)
-            logger.error("❌ Error stack:", error instanceof Error ? error.stack : 'No stack trace')
+            logger.error("❌ Error stack:", error instanceof Error ? error.stack : "No stack trace")
             // Don't fail the entire post creation if image generation fails
           }
         } else {
-          logger.info(`⏭️ Skipping AI image generation (generateAIImages=${generateAIImages}, aiImageCount=${aiImageCount})`)
-          
+          logger.info(
+            `⏭️ Skipping AI image generation (generateAIImages=${generateAIImages}, aiImageCount=${aiImageCount})`,
+          )
+
           // Variations already include the original at index 0, just map them
           const allVariations = variations.map((v: any) => ({
             content: v.content,
@@ -2159,7 +1948,7 @@ Create variations that give the user meaningful options to choose from.`
             isOriginal: v.isOriginal,
             knowledgeCitations: v.knowledgeCitations || [],
           }))
-          
+
           await db
             .update(actionsTable)
             .set({
@@ -2169,7 +1958,7 @@ Create variations that give the user meaningful options to choose from.`
               } as any,
             })
             .where(eq(actionsTable.id, actionId))
-          
+
           // Track tone analytics for generated variants
           if (allVariations.some((v: any) => v.tone?.label)) {
             try {
@@ -2187,7 +1976,9 @@ Create variations that give the user meaningful options to choose from.`
                 tones: allVariations.map((v: any) => v.tone?.label).filter(Boolean),
               })
             } catch (trackError) {
-              logger.warn("Failed to track tone variant generation in bypass", { error: trackError })
+              logger.warn("Failed to track tone variant generation in bypass", {
+                error: trackError,
+              })
             }
           }
         }
@@ -2231,7 +2022,9 @@ Create variations that give the user meaningful options to choose from.`
                         style: v.style,
                         objectives: v.objectives,
                         lengthType: v.lengthType,
-                        knowledgeCitations: TwitterPostClient.normalizeCitations(v.knowledgeCitations),
+                        knowledgeCitations: TwitterPostClient.normalizeCitations(
+                          v.knowledgeCitations,
+                        ),
                       })),
                     ]
                   : [
@@ -2297,7 +2090,9 @@ Create variations that give the user meaningful options to choose from.`
                         style: v.style,
                         objectives: v.objectives,
                         lengthType: v.lengthType,
-                        knowledgeCitations: TwitterPostClient.normalizeCitations(v.knowledgeCitations),
+                        knowledgeCitations: TwitterPostClient.normalizeCitations(
+                          v.knowledgeCitations,
+                        ),
                       })),
                     ]
                   : [
@@ -2323,7 +2118,7 @@ Create variations that give the user meaningful options to choose from.`
           type: actionResult[0].type,
           data: actionResult[0].data,
         })
-        
+
         // Track tone analytics for generated variants
         if (variations && variations.length > 0 && variations.some((v: any) => v.tone?.label)) {
           try {
@@ -2339,23 +2134,39 @@ Create variations that give the user meaningful options to choose from.`
             logger.warn("Failed to track tone variant generation", { error: trackError })
           }
         }
-        
+
         // Generate AI images if requested - for EACH variation if variations exist
-        logger.info(`🔍 IMAGE GENERATION CHECK (pending): generateAIImages=${generateAIImages}, aiImageCount=${aiImageCount}, customPrompt="${customImagePrompt}", hasVariations=${variations && variations.length > 0}`)
+        logger.info(
+          `🔍 IMAGE GENERATION CHECK (pending): generateAIImages=${generateAIImages}, aiImageCount=${aiImageCount}, customPrompt="${customImagePrompt}", hasVariations=${variations && variations.length > 0}`,
+        )
         if (generateAIImages && aiImageCount > 0 && variations && variations.length > 0) {
-          logger.info(`🎨 Starting AI image generation for ${variations.length + 1} variations with ${aiImageCount} image(s) each`)
+          logger.info(
+            `🎨 Starting AI image generation for ${variations.length + 1} variations with ${aiImageCount} image(s) each`,
+          )
           try {
             // Generate images for the original post
-            const originalImages = await this.generateImagesFromPost(post, aiImageCount, aiImageModel, customImagePrompt)
+            const originalImages = await this.generateImagesFromPost(
+              post,
+              aiImageCount,
+              aiImageModel,
+              customImagePrompt,
+            )
             logger.info(`🎨 Generated ${originalImages.length} images for original post`)
-            
+
             // Generate images for each variation
             const variationsWithImages = await Promise.all(
               variations.map(async (v: any, index: number) => {
                 try {
                   const varContent = v.post || v.content
-                  logger.info(`🎨 Generating images for variation ${index + 1}: "${varContent.substring(0, 50)}..."`)
-                  const varImages = await this.generateImagesFromPost(varContent, aiImageCount, aiImageModel, customImagePrompt)
+                  logger.info(
+                    `🎨 Generating images for variation ${index + 1}: "${varContent.substring(0, 50)}..."`,
+                  )
+                  const varImages = await this.generateImagesFromPost(
+                    varContent,
+                    aiImageCount,
+                    aiImageModel,
+                    customImagePrompt,
+                  )
                   logger.info(`🎨 Generated ${varImages.length} images for variation ${index + 1}`)
                   return {
                     content: varContent,
@@ -2376,9 +2187,9 @@ Create variations that give the user meaningful options to choose from.`
                     imageData: [],
                   }
                 }
-              })
+              }),
             )
-            
+
             // Update action with original images and variations with their own images
             const updateResult = await db
               .update(actionsTable)
@@ -2404,23 +2215,34 @@ Create variations that give the user meaningful options to choose from.`
               })
               .where(eq(actionsTable.id, actionResult[0].id))
               .returning()
-            
-            logger.info(`✅ Successfully attached images to all ${variationsWithImages.length + 1} variations`)
+
+            logger.info(
+              `✅ Successfully attached images to all ${variationsWithImages.length + 1} variations`,
+            )
           } catch (error) {
             logger.error("❌ Failed to generate AI images:", error)
-            logger.error("❌ Error stack:", error instanceof Error ? error.stack : 'No stack trace')
+            logger.error("❌ Error stack:", error instanceof Error ? error.stack : "No stack trace")
             // Don't fail the entire post creation if image generation fails
           }
         } else if (generateAIImages && aiImageCount > 0) {
           // No variations, just generate for single post
-          logger.info(`🎨 Starting AI image generation for ${aiImageCount} image(s) from post: "${post}"`)
+          logger.info(
+            `🎨 Starting AI image generation for ${aiImageCount} image(s) from post: "${post}"`,
+          )
           try {
-            const generatedImages = await this.generateImagesFromPost(post, aiImageCount, aiImageModel, customImagePrompt)
+            const generatedImages = await this.generateImagesFromPost(
+              post,
+              aiImageCount,
+              aiImageModel,
+              customImagePrompt,
+            )
             logger.info(`🎨 Generated images result:`, JSON.stringify(generatedImages, null, 2))
-            
+
             if (generatedImages && generatedImages.length > 0) {
-              logger.info(`🎨 Updating pending action ${actionResult[0].id} with ${generatedImages.length} images`)
-              
+              logger.info(
+                `🎨 Updating pending action ${actionResult[0].id} with ${generatedImages.length} images`,
+              )
+
               // Update the action with generated images
               const updateResult = await db
                 .update(actionsTable)
@@ -2436,19 +2258,23 @@ Create variations that give the user meaningful options to choose from.`
                 })
                 .where(eq(actionsTable.id, actionResult[0].id))
                 .returning()
-              
-              logger.info(`✅ Successfully attached ${generatedImages.length} AI-generated images to pending action ${actionResult[0].id}`)
+
+              logger.info(
+                `✅ Successfully attached ${generatedImages.length} AI-generated images to pending action ${actionResult[0].id}`,
+              )
               logger.info(`✅ Updated action data:`, JSON.stringify(updateResult[0]?.data, null, 2))
             } else {
               logger.warn(`⚠️ No images were generated (empty result)`)
             }
           } catch (error) {
             logger.error("❌ Failed to generate AI images:", error)
-            logger.error("❌ Error stack:", error instanceof Error ? error.stack : 'No stack trace')
+            logger.error("❌ Error stack:", error instanceof Error ? error.stack : "No stack trace")
             // Don't fail the entire post creation if image generation fails
           }
         } else {
-          logger.info(`⏭️ Skipping AI image generation for pending action (generateAIImages=${generateAIImages}, aiImageCount=${aiImageCount})`)
+          logger.info(
+            `⏭️ Skipping AI image generation for pending action (generateAIImages=${generateAIImages}, aiImageCount=${aiImageCount})`,
+          )
         }
 
         return {
@@ -2530,21 +2356,31 @@ Create variations that give the user meaningful options to choose from.`
     }
   }
 
-  private async generateImagesFromPost(postContent: string, imageCount: number, model: "dall-e-3" | "gpt-image-1" | "flux-pro" | "flux-dev" | "flux-schnell" = "dall-e-3", customPrompt?: string): Promise<Array<{ id: string; url: string }>> {
+  private async generateImagesFromPost(
+    postContent: string,
+    imageCount: number,
+    model: "dall-e-3" | "gpt-image-1" | "flux-pro" | "flux-dev" | "flux-schnell" = "dall-e-3",
+    customPrompt?: string,
+  ): Promise<Array<{ id: string; url: string }>> {
     try {
-      logger.info(`🎨 [generateImagesFromPost] Starting for post: "${postContent}", count: ${imageCount}`)
+      logger.info(
+        `🎨 [generateImagesFromPost] Starting for post: "${postContent}", count: ${imageCount}`,
+      )
       logger.info(`🎨 [generateImagesFromPost] Express API URL: ${process.env.EXPRESS_API_URL}`)
-      logger.info(`🎨 [generateImagesFromPost] User ID: ${this.agentData.userId}, Agent ID: ${this.agentData.id}`)
-      
+      logger.info(
+        `🎨 [generateImagesFromPost] User ID: ${this.agentData.userId}, Agent ID: ${this.agentData.id}`,
+      )
+
       // Use custom prompt if provided, otherwise use LLM to analyze post
       let imagePrompt: string
-      
+
       if (customPrompt && customPrompt.trim()) {
         logger.info("🎨 [generateImagesFromPost] Using custom prompt provided by user")
         imagePrompt = customPrompt
       } else {
         logger.info("🎨 [generateImagesFromPost] Calling LLM to analyze post...")
-        const llmResponse = await callLLM(`Analyze this social media post and create a visual concept for an image:
+        const llmResponse = await callLLM(
+          `Analyze this social media post and create a visual concept for an image:
 
 Post: "${postContent}"
 
@@ -2554,13 +2390,15 @@ Create a specific, descriptive image prompt that:
 3. Is professional and engaging
 4. Matches a corporate/professional aesthetic
 
-Return ONLY the image prompt, nothing else.`, {
-          apiKey: process.env.OPENAI_API_KEY || "",
-          maxTokens: 150,
-          temperature: 0.7,
-          provider: "openai",
-        })
-        imagePrompt = (typeof llmResponse === 'string' ? llmResponse : "") || ""
+Return ONLY the image prompt, nothing else.`,
+          {
+            apiKey: process.env.OPENAI_API_KEY || "",
+            maxTokens: 150,
+            temperature: 0.7,
+            provider: "openai",
+          },
+        )
+        imagePrompt = (typeof llmResponse === "string" ? llmResponse : "") || ""
       }
 
       logger.info(`🎨 [generateImagesFromPost] Using prompt: "${imagePrompt}"`)
@@ -2568,7 +2406,7 @@ Return ONLY the image prompt, nothing else.`, {
       // Call image generation API via Express API
       const apiUrl = `${process.env.EXPRESS_API_URL}/images/generate`
       logger.info(`🎨 [generateImagesFromPost] Calling Express API: ${apiUrl}`)
-      
+
       const response = await fetch(apiUrl, {
         method: "POST",
         headers: {
@@ -2587,16 +2425,18 @@ Return ONLY the image prompt, nothing else.`, {
       })
 
       logger.info(`🎨 [generateImagesFromPost] Response status: ${response.status}`)
-      
+
       if (!response.ok) {
         const errorText = await response.text()
-        logger.error(`❌ [generateImagesFromPost] API returned error ${response.status}: ${errorText}`)
+        logger.error(
+          `❌ [generateImagesFromPost] API returned error ${response.status}: ${errorText}`,
+        )
         throw new Error(`Image generation failed: ${response.status} - ${errorText}`)
       }
 
       const result = await response.json()
       logger.info(`🎨 [generateImagesFromPost] API response:`, JSON.stringify(result, null, 2))
-      
+
       if (!result.success || !result.images) {
         logger.error(`❌ [generateImagesFromPost] Invalid response structure:`, result)
         throw new Error("Image generation returned no images")
@@ -2607,13 +2447,22 @@ Return ONLY the image prompt, nothing else.`, {
         id: img.id,
         url: img.signedUrl,
       }))
-      logger.info(`✅ [generateImagesFromPost] Successfully generated ${images.length} images:`, JSON.stringify(images, null, 2))
-      
+      logger.info(
+        `✅ [generateImagesFromPost] Successfully generated ${images.length} images:`,
+        JSON.stringify(images, null, 2),
+      )
+
       return images
     } catch (error) {
       logger.error("❌ [generateImagesFromPost] FAILED:", error)
-      logger.error("❌ [generateImagesFromPost] Error details:", error instanceof Error ? error.message : String(error))
-      logger.error("❌ [generateImagesFromPost] Stack trace:", error instanceof Error ? error.stack : 'No stack')
+      logger.error(
+        "❌ [generateImagesFromPost] Error details:",
+        error instanceof Error ? error.message : String(error),
+      )
+      logger.error(
+        "❌ [generateImagesFromPost] Stack trace:",
+        error instanceof Error ? error.stack : "No stack",
+      )
       throw error
     }
   }

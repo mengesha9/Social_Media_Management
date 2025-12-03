@@ -1,26 +1,91 @@
 "use client"
 
 import { useState, useRef, useEffect, useCallback } from "react"
-import { format, addDays, startOfDay, addHours, isSameDay, addWeeks, subWeeks, startOfWeek, addMonths, subMonths, getDaysInMonth, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth } from "date-fns"
-import { ChevronLeftIcon, ChevronRightIcon, XIcon, CalendarIcon, PlusIcon, ClockIcon, MessageSquareIcon, HeartIcon, RepeatIcon, ArrowUpIcon, ArrowDownIcon, RefreshCw, GripVertical, PencilIcon, FilterIcon, X } from "lucide-react"
+import {
+  format,
+  addDays,
+  startOfDay,
+  addHours,
+  isSameDay,
+  addWeeks,
+  subWeeks,
+  startOfWeek,
+  addMonths,
+  subMonths,
+  getDaysInMonth,
+  startOfMonth,
+  endOfMonth,
+  eachDayOfInterval,
+  isSameMonth,
+} from "date-fns"
+import {
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  XIcon,
+  CalendarIcon,
+  PlusIcon,
+  ClockIcon,
+  MessageSquareIcon,
+  HeartIcon,
+  RepeatIcon,
+  ArrowUpIcon,
+  ArrowDownIcon,
+  RefreshCw,
+  GripVertical,
+  PencilIcon,
+  FilterIcon,
+  X,
+} from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog"
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog"
 import { Textarea } from "@/components/ui/textarea"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import { Badge } from "@/components/ui/badge"
 import { fetchWithAuthClient } from "@/lib/fetches/fetchWithAuthClient"
-import { AGENT_ACTION_CANCEL_URL } from "@/constants/api"
 import { toast } from "@/utils/toast"
 import { useRouter } from "next/navigation"
 import { useAgentAnalytics } from "@/features/NEW_analytics/analytics-provider"
-import { actionsTable, InferSelectModel, TwitterPostData, TwitterReplyData, TwitterQuoteData } from "@squib/db"
+import {
+  actionsTable,
+  InferSelectModel,
+  TwitterPostData,
+  TwitterReplyData,
+  TwitterQuoteData,
+} from "@squib/db"
 import { cn } from "@/utils/ui/utils"
 import CalendarEventDialog from "./calendar-event-dialog"
 import CalendarExportButton from "./calendar-export-button"
-import { DndContext, DragOverlay, useDraggable, useDroppable, DragEndEvent, DragStartEvent, closestCenter } from "@dnd-kit/core"
-import { updateCalendarEntry, deleteCalendarEntry, generateCalendarEntry, approveCalendarEntry, rejectCalendarEntry } from "@/fetches/calendar"
+import {
+  DndContext,
+  DragOverlay,
+  useDraggable,
+  useDroppable,
+  DragEndEvent,
+  DragStartEvent,
+  closestCenter,
+} from "@dnd-kit/core"
+import {
+  updateCalendarEntry,
+  deleteCalendarEntry,
+  generateCalendarEntry,
+  approveCalendarEntry,
+  rejectCalendarEntry,
+} from "@/fetches/calendar"
 import { updateActionContent } from "@/mutations/agent/updateActionContent"
+import { trpc } from "@/lib/trpc/react"
 
 type ViewMode = "week" | "month"
 
@@ -36,22 +101,36 @@ interface CalendarEvent {
   isPlaceholder?: boolean
 }
 
-function transformActionToCalendarEvent(action: InferSelectModel<typeof actionsTable>): CalendarEvent | null {
+function transformActionToCalendarEvent(
+  action: InferSelectModel<typeof actionsTable>,
+): CalendarEvent | null {
   // Only show actions with postAt timestamp in calendar - these have been assigned to time slots
   // Accept "pending" (auto-scheduled, awaiting approval), "scheduled" (approved), and "approved" statuses
-  if (!action.postAt || (action.status !== "scheduled" && action.status !== "pending" && action.status !== "approved")) return null
-  
+  if (
+    !action.postAt ||
+    (action.status !== "scheduled" && action.status !== "pending" && action.status !== "approved")
+  )
+    return null
+
   const data = action.data as TwitterPostData | TwitterReplyData | TwitterQuoteData | any
-  
+
   // Check if this is a placeholder action
-  const isPlaceholder = data && typeof data === 'object' && Boolean(data.placeholder)
-  
+  const isPlaceholder = data && typeof data === "object" && Boolean(data.placeholder)
+
   // Check if this is an engagement action (reply, comment, repost, like, etc.)
-  const isEngagementAction = ["reply", "comment", "repost", "like", "upvote", "downvote", "quote"].includes(action.type)
-  
+  const isEngagementAction = [
+    "reply",
+    "comment",
+    "repost",
+    "like",
+    "upvote",
+    "downvote",
+    "quote",
+  ].includes(action.type)
+
   let title = ""
   let content = ""
-  
+
   // If placeholder, set appropriate title based on action type
   if (isPlaceholder) {
     // For engagement actions, show the action type as title
@@ -78,56 +157,56 @@ function transformActionToCalendarEvent(action: InferSelectModel<typeof actionsT
         // Handle Reddit posts with title
         if (postData.title) {
           content = postData.title + (postData.content ? `: ${postData.content}` : "")
-          title = postData.title.length > 30 ? postData.title.substring(0, 30) + "..." : postData.title
+          title =
+            postData.title.length > 30 ? postData.title.substring(0, 30) + "..." : postData.title
         } else {
-          content = typeof postData.content === 'string' 
-            ? postData.content 
-            : postData.content?.text || ""
+          content =
+            typeof postData.content === "string" ? postData.content : postData.content?.text || ""
           title = content.length > 30 ? content.substring(0, 30) + "..." : content
         }
         break
-    case "reply":
-      const replyData = data as TwitterReplyData
-      content = replyData.content || ""
-      title = "Reply: " + (content.length > 25 ? content.substring(0, 25) + "..." : content)
-      break
-    case "quote":
-      const quoteData = data as TwitterQuoteData
-      content = quoteData.content || ""
-      title = "Quote: " + (content.length > 25 ? content.substring(0, 25) + "..." : content)
-      break
-    case "comment":
-      const commentData = data as any
-      content = commentData.text || commentData.content || ""
-      title = "Comment: " + (content.length > 25 ? content.substring(0, 25) + "..." : content)
-      break
-    case "upvote":
-      const upvoteData = data as any
-      if (upvoteData.targetPost?.title) {
-        title = "Upvote: " + upvoteData.targetPost.title.substring(0, 25)
-      } else {
-        title = "Upvote"
-      }
-      break
-    case "downvote":
-      const downvoteData = data as any
-      if (downvoteData.targetPost?.title) {
-        title = "Downvote: " + downvoteData.targetPost.title.substring(0, 25)
-      } else {
-        title = "Downvote"
-      }
-      break
-    case "repost":
-      title = "Repost"
-      break
-    case "like":
-      title = "Like"
-      break
-    default:
-      title = "Scheduled Action"
+      case "reply":
+        const replyData = data as TwitterReplyData
+        content = replyData.content || ""
+        title = "Reply: " + (content.length > 25 ? content.substring(0, 25) + "..." : content)
+        break
+      case "quote":
+        const quoteData = data as TwitterQuoteData
+        content = quoteData.content || ""
+        title = "Quote: " + (content.length > 25 ? content.substring(0, 25) + "..." : content)
+        break
+      case "comment":
+        const commentData = data as any
+        content = commentData.text || commentData.content || ""
+        title = "Comment: " + (content.length > 25 ? content.substring(0, 25) + "..." : content)
+        break
+      case "upvote":
+        const upvoteData = data as any
+        if (upvoteData.targetPost?.title) {
+          title = "Upvote: " + upvoteData.targetPost.title.substring(0, 25)
+        } else {
+          title = "Upvote"
+        }
+        break
+      case "downvote":
+        const downvoteData = data as any
+        if (downvoteData.targetPost?.title) {
+          title = "Downvote: " + downvoteData.targetPost.title.substring(0, 25)
+        } else {
+          title = "Downvote"
+        }
+        break
+      case "repost":
+        title = "Repost"
+        break
+      case "like":
+        title = "Like"
+        break
+      default:
+        title = "Scheduled Action"
     }
   }
-  
+
   return {
     id: action.id,
     title,
@@ -142,7 +221,8 @@ function transformActionToCalendarEvent(action: InferSelectModel<typeof actionsT
 }
 
 export default function CalendarMainView() {
-  const { calendarData, fetchScheduledActions, updateActionStatus, agentData, setCalendarData } = useAgentAnalytics()
+  const { calendarData, fetchScheduledActions, updateActionStatus, agentData, setCalendarData } =
+    useAgentAnalytics()
   const router = useRouter()
   const [viewMode, setViewMode] = useState<ViewMode>("week")
   const [currentDate, setCurrentDate] = useState(startOfDay(new Date()))
@@ -162,11 +242,13 @@ export default function CalendarMainView() {
   } | null>(null)
   // Track if a drag is currently in progress
   const isDraggingRef = useRef(false)
-  
+
+  const cancelScheduledMutation = trpc.actions.cancelScheduled.useMutation()
+
   // Filter state (use "all" instead of empty string for Select compatibility)
   const [typeFilter, setTypeFilter] = useState<string>("all")
   const [statusFilter, setStatusFilter] = useState<string>("all")
-  
+
   // Initialize calendar data on mount (only once)
   const hasInitializedRef = useRef(false)
   useEffect(() => {
@@ -175,46 +257,46 @@ export default function CalendarMainView() {
       fetchScheduledActions()
     }
   }, [fetchScheduledActions])
-  
+
   // Refetch when filters change (debounced to avoid rapid API calls)
   useEffect(() => {
     // Skip if this is the initial mount (handled by the effect above)
     if (!hasInitializedRef.current) return
-    
+
     const filters: { types?: string[]; statuses?: string[] } = {}
-    
+
     if (typeFilter && typeFilter !== "all") {
       filters.types = [typeFilter]
     }
-    
+
     if (statusFilter && statusFilter !== "all") {
       filters.statuses = [statusFilter]
     }
-    
+
     // Debounce filter changes to avoid rapid API calls
     const timeoutId = setTimeout(() => {
       fetchScheduledActions(false, Object.keys(filters).length > 0 ? filters : undefined)
     }, 300) // 300ms debounce
-    
+
     return () => clearTimeout(timeoutId)
   }, [typeFilter, statusFilter, fetchScheduledActions])
-  
+
   // Check if any filters are active
   const hasActiveFilters = typeFilter !== "all" || statusFilter !== "all"
-  
+
   // Clear all filters
   const clearFilters = () => {
     setTypeFilter("all")
     setStatusFilter("all")
   }
-  
+
   // Clear optimistic updates when calendar data is refetched (but not immediately)
   // We keep them during the refetch to maintain smooth UI
   useEffect(() => {
     // Clear optimistic updates after a short delay to ensure the new data has been processed
     if (!calendarData.isCalendarLoading) {
       const timer = setTimeout(() => {
-        setOptimisticUpdates(prev => {
+        setOptimisticUpdates((prev) => {
           // Only clear if there are updates to clear
           if (Object.keys(prev).length > 0) {
             return {}
@@ -225,10 +307,10 @@ export default function CalendarMainView() {
       return () => clearTimeout(timer)
     }
   }, [calendarData.scheduledActions.length, calendarData.isCalendarLoading])
-  
+
   // Transform scheduled actions into calendar events, applying optimistic updates
   const events = calendarData.scheduledActions
-    .map(action => {
+    .map((action) => {
       // Apply optimistic update if exists
       const optimisticPostAt = optimisticUpdates[action.id]
       if (optimisticPostAt) {
@@ -238,16 +320,16 @@ export default function CalendarMainView() {
     })
     .map(transformActionToCalendarEvent)
     .filter((event): event is CalendarEvent => event !== null)
-  
+
   // Update current time every minute
   useEffect(() => {
     const interval = setInterval(() => {
       setCurrentTime(new Date())
     }, 60000)
-    
+
     return () => clearInterval(interval)
   }, [])
-  
+
   // Scroll to current time on mount and when data loads (for week view)
   useEffect(() => {
     const scrollToCurrentTime = () => {
@@ -259,11 +341,11 @@ export default function CalendarMainView() {
             const currentHour = now.getHours()
             const currentMinutes = now.getMinutes()
             const hourHeight = 60
-            
+
             const currentTimePosition = (currentHour + currentMinutes / 60) * hourHeight
             const containerHeight = scrollContainerRef.current.clientHeight
             const scrollPosition = Math.max(0, currentTimePosition - containerHeight / 2)
-            
+
             scrollContainerRef.current.scrollTop = scrollPosition
           }
         }, 100)
@@ -272,16 +354,16 @@ export default function CalendarMainView() {
 
     scrollToCurrentTime()
   }, [viewMode, calendarData.isCalendarLoading])
-  
+
   const handleEventUpdate = () => {
     router.refresh()
   }
-  
+
   // Listen for newly scheduled actions from recent actions component
   useEffect(() => {
     const handleActionScheduled = (event: CustomEvent) => {
       const { actionId, newStatus, postAt } = event.detail
-      
+
       if (newStatus === "scheduled" && postAt) {
         // Optimistically add the new scheduled action instead of refetching all data
         // Use debounced silent refetch to avoid showing loading state and prevent rapid calls
@@ -293,76 +375,91 @@ export default function CalendarMainView() {
         }, 500) // 500ms debounce
       }
     }
-    
+
     const handleActionCancelled = (event: CustomEvent) => {
       const { actionId, newStatus } = event.detail
-      
+
       if (newStatus === "pending") {
         // Update through the provider
         updateActionStatus(actionId, "pending")
       }
     }
-    
-    window.addEventListener('calendar-action-scheduled', handleActionScheduled as EventListener)
-    window.addEventListener('calendar-action-cancelled', handleActionCancelled as EventListener)
-    
+
+    window.addEventListener("calendar-action-scheduled", handleActionScheduled as EventListener)
+    window.addEventListener("calendar-action-cancelled", handleActionCancelled as EventListener)
+
     return () => {
-      window.removeEventListener('calendar-action-scheduled', handleActionScheduled as EventListener)
-      window.removeEventListener('calendar-action-cancelled', handleActionCancelled as EventListener)
-      
+      window.removeEventListener(
+        "calendar-action-scheduled",
+        handleActionScheduled as EventListener,
+      )
+      window.removeEventListener(
+        "calendar-action-cancelled",
+        handleActionCancelled as EventListener,
+      )
+
       // Cleanup timeout
       if (refetchTimeoutRef.current) {
         clearTimeout(refetchTimeoutRef.current)
       }
     }
   }, [fetchScheduledActions, updateActionStatus])
-  
+
   const handleCancelEvent = async (event: CalendarEvent) => {
     try {
       // Find the original action to check its status (check both scheduled and pending)
-      const action = calendarData.scheduledActions.find(a => a.id === event.id) 
-        || calendarData.pendingActions.find(a => a.id === event.id)
-      
+      const action =
+        calendarData.scheduledActions.find((a) => a.id === event.id) ||
+        calendarData.pendingActions.find((a) => a.id === event.id)
+
       // Permanently delete the action from the database
       await deleteCalendarEntry(event.id)
-      
+
       // For scheduled actions, also cancel in-memory timers via Go backend
       // This is best effort - if it fails, we still delete from DB
       if (action?.status === "scheduled") {
         try {
-          await fetchWithAuthClient(AGENT_ACTION_CANCEL_URL(event.id), {
-            method: "POST",
-          }).catch(() => {
-            // Ignore errors from Go backend - we're deleting from DB anyway
-          })
+          await cancelScheduledMutation
+            .mutateAsync({
+              id: event.id,
+            })
+            .catch(() => {
+              // Ignore errors from Go backend - we're deleting from DB anyway
+            })
         } catch (error) {
-          // Ignore Go backend errors - deletion from DB is the primary action
+          toast({
+            title: "Failed to cancel action",
+            description: error instanceof Error ? error.message : "Please try again",
+            variant: "destructive",
+          })
         }
       }
-      
+
       // Update local state to remove the action from both scheduledActions and pendingActions
       // This provides immediate UI feedback before the refresh
       setCalendarData((prev) => {
-        const wasInPending = prev.pendingActions.some(a => a.id === event.id)
+        const wasInPending = prev.pendingActions.some((a) => a.id === event.id)
         return {
           ...prev,
           scheduledActions: prev.scheduledActions.filter((a) => a.id !== event.id),
           pendingActions: prev.pendingActions.filter((a) => a.id !== event.id),
           // Update pending count if it was in pending actions
-          totalPendingCount: wasInPending 
-            ? Math.max(0, prev.totalPendingCount - 1) 
+          totalPendingCount: wasInPending
+            ? Math.max(0, prev.totalPendingCount - 1)
             : prev.totalPendingCount,
         }
       })
-      
+
       // Refresh calendar to ensure consistency with server
       await fetchScheduledActions(true) // silent refresh
-      
+
       // Dispatch event to notify other components
-      window.dispatchEvent(new CustomEvent('calendar-action-deleted', {
-        detail: { actionId: event.id }
-      }))
-      
+      window.dispatchEvent(
+        new CustomEvent("calendar-action-deleted", {
+          detail: { actionId: event.id },
+        }),
+      )
+
       toast({
         title: "Action deleted",
         description: "The scheduled action has been permanently deleted",
@@ -375,45 +472,49 @@ export default function CalendarMainView() {
       })
     }
   }
-  
+
   const navigatePrevious = () => {
     if (viewMode === "week") {
       // In week view, we navigate by days, not weeks, since we start from today
-      setCurrentDate(prev => subWeeks(prev, 1))
+      setCurrentDate((prev) => subWeeks(prev, 1))
     } else {
-      setCurrentDate(prev => subMonths(prev, 1))
+      setCurrentDate((prev) => subMonths(prev, 1))
     }
   }
-  
+
   const navigateNext = () => {
     if (viewMode === "week") {
       // In week view, we navigate by days, not weeks, since we start from today
-      setCurrentDate(prev => addWeeks(prev, 1))
+      setCurrentDate((prev) => addWeeks(prev, 1))
     } else {
-      setCurrentDate(prev => addMonths(prev, 1))
+      setCurrentDate((prev) => addMonths(prev, 1))
     }
   }
-  
+
   const goToToday = () => {
     setCurrentDate(new Date())
   }
-  
+
   const handleEmptySlotClick = (date: Date) => {
     setSelectedDate(date)
     setIsEventDialogOpen(true)
   }
-  
-  const handleSlotClick = (slotDate: Date, slotEvents: CalendarEvent[], event: React.MouseEvent) => {
+
+  const handleSlotClick = (
+    slotDate: Date,
+    slotEvents: CalendarEvent[],
+    event: React.MouseEvent,
+  ) => {
     // Get the position of the clicked element
     const element = event.currentTarget as HTMLElement | null
-    
+
     // Guard against null currentTarget (can happen with setTimeout delays)
     if (!element) {
       return
     }
-    
+
     const rect = element.getBoundingClientRect()
-    
+
     // Set the popup position relative to the slot
     setSlotPopup({
       slotDate,
@@ -424,20 +525,20 @@ export default function CalendarMainView() {
       },
     })
   }
-  
+
   const closeSlotPopup = () => {
     setSlotPopup(null)
   }
-  
+
   const handleDragStart = (event: DragStartEvent) => {
     isDraggingRef.current = true
     const eventId = event.active.id as string
-    const draggedEvent = events.find(e => e.id === eventId)
+    const draggedEvent = events.find((e) => e.id === eventId)
     if (draggedEvent) {
       setActiveEvent(draggedEvent)
     }
   }
-  
+
   const handleDragEnd = async (event: DragEndEvent) => {
     const { active, over } = event
     setActiveEvent(null)
@@ -445,53 +546,61 @@ export default function CalendarMainView() {
     setTimeout(() => {
       isDraggingRef.current = false
     }, 100)
-    
+
     if (!over || !active) return
-    
+
     const eventId = active.id as string
     const dropSlotId = over.id as string
-    
+
     // Find the event being moved
-    const movedEvent = events.find(e => e.id === eventId)
+    const movedEvent = events.find((e) => e.id === eventId)
     if (!movedEvent) return
-    
+
     let newDate: Date | null = null
-    
+
     // Check if it's a week view drop: format is "slot-{dayIndex}-{hour}"
     const weekSlotMatch = dropSlotId.toString().match(/^slot-(\d+)-(\d+)$/)
     if (weekSlotMatch) {
       const dayIndex = parseInt(weekSlotMatch[1], 10)
       const hour = parseInt(weekSlotMatch[2], 10)
-      
+
       // Calculate the new date based on the week view
       const weekDays = Array.from({ length: 7 }, (_, i) => addDays(currentDate, i))
       const targetDay = weekDays[dayIndex]
       if (!targetDay) return
-      
+
       newDate = addHours(startOfDay(targetDay), hour)
-    } 
+    }
     // Check if it's a month view drop: format is "month-day-{ISOString}"
-    else if (dropSlotId.toString().startsWith('month-day-')) {
-      const dayISOString = dropSlotId.toString().replace('month-day-', '')
+    else if (dropSlotId.toString().startsWith("month-day-")) {
+      const dayISOString = dropSlotId.toString().replace("month-day-", "")
       const targetDay = new Date(dayISOString)
-      
+
       if (isNaN(targetDay.getTime())) return
-      
+
       // Keep the same time as the original event, just change the date
       const originalTime = movedEvent.startTime
       newDate = new Date(targetDay)
-      newDate.setHours(originalTime.getHours(), originalTime.getMinutes(), originalTime.getSeconds(), originalTime.getMilliseconds())
+      newDate.setHours(
+        originalTime.getHours(),
+        originalTime.getMinutes(),
+        originalTime.getSeconds(),
+        originalTime.getMilliseconds(),
+      )
     } else {
       // Unknown drop target
       return
     }
-    
+
     if (!newDate) return
-    
+
     // Don't update if dropped in the same slot (for week view) or same day (for month view)
     if (weekSlotMatch) {
       // Week view: check same day and hour
-      if (isSameDay(newDate, movedEvent.startTime) && newDate.getHours() === movedEvent.startTime.getHours()) {
+      if (
+        isSameDay(newDate, movedEvent.startTime) &&
+        newDate.getHours() === movedEvent.startTime.getHours()
+      ) {
         return
       }
     } else {
@@ -500,39 +609,39 @@ export default function CalendarMainView() {
         return
       }
     }
-    
+
     // Optimistically update the UI immediately
-    setOptimisticUpdates(prev => ({
+    setOptimisticUpdates((prev) => ({
       ...prev,
       [eventId]: newDate,
     }))
-    
+
     try {
       // Update via API
       await updateCalendarEntry(eventId, {
         postAt: newDate,
       })
-      
+
       // Silently refetch to get updated data from server (no loading state)
       await fetchScheduledActions(true)
-      
+
       // Don't clear optimistic update here - let the useEffect handle it
       // This ensures the UI stays smooth during the transition
-      
+
       toast({
         title: "Event rescheduled",
         description: `Moved to ${format(newDate, "PPP 'at' h:mm a")}`,
       })
     } catch (error) {
       // Revert optimistic update on error
-      setOptimisticUpdates(prev => {
+      setOptimisticUpdates((prev) => {
         const { [eventId]: _, ...rest } = prev
         return rest
       })
-      
+
       // Silently refetch to restore original state
       await fetchScheduledActions(true)
-      
+
       toast({
         title: "Failed to reschedule",
         description: error instanceof Error ? error.message : "Please try again",
@@ -540,33 +649,32 @@ export default function CalendarMainView() {
       })
     }
   }
-  
+
   if (calendarData.isCalendarLoading) {
     return (
-      <div className="bg-card rounded-lg border h-full flex flex-col">
-        <div className="px-4 py-3 border-b">
-          <h3 className="font-semibold text-base">Calendar</h3>
+      <div className="bg-card flex h-full flex-col rounded-lg border">
+        <div className="border-b px-4 py-3">
+          <h3 className="text-base font-semibold">Calendar</h3>
         </div>
-        <div className="flex-1 flex items-center justify-center">
+        <div className="flex flex-1 items-center justify-center">
           <div className="text-muted-foreground">Loading scheduled actions...</div>
         </div>
       </div>
     )
   }
-  
+
   return (
-    <div className="bg-card rounded-lg border h-full flex flex-col">
-      <div className="px-4 py-3 border-b space-y-3">
+    <div className="bg-card flex h-full flex-col rounded-lg border">
+      <div className="space-y-3 border-b px-4 py-3">
         {/* Header Row 1: Title and Navigation */}
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-4 w-full sm:w-auto justify-between sm:justify-start">
-            <h3 className="font-semibold text-base">
-              {viewMode === "week" 
+          <div className="flex w-full items-center justify-between gap-4 sm:w-auto sm:justify-start">
+            <h3 className="text-base font-semibold">
+              {viewMode === "week"
                 ? `${format(currentDate, "MMM d")} - ${format(addDays(currentDate, 6), "MMM d, yyyy")}`
-                : format(currentDate, "MMMM yyyy")
-              }
+                : format(currentDate, "MMMM yyyy")}
             </h3>
-            
+
             <div className="flex items-center gap-1">
               <Button
                 variant="ghost"
@@ -576,25 +684,15 @@ export default function CalendarMainView() {
               >
                 Today
               </Button>
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={navigatePrevious}
-                className="h-8 w-8"
-              >
+              <Button variant="ghost" size="icon" onClick={navigatePrevious} className="h-8 w-8">
                 <ChevronLeftIcon className="h-4 w-4" />
               </Button>
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={navigateNext}
-                className="h-8 w-8"
-              >
+              <Button variant="ghost" size="icon" onClick={navigateNext} className="h-8 w-8">
                 <ChevronRightIcon className="h-4 w-4" />
               </Button>
             </div>
           </div>
-          
+
           <div className="flex items-center gap-2">
             <CalendarExportButton
               agentId={agentData?.id}
@@ -622,13 +720,13 @@ export default function CalendarMainView() {
             </div>
           </div>
         </div>
-        
+
         {/* Header Row 2: Filters */}
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center gap-2 flex-1 min-w-0">
-            <FilterIcon className="h-4 w-4 text-muted-foreground shrink-0" />
-            <span className="text-xs text-muted-foreground font-medium shrink-0">Filters:</span>
-            
+          <div className="flex min-w-0 flex-1 items-center gap-2">
+            <FilterIcon className="text-muted-foreground h-4 w-4 shrink-0" />
+            <span className="text-muted-foreground shrink-0 text-xs font-medium">Filters:</span>
+
             {/* Type Filter */}
             <Select value={typeFilter} onValueChange={setTypeFilter}>
               <SelectTrigger className="h-8 w-[120px] text-xs">
@@ -646,7 +744,7 @@ export default function CalendarMainView() {
                 <SelectItem value="downvote">Downvote</SelectItem>
               </SelectContent>
             </Select>
-            
+
             {/* Status Filter */}
             <Select value={statusFilter} onValueChange={setStatusFilter}>
               <SelectTrigger className="h-8 w-[120px] text-xs">
@@ -662,30 +760,25 @@ export default function CalendarMainView() {
                 <SelectItem value="flagged">Flagged</SelectItem>
               </SelectContent>
             </Select>
-            
+
             {/* Clear Filters Button */}
             {hasActiveFilters && (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={clearFilters}
-                className="h-8 text-xs"
-              >
-                <X className="h-3 w-3 mr-1" />
+              <Button variant="ghost" size="sm" onClick={clearFilters} className="h-8 text-xs">
+                <X className="mr-1 h-3 w-3" />
                 Clear
               </Button>
             )}
           </div>
-          
+
           {/* Active Filters Badges */}
           {hasActiveFilters && (
-            <div className="flex items-center gap-1 flex-wrap">
+            <div className="flex flex-wrap items-center gap-1">
               {typeFilter && typeFilter !== "all" && (
                 <Badge variant="secondary" className="text-xs">
                   Type: {typeFilter}
                   <button
                     onClick={() => setTypeFilter("all")}
-                    className="ml-1 hover:bg-muted rounded-full p-0.5"
+                    className="hover:bg-muted ml-1 rounded-full p-0.5"
                   >
                     <X className="h-3 w-3" />
                   </button>
@@ -696,7 +789,7 @@ export default function CalendarMainView() {
                   Status: {statusFilter}
                   <button
                     onClick={() => setStatusFilter("all")}
-                    className="ml-1 hover:bg-muted rounded-full p-0.5"
+                    className="hover:bg-muted ml-1 rounded-full p-0.5"
                   >
                     <X className="h-3 w-3" />
                   </button>
@@ -706,27 +799,27 @@ export default function CalendarMainView() {
           )}
         </div>
       </div>
-      
+
       <DndContext
         collisionDetection={closestCenter}
         onDragStart={handleDragStart}
         onDragEnd={handleDragEnd}
       >
-        <div className="flex-1 overflow-hidden flex flex-col">
+        <div className="flex flex-1 flex-col overflow-hidden">
           {viewMode === "week" ? (
-          <WeekView 
-            currentDate={currentDate} 
-            events={events} 
-            currentTime={currentTime}
-            onEventCancel={handleCancelEvent}
-            onEmptySlotClick={handleEmptySlotClick}
-            scrollContainerRef={scrollContainerRef}
-            onSlotClick={handleSlotClick}
-            isDraggingRef={isDraggingRef}
-          />
+            <WeekView
+              currentDate={currentDate}
+              events={events}
+              currentTime={currentTime}
+              onEventCancel={handleCancelEvent}
+              onEmptySlotClick={handleEmptySlotClick}
+              scrollContainerRef={scrollContainerRef}
+              onSlotClick={handleSlotClick}
+              isDraggingRef={isDraggingRef}
+            />
           ) : (
-            <MonthView 
-              currentDate={currentDate} 
+            <MonthView
+              currentDate={currentDate}
               events={events}
               onEventCancel={handleCancelEvent}
               onEmptySlotClick={handleEmptySlotClick}
@@ -736,26 +829,31 @@ export default function CalendarMainView() {
         </div>
         <DragOverlay>
           {activeEvent ? (
-            <div className={cn(
-              "p-2 rounded text-xs font-medium border shadow-lg",
-              activeEvent.type === "post" ? "bg-blue-500/90 text-white" : // 🟦 Original Posts
-              ["reply", "quote", "comment"].includes(activeEvent.type) ? "bg-green-500/90 text-white" : // 🟩 Replies/Comments
-              ["repost", "like", "upvote", "downvote"].includes(activeEvent.type) ? "bg-orange-500/90 text-white" : // 🟧 Engagements/Reposts
-              "bg-gray-500/90 text-white"
-            )}>
+            <div
+              className={cn(
+                "rounded border p-2 text-xs font-medium shadow-lg",
+                activeEvent.type === "post"
+                  ? "bg-blue-500/90 text-white" // 🟦 Original Posts
+                  : ["reply", "quote", "comment"].includes(activeEvent.type)
+                    ? "bg-green-500/90 text-white" // 🟩 Replies/Comments
+                    : ["repost", "like", "upvote", "downvote"].includes(activeEvent.type)
+                      ? "bg-orange-500/90 text-white" // 🟧 Engagements/Reposts
+                      : "bg-gray-500/90 text-white",
+              )}
+            >
               {format(activeEvent.startTime, "h:mm a")} - {activeEvent.title}
             </div>
           ) : null}
         </DragOverlay>
       </DndContext>
-      
+
       <CalendarEventDialog
         isOpen={isEventDialogOpen}
         onOpenChange={setIsEventDialogOpen}
         selectedDate={selectedDate}
         agentId={agentData.id}
       />
-      
+
       {/* Slot Details Popup */}
       {slotPopup && (
         <SlotDetailsPopup
@@ -801,86 +899,91 @@ interface EventLayout {
 function calculateEventLayout(events: CalendarEvent[]): EventLayout[] {
   if (events.length === 0) return []
   if (events.length === 1) return [{ column: 0, columns: 1 }]
-  
+
   // For simplicity, arrange events side by side
   const columns = Math.min(events.length, 3) // Max 3 columns to keep them readable
   return events.map((_, idx) => ({
     column: idx < columns ? idx : idx % columns, // Wrap around for events beyond 3
-    columns: columns
+    columns: columns,
   }))
 }
 
-function WeekView({ currentDate, events, currentTime, onEventCancel, onEmptySlotClick, scrollContainerRef, onSlotClick, isDraggingRef }: WeekViewProps) {
+function WeekView({
+  currentDate,
+  events,
+  currentTime,
+  onEventCancel,
+  onEmptySlotClick,
+  scrollContainerRef,
+  onSlotClick,
+  isDraggingRef,
+}: WeekViewProps) {
   // Use currentDate as the starting point for the week
   const weekDays = Array.from({ length: 7 }, (_, i) => addDays(currentDate, i))
   const allHours = Array.from({ length: 24 }, (_, i) => i)
-  
+
   const formatHour = (hour: number) => {
     if (hour === 0) return "12am"
     if (hour === 12) return "12pm"
     return hour > 12 ? `${hour - 12}pm` : `${hour}am`
   }
-  
+
   return (
-    <div className="flex flex-col h-full">
+    <div className="flex h-full flex-col">
       {/* Day headers */}
-      <div className="grid grid-cols-8 gap-0 border-b flex-shrink-0 lg:grid">
+      <div className="grid flex-shrink-0 grid-cols-8 gap-0 border-b lg:grid">
         <div className="w-16"></div>
         {weekDays.map((day) => {
           const isToday = isSameDay(day, new Date())
-          
+
           return (
-            <div key={day.toISOString()} className="text-center px-2 py-3 border-l">
-              <div className="text-xs text-muted-foreground">
-                {format(day, "EEE")}
-              </div>
-              <div className={cn(
-                "text-sm font-medium",
-                isToday ? "text-primary" : "text-foreground"
-              )}>
+            <div key={day.toISOString()} className="border-l px-2 py-3 text-center">
+              <div className="text-muted-foreground text-xs">{format(day, "EEE")}</div>
+              <div
+                className={cn("text-sm font-medium", isToday ? "text-primary" : "text-foreground")}
+              >
                 {format(day, "d")}
               </div>
             </div>
           )
         })}
       </div>
-      
+
       {/* Mobile day selector */}
-      <div className="lg:hidden border-b p-2 flex-shrink-0">
-        <div className="flex overflow-x-auto gap-2 pb-2">
+      <div className="flex-shrink-0 border-b p-2 lg:hidden">
+        <div className="flex gap-2 overflow-x-auto pb-2">
           {weekDays.map((day) => {
             const isToday = isSameDay(day, new Date())
             return (
               <button
                 key={day.toISOString()}
                 className={cn(
-                  "flex flex-col items-center justify-center px-3 py-2 rounded-md min-w-[60px]",
-                  isToday ? "bg-primary text-primary-foreground" : "hover:bg-muted"
+                  "flex min-w-[60px] flex-col items-center justify-center rounded-md px-3 py-2",
+                  isToday ? "bg-primary text-primary-foreground" : "hover:bg-muted",
                 )}
                 onClick={() => onEmptySlotClick(day)}
               >
-                <div className="text-xs">
-                  {format(day, "EEE")}
-                </div>
-                <div className="text-sm font-medium">
-                  {format(day, "d")}
-                </div>
+                <div className="text-xs">{format(day, "EEE")}</div>
+                <div className="text-sm font-medium">{format(day, "d")}</div>
               </button>
             )
           })}
         </div>
       </div>
-      
+
       {/* Time slots */}
-      <div ref={scrollContainerRef} className="flex-1 overflow-y-auto min-h-0 lg:h-full lg:overflow-y-auto">
+      <div
+        ref={scrollContainerRef}
+        className="min-h-0 flex-1 overflow-y-auto lg:h-full lg:overflow-y-auto"
+      >
         <div className="relative">
           {/* Current time indicator */}
-          {weekDays.some(day => isSameDay(day, currentTime)) && (
-            <div 
-              className="absolute z-20 pointer-events-none grid grid-cols-8 gap-0 w-full"
+          {weekDays.some((day) => isSameDay(day, currentTime)) && (
+            <div
+              className="pointer-events-none absolute z-20 grid w-full grid-cols-8 gap-0"
               style={{
                 top: `${(currentTime.getHours() + currentTime.getMinutes() / 60) * 60}px`,
-                height: '2px'
+                height: "2px",
               }}
             >
               <div className="w-16"></div>
@@ -888,32 +991,34 @@ function WeekView({ currentDate, events, currentTime, onEventCancel, onEmptySlot
                 <div key={`time-indicator-${dayIndex}`} className="relative">
                   {isSameDay(day, currentTime) && (
                     <>
-                      <div className="absolute inset-0 bg-primary" />
-                      <div className="absolute -left-1 top-1/2 -translate-y-1/2 w-2 h-2 bg-primary rounded-full" />
+                      <div className="bg-primary absolute inset-0" />
+                      <div className="bg-primary absolute top-1/2 -left-1 h-2 w-2 -translate-y-1/2 rounded-full" />
                     </>
                   )}
                 </div>
               ))}
             </div>
           )}
-          
+
           {/* Hour rows */}
           {allHours.map((hour) => (
-            <div key={hour} className="grid grid-cols-1 lg:grid-cols-8 gap-0 h-auto lg:h-[60px] border-t">
-              <div className="w-16 text-xs text-muted-foreground text-right pr-3 pt-2">
+            <div
+              key={hour}
+              className="grid h-auto grid-cols-1 gap-0 border-t lg:h-[60px] lg:grid-cols-8"
+            >
+              <div className="text-muted-foreground w-16 pt-2 pr-3 text-right text-xs">
                 {formatHour(hour)}
               </div>
-              
+
               {weekDays.map((day, dayIndex) => {
                 const slotDate = addHours(startOfDay(day), hour)
-                const slotEvents = events.filter(event => 
-                  isSameDay(event.startTime, day) && 
-                  event.startTime.getHours() === hour
+                const slotEvents = events.filter(
+                  (event) => isSameDay(event.startTime, day) && event.startTime.getHours() === hour,
                 )
-                
+
                 // Calculate event layout to prevent overlaps
                 const eventLayout = slotEvents.length > 0 ? calculateEventLayout(slotEvents) : []
-                
+
                 return (
                   <TimeSlot
                     key={`${hour}-${dayIndex}`}
@@ -937,38 +1042,44 @@ function WeekView({ currentDate, events, currentTime, onEventCancel, onEmptySlot
   )
 }
 
-function MonthView({ currentDate, events, onEventCancel, onEmptySlotClick, isDraggingRef }: ViewProps) {
+function MonthView({
+  currentDate,
+  events,
+  onEventCancel,
+  onEmptySlotClick,
+  isDraggingRef,
+}: ViewProps) {
   const monthStart = startOfMonth(currentDate)
   const monthEnd = endOfMonth(currentDate)
   const startDate = startOfWeek(monthStart)
   const endDate = addDays(startOfWeek(monthEnd), 6)
-  
+
   const days = eachDayOfInterval({ start: startDate, end: endDate })
   const weeks = []
   for (let i = 0; i < days.length; i += 7) {
     weeks.push(days.slice(i, i + 7))
   }
-  
+
   return (
-    <div className="h-full flex flex-col">
+    <div className="flex h-full flex-col">
       {/* Day headers */}
       <div className="grid grid-cols-7 gap-0 border-b">
         {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((day) => (
-          <div key={day} className="text-center py-2 text-sm font-medium text-muted-foreground">
+          <div key={day} className="text-muted-foreground py-2 text-center text-sm font-medium">
             {day}
           </div>
         ))}
       </div>
-      
+
       {/* Calendar grid */}
-      <div className="flex-1 grid grid-rows-6 gap-0">
+      <div className="grid flex-1 grid-rows-6 gap-0">
         {weeks.map((week, weekIndex) => (
           <div key={weekIndex} className="grid grid-cols-7 gap-0">
             {week.map((day) => {
-              const dayEvents = events.filter(event => isSameDay(event.startTime, day))
+              const dayEvents = events.filter((event) => isSameDay(event.startTime, day))
               const isCurrentMonth = isSameMonth(day, currentDate)
               const isToday = isSameDay(day, new Date())
-              
+
               return (
                 <MonthDayCell
                   key={day.toISOString()}
@@ -999,58 +1110,65 @@ interface MonthDayCellProps {
   isDraggingRef: React.MutableRefObject<boolean>
 }
 
-function MonthDayCell({ day, isCurrentMonth, isToday, dayEvents, onEmptySlotClick, onEventCancel, isDraggingRef }: MonthDayCellProps) {
+function MonthDayCell({
+  day,
+  isCurrentMonth,
+  isToday,
+  dayEvents,
+  onEmptySlotClick,
+  onEventCancel,
+  isDraggingRef,
+}: MonthDayCellProps) {
   const { setNodeRef, isOver } = useDroppable({
     id: `month-day-${day.toISOString()}`,
   })
-  
+
   const handleClick = (e: React.MouseEvent) => {
     // Don't trigger empty slot click if dragging
     if (isDraggingRef.current) {
       return
     }
-    
+
     // Only trigger if clicking on the cell background, not on events
     const target = e.target as HTMLElement
-    const isCellBackground = target === e.currentTarget || 
-                            (!target.closest('[data-event-item]') && !target.closest('button') && !target.closest('[role="button"]'))
-    
+    const isCellBackground =
+      target === e.currentTarget ||
+      (!target.closest("[data-event-item]") &&
+        !target.closest("button") &&
+        !target.closest('[role="button"]'))
+
     if (isCellBackground) {
       onEmptySlotClick(day)
     }
   }
-  
+
   return (
     <div
       ref={setNodeRef}
       className={cn(
-        "border-r border-b p-2 min-h-[100px] cursor-pointer hover:bg-muted/20 relative transition-colors",
+        "hover:bg-muted/20 relative min-h-[100px] cursor-pointer border-r border-b p-2 transition-colors",
         !isCurrentMonth && "bg-muted/10",
         isToday && "bg-primary/5",
-        isOver && "bg-primary/20"
+        isOver && "bg-primary/20",
       )}
       onClick={handleClick}
     >
-      <div className={cn(
-        "text-sm font-medium mb-1",
-        !isCurrentMonth && "text-muted-foreground",
-        isToday && "text-primary"
-      )}>
+      <div
+        className={cn(
+          "mb-1 text-sm font-medium",
+          !isCurrentMonth && "text-muted-foreground",
+          isToday && "text-primary",
+        )}
+      >
         {format(day, "d")}
       </div>
-      
+
       <div className="space-y-1">
         {dayEvents.slice(0, 3).map((event) => (
-          <MonthEventItem
-            key={event.id}
-            event={event}
-            onCancel={onEventCancel}
-          />
+          <MonthEventItem key={event.id} event={event} onCancel={onEventCancel} />
         ))}
         {dayEvents.length > 3 && (
-          <div className="text-xs text-muted-foreground">
-            +{dayEvents.length - 3} more
-          </div>
+          <div className="text-muted-foreground text-xs">+{dayEvents.length - 3} more</div>
         )}
       </div>
     </div>
@@ -1069,30 +1187,43 @@ interface TimeSlotProps {
   isDraggingRef: React.MutableRefObject<boolean>
 }
 
-function TimeSlot({ dayIndex, hour, slotDate, slotEvents, eventLayout, onEventCancel, onEmptySlotClick, onSlotClick, isDraggingRef }: TimeSlotProps) {
+function TimeSlot({
+  dayIndex,
+  hour,
+  slotDate,
+  slotEvents,
+  eventLayout,
+  onEventCancel,
+  onEmptySlotClick,
+  onSlotClick,
+  isDraggingRef,
+}: TimeSlotProps) {
   const { setNodeRef, isOver } = useDroppable({
     id: `slot-${dayIndex}-${hour}`,
   })
-  
+
   const handleClick = (e: React.MouseEvent) => {
     // Don't show popup if a drag is in progress
     if (isDraggingRef.current) {
       return
     }
-    
+
     // Only show popup if clicking on the slot background, not on events
     const target = e.target as HTMLElement
-    const isSlotBackground = target === e.currentTarget || 
-                             (!target.closest('[data-event-item]') && !target.closest('button') && !target.closest('[role="button"]'))
-    
+    const isSlotBackground =
+      target === e.currentTarget ||
+      (!target.closest("[data-event-item]") &&
+        !target.closest("button") &&
+        !target.closest('[role="button"]'))
+
     if (isSlotBackground) {
       // Capture the element reference before setTimeout to avoid null reference issues
       const clickedElement = e.currentTarget as HTMLElement
-      
+
       if (!clickedElement) {
         return
       }
-      
+
       // Use a small delay to ensure drag handlers have finished
       setTimeout(() => {
         // Double-check that we're not dragging and element still exists in DOM
@@ -1108,24 +1239,26 @@ function TimeSlot({ dayIndex, hour, slotDate, slotEvents, eventLayout, onEventCa
       }, 50)
     }
   }
-  
+
   return (
-    <div 
+    <div
       ref={setNodeRef}
       className={cn(
-        "relative border-l cursor-pointer transition-colors",
-        isOver ? "bg-primary/20" : "hover:bg-muted/20"
+        "relative cursor-pointer border-l transition-colors",
+        isOver ? "bg-primary/20" : "hover:bg-muted/20",
       )}
       onClick={handleClick}
     >
       {slotEvents.map((event, idx) => {
         const layout = eventLayout[idx]
         return (
-          <EventItem 
-            key={event.id} 
-            event={event} 
+          <EventItem
+            key={event.id}
+            event={event}
             layout={layout}
-            totalColumns={eventLayout.length > 0 ? Math.max(...eventLayout.map(l => l.column)) + 1 : 1}
+            totalColumns={
+              eventLayout.length > 0 ? Math.max(...eventLayout.map((l) => l.column)) + 1 : 1
+            }
             onCancel={onEventCancel}
           />
         )
@@ -1155,23 +1288,33 @@ function EventItem({ event, layout, totalColumns, onCancel }: EventItemProps) {
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
     id: event.id,
   })
-  
+
   // Get the action status to determine the correct button text
-  const action = calendarData.scheduledActions.find(a => a.id === event.id)
+  const action = calendarData.scheduledActions.find((a) => a.id === event.id)
   const actionStatus = action?.status || "scheduled"
   const isPending = actionStatus === "pending"
   const isPlaceholder = event.isPlaceholder
-  
+
   // Determine if edit should be shown - only for posts with content, not placeholders or engagement actions
-  const isEngagementAction = ["reply", "comment", "repost", "like", "upvote", "downvote", "quote"].includes(event.type)
-  const canEdit = event.type === "post" && !isPlaceholder && event.content && actionStatus !== "approved"
+  const isEngagementAction = [
+    "reply",
+    "comment",
+    "repost",
+    "like",
+    "upvote",
+    "downvote",
+    "quote",
+  ].includes(event.type)
+  const canEdit =
+    event.type === "post" && !isPlaceholder && event.content && actionStatus !== "approved"
 
   // Watch for when placeholder content is generated
   useEffect(() => {
     if (isGenerating && action && isPollingRef.current) {
       const actionData = action.data as any
-      const stillPlaceholder = actionData && typeof actionData === 'object' && Boolean(actionData.placeholder)
-      
+      const stillPlaceholder =
+        actionData && typeof actionData === "object" && Boolean(actionData.placeholder)
+
       if (!stillPlaceholder) {
         // Content generated!
         setIsGenerating(false)
@@ -1193,7 +1336,7 @@ function EventItem({ event, layout, totalColumns, onCancel }: EventItemProps) {
       isPollingRef.current = false
     }
   }, [])
-  
+
   const getTypeLabel = () => {
     switch (event.type) {
       case "post":
@@ -1237,7 +1380,7 @@ function EventItem({ event, layout, totalColumns, onCancel }: EventItemProps) {
         return null
     }
   }
-  
+
   const getEventColorClass = () => {
     switch (event.type) {
       case "post":
@@ -1258,17 +1401,17 @@ function EventItem({ event, layout, totalColumns, onCancel }: EventItemProps) {
         return "bg-gray-500/20 text-gray-600 dark:text-gray-400 hover:bg-gray-500/30 border-gray-500/40"
     }
   }
-  
+
   // Calculate position and width based on layout
   const width = `${100 / totalColumns}%`
   const left = `${(100 / totalColumns) * layout.column}%`
-  
+
   const style = {
-    top: '2px',
-    bottom: '2px',
+    top: "2px",
+    bottom: "2px",
     left: left,
     width: `calc(${width} - 4px)`,
-    marginRight: '2px',
+    marginRight: "2px",
     zIndex: 10 + layout.column,
     opacity: isDragging ? 0.5 : 1,
     transform: transform ? `translate3d(${transform.x}px, ${transform.y}px, 0)` : undefined,
@@ -1277,32 +1420,41 @@ function EventItem({ event, layout, totalColumns, onCancel }: EventItemProps) {
   // Handle popover open - trigger generation for placeholders
   const handleOpenChange = async (open: boolean) => {
     setIsOpen(open)
-    
+
     // When opening a placeholder, trigger generation only for post types
     // Engagement actions (reply, comment, like, etc.) don't need content generation
-    const isEngagementAction = ["reply", "comment", "repost", "like", "upvote", "downvote", "quote"].includes(event.type)
-    const shouldGenerate = open && isPlaceholder && !isGenerating && !isEngagementAction && event.type === "post"
-    
+    const isEngagementAction = [
+      "reply",
+      "comment",
+      "repost",
+      "like",
+      "upvote",
+      "downvote",
+      "quote",
+    ].includes(event.type)
+    const shouldGenerate =
+      open && isPlaceholder && !isGenerating && !isEngagementAction && event.type === "post"
+
     if (shouldGenerate) {
       setIsGenerating(true)
       try {
         await generateCalendarEntry(event.id)
-        
+
         // Poll for content updates
         let pollCount = 0
         const maxPolls = 20 // 20 polls * 1.5s = 30 seconds max
         const pollInterval = 1500
-        
+
         const pollForContent = async () => {
           if (pollCount >= maxPolls) {
             setIsGenerating(false)
             pollingRef.current = null
             return
           }
-          
+
           pollCount++
           await fetchScheduledActions(true) // silent refresh
-          
+
           // Continue polling - useEffect will detect when content is ready
           if (pollCount < maxPolls && isGenerating) {
             pollingRef.current = setTimeout(pollForContent, pollInterval)
@@ -1311,7 +1463,7 @@ function EventItem({ event, layout, totalColumns, onCancel }: EventItemProps) {
             pollingRef.current = null
           }
         }
-        
+
         // Start polling after a short delay
         pollingRef.current = setTimeout(pollForContent, pollInterval)
       } catch (error) {
@@ -1335,27 +1487,27 @@ function EventItem({ event, layout, totalColumns, onCancel }: EventItemProps) {
       setIsGenerating(false)
     }
   }
-  
+
   // Handle edit dialog open
   const handleEditOpen = () => {
     setEditContent(event.content || "")
     setIsEditOpen(true)
     setIsOpen(false) // Close popover when opening edit dialog
   }
-  
+
   // Handle edit save
   const handleEditSave = async () => {
     if (!action || !editContent.trim()) return
-    
+
     setIsSaving(true)
     try {
       const { data, error } = await updateActionContent(
         action.id,
         editContent.trim(),
         event.type as "post" | "reply" | "quote",
-        0 // selectedIndex
+        0, // selectedIndex
       )
-      
+
       if (error || !data) {
         toast({
           title: "Failed to update content",
@@ -1364,15 +1516,15 @@ function EventItem({ event, layout, totalColumns, onCancel }: EventItemProps) {
         })
         return
       }
-      
+
       // Refresh calendar data to show updated content
       await fetchScheduledActions(true)
-      
+
       toast({
         title: "Content updated",
         description: "The post content has been updated successfully.",
       })
-      
+
       setIsEditOpen(false)
     } catch (error) {
       toast({
@@ -1384,23 +1536,23 @@ function EventItem({ event, layout, totalColumns, onCancel }: EventItemProps) {
       setIsSaving(false)
     }
   }
-  
+
   // Handle approve
   const handleApprove = async () => {
     if (!action || actionStatus === "approved" || actionStatus === "rejected") return
-    
+
     setIsApproving(true)
     try {
       await approveCalendarEntry(action.id)
-      
+
       // Refresh calendar data
       await fetchScheduledActions(true)
-      
+
       toast({
         title: "Action approved",
         description: "The action has been approved successfully.",
       })
-      
+
       setIsOpen(false)
     } catch (error) {
       toast({
@@ -1412,23 +1564,23 @@ function EventItem({ event, layout, totalColumns, onCancel }: EventItemProps) {
       setIsApproving(false)
     }
   }
-  
+
   // Handle reject
   const handleReject = async () => {
     if (!action || actionStatus === "rejected") return
-    
+
     setIsRejecting(true)
     try {
       await rejectCalendarEntry(action.id, "Rejected from calendar")
-      
+
       // Refresh calendar data
       await fetchScheduledActions(true)
-      
+
       toast({
         title: "Action rejected",
         description: "The action has been rejected.",
       })
-      
+
       setIsOpen(false)
     } catch (error) {
       toast({
@@ -1440,195 +1592,218 @@ function EventItem({ event, layout, totalColumns, onCancel }: EventItemProps) {
       setIsRejecting(false)
     }
   }
-  
+
   return (
     <>
-    <Popover open={isOpen} onOpenChange={handleOpenChange}>
-      <PopoverTrigger asChild>
-        <div
-          ref={setNodeRef}
-          data-event-item
-          className={cn(
-            "absolute p-1 rounded text-xs font-medium transition-all border shadow-sm hover:shadow-md truncate overflow-hidden whitespace-nowrap cursor-pointer",
-            getEventColorClass(),
-            isDragging && "opacity-50"
-          )}
-          style={style}
-        >
-          <div className="flex items-center gap-1 h-full">
-            <span className="block truncate px-1 flex-1">
-              {format(event.startTime, "h:mm a")} - {event.title}
-            </span>
-            {/* Drag handle – this gets the dnd listeners, invisible but functional */}
-            <span
-              {...listeners}
-              {...attributes}
-              onClick={(e) => e.stopPropagation()}
-              className="ml-1 cursor-grab active:cursor-grabbing shrink-0 opacity-0 w-4 h-full"
-              aria-label="Drag handle"
-            >
-              <GripVertical className="h-3 w-3" />
-            </span>
+      <Popover open={isOpen} onOpenChange={handleOpenChange}>
+        <PopoverTrigger asChild>
+          <div
+            ref={setNodeRef}
+            data-event-item
+            className={cn(
+              "absolute cursor-pointer truncate overflow-hidden rounded border p-1 text-xs font-medium whitespace-nowrap shadow-sm transition-all hover:shadow-md",
+              getEventColorClass(),
+              isDragging && "opacity-50",
+            )}
+            style={style}
+          >
+            <div className="flex h-full items-center gap-1">
+              <span className="block flex-1 truncate px-1">
+                {format(event.startTime, "h:mm a")} - {event.title}
+              </span>
+              {/* Drag handle – this gets the dnd listeners, invisible but functional */}
+              <span
+                {...listeners}
+                {...attributes}
+                onClick={(e) => e.stopPropagation()}
+                className="ml-1 h-full w-4 shrink-0 cursor-grab opacity-0 active:cursor-grabbing"
+                aria-label="Drag handle"
+              >
+                <GripVertical className="h-3 w-3" />
+              </span>
+            </div>
           </div>
-        </div>
-      </PopoverTrigger>
-      <PopoverContent className="w-80 p-4" align="start" onClick={(e) => e.stopPropagation()}>
-        <div className="space-y-3">
-          {/* Header with Type Badge */}
-          <div className="flex items-start justify-between gap-2">
-            <div className="flex-1">
-              <div className="flex items-center gap-2 mb-1">
-                {getTypeIcon()}
-                <span className={cn(
-                  "text-xs font-semibold px-2 py-0.5 rounded",
-                  event.type === "post" && "bg-blue-500/20 text-blue-700 dark:text-blue-400", // 🟦 Original Posts
-                  ["reply", "quote", "comment"].includes(event.type) && "bg-green-500/20 text-green-700 dark:text-green-400", // 🟩 Replies/Comments
-                  ["repost", "like", "upvote", "downvote"].includes(event.type) && "bg-orange-500/20 text-orange-700 dark:text-orange-400", // 🟧 Engagements/Reposts
-                  !["post", "reply", "quote", "comment", "repost", "like", "upvote", "downvote"].includes(event.type) && "bg-gray-500/20 text-gray-700 dark:text-gray-400"
-                )}>
-                  {getTypeLabel()}
-                </span>
-                {event.platform && (
-                  <span className="text-xs text-muted-foreground capitalize">
-                    • {event.platform}
+        </PopoverTrigger>
+        <PopoverContent className="w-80 p-4" align="start" onClick={(e) => e.stopPropagation()}>
+          <div className="space-y-3">
+            {/* Header with Type Badge */}
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex-1">
+                <div className="mb-1 flex items-center gap-2">
+                  {getTypeIcon()}
+                  <span
+                    className={cn(
+                      "rounded px-2 py-0.5 text-xs font-semibold",
+                      event.type === "post" && "bg-blue-500/20 text-blue-700 dark:text-blue-400", // 🟦 Original Posts
+                      ["reply", "quote", "comment"].includes(event.type) &&
+                        "bg-green-500/20 text-green-700 dark:text-green-400", // 🟩 Replies/Comments
+                      ["repost", "like", "upvote", "downvote"].includes(event.type) &&
+                        "bg-orange-500/20 text-orange-700 dark:text-orange-400", // 🟧 Engagements/Reposts
+                      ![
+                        "post",
+                        "reply",
+                        "quote",
+                        "comment",
+                        "repost",
+                        "like",
+                        "upvote",
+                        "downvote",
+                      ].includes(event.type) && "bg-gray-500/20 text-gray-700 dark:text-gray-400",
+                    )}
+                  >
+                    {getTypeLabel()}
                   </span>
-                )}
+                  {event.platform && (
+                    <span className="text-muted-foreground text-xs capitalize">
+                      • {event.platform}
+                    </span>
+                  )}
+                </div>
+                <div className="text-base font-medium">{event.title}</div>
               </div>
-              <div className="font-medium text-base">{event.title}</div>
             </div>
-          </div>
 
-          {/* Date & Time */}
-          <div className="flex items-center gap-2 text-xs text-muted-foreground">
-            <ClockIcon className="h-3.5 w-3.5" />
-            <span>{format(event.startTime, "EEEE, MMMM d, yyyy 'at' h:mm a")}</span>
-          </div>
+            {/* Date & Time */}
+            <div className="text-muted-foreground flex items-center gap-2 text-xs">
+              <ClockIcon className="h-3.5 w-3.5" />
+              <span>{format(event.startTime, "EEEE, MMMM d, yyyy 'at' h:mm a")}</span>
+            </div>
 
-          {/* Generating state for placeholders - only for posts */}
-          {isPlaceholder && isGenerating && event.type === "post" && (
-            <div className="p-2 bg-muted/50 rounded text-sm text-foreground border border-border/50 flex items-center gap-2">
-              <RefreshCw className="h-4 w-4 animate-spin" />
-              <span>Loading content...</span>
-            </div>
-          )}
+            {/* Generating state for placeholders - only for posts */}
+            {isPlaceholder && isGenerating && event.type === "post" && (
+              <div className="bg-muted/50 text-foreground border-border/50 flex items-center gap-2 rounded border p-2 text-sm">
+                <RefreshCw className="h-4 w-4 animate-spin" />
+                <span>Loading content...</span>
+              </div>
+            )}
 
-          {/* Content Preview or Engagement Message */}
-          {!isPlaceholder && event.content && (
-            <div className="p-2 bg-muted/50 rounded text-sm text-foreground border border-border/50">
-              <div className="line-clamp-3">{event.content}</div>
-            </div>
-          )}
-          {isPlaceholder && ["reply", "comment", "repost", "like", "upvote", "downvote", "quote"].includes(event.type) && (
-            <div className="p-2 bg-muted/50 rounded text-sm text-foreground border border-border/50 italic">
-              Target to be discovered at execution time
-            </div>
-          )}
-          {!isPlaceholder && !event.content && ["reply", "comment", "repost", "like", "upvote", "downvote", "quote"].includes(event.type) && (
-            <div className="p-2 bg-muted/50 rounded text-sm text-foreground border border-border/50 italic">
-              Engagement action - target to be discovered at execution time
-            </div>
-          )}
+            {/* Content Preview or Engagement Message */}
+            {!isPlaceholder && event.content && (
+              <div className="bg-muted/50 text-foreground border-border/50 rounded border p-2 text-sm">
+                <div className="line-clamp-3">{event.content}</div>
+              </div>
+            )}
+            {isPlaceholder &&
+              ["reply", "comment", "repost", "like", "upvote", "downvote", "quote"].includes(
+                event.type,
+              ) && (
+                <div className="bg-muted/50 text-foreground border-border/50 rounded border p-2 text-sm italic">
+                  Target to be discovered at execution time
+                </div>
+              )}
+            {!isPlaceholder &&
+              !event.content &&
+              ["reply", "comment", "repost", "like", "upvote", "downvote", "quote"].includes(
+                event.type,
+              ) && (
+                <div className="bg-muted/50 text-foreground border-border/50 rounded border p-2 text-sm italic">
+                  Engagement action - target to be discovered at execution time
+                </div>
+              )}
 
-          {/* Divider */}
-          <div className="border-t" />
+            {/* Divider */}
+            <div className="border-t" />
 
-          {/* Actions */}
-          <div className="flex flex-col gap-2">
-            {/* Approve/Reject buttons - show for all actions (including placeholders and engagement actions) */}
-            <div className="flex gap-2">
-              <Button
-                size="sm"
-                className="flex-1"
-                onClick={handleApprove}
-                disabled={isApproving || isRejecting || isGenerating || actionStatus === "approved" || actionStatus === "rejected"}
-                loading={isApproving}
-              >
-                Approve
-              </Button>
-              <Button
-                variant="destructive"
-                size="sm"
-                className="flex-1"
-                onClick={handleReject}
-                disabled={isApproving || isRejecting || isGenerating || actionStatus === "rejected"}
-                loading={isRejecting}
-              >
-                Reject
-              </Button>
-            </div>
-            
-            {/* Edit and Cancel buttons */}
-            <div className="flex gap-2">
-              {canEdit && (
+            {/* Actions */}
+            <div className="flex flex-col gap-2">
+              {/* Approve/Reject buttons - show for all actions (including placeholders and engagement actions) */}
+              <div className="flex gap-2">
                 <Button
-                  variant="outline"
                   size="sm"
                   className="flex-1"
-                  onClick={handleEditOpen}
+                  onClick={handleApprove}
+                  disabled={
+                    isApproving ||
+                    isRejecting ||
+                    isGenerating ||
+                    actionStatus === "approved" ||
+                    actionStatus === "rejected"
+                  }
+                  loading={isApproving}
+                >
+                  Approve
+                </Button>
+                <Button
+                  variant="destructive"
+                  size="sm"
+                  className="flex-1"
+                  onClick={handleReject}
+                  disabled={
+                    isApproving || isRejecting || isGenerating || actionStatus === "rejected"
+                  }
+                  loading={isRejecting}
+                >
+                  Reject
+                </Button>
+              </div>
+
+              {/* Edit and Cancel buttons */}
+              <div className="flex gap-2">
+                {canEdit && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="flex-1"
+                    onClick={handleEditOpen}
+                    disabled={isGenerating || isApproving || isRejecting}
+                  >
+                    <PencilIcon className="mr-1 h-3 w-3" />
+                    Edit
+                  </Button>
+                )}
+                <Button
+                  variant="destructive"
+                  size="sm"
+                  className={canEdit ? "flex-1" : "w-full"}
+                  onClick={() => {
+                    onCancel(event)
+                    setIsOpen(false)
+                  }}
                   disabled={isGenerating || isApproving || isRejecting}
                 >
-                  <PencilIcon className="h-3 w-3 mr-1" />
-                  Edit
+                  <XIcon className="mr-1 h-3 w-3" />
+                  {isPending
+                    ? `Cancel ${event.type === "post" ? "Post" : event.type === "reply" ? "Reply" : event.type === "comment" ? "Comment" : "Action"}`
+                    : `Cancel Scheduled ${event.type === "post" ? "Post" : event.type === "reply" ? "Reply" : event.type === "comment" ? "Comment" : "Action"}`}
                 </Button>
-              )}
-              <Button
-                variant="destructive"
-                size="sm"
-                className={canEdit ? "flex-1" : "w-full"}
-                onClick={() => {
-                  onCancel(event)
-                  setIsOpen(false)
-                }}
-                disabled={isGenerating || isApproving || isRejecting}
-              >
-                <XIcon className="h-3 w-3 mr-1" />
-                {isPending 
-                  ? `Cancel ${event.type === "post" ? "Post" : event.type === "reply" ? "Reply" : event.type === "comment" ? "Comment" : "Action"}`
-                  : `Cancel Scheduled ${event.type === "post" ? "Post" : event.type === "reply" ? "Reply" : event.type === "comment" ? "Comment" : "Action"}`
-                }
-              </Button>
+              </div>
             </div>
           </div>
-        </div>
-      </PopoverContent>
-    </Popover>
-    
-    {/* Edit Dialog */}
-    <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
-      <DialogContent className="sm:max-w-[600px]">
-        <DialogHeader>
-          <DialogTitle>Edit Post Content</DialogTitle>
-        </DialogHeader>
-        <div className="space-y-4 py-4">
-          <div className="space-y-2">
-            <label className="text-sm font-medium">Content</label>
-            <Textarea
-              value={editContent}
-              onChange={(e) => setEditContent(e.target.value)}
-              placeholder="Enter post content..."
-              className="min-h-[200px]"
-              disabled={isSaving}
-            />
+        </PopoverContent>
+      </Popover>
+
+      {/* Edit Dialog */}
+      <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
+        <DialogContent className="sm:max-w-[600px]">
+          <DialogHeader>
+            <DialogTitle>Edit Post Content</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Content</label>
+              <Textarea
+                value={editContent}
+                onChange={(e) => setEditContent(e.target.value)}
+                placeholder="Enter post content..."
+                className="min-h-[200px]"
+                disabled={isSaving}
+              />
+            </div>
           </div>
-        </div>
-        <DialogFooter>
-          <Button
-            variant="outline"
-            onClick={() => setIsEditOpen(false)}
-            disabled={isSaving}
-          >
-            Cancel
-          </Button>
-          <Button
-            onClick={handleEditSave}
-            disabled={isSaving || !editContent.trim()}
-            loading={isSaving}
-          >
-            Save Changes
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsEditOpen(false)} disabled={isSaving}>
+              Cancel
+            </Button>
+            <Button
+              onClick={handleEditSave}
+              disabled={isSaving || !editContent.trim()}
+              loading={isSaving}
+            >
+              Save Changes
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </>
   )
 }
@@ -1642,10 +1817,17 @@ interface SlotDetailsPopupProps {
   onEventClick: (event: CalendarEvent) => void
 }
 
-function SlotDetailsPopup({ slotDate, events, position, onClose, onCreateEvent, onEventClick }: SlotDetailsPopupProps) {
+function SlotDetailsPopup({
+  slotDate,
+  events,
+  position,
+  onClose,
+  onCreateEvent,
+  onEventClick,
+}: SlotDetailsPopupProps) {
   const popupRef = useRef<HTMLDivElement>(null)
   const [adjustedPosition, setAdjustedPosition] = useState(position)
-  
+
   // Close on outside click and Escape key
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -1653,36 +1835,36 @@ function SlotDetailsPopup({ slotDate, events, position, onClose, onCreateEvent, 
         onClose()
       }
     }
-    
+
     const handleEscape = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         onClose()
       }
     }
-    
+
     // Add a small delay to prevent immediate close on the click that opened it
     const timeoutId = setTimeout(() => {
       document.addEventListener("mousedown", handleClickOutside, true)
       document.addEventListener("keydown", handleEscape)
     }, 100)
-    
+
     return () => {
       clearTimeout(timeoutId)
       document.removeEventListener("mousedown", handleClickOutside, true)
       document.removeEventListener("keydown", handleEscape)
     }
   }, [onClose])
-  
+
   // Adjust position to keep popup in viewport
   useEffect(() => {
     if (popupRef.current) {
       const rect = popupRef.current.getBoundingClientRect()
       const viewportWidth = window.innerWidth
       const viewportHeight = window.innerHeight
-      
+
       let x = position.x
       let y = position.y
-      
+
       // Adjust horizontal position
       if (x + rect.width / 2 > viewportWidth) {
         x = viewportWidth - rect.width / 2 - 10
@@ -1690,7 +1872,7 @@ function SlotDetailsPopup({ slotDate, events, position, onClose, onCreateEvent, 
       if (x - rect.width / 2 < 10) {
         x = rect.width / 2 + 10
       }
-      
+
       // Adjust vertical position
       if (y + rect.height > viewportHeight) {
         y = position.y - rect.height - 10
@@ -1698,11 +1880,11 @@ function SlotDetailsPopup({ slotDate, events, position, onClose, onCreateEvent, 
       if (y < 10) {
         y = 10
       }
-      
+
       setAdjustedPosition({ x, y })
     }
   }, [position])
-  
+
   const getEventColorClass = (type: CalendarEvent["type"]) => {
     switch (type) {
       case "post":
@@ -1720,11 +1902,11 @@ function SlotDetailsPopup({ slotDate, events, position, onClose, onCreateEvent, 
         return "bg-gray-500/10 border-gray-500/30 text-gray-700 dark:text-gray-400"
     }
   }
-  
+
   return (
     <div
       ref={popupRef}
-      className="fixed z-50 w-80 bg-card border rounded-lg shadow-lg p-4 animate-in fade-in-0 zoom-in-95"
+      className="bg-card animate-in fade-in-0 zoom-in-95 fixed z-50 w-80 rounded-lg border p-4 shadow-lg"
       style={{
         left: `${adjustedPosition.x}px`,
         top: `${adjustedPosition.y + 5}px`,
@@ -1732,33 +1914,29 @@ function SlotDetailsPopup({ slotDate, events, position, onClose, onCreateEvent, 
       }}
       onClick={(e) => e.stopPropagation()}
     >
-      <div className="flex items-start justify-between mb-3">
+      <div className="mb-3 flex items-start justify-between">
         <div className="flex-1">
-          <div className="flex items-center gap-2 mb-1">
-            <ClockIcon className="h-4 w-4 text-primary" />
-            <div className="font-semibold text-base">
-              Time Slot Details
-            </div>
+          <div className="mb-1 flex items-center gap-2">
+            <ClockIcon className="text-primary h-4 w-4" />
+            <div className="text-base font-semibold">Time Slot Details</div>
           </div>
-          <div className="text-xs text-muted-foreground">
+          <div className="text-muted-foreground text-xs">
             {format(slotDate, "EEEE, MMMM d, yyyy")}
           </div>
         </div>
         <button
           onClick={onClose}
-          className="text-muted-foreground hover:text-foreground transition-colors p-1 rounded hover:bg-muted"
+          className="text-muted-foreground hover:text-foreground hover:bg-muted rounded p-1 transition-colors"
           aria-label="Close"
         >
           <XIcon className="h-4 w-4" />
         </button>
       </div>
-      
+
       {/* Slot Details Section */}
-      <div className="mb-3 pb-3 border-b">
-        <div className="text-xs font-medium text-muted-foreground mb-1">
-          Slot Details
-        </div>
-        <div className="text-sm space-y-1">
+      <div className="mb-3 border-b pb-3">
+        <div className="text-muted-foreground mb-1 text-xs font-medium">Slot Details</div>
+        <div className="space-y-1 text-sm">
           <div className="flex items-center gap-2">
             <span className="text-muted-foreground">Time:</span>
             <span className="font-medium">{format(slotDate, "h:mm a")}</span>
@@ -1773,63 +1951,59 @@ function SlotDetailsPopup({ slotDate, events, position, onClose, onCreateEvent, 
           </div>
         </div>
       </div>
-      
+
       {/* Events Section */}
       {events.length > 0 ? (
         <div className="mb-3">
-          <div className="text-xs font-medium text-muted-foreground mb-2">
+          <div className="text-muted-foreground mb-2 text-xs font-medium">
             {events.length} {events.length === 1 ? "event" : "events"} scheduled
           </div>
-          <div className="space-y-2 max-h-48 overflow-y-auto">
+          <div className="max-h-48 space-y-2 overflow-y-auto">
             {events.map((event) => (
               <button
                 key={event.id}
                 onClick={() => onEventClick(event)}
                 className={cn(
-                  "w-full text-left p-2 rounded border text-xs transition-colors hover:opacity-80",
-                  getEventColorClass(event.type)
+                  "w-full rounded border p-2 text-left text-xs transition-colors hover:opacity-80",
+                  getEventColorClass(event.type),
                 )}
               >
-                <div className="font-medium truncate">{event.title}</div>
-                <div className="text-xs opacity-75 mt-0.5 flex items-center gap-2">
+                <div className="truncate font-medium">{event.title}</div>
+                <div className="mt-0.5 flex items-center gap-2 text-xs opacity-75">
                   <span>{format(event.startTime, "h:mm a")}</span>
                   <span className="opacity-50">•</span>
                   <span className="capitalize">{event.type}</span>
                   {event.isPlaceholder && event.type === "post" && (
                     <>
                       <span className="opacity-50">•</span>
-                      <span className="opacity-60 italic">Click to generate</span>
+                      <span className="italic opacity-60">Click to generate</span>
                     </>
                   )}
-                  {event.isPlaceholder && ["reply", "comment", "repost", "like", "upvote", "downvote", "quote"].includes(event.type) && (
-                    <>
-                      <span className="opacity-50">•</span>
-                      <span className="opacity-60 italic">Engagement slot</span>
-                    </>
-                  )}
+                  {event.isPlaceholder &&
+                    ["reply", "comment", "repost", "like", "upvote", "downvote", "quote"].includes(
+                      event.type,
+                    ) && (
+                      <>
+                        <span className="opacity-50">•</span>
+                        <span className="italic opacity-60">Engagement slot</span>
+                      </>
+                    )}
                 </div>
                 {!event.isPlaceholder && event.content && (
-                  <div className="text-xs opacity-60 mt-1 line-clamp-2">
-                    {event.content}
-                  </div>
+                  <div className="mt-1 line-clamp-2 text-xs opacity-60">{event.content}</div>
                 )}
               </button>
             ))}
           </div>
         </div>
       ) : (
-        <div className="mb-3 p-3 bg-muted/30 rounded text-sm text-center text-muted-foreground">
+        <div className="bg-muted/30 text-muted-foreground mb-3 rounded p-3 text-center text-sm">
           No events scheduled for this time slot
         </div>
       )}
-      
-      <Button
-        onClick={onCreateEvent}
-        size="sm"
-        className="w-full"
-        variant="outline"
-      >
-        <PlusIcon className="h-4 w-4 mr-2" />
+
+      <Button onClick={onCreateEvent} size="sm" className="w-full" variant="outline">
+        <PlusIcon className="mr-2 h-4 w-4" />
         Create event
       </Button>
     </div>
@@ -1855,23 +2029,33 @@ function MonthEventItem({ event, onCancel }: MonthEventItemProps) {
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
     id: event.id,
   })
-  
+
   // Get the action status to determine the correct button text and behavior
-  const action = calendarData.scheduledActions.find(a => a.id === event.id)
+  const action = calendarData.scheduledActions.find((a) => a.id === event.id)
   const actionStatus = action?.status || "scheduled"
   const isPending = actionStatus === "pending"
   const isPlaceholder = event.isPlaceholder
-  
+
   // Determine if edit should be shown - only for posts with content, not placeholders or engagement actions
-  const isEngagementAction = ["reply", "comment", "repost", "like", "upvote", "downvote", "quote"].includes(event.type)
-  const canEdit = event.type === "post" && !isPlaceholder && event.content && actionStatus !== "approved"
+  const isEngagementAction = [
+    "reply",
+    "comment",
+    "repost",
+    "like",
+    "upvote",
+    "downvote",
+    "quote",
+  ].includes(event.type)
+  const canEdit =
+    event.type === "post" && !isPlaceholder && event.content && actionStatus !== "approved"
 
   // Watch for when placeholder content is generated
   useEffect(() => {
     if (isGenerating && action && isPollingRef.current) {
       const actionData = action.data as any
-      const stillPlaceholder = actionData && typeof actionData === 'object' && Boolean(actionData.placeholder)
-      
+      const stillPlaceholder =
+        actionData && typeof actionData === "object" && Boolean(actionData.placeholder)
+
       if (!stillPlaceholder) {
         // Content generated!
         setIsGenerating(false)
@@ -1893,7 +2077,7 @@ function MonthEventItem({ event, onCancel }: MonthEventItemProps) {
       isPollingRef.current = false
     }
   }, [])
-  
+
   const getEventColorClass = () => {
     switch (event.type) {
       case "post":
@@ -1962,23 +2146,37 @@ function MonthEventItem({ event, onCancel }: MonthEventItemProps) {
   // Handle popover open - trigger generation for placeholders
   const handleOpenChange = async (open: boolean) => {
     setIsOpen(open)
-    
+
     // When opening a placeholder, trigger generation only for post types
     // Engagement actions (reply, comment, like, etc.) don't need content generation
-    const isEngagementAction = ["reply", "comment", "repost", "like", "upvote", "downvote", "quote"].includes(event.type)
-    const shouldGenerate = open && isPlaceholder && !isGenerating && !isPollingRef.current && !isEngagementAction && event.type === "post"
-    
+    const isEngagementAction = [
+      "reply",
+      "comment",
+      "repost",
+      "like",
+      "upvote",
+      "downvote",
+      "quote",
+    ].includes(event.type)
+    const shouldGenerate =
+      open &&
+      isPlaceholder &&
+      !isGenerating &&
+      !isPollingRef.current &&
+      !isEngagementAction &&
+      event.type === "post"
+
     if (shouldGenerate) {
       setIsGenerating(true)
       isPollingRef.current = true
       try {
         await generateCalendarEntry(event.id)
-        
+
         // Poll for content updates
         let pollCount = 0
         const maxPolls = 20 // 20 polls * 1.5s = 30 seconds max
         const pollInterval = 1500
-        
+
         const pollForContent = async () => {
           // Check if we should stop polling using ref to avoid closure issues
           if (!isPollingRef.current || pollCount >= maxPolls) {
@@ -1990,10 +2188,10 @@ function MonthEventItem({ event, onCancel }: MonthEventItemProps) {
             }
             return
           }
-          
+
           pollCount++
           await fetchScheduledActions(true) // silent refresh
-          
+
           // Continue polling if still active - useEffect will detect when content is ready
           if (isPollingRef.current && pollCount < maxPolls) {
             pollingRef.current = setTimeout(pollForContent, pollInterval)
@@ -2006,7 +2204,7 @@ function MonthEventItem({ event, onCancel }: MonthEventItemProps) {
             }
           }
         }
-        
+
         // Start polling after a short delay
         pollingRef.current = setTimeout(pollForContent, pollInterval)
       } catch (error) {
@@ -2030,27 +2228,27 @@ function MonthEventItem({ event, onCancel }: MonthEventItemProps) {
       setIsGenerating(false)
     }
   }
-  
+
   // Handle edit dialog open
   const handleEditOpen = () => {
     setEditContent(event.content || "")
     setIsEditOpen(true)
     setIsOpen(false) // Close popover when opening edit dialog
   }
-  
+
   // Handle edit save
   const handleEditSave = async () => {
     if (!action || !editContent.trim()) return
-    
+
     setIsSaving(true)
     try {
       const { data, error } = await updateActionContent(
         action.id,
         editContent.trim(),
         event.type as "post" | "reply" | "quote",
-        0 // selectedIndex
+        0, // selectedIndex
       )
-      
+
       if (error || !data) {
         toast({
           title: "Failed to update content",
@@ -2059,15 +2257,15 @@ function MonthEventItem({ event, onCancel }: MonthEventItemProps) {
         })
         return
       }
-      
+
       // Refresh calendar data to show updated content
       await fetchScheduledActions(true)
-      
+
       toast({
         title: "Content updated",
         description: "The post content has been updated successfully.",
       })
-      
+
       setIsEditOpen(false)
     } catch (error) {
       toast({
@@ -2079,23 +2277,23 @@ function MonthEventItem({ event, onCancel }: MonthEventItemProps) {
       setIsSaving(false)
     }
   }
-  
+
   // Handle approve
   const handleApprove = async () => {
     if (!action || actionStatus === "approved" || actionStatus === "rejected") return
-    
+
     setIsApproving(true)
     try {
       await approveCalendarEntry(action.id)
-      
+
       // Refresh calendar data
       await fetchScheduledActions(true)
-      
+
       toast({
         title: "Action approved",
         description: "The action has been approved successfully.",
       })
-      
+
       setIsOpen(false)
     } catch (error) {
       toast({
@@ -2107,23 +2305,23 @@ function MonthEventItem({ event, onCancel }: MonthEventItemProps) {
       setIsApproving(false)
     }
   }
-  
+
   // Handle reject
   const handleReject = async () => {
     if (!action || actionStatus === "rejected") return
-    
+
     setIsRejecting(true)
     try {
       await rejectCalendarEntry(action.id, "Rejected from calendar")
-      
+
       // Refresh calendar data
       await fetchScheduledActions(true)
-      
+
       toast({
         title: "Action rejected",
         description: "The action has been rejected.",
       })
-      
+
       setIsOpen(false)
     } catch (error) {
       toast({
@@ -2135,198 +2333,221 @@ function MonthEventItem({ event, onCancel }: MonthEventItemProps) {
       setIsRejecting(false)
     }
   }
-  
+
   const style = {
     opacity: isDragging ? 0.5 : 1,
     transform: transform ? `translate3d(${transform.x}px, ${transform.y}px, 0)` : undefined,
   }
-  
+
   return (
     <>
-    <Popover open={isOpen} onOpenChange={handleOpenChange}>
-      <PopoverTrigger asChild>
-        <div
-          ref={setNodeRef}
-          data-event-item
-          className={cn(
-            "w-full text-left px-1.5 py-0.5 rounded text-xs truncate hover:opacity-80 transition-opacity cursor-pointer flex items-center gap-1",
-            getEventColorClass()
-          )}
-          style={style}
-          onClick={(e) => e.stopPropagation()}
-        >
-          <span className="flex-1 truncate">
-            {format(event.startTime, "h:mm a")} - {event.title}
-          </span>
-          {/* Drag handle – invisible but functional */}
-          <span
-            {...listeners}
-            {...attributes}
+      <Popover open={isOpen} onOpenChange={handleOpenChange}>
+        <PopoverTrigger asChild>
+          <div
+            ref={setNodeRef}
+            data-event-item
+            className={cn(
+              "flex w-full cursor-pointer items-center gap-1 truncate rounded px-1.5 py-0.5 text-left text-xs transition-opacity hover:opacity-80",
+              getEventColorClass(),
+            )}
+            style={style}
             onClick={(e) => e.stopPropagation()}
-            className="shrink-0 opacity-0 w-3 h-3 cursor-grab active:cursor-grabbing"
-            aria-label="Drag handle"
           >
-            <GripVertical className="h-3 w-3" />
-          </span>
-        </div>
-      </PopoverTrigger>
-      <PopoverContent className="w-80 p-4" align="start" onClick={(e) => e.stopPropagation()}>
-        <div className="space-y-3">
-          {/* Header with Type Badge */}
-          <div className="flex items-start justify-between gap-2">
-            <div className="flex-1">
-              <div className="flex items-center gap-2 mb-1">
-                {getTypeIcon()}
-                <span className={cn(
-                  "text-xs font-semibold px-2 py-0.5 rounded",
-                  event.type === "post" && "bg-blue-500/20 text-blue-700 dark:text-blue-400", // 🟦 Original Posts
-                  ["reply", "quote", "comment"].includes(event.type) && "bg-green-500/20 text-green-700 dark:text-green-400", // 🟩 Replies/Comments
-                  ["repost", "like", "upvote", "downvote"].includes(event.type) && "bg-orange-500/20 text-orange-700 dark:text-orange-400", // 🟧 Engagements/Reposts
-                  !["post", "reply", "quote", "comment", "repost", "like", "upvote", "downvote"].includes(event.type) && "bg-gray-500/20 text-gray-700 dark:text-gray-400"
-                )}>
-                  {getTypeLabel()}
-                </span>
-                {event.platform && (
-                  <span className="text-xs text-muted-foreground capitalize">
-                    • {event.platform}
+            <span className="flex-1 truncate">
+              {format(event.startTime, "h:mm a")} - {event.title}
+            </span>
+            {/* Drag handle – invisible but functional */}
+            <span
+              {...listeners}
+              {...attributes}
+              onClick={(e) => e.stopPropagation()}
+              className="h-3 w-3 shrink-0 cursor-grab opacity-0 active:cursor-grabbing"
+              aria-label="Drag handle"
+            >
+              <GripVertical className="h-3 w-3" />
+            </span>
+          </div>
+        </PopoverTrigger>
+        <PopoverContent className="w-80 p-4" align="start" onClick={(e) => e.stopPropagation()}>
+          <div className="space-y-3">
+            {/* Header with Type Badge */}
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex-1">
+                <div className="mb-1 flex items-center gap-2">
+                  {getTypeIcon()}
+                  <span
+                    className={cn(
+                      "rounded px-2 py-0.5 text-xs font-semibold",
+                      event.type === "post" && "bg-blue-500/20 text-blue-700 dark:text-blue-400", // 🟦 Original Posts
+                      ["reply", "quote", "comment"].includes(event.type) &&
+                        "bg-green-500/20 text-green-700 dark:text-green-400", // 🟩 Replies/Comments
+                      ["repost", "like", "upvote", "downvote"].includes(event.type) &&
+                        "bg-orange-500/20 text-orange-700 dark:text-orange-400", // 🟧 Engagements/Reposts
+                      ![
+                        "post",
+                        "reply",
+                        "quote",
+                        "comment",
+                        "repost",
+                        "like",
+                        "upvote",
+                        "downvote",
+                      ].includes(event.type) && "bg-gray-500/20 text-gray-700 dark:text-gray-400",
+                    )}
+                  >
+                    {getTypeLabel()}
                   </span>
-                )}
+                  {event.platform && (
+                    <span className="text-muted-foreground text-xs capitalize">
+                      • {event.platform}
+                    </span>
+                  )}
+                </div>
+                <div className="text-base font-medium">{event.title}</div>
               </div>
-              <div className="font-medium text-base">{event.title}</div>
             </div>
-          </div>
 
-          {/* Date & Time */}
-          <div className="flex items-center gap-2 text-xs text-muted-foreground">
-            <ClockIcon className="h-3.5 w-3.5" />
-            <span>{format(event.startTime, "EEEE, MMMM d, yyyy 'at' h:mm a")}</span>
-          </div>
+            {/* Date & Time */}
+            <div className="text-muted-foreground flex items-center gap-2 text-xs">
+              <ClockIcon className="h-3.5 w-3.5" />
+              <span>{format(event.startTime, "EEEE, MMMM d, yyyy 'at' h:mm a")}</span>
+            </div>
 
-          {/* Generating state for placeholders - only for posts */}
-          {isPlaceholder && isGenerating && event.type === "post" && (
-            <div className="p-2 bg-muted/50 rounded text-sm text-foreground border border-border/50 flex items-center gap-2">
-              <RefreshCw className="h-4 w-4 animate-spin" />
-              <span>Loading content...</span>
-            </div>
-          )}
+            {/* Generating state for placeholders - only for posts */}
+            {isPlaceholder && isGenerating && event.type === "post" && (
+              <div className="bg-muted/50 text-foreground border-border/50 flex items-center gap-2 rounded border p-2 text-sm">
+                <RefreshCw className="h-4 w-4 animate-spin" />
+                <span>Loading content...</span>
+              </div>
+            )}
 
-          {/* Content Preview or Engagement Message */}
-          {!isPlaceholder && event.content && (
-            <div className="p-2 bg-muted/50 rounded text-sm text-foreground border border-border/50">
-              <div className="line-clamp-3">{event.content}</div>
-            </div>
-          )}
-          {isPlaceholder && ["reply", "comment", "repost", "like", "upvote", "downvote", "quote"].includes(event.type) && (
-            <div className="p-2 bg-muted/50 rounded text-sm text-foreground border border-border/50 italic">
-              Target to be discovered at execution time
-            </div>
-          )}
-          {!isPlaceholder && !event.content && ["reply", "comment", "repost", "like", "upvote", "downvote", "quote"].includes(event.type) && (
-            <div className="p-2 bg-muted/50 rounded text-sm text-foreground border border-border/50 italic">
-              Engagement action - target to be discovered at execution time
-            </div>
-          )}
+            {/* Content Preview or Engagement Message */}
+            {!isPlaceholder && event.content && (
+              <div className="bg-muted/50 text-foreground border-border/50 rounded border p-2 text-sm">
+                <div className="line-clamp-3">{event.content}</div>
+              </div>
+            )}
+            {isPlaceholder &&
+              ["reply", "comment", "repost", "like", "upvote", "downvote", "quote"].includes(
+                event.type,
+              ) && (
+                <div className="bg-muted/50 text-foreground border-border/50 rounded border p-2 text-sm italic">
+                  Target to be discovered at execution time
+                </div>
+              )}
+            {!isPlaceholder &&
+              !event.content &&
+              ["reply", "comment", "repost", "like", "upvote", "downvote", "quote"].includes(
+                event.type,
+              ) && (
+                <div className="bg-muted/50 text-foreground border-border/50 rounded border p-2 text-sm italic">
+                  Engagement action - target to be discovered at execution time
+                </div>
+              )}
 
-          {/* Divider */}
-          <div className="border-t" />
+            {/* Divider */}
+            <div className="border-t" />
 
-          {/* Actions */}
-          <div className="flex flex-col gap-2">
-            {/* Approve/Reject buttons - show for all actions (including placeholders and engagement actions) */}
-            <div className="flex gap-2">
-              <Button
-                size="sm"
-                className="flex-1"
-                onClick={handleApprove}
-                disabled={isApproving || isRejecting || isGenerating || actionStatus === "approved" || actionStatus === "rejected"}
-                loading={isApproving}
-              >
-                Approve
-              </Button>
-              <Button
-                variant="destructive"
-                size="sm"
-                className="flex-1"
-                onClick={handleReject}
-                disabled={isApproving || isRejecting || isGenerating || actionStatus === "rejected"}
-                loading={isRejecting}
-              >
-                Reject
-              </Button>
-            </div>
-            
-            {/* Edit and Cancel buttons */}
-            <div className="flex gap-2">
-              {canEdit && (
+            {/* Actions */}
+            <div className="flex flex-col gap-2">
+              {/* Approve/Reject buttons - show for all actions (including placeholders and engagement actions) */}
+              <div className="flex gap-2">
                 <Button
-                  variant="outline"
                   size="sm"
                   className="flex-1"
-                  onClick={handleEditOpen}
+                  onClick={handleApprove}
+                  disabled={
+                    isApproving ||
+                    isRejecting ||
+                    isGenerating ||
+                    actionStatus === "approved" ||
+                    actionStatus === "rejected"
+                  }
+                  loading={isApproving}
+                >
+                  Approve
+                </Button>
+                <Button
+                  variant="destructive"
+                  size="sm"
+                  className="flex-1"
+                  onClick={handleReject}
+                  disabled={
+                    isApproving || isRejecting || isGenerating || actionStatus === "rejected"
+                  }
+                  loading={isRejecting}
+                >
+                  Reject
+                </Button>
+              </div>
+
+              {/* Edit and Cancel buttons */}
+              <div className="flex gap-2">
+                {canEdit && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="flex-1"
+                    onClick={handleEditOpen}
+                    disabled={isGenerating || isApproving || isRejecting}
+                  >
+                    <PencilIcon className="mr-1 h-3 w-3" />
+                    Edit
+                  </Button>
+                )}
+                <Button
+                  variant="destructive"
+                  size="sm"
+                  className={canEdit ? "flex-1" : "w-full"}
+                  onClick={() => {
+                    onCancel(event)
+                    setIsOpen(false)
+                  }}
                   disabled={isGenerating || isApproving || isRejecting}
                 >
-                  <PencilIcon className="h-3 w-3 mr-1" />
-                  Edit
+                  <XIcon className="mr-1 h-3 w-3" />
+                  {isPending
+                    ? `Cancel ${event.type === "post" ? "Post" : event.type === "reply" ? "Reply" : event.type === "comment" ? "Comment" : "Action"}`
+                    : `Cancel Scheduled ${event.type === "post" ? "Post" : event.type === "reply" ? "Reply" : event.type === "comment" ? "Comment" : "Action"}`}
                 </Button>
-              )}
-              <Button
-                variant="destructive"
-                size="sm"
-                className={canEdit ? "flex-1" : "w-full"}
-                onClick={() => {
-                  onCancel(event)
-                  setIsOpen(false)
-                }}
-                disabled={isGenerating || isApproving || isRejecting}
-              >
-                <XIcon className="h-3 w-3 mr-1" />
-                {isPending
-                  ? `Cancel ${event.type === "post" ? "Post" : event.type === "reply" ? "Reply" : event.type === "comment" ? "Comment" : "Action"}`
-                  : `Cancel Scheduled ${event.type === "post" ? "Post" : event.type === "reply" ? "Reply" : event.type === "comment" ? "Comment" : "Action"}`
-                }
-              </Button>
+              </div>
             </div>
           </div>
-        </div>
-      </PopoverContent>
-    </Popover>
-    
-    {/* Edit Dialog */}
-    <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
-      <DialogContent className="sm:max-w-[600px]">
-        <DialogHeader>
-          <DialogTitle>Edit Post Content</DialogTitle>
-        </DialogHeader>
-        <div className="space-y-4 py-4">
-          <div className="space-y-2">
-            <label className="text-sm font-medium">Content</label>
-            <Textarea
-              value={editContent}
-              onChange={(e) => setEditContent(e.target.value)}
-              placeholder="Enter post content..."
-              className="min-h-[200px]"
-              disabled={isSaving}
-            />
+        </PopoverContent>
+      </Popover>
+
+      {/* Edit Dialog */}
+      <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
+        <DialogContent className="sm:max-w-[600px]">
+          <DialogHeader>
+            <DialogTitle>Edit Post Content</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Content</label>
+              <Textarea
+                value={editContent}
+                onChange={(e) => setEditContent(e.target.value)}
+                placeholder="Enter post content..."
+                className="min-h-[200px]"
+                disabled={isSaving}
+              />
+            </div>
           </div>
-        </div>
-        <DialogFooter>
-          <Button
-            variant="outline"
-            onClick={() => setIsEditOpen(false)}
-            disabled={isSaving}
-          >
-            Cancel
-          </Button>
-          <Button
-            onClick={handleEditSave}
-            disabled={isSaving || !editContent.trim()}
-            loading={isSaving}
-          >
-            Save Changes
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsEditOpen(false)} disabled={isSaving}>
+              Cancel
+            </Button>
+            <Button
+              onClick={handleEditSave}
+              disabled={isSaving || !editContent.trim()}
+              loading={isSaving}
+            >
+              Save Changes
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </>
   )
 }

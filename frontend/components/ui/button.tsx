@@ -37,6 +37,7 @@ const buttonVariants = cva(
         "icon-sm": "h-8 w-8",
         "icon-xs": "h-6 w-6",
         "icon-input": "h-10 w-10",
+        override: "h-auto w-auto",
       },
     },
     defaultVariants: {
@@ -47,8 +48,7 @@ const buttonVariants = cva(
 )
 
 export interface ButtonProps
-  extends React.ButtonHTMLAttributes<HTMLButtonElement>,
-    VariantProps<typeof buttonVariants> {
+  extends React.ButtonHTMLAttributes<HTMLButtonElement>, VariantProps<typeof buttonVariants> {
   asChild?: boolean
   loading?: boolean
   hoverArrow?: boolean

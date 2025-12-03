@@ -1,16 +1,18 @@
 "use client"
-import { AGENT_API_START_URL, AGENT_API_STOP_URL } from "@/constants/api"
 import { toast } from "@/utils/toast"
-import { fetchWithAuthClient } from "@/lib/fetches/fetchWithAuthClient"
 import React, { createContext, useContext, useEffect, useRef, useState } from "react"
 import { createClient } from "@/lib/supabase/client"
 import { RealtimeChannel } from "@supabase/supabase-js"
 import { AlertDialog } from "@/components/ui/alert-dialog"
 import TwoFactorAlert from "./two-factor-alert"
 import { trackAgentStarted, trackAgentStopped, trackError } from "@/lib/posthog-events"
+import { trpc } from "@/lib/trpc/client"
+import ConcurrencyLimitDialog from "./concurrency-limit-dialog"
 
 export type AgentStatus = {
   id: string
+  client: "twitter" | "linkedin" | "reddit"
+  type: "engagement_only" | "full_access"
   status: "running" | "starting" | "stopped"
   lastActivity: Date | null
   statusReason: string | null
@@ -20,12 +22,16 @@ interface AgentStatusContextType {
   agentStatus: AgentStatus[] | null
   handleStartAgent: (agentId: string) => Promise<void>
   handleStopAgent: (agentId: string) => Promise<void>
+  concurrencyLimitDialogOpen: boolean
+  setConcurrencyLimitDialogOpen: (open: boolean) => void
 }
 
 const AgentStatusContext = createContext<AgentStatusContextType>({
   agentStatus: null,
   handleStartAgent: async (_agentId: string) => {},
   handleStopAgent: async (_agentId: string) => {},
+  concurrencyLimitDialogOpen: false,
+  setConcurrencyLimitDialogOpen: () => {},
 })
 
 interface AgentStatusProviderProps {
@@ -43,6 +49,7 @@ export function AgentStatusProvider({ children }: AgentStatusProviderProps) {
   const oauthChannelRef = useRef<RealtimeChannel | null>(null)
   const [twoFactorOpen, setTwoFactorOpen] = useState<boolean>(false)
   const [twoFactorError, setTwoFactorError] = useState<string | null>(null)
+  const [concurrencyLimitDialogOpen, setConcurrencyLimitDialogOpen] = useState<boolean>(false)
 
   const fetchAgentStatus = async () => {
     if (!userIdRef.current) {
@@ -55,21 +62,18 @@ export function AgentStatusProvider({ children }: AgentStatusProviderProps) {
     }
     abortControllerRef.current = new AbortController()
     try {
-      const res = await fetch(`/api/status?userId=${userIdRef.current}`, {
-        signal: abortControllerRef.current.signal,
-      })
-      if (!res.ok) {
-        throw new Error(await res.text())
-      }
-      const { status, error } = (await res.json()) as {
-        status: AgentStatus[]
-        error: string | null
-      }
-      if (error) {
-        throw new Error("Failed to fetch agent status")
-      }
+      const status = await trpc.sigma.getAgentStatus.query({})
 
-      setAgentStatus(status)
+      setAgentStatus(
+        status.map((agent) => ({
+          id: agent.id,
+          type: agent.type,
+          client: agent.client,
+          status: agent.status,
+          lastActivity: agent.lastActivity ? new Date(agent.lastActivity) : null,
+          statusReason: agent.statusReason,
+        })),
+      )
     } catch (error) {
       if (error instanceof Error && error.name === "AbortError") {
         // Ignore abort errors
@@ -211,34 +215,8 @@ export function AgentStatusProvider({ children }: AgentStatusProviderProps) {
           if (status === "SUBSCRIBED") {
             // Only make the API call once when successfully subscribed
             try {
-              const res = await fetchWithAuthClient(AGENT_API_START_URL(agentId), {
-                method: "POST",
-              })
-              if (res.status !== 200) {
-                setStatus(agentId, "stopped")
+              await trpc.sigma.startAgent.mutate({ id: agentId })
 
-                // Try to parse error message from response
-                let errorMessage = "Please try again later"
-                try {
-                  const errorData = await res.json()
-                  if (errorData.message) {
-                    errorMessage = errorData.message
-                  } else if (errorData.error) {
-                    errorMessage = errorData.error
-                  }
-                } catch (e) {
-                  // Use default error message if parsing fails
-                }
-
-                toast({
-                  title: "Cannot start agent",
-                  description: errorMessage,
-                  variant: "destructive",
-                })
-                channelRef.current?.unsubscribe()
-                channelRef.current = null
-                return
-              }
               // Update to running status - let server-provided lastActivity be used
               setAgentStatus((prev) => {
                 const prevCopy = [...(prev ?? [])]
@@ -316,13 +294,7 @@ export function AgentStatusProvider({ children }: AgentStatusProviderProps) {
       // Optimistic update - immediately show as starting (stopping state)
       setStatus(agentId, "starting")
 
-      const res = await fetchWithAuthClient(AGENT_API_STOP_URL(agentId), {
-        method: "POST",
-      })
-
-      if (res.status !== 200) {
-        throw new Error(await res.text())
-      }
+      await trpc.sigma.stopAgent.mutate({ id: agentId })
 
       toast({
         title: "Agent stopped",
@@ -350,11 +322,17 @@ export function AgentStatusProvider({ children }: AgentStatusProviderProps) {
         agentStatus,
         handleStartAgent,
         handleStopAgent,
+        concurrencyLimitDialogOpen,
+        setConcurrencyLimitDialogOpen,
       }}
     >
       <AlertDialog open={twoFactorOpen} onOpenChange={setTwoFactorOpen}>
         <TwoFactorAlert channelRef={channelRef} twoFactorError={twoFactorError} />
       </AlertDialog>
+      <ConcurrencyLimitDialog
+        open={concurrencyLimitDialogOpen}
+        onOpenChange={setConcurrencyLimitDialogOpen}
+      />
       {children}
     </AgentStatusContext.Provider>
   )

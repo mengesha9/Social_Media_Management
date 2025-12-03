@@ -100,11 +100,11 @@ export default function SubscriptionViewNew({ user }: SubscriptionViewProps) {
 
   const getPlanId = (plan: PricingModelDetailsRecord.Product) => {
     if (plan.name.toLowerCase().includes("engagement only")) {
-      return "standard"
+      return "engagement_only_monthly"
     } else if (plan.name.toLowerCase().includes("full access")) {
-      return "premium"
+      return "full_access_montly"
     } else if (plan.name.toLowerCase().includes("agency")) {
-      return "agency"
+      return "agency_monthly"
     }
     return null
   }
@@ -138,7 +138,11 @@ export default function SubscriptionViewNew({ user }: SubscriptionViewProps) {
   const noTrialPriceIds: Record<"standard" | "premium" | "agency", string> = noTrialPlans.reduce(
     (acc, plan) => {
       const planId = getPlanId(plan)
-      if (planId === "standard" || planId === "premium" || planId === "agency") {
+      if (
+        planId === "engagement_only_monthly" ||
+        planId === "full_access_montly" ||
+        planId === "agency_monthly"
+      ) {
         acc[planId] = plan.defaultPrice.id
       }
       return acc

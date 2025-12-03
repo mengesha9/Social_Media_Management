@@ -3,12 +3,7 @@ import { Button } from "@/components/ui/button"
 import { InferSelectModel, actionsTable, TwitterRepostData } from "@squib/db"
 import { Textarea } from "@/components/ui/textarea"
 import { toast } from "@/utils/toast"
-import {
-  AGENT_ACTION_APPROVE_URL,
-  AGENT_ACTION_FLAG_URL,
-  AGENT_ACTION_REJECT_URL,
-} from "@/constants/api"
-import { fetchWithAuthClient } from "@/lib/fetches/fetchWithAuthClient"
+import { trpc } from "@/lib/trpc/react"
 import { useAgentAnalytics } from "@/features/NEW_analytics/analytics-provider"
 import { trackError } from "@/lib/posthog-events"
 import { trackContentInteraction } from "@/lib/posthog-product-events"
@@ -30,10 +25,7 @@ interface RepostApprovalFooterProps {
   onSuccess?: () => void
 }
 
-export default function RepostApprovalFooter({
-  action,
-  onSuccess,
-}: RepostApprovalFooterProps) {
+export default function RepostApprovalFooter({ action, onSuccess }: RepostApprovalFooterProps) {
   const { setActions } = useAgentAnalytics()
   const [isApproving, setIsApproving] = useState(false)
   const [isRejecting, setIsRejecting] = useState(false)
@@ -42,6 +34,10 @@ export default function RepostApprovalFooter({
   const [isFlagDialogOpen, setIsFlagDialogOpen] = useState(false)
   const [flagReason, setFlagReason] = useState("")
 
+  const flagMutation = trpc.actions.flag.useMutation()
+  const approveMutation = trpc.actions.approve.useMutation()
+  const rejectMutation = trpc.actions.reject.useMutation()
+
   // Get the reposted tweet data
   const repostedTweet = (action.data as any).repostedTweet
 
@@ -49,13 +45,10 @@ export default function RepostApprovalFooter({
     const trimmedReason = flagReason.trim()
     setIsApproving(true)
     try {
-      const res = await fetchWithAuthClient(AGENT_ACTION_FLAG_URL(action.id), {
-        method: "POST",
-        body: JSON.stringify({ reason: trimmedReason || undefined }),
+      await flagMutation.mutateAsync({
+        id: action.id,
+        reason: trimmedReason || undefined,
       })
-      if (!res.ok) {
-        throw new Error(await res.text())
-      }
 
       trackContentInteraction("flagged", "repost", action.agentId)
       setActions((prev) => prev.filter((a) => a.id !== action.id))
@@ -63,11 +56,10 @@ export default function RepostApprovalFooter({
       setFlagReason("")
       toast({
         title: "Flagged for admin review",
-        description: "We’ll notify the admin team to review this repost.",
+        description: "We'll notify the admin team to review this repost.",
       })
     } catch (error) {
-      const message =
-        error instanceof Error ? error.message : "Failed to flag this repost"
+      const message = error instanceof Error ? error.message : "Failed to flag this repost"
       trackError("content_flag_failed", "Failed to flag repost", {
         agent_id: action.agentId,
         action_id: action.id,
@@ -86,33 +78,16 @@ export default function RepostApprovalFooter({
   const handleApprove = async () => {
     // Optimistically update the UI
     setActions((prev) =>
-      prev.map((a) =>
-        a.id === action.id ? { ...a, status: "approved" as const } : a
-      )
+      prev.map((a) => (a.id === action.id ? { ...a, status: "approved" as const } : a)),
     )
 
     setIsApproving(true)
 
     try {
-      const res = await fetchWithAuthClient(AGENT_ACTION_APPROVE_URL(action.id), {
-        method: "POST",
-        body: JSON.stringify({
-          time: "instant", // Reposts are always instant, never scheduled
-        }),
+      await approveMutation.mutateAsync({
+        id: action.id,
+        time: "instant", // Reposts are always instant, never scheduled
       })
-
-      if (!res.ok) {
-        let errorMessage = "Failed to approve repost"
-        try {
-          const errorData = await res.text()
-          if (errorData) {
-            errorMessage = errorData
-          }
-        } catch (e) {
-          // Use default error message
-        }
-        throw new Error(errorMessage)
-      }
 
       toast({
         title: "Repost Approved!",
@@ -123,9 +98,7 @@ export default function RepostApprovalFooter({
     } catch (error) {
       // Revert the optimistic update on error
       setActions((prev) =>
-        prev.map((a) =>
-          a.id === action.id ? { ...a, status: "pending" as const } : a
-        )
+        prev.map((a) => (a.id === action.id ? { ...a, status: "pending" as const } : a)),
       )
 
       trackError("content_approval_failed", "Failed to approve repost", {
@@ -158,23 +131,17 @@ export default function RepostApprovalFooter({
       prev.map((a) =>
         a.id === action.id
           ? { ...a, status: "rejected" as const, rejectionReason: rejectReason.trim() }
-          : a
-      )
+          : a,
+      ),
     )
 
     setIsRejecting(true)
 
     try {
-      const res = await fetchWithAuthClient(AGENT_ACTION_REJECT_URL(action.id), {
-        method: "POST",
-        body: JSON.stringify({
-          rejectionReason: rejectReason.trim(),
-        }),
+      await rejectMutation.mutateAsync({
+        id: action.id,
+        rejectionReason: rejectReason.trim(),
       })
-
-      if (!res.ok) {
-        throw new Error("Failed to reject repost")
-      }
 
       toast({
         title: "Repost Rejected",
@@ -186,8 +153,8 @@ export default function RepostApprovalFooter({
       // Revert the optimistic update on error
       setActions((prev) =>
         prev.map((a) =>
-          a.id === action.id ? { ...a, status: "pending" as const, rejectionReason: null } : a
-        )
+          a.id === action.id ? { ...a, status: "pending" as const, rejectionReason: null } : a,
+        ),
       )
 
       trackError("content_rejection_failed", "Failed to reject repost", {
@@ -209,7 +176,7 @@ export default function RepostApprovalFooter({
     return (
       <div className="space-y-3">
         <FlaggedBanner action={action} />
-        <p className="text-xs text-muted-foreground">
+        <p className="text-muted-foreground text-xs">
           This engagement is paused until an admin reviews it.
         </p>
       </div>
@@ -218,7 +185,7 @@ export default function RepostApprovalFooter({
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center justify-between pt-3 border-t">
+      <div className="flex items-center justify-between border-t pt-3">
         <div className="flex gap-2">
           <Button
             size="sm"
@@ -260,7 +227,7 @@ export default function RepostApprovalFooter({
                 loading={isApproving}
                 onClick={() => setIsFlagDialogOpen(true)}
               >
-                <FlagIcon className="size-4 mr-2" />
+                <FlagIcon className="mr-2 size-4" />
                 Flag for Admin
               </Button>
             </DialogTrigger>
@@ -308,7 +275,7 @@ export default function RepostApprovalFooter({
             value={rejectReason}
             onChange={(e) => setRejectReason(e.target.value)}
             placeholder="Why are you rejecting this repost? (minimum 10 characters)"
-            className="text-sm min-h-[80px]"
+            className="min-h-[80px] text-sm"
             autoFocus
           />
           <Button
@@ -327,4 +294,3 @@ export default function RepostApprovalFooter({
     </div>
   )
 }
-

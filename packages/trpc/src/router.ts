@@ -1,16 +1,16 @@
-import { initTRPC, TRPCError } from "@trpc/server";
-import type { TRPCContext } from "./context.js";
+import { initTRPC, TRPCError } from "@trpc/server"
+import type { TRPCContext } from "./context"
 
 /**
  * Initialize tRPC instance with context
  */
-const t = initTRPC.context<TRPCContext>().create();
+const t = initTRPC.context<TRPCContext>().create()
 
 /**
  * Export reusable router and procedure helpers
  */
-export const router = t.router;
-export const publicProcedure = t.procedure;
+export const router = t.router
+export const publicProcedure = t.procedure
 
 /**
  * Protected procedure - requires authenticated user
@@ -20,7 +20,7 @@ export const protectedProcedure = t.procedure.use(async ({ ctx, next }) => {
     throw new TRPCError({
       code: "UNAUTHORIZED",
       message: "Authentication required",
-    });
+    })
   }
 
   return next({
@@ -28,8 +28,8 @@ export const protectedProcedure = t.procedure.use(async ({ ctx, next }) => {
       ...ctx,
       userId: ctx.userId,
     },
-  });
-});
+  })
+})
 
 /**
  * Admin procedure - requires authenticated admin user
@@ -39,14 +39,14 @@ export const adminProcedure = t.procedure.use(async ({ ctx, next }) => {
     throw new TRPCError({
       code: "UNAUTHORIZED",
       message: "Authentication required",
-    });
+    })
   }
 
   if (!ctx.isAdmin) {
     throw new TRPCError({
       code: "FORBIDDEN",
       message: "Admin access required",
-    });
+    })
   }
 
   return next({
@@ -55,5 +55,5 @@ export const adminProcedure = t.procedure.use(async ({ ctx, next }) => {
       userId: ctx.userId,
       isAdmin: ctx.isAdmin,
     },
-  });
-});
+  })
+})

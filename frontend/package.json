@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "next dev --turbopack",
     "build": "cd .. && pnpm run build:packages && cd frontend && NODE_OPTIONS='--max_old_space_size=8192' next build",
+    "build:win": "cd .. && pnpm run build:packages && cd frontend && next build",
     "build:fast": "cd .. && pnpm run build:packages && cd frontend && NODE_OPTIONS='--max_old_space_size=8192' next build",
     "build:local": "cd .. && pnpm run build:packages && cd frontend && NODE_OPTIONS='--max_old_space_size=8192' next build",
     "build:with-types": "cd .. && pnpm run build:packages && cd frontend && NODE_OPTIONS='--max_old_space_size=8192' next build && pnpm type-check:fast",
@@ -12,7 +13,7 @@
     "start": "next start",
     "lint": "next lint",
     "lint:fix": "next lint --fix",
-    "type-check": "NODE_OPTIONS='--max_old_space_size=8192' tsc --noEmit",
+    "type-check": "tsc --noEmit",
     "type-check:fast": "NODE_OPTIONS='--max_old_space_size=2048' tsc --noEmit --skipLibCheck --incremental false --preserveWatchOutput",
     "type-check:verbose": "NODE_OPTIONS='--max_old_space_size=2048' tsc --noEmit --skipLibCheck --incremental false --verbose --traceResolution --listFiles",
     "type-check:ci": "NODE_OPTIONS='--max_old_space_size=8192' tsc --noEmit --incremental false --skipLibCheck",

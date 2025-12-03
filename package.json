@@ -9,9 +9,12 @@
     "setup": "pnpm install && pnpm run build:packages && tsx validateEnv.ts && supabase login && supabase link",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "format-staged": "git diff --cached --name-only --diff-filter=ACMR | xargs prettier --write --ignore-unknown && git diff --cached --name-only --diff-filter=ACMR | xargs git add",
+    "type-check": "pnpm --filter=frontend run type-check && pnpm --filter=express-api run type-check && pnpm --filter=sigma-engine run type-check",
     "db:push": "cd packages/db && pnpm build && pnpm db:push",
-    "build:packages": "pnpm --filter=@squib/logger run build && pnpm --filter=@squib/trpc run build && pnpm --filter=@squib/db run build && pnpm --filter=@squib/encryption run build && pnpm --filter=@squib/promptlayer-controller run build && pnpm --filter=@squib/llm run build && pnpm --filter=@squib/twitter-oauth run build && pnpm --filter=@squib/reddit-oauth run build && pnpm --filter=@squib/flowglad run build",
-    "db-update": "cd packages/db && npx drizzle-kit generate && pnpm build && cd ../../ && supabase migration up"
+    "build:packages": "pnpm --filter=@squib/logger run build && pnpm --filter=@squib/trpc run build && pnpm --filter=@squib/db run build && pnpm --filter=@squib/encryption run build && pnpm --filter=@squib/promptlayer-controller run build && pnpm --filter=@squib/llm run build && pnpm --filter=@squib/twitter-oauth run build && pnpm --filter=@squib/reddit-oauth run build && pnpm --filter=@squib/flowglad run build && pnpm --filter=@squib/schemas run build",
+    "db-update": "cd packages/db && npx drizzle-kit generate && pnpm build && cd ../../ && supabase migration up",
+    "prepare": "husky"
   },
   "engines": {
     "node": ">=20.0.0",
@@ -33,8 +36,13 @@
   },
   "devDependencies": {
     "concurrently": "^9.2.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^16.2.7",
     "prettier": "^3.6.1",
     "rimraf": "^6.0.1",
     "tsx": "^4.20.3"
+  },
+  "lint-staged": {
+    "*": "prettier --write --ignore-unknown"
   }
 }

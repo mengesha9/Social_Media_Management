@@ -111,7 +111,7 @@ export const VoiceAndToneSettings = () => {
   }, [onboardingData, form])
 
   const onSubmit = async (values: z.infer<typeof schema>) => {
-    const { error} = await updateVoiceAndTone(values, agentData.id)
+    const { error } = await updateVoiceAndTone(values, agentData.id)
     if (error) {
       toast({
         title: "Error",
@@ -145,7 +145,8 @@ export const VoiceAndToneSettings = () => {
           render={({ field }) => (
             <FormItem>
               <FormLabel className="flex items-start sm:min-h-[2rem] md:min-h-[2rem]">
-                Do{isPersonal ? " you " : "es your company "} have any phrases or mottos your agent should use?
+                Do{isPersonal ? " you " : "es your company "} have any phrases or mottos your agent
+                should use?
               </FormLabel>
               <FormControl>
                 <ArrayInput
@@ -181,7 +182,7 @@ export const VoiceAndToneSettings = () => {
                       max={100}
                       step={5}
                       previewValues
-                      value={[field.value]}
+                      value={[field.value ?? 0]}
                       onValueChange={(value) => field.onChange(value[0])}
                       className="py-2"
                     />
@@ -208,7 +209,7 @@ export const VoiceAndToneSettings = () => {
                         max={100}
                         step={5}
                         previewValues
-                        value={[field.value]}
+                        value={[field.value ?? 0]}
                         onValueChange={(value) => field.onChange(value[0])}
                         className="py-2"
                       />
@@ -227,7 +228,9 @@ export const VoiceAndToneSettings = () => {
                 <FormItem>
                   <FormLabel className="flex items-center justify-between gap-2">
                     <span className="text-xs">{isLinkedIn ? "Fact-based" : "Factual"}</span>
-                    <span className="text-xs">{isLinkedIn ? "Highly creative" : "Imaginative"}</span>
+                    <span className="text-xs">
+                      {isLinkedIn ? "Highly creative" : "Imaginative"}
+                    </span>
                   </FormLabel>
                   <FormControl>
                     <Slider
@@ -235,7 +238,7 @@ export const VoiceAndToneSettings = () => {
                       max={100}
                       step={5}
                       previewValues
-                      value={[field.value]}
+                      value={[field.value ?? 0]}
                       onValueChange={(value) => field.onChange(value[0])}
                       className="py-2"
                     />
@@ -253,7 +256,9 @@ export const VoiceAndToneSettings = () => {
                 <FormItem>
                   <FormLabel className="flex items-center justify-between gap-2">
                     <span className="text-xs">{isLinkedIn ? "Realistic" : "Pessimistic"}</span>
-                    <span className="text-xs">{isLinkedIn ? "Highly optimistic" : "Optimistic"}</span>
+                    <span className="text-xs">
+                      {isLinkedIn ? "Highly optimistic" : "Optimistic"}
+                    </span>
                   </FormLabel>
                   <FormControl>
                     <Slider
@@ -261,7 +266,7 @@ export const VoiceAndToneSettings = () => {
                       max={100}
                       step={5}
                       previewValues
-                      value={[field.value]}
+                      value={[field.value ?? 0]}
                       onValueChange={(value) => field.onChange(value[0])}
                       className="py-2"
                     />
@@ -279,7 +284,9 @@ export const VoiceAndToneSettings = () => {
                 <FormItem>
                   <FormLabel className="flex items-center justify-between gap-2">
                     <span className="text-xs">{isLinkedIn ? "Objective" : "Direct"}</span>
-                    <span className="text-xs">{isLinkedIn ? "Highly empathetic" : "Empathetic"}</span>
+                    <span className="text-xs">
+                      {isLinkedIn ? "Highly empathetic" : "Empathetic"}
+                    </span>
                   </FormLabel>
                   <FormControl>
                     <Slider
@@ -287,7 +294,7 @@ export const VoiceAndToneSettings = () => {
                       max={100}
                       step={5}
                       previewValues
-                      value={[field.value]}
+                      value={[field.value ?? 0]}
                       onValueChange={(value) => field.onChange(value[0])}
                       className="py-2"
                     />
@@ -313,7 +320,7 @@ export const VoiceAndToneSettings = () => {
                       max={100}
                       step={5}
                       previewValues
-                      value={[field.value]}
+                      value={[field.value ?? 0]}
                       onValueChange={(value) => field.onChange(value[0])}
                       className="py-2"
                     />
@@ -345,7 +352,7 @@ export const VoiceAndToneSettings = () => {
                       max={100}
                       step={5}
                       previewValues
-                      value={[field.value]}
+                      value={[field.value ?? 0]}
                       onValueChange={(value) => field.onChange(value[0])}
                       className="py-2"
                     />
@@ -371,7 +378,7 @@ export const VoiceAndToneSettings = () => {
                       max={100}
                       step={5}
                       previewValues
-                      value={[field.value]}
+                      value={[field.value ?? 0]}
                       onValueChange={(value) => field.onChange(value[0])}
                       className="py-2"
                     />
@@ -389,7 +396,9 @@ export const VoiceAndToneSettings = () => {
                 <FormItem>
                   <FormLabel className="flex items-center justify-between gap-2">
                     <span className="text-xs">{isLinkedIn ? "Simple" : "Simple language"}</span>
-                    <span className="text-xs">{isLinkedIn ? "Highly technical" : "Complex vocabulary"}</span>
+                    <span className="text-xs">
+                      {isLinkedIn ? "Highly technical" : "Complex vocabulary"}
+                    </span>
                   </FormLabel>
                   <FormControl>
                     <Slider
@@ -397,7 +406,7 @@ export const VoiceAndToneSettings = () => {
                       max={100}
                       step={5}
                       previewValues
-                      value={[field.value]}
+                      value={[field.value ?? 0]}
                       onValueChange={(value) => field.onChange(value[0])}
                       className="py-2"
                     />
@@ -424,7 +433,7 @@ export const VoiceAndToneSettings = () => {
                         max={100}
                         step={5}
                         previewValues
-                        value={[field.value]}
+                        value={[field.value ?? 0]}
                         onValueChange={(value) => field.onChange(value[0])}
                         className="py-2"
                       />
@@ -514,8 +523,8 @@ export const VoiceAndToneSettings = () => {
                                 in your professional communications.
                               </p>
                               <p className="text-xs">
-                                Examples: "Authoritative but approachable", "Warm and
-                                encouraging", or "Professional yet personable".
+                                Examples: "Authoritative but approachable", "Warm and encouraging",
+                                or "Professional yet personable".
                               </p>
                             </div>
                           </TooltipContent>
@@ -556,9 +565,7 @@ export const VoiceAndToneSettings = () => {
                             className="bg-background/95 border-border text-muted-foreground max-w-xs backdrop-blur-sm"
                           >
                             <div className="space-y-2">
-                              <p>
-                                Define the types of content your agent should create and share.
-                              </p>
+                              <p>Define the types of content your agent should create and share.</p>
                               <p className="text-xs">
                                 Examples: "Educational tutorials", "Industry insights",
                                 "Behind-the-scenes content", or "Product updates".
@@ -610,8 +617,8 @@ export const VoiceAndToneSettings = () => {
                             preferences for your agent.
                           </p>
                           <p className="text-xs">
-                            Examples: "Always mentions coffee", "Uses sports analogies", or
-                            "Prefers data-driven arguments".
+                            Examples: "Always mentions coffee", "Uses sports analogies", or "Prefers
+                            data-driven arguments".
                           </p>
                         </div>
                       </TooltipContent>

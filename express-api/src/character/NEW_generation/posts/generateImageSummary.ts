@@ -1,6 +1,6 @@
 import z from "zod"
 import callLLM from "@squib/llm"
-import { ANTHROPIC_CHAR_KEY, OPENAI_CHAR_KEY } from "express-api/src"
+import { ANTHROPIC_CHAR_KEY, OPENAI_CHAR_KEY } from "../../../index"
 import createClient from "../../../utils/createClient"
 import { imageUploadsTable, InferSelectModel } from "@squib/db"
 import logger from "@squib/logger"

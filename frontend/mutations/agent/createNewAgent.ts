@@ -3,21 +3,51 @@
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { agentSettingsTable, agentsTable, db } from "@squib/db"
 import type { AgentSettings } from "@squib/db"
+import { canCreateAgent } from "@/fetches/agent/canCreateAgent"
+import { flowgladServer } from "@/lib/flowglad"
+import { AgentInfo } from "@/types/agent"
 
+// TODO: see where this is being called besides create-button-new.tsx
 export default async function createNewAgent(
   client: "twitter" | "linkedin" | "reddit",
-  engagementOnly: boolean = false,
+  type: "engagement_only" | "full_access",
 ) {
   try {
-    const { data: user, error } = await getUserInfo()
+    const { data: user, error } = await getUserInfo({ withAgents: true })
     if (!user || error) {
       throw new Error("User not found")
     }
+    const { currentSubscriptions } = await flowgladServer.getBilling()
+    // validate that user can create the agent
+    const existingCount = user.agents.filter((agent: AgentInfo) => agent.type === type).length ?? 0
+    const totalLimit =
+      currentSubscriptions?.reduce((acc, subscription) => {
+        return (
+          acc +
+          subscription.subscriptionItems.reduce((subAcc, item) => {
+            const slug = item.price?.slug ?? ""
+            if (slug.includes("agency") && type === "full_access") {
+              return subAcc + 3
+            } else if (slug.includes("full_access") && type === "full_access") {
+              return subAcc + 1
+            } else if (slug.includes("engagement_only") && type === "engagement_only") {
+              return subAcc + 1
+            }
+            return subAcc
+          }, 0)
+        )
+      }, 0) ?? 0
+
+    if (existingCount >= totalLimit) {
+      throw new Error("You have reached your agent limit")
+    }
+
     const [agentId] = await db
       .insert(agentsTable)
       .values({
         name: `New ${client} Agent`,
         status: "stopped",
+        type: type,
         isDraft: true,
         userId: user.id,
         client: client as any,
@@ -29,11 +59,11 @@ export default async function createNewAgent(
       client === "twitter"
         ? {
             client: "twitter",
-            postBehavior: engagementOnly ? "disabled" : "approval",
+            postBehavior: type === "engagement_only" ? "disabled" : "approval",
             replyBehavior: "approval",
-            repostBehavior: engagementOnly ? "disabled" : "approval",
+            repostBehavior: type === "engagement_only" ? "disabled" : "approval",
             likeBehavior: "approval",
-            quoteBehavior: engagementOnly ? "disabled" : "approval",
+            quoteBehavior: type === "engagement_only" ? "disabled" : "approval",
             canPostImages: true,
             maxPostsPerWeek: 7,
             maxRepliesPerWeek: 7,
@@ -55,7 +85,7 @@ export default async function createNewAgent(
         : client === "linkedin"
           ? {
               client: "linkedin",
-              postBehavior: engagementOnly ? "disabled" : "approval",
+              postBehavior: type === "engagement_only" ? "disabled" : "approval",
               replyBehavior: "approval",
               reactionBehavior: "approval",
               canPostImages: true,
@@ -65,7 +95,7 @@ export default async function createNewAgent(
             }
           : {
               client: "reddit",
-              postBehavior: engagementOnly ? "disabled" : "approval",
+              postBehavior: type === "engagement_only" ? "disabled" : "approval",
               commentBehavior: "approval" as "auto" | "approval" | "disabled",
               upvoteBehavior: "approval" as "auto" | "approval" | "disabled",
               maxPostsPerDay: 3,
@@ -84,17 +114,10 @@ export default async function createNewAgent(
               engagementLevel: "medium" as "low" | "medium" | "high",
             }
 
-    const [agentSettingsId] = await db
-      .insert(agentSettingsTable)
-      .values({
-        agentId: agentId.id,
-        settings,
-      })
-      .returning({ id: agentSettingsTable.id })
-
-    if (!agentId) {
-      throw new Error("Failed to create agent")
-    }
+    await db.insert(agentSettingsTable).values({
+      agentId: agentId.id,
+      settings,
+    })
 
     return {
       data: {

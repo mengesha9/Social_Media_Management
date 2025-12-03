@@ -36,7 +36,7 @@ export default function CreateButton({
 
     setIsLoading(true)
     try {
-      const { data, error } = await createNewAgent(client)
+      const { data, error } = await createNewAgent(client, "engagement_only")
       if (error || !data) {
         trackError("agent_creation_failed", error?.message || "Failed to create agent", {
           client,

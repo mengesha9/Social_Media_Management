@@ -16,8 +16,8 @@ import {
 import { useRouter } from "next/navigation"
 import { cn } from "@/utils/ui/utils"
 import { useState, useEffect } from "react"
-import CreateButton from "@/features/navigation/right-side-menu/create-button"
-import CreateButtonNew from "@/features/navigation/right-side-menu/create-button-new"
+import CreateAgentButton from "@/features/navigation/right-side-menu/create-agent-button"
+import { UserInfo } from "@/types/user"
 
 interface OnboardingStepsCardProps {
   agent?: AgentInfo<{ withCredentials: true; withIsDraft: true }>
@@ -26,6 +26,7 @@ interface OnboardingStepsCardProps {
   compact?: boolean
   agentStatus?: "running" | "stopped" | "starting" | "draft"
   userPlan?: string
+  user: UserInfo<{ withAgents: true }>
 }
 
 type Step = {
@@ -45,6 +46,7 @@ export function OnboardingStepsCard({
   compact = false,
   agentStatus = "draft",
   userPlan,
+  user,
 }: OnboardingStepsCardProps) {
   const router = useRouter()
   const [buildAgentPopoverOpen, setBuildAgentPopoverOpen] = useState(false)
@@ -227,7 +229,7 @@ export function OnboardingStepsCard({
                               Start
                             </Button>
                           </PopoverTrigger>
-                          <PopoverContent 
+                          <PopoverContent
                             className="w-80 p-4"
                             onOpenAutoFocus={(e) => {
                               try {
@@ -236,7 +238,9 @@ export function OnboardingStepsCard({
                                   e.preventDefault()
                                   return
                                 }
-                                const firstFocusable = target.querySelector('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')
+                                const firstFocusable = target.querySelector(
+                                  'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
+                                )
                                 if (!firstFocusable) {
                                   e.preventDefault()
                                 }
@@ -250,15 +254,15 @@ export function OnboardingStepsCard({
                               <div className="grid grid-cols-3 gap-3">
                                 {process.env.NEXT_PUBLIC_USE_FLOWGLAD === "true" ? (
                                   <>
-                                    <CreateButtonNew client="twitter" userPlan={userPlan} />
-                                    <CreateButtonNew client="linkedin" userPlan={userPlan} />
-                                    <CreateButtonNew client="reddit" userPlan={userPlan} />
+                                    <CreateAgentButton client="twitter" user={user} />
+                                    <CreateAgentButton client="linkedin" user={user} />
+                                    <CreateAgentButton client="reddit" user={user} />
                                   </>
                                 ) : (
                                   <>
-                                    <CreateButton client="twitter" userPlan={userPlan} />
-                                    <CreateButton client="linkedin" userPlan={userPlan} />
-                                    <CreateButton client="reddit" userPlan={userPlan} />
+                                    <CreateAgentButton client="twitter" user={user} />
+                                    <CreateAgentButton client="linkedin" user={user} />
+                                    <CreateAgentButton client="reddit" user={user} />
                                   </>
                                 )}
                               </div>
@@ -400,19 +404,9 @@ export function OnboardingStepsCard({
                               <div className="space-y-3">
                                 <h4 className="text-sm font-medium">Choose your platform</h4>
                                 <div className="grid grid-cols-3 gap-3">
-                                  {process.env.NEXT_PUBLIC_USE_FLOWGLAD === "true" ? (
-                                    <>
-                                      <CreateButtonNew client="twitter" userPlan={userPlan} />
-                                      <CreateButtonNew client="linkedin" userPlan={userPlan} />
-                                      <CreateButtonNew client="reddit" userPlan={userPlan} />
-                                    </>
-                                  ) : (
-                                    <>
-                                      <CreateButton client="twitter" userPlan={userPlan} />
-                                      <CreateButton client="linkedin" userPlan={userPlan} />
-                                      <CreateButton client="reddit" userPlan={userPlan} />
-                                    </>
-                                  )}
+                                  <CreateAgentButton client="twitter" user={user} />
+                                  <CreateAgentButton client="linkedin" user={user} />
+                                  <CreateAgentButton client="reddit" user={user} />
                                 </div>
                               </div>
                             </PopoverContent>

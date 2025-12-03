@@ -31,7 +31,6 @@ import { getAgentProxyConfig } from "./utils/getAgentProxy"
 import communityRouter from "./routes/community-routes"
 import oauthRouter from "./routes/oauth-routes"
 import redditRouter from "./routes/reddit-routes"
-import { getConcurrentAgentLimit, isAgentLimited } from "./services/flowglad"
 import { RewriteService, RewriteServiceError } from "./services/RewriteService"
 import { countVisibleCharacters } from "./utils/text"
 import { BrandAuditService } from "./brand-audit/brand-audit-service"
@@ -244,16 +243,13 @@ app.post("/create-post", async (req, res) => {
 
     const agentData = agent.getAgentData()
     const userId = agentData.userId
-    const platform = agentData.client
     if (!userId) {
       return res.status(400).json({ error: "User ID is required" })
     }
-    if (process.env.USE_FLOWGLAD === "true") {
-      const isLimited = await isAgentLimited(userId, agentId)
-      if (isLimited) {
-        logger.info("[create-post] Agent is limited, blocked request")
-        return res.status(403).json({ error: "Agent is limited" })
-      }
+
+    if (agentData.type === "engagement_only") {
+      logger.info("[create-post] Agent is limited, blocked request")
+      return res.status(403).json({ error: "Agent is limited" })
     }
 
     const result = await agent.createPost(
@@ -355,16 +351,12 @@ app.post("/generate-quote-variations", async (req, res) => {
 
     const agentData = agent.getAgentData()
     const userId = agentData.userId
-    const platform = agentData.client
     if (!userId) {
       return res.status(400).json({ error: "User ID is required" })
     }
-    if (process.env.USE_FLOWGLAD === "true") {
-      const isLimited = await isAgentLimited(userId, agentId)
-      if (isLimited) {
-        logger.info("[generate-quote-variations] Agent is limited, blocked request")
-        return res.status(403).json({ error: "Agent is limited" })
-      }
+    if (agentData.type === "engagement_only") {
+      logger.info("[generate-quote-variations] Agent is limited, blocked request")
+      return res.status(403).json({ error: "Agent is limited" })
     }
 
     const result = await agent.generateQuoteVariations(actionId, existingContent)
@@ -2327,12 +2319,12 @@ app.post("/rewrite-text", async (req, res) => {
     const MAX_TEXT_LENGTH = 3000
     const fullTextVisibleChars = countVisibleCharacters(fullText)
     const selectedTextVisibleChars = countVisibleCharacters(selectedText)
-    
+
     if (fullTextVisibleChars > MAX_TEXT_LENGTH || selectedTextVisibleChars > MAX_TEXT_LENGTH) {
       return res.status(400).json({
         success: false,
         error: "Text too long",
-        message: `Text exceeds maximum length of ${MAX_TEXT_LENGTH} visible characters (spaces and line breaks are not counted)`
+        message: `Text exceeds maximum length of ${MAX_TEXT_LENGTH} visible characters (spaces and line breaks are not counted)`,
       })
     }
 
