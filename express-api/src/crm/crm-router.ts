@@ -1,11 +1,11 @@
+import logger from "@squib/logger"
 import { Router } from "express"
 import ClaudeService from "./claude/claude-service"
-import { SlackService } from "./slack/slack-service"
+import { ContactLinkingService } from "./contact-linking/contact-linking-service"
+import assignmentRouter from "./meeting-assignment/assignment-router"
 import { MeetingAssignmentService } from "./meeting-assignment/meeting-assignment-service"
 import { MeetingStorageService } from "./meeting-assignment/meeting-storage-service"
-import assignmentRouter from "./meeting-assignment/assignment-router"
-import { ContactLinkingService } from "./contact-linking/contact-linking-service"
-import logger from "@squib/logger"
+import { SlackService } from "./slack/slack-service"
 
 const router = Router()
 

@@ -150,7 +150,7 @@ export const GoalsSettings = () => {
                             onCheckedChange={(checked) => {
                               const newValues = checked
                                 ? [...(field.value ?? []), item.value]
-                                : field.value?.filter((value) => value !== item.value) ?? []
+                                : (field.value?.filter((value) => value !== item.value) ?? [])
                               field.onChange(newValues)
                             }}
                           />
