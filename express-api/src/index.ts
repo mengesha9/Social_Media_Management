@@ -7,7 +7,6 @@ import characterRouter from "./character/character-router"
 import analyticsRouter from "./analytics/analytics-router"
 import stripeRouter from "./stripe/stripe-router"
 import crmRouter from "./crm/crm-router"
-import calRouter from "./crm/cal/cal-router"
 import slackConnectRouter from "./slack-connect/slack-connect-router"
 import welcomeRouter from "./routes/welcome"
 import retentionRouter from "./retention/retention-router-improved"
@@ -161,7 +160,6 @@ app.use("/calendar", calendarRouter)
 app.use("/analytics", analyticsRouter)
 app.use("/stripe", stripeRouter)
 app.use("/crm", crmRouter)
-app.use("/crm/cal", calRouter)
 app.use("/slack-connect", slackConnectRouter)
 app.use("/welcome", welcomeRouter)
 app.use("/retention", retentionRouter)

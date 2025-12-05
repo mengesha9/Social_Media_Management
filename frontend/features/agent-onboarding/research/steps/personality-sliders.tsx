@@ -33,12 +33,12 @@ const PersonalitySliders = ({
                 max={100}
                 step={5}
                 previewValues={true}
-                value={[field.value]}
+                value={[field.value ?? 50]}
                 onValueChange={(value) => {
                   field.onChange(value[0])
                 }}
                 onBlur={() => {
-                  handleInputChange(field.value, "humorScale")
+                  handleInputChange(field.value ?? 50, "humorScale")
                 }}
               />
             </FormItem>
@@ -59,12 +59,12 @@ const PersonalitySliders = ({
                   max={100}
                   step={5}
                   previewValues={true}
-                  value={[field.value]}
+                  value={[field.value ?? 50]}
                   onValueChange={(value) => {
                     field.onChange(value[0])
                   }}
                   onBlur={() => {
-                    handleInputChange(field.value, "sarcasmScale")
+                    handleInputChange(field.value ?? 50, "sarcasmScale")
                   }}
                 />
               </FormItem>
@@ -85,12 +85,12 @@ const PersonalitySliders = ({
                 max={100}
                 previewValues={true}
                 step={5}
-                value={[field.value]}
+                value={[field.value ?? 50]}
                 onValueChange={(value) => {
                   field.onChange(value[0])
                 }}
                 onBlur={() => {
-                  handleInputChange(field.value, "imaginationScale")
+                  handleInputChange(field.value ?? 50, "imaginationScale")
                 }}
               />
             </FormItem>
@@ -110,12 +110,12 @@ const PersonalitySliders = ({
                 max={100}
                 step={5}
                 previewValues={true}
-                value={[field.value]}
+                value={[field.value ?? 50]}
                 onValueChange={(value) => {
                   field.onChange(value[0])
                 }}
                 onBlur={() => {
-                  handleInputChange(field.value, "optimismScale")
+                  handleInputChange(field.value ?? 50, "optimismScale")
                 }}
               />
             </FormItem>
@@ -135,12 +135,12 @@ const PersonalitySliders = ({
                 max={100}
                 step={5}
                 previewValues={true}
-                value={[field.value]}
+                value={[field.value ?? 50]}
                 onValueChange={(value) => {
                   field.onChange(value[0])
                 }}
                 onBlur={() => {
-                  handleInputChange(field.value, "empathyScale")
+                  handleInputChange(field.value ?? 50, "empathyScale")
                 }}
               />
             </FormItem>
@@ -160,12 +160,12 @@ const PersonalitySliders = ({
                 max={100}
                 step={5}
                 previewValues={true}
-                value={[field.value]}
+                value={[field.value ?? 50]}
                 onValueChange={(value) => {
                   field.onChange(value[0])
                 }}
                 onBlur={() => {
-                  handleInputChange(field.value, "humilityScale")
+                  handleInputChange(field.value ?? 50, "humilityScale")
                 }}
               />
             </FormItem>

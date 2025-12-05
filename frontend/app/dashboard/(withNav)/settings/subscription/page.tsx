@@ -1,6 +1,5 @@
 import EmailVerifyAlert from "@/features/accounts/email-verify-alert/email-verify-alert"
 import SubscriptionView from "./subscription-view"
-import { toast } from "@/utils/toast"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import SubscriptionViewNew from "./subscription-view-new"
 import { UserInfo } from "@/types/user"
@@ -9,10 +8,12 @@ export default async function SubscriptionPage() {
   const { data, error } = await getUserInfo({ withAgents: true })
 
   if (error || !data) {
-    return toast({
-      title: "Error",
-      description: "User profile not found. Please contact support.",
-    })
+    return (
+      <div className="flex flex-grow flex-col items-center justify-center gap-3">
+        <h2 className="text-xl font-semibold text-destructive">Error Loading Subscription</h2>
+        <p className="text-muted-foreground">User profile not found. Please contact support.</p>
+      </div>
+    )
   }
 
   return (

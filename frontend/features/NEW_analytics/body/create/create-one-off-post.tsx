@@ -696,9 +696,9 @@ export default function CreateOneOffPost() {
                               </div>
                             </FormControl>
                             <GetFromKnowledgeDialog
-                              selectedImages={field.value.map((image) => image.name)}
+                              selectedImages={field.value?.map((image) => image.name) || []}
                               addImage={(image) => {
-                                field.onChange([...field.value, image])
+                                field.onChange([...(field.value || []), image])
                                 // Disable AI image generation when user selects from knowledge base
                                 setGenerateAIImages(false)
                               }}
@@ -706,7 +706,7 @@ export default function CreateOneOffPost() {
                           </div>
                           <div className="flex flex-col gap-2 md:contents">
                             {[0, 1].map((slotIdx) => {
-                              if (field.value[slotIdx]) {
+                              if (field.value?.[slotIdx]) {
                                 const image = field.value[slotIdx]
                                 const fileName = image.name
                                 const fileSize = image.size
@@ -721,9 +721,9 @@ export default function CreateOneOffPost() {
                                     filePath={url}
                                     fileSize={formatFileSize(fileSize)}
                                     onRemove={async () => {
-                                      const updatedImages = field.value.filter(
+                                      const updatedImages = field.value?.filter(
                                         (_, i) => i !== slotIdx,
-                                      )
+                                      ) || []
                                       field.onChange(updatedImages)
                                     }}
                                   />
