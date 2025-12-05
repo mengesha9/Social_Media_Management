@@ -15,7 +15,6 @@ import analyticsRouter from "./analytics/analytics-router"
 import { startCadenceRefreshJob } from "./analytics/cadence-refresh-job"
 import characterRouter from "./character/character-router"
 import communityRouter from "./community/community-router"
-import calRouter from "./crm/cal/cal-router"
 import crmRouter from "./crm/crm-router"
 import growthRouter from "./growth/growth-router"
 import imageRouter from "./images/images-router"
@@ -161,7 +160,6 @@ app.use("/calendar", calendarRouter)
 app.use("/analytics", analyticsRouter)
 app.use("/stripe", stripeRouter)
 app.use("/crm", crmRouter)
-app.use("/crm/cal", calRouter)
 app.use("/slack-connect", slackConnectRouter)
 app.use("/welcome", welcomeRouter)
 app.use("/retention", retentionRouter)

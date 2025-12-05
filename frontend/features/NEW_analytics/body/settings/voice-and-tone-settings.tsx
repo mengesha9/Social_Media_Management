@@ -182,7 +182,7 @@ export const VoiceAndToneSettings = () => {
                       max={100}
                       step={5}
                       previewValues
-                      value={[field.value ?? 0]}
+                      value={[field.value ?? 50]}
                       onValueChange={(value) => field.onChange(value[0])}
                       className="py-2"
                     />
@@ -209,7 +209,7 @@ export const VoiceAndToneSettings = () => {
                         max={100}
                         step={5}
                         previewValues
-                        value={[field.value ?? 0]}
+                        value={[field.value ?? 50]}
                         onValueChange={(value) => field.onChange(value[0])}
                         className="py-2"
                       />
@@ -238,7 +238,7 @@ export const VoiceAndToneSettings = () => {
                       max={100}
                       step={5}
                       previewValues
-                      value={[field.value ?? 0]}
+                      value={[field.value ?? 50]}
                       onValueChange={(value) => field.onChange(value[0])}
                       className="py-2"
                     />
@@ -266,7 +266,7 @@ export const VoiceAndToneSettings = () => {
                       max={100}
                       step={5}
                       previewValues
-                      value={[field.value ?? 0]}
+                      value={[field.value ?? 50]}
                       onValueChange={(value) => field.onChange(value[0])}
                       className="py-2"
                     />
@@ -294,7 +294,7 @@ export const VoiceAndToneSettings = () => {
                       max={100}
                       step={5}
                       previewValues
-                      value={[field.value ?? 0]}
+                      value={[field.value ?? 50]}
                       onValueChange={(value) => field.onChange(value[0])}
                       className="py-2"
                     />
@@ -320,7 +320,7 @@ export const VoiceAndToneSettings = () => {
                       max={100}
                       step={5}
                       previewValues
-                      value={[field.value ?? 0]}
+                      value={[field.value ?? 50]}
                       onValueChange={(value) => field.onChange(value[0])}
                       className="py-2"
                     />
@@ -352,7 +352,7 @@ export const VoiceAndToneSettings = () => {
                       max={100}
                       step={5}
                       previewValues
-                      value={[field.value ?? 0]}
+                      value={[field.value ?? 50]}
                       onValueChange={(value) => field.onChange(value[0])}
                       className="py-2"
                     />
@@ -378,7 +378,7 @@ export const VoiceAndToneSettings = () => {
                       max={100}
                       step={5}
                       previewValues
-                      value={[field.value ?? 0]}
+                      value={[field.value ?? 50]}
                       onValueChange={(value) => field.onChange(value[0])}
                       className="py-2"
                     />
@@ -406,7 +406,7 @@ export const VoiceAndToneSettings = () => {
                       max={100}
                       step={5}
                       previewValues
-                      value={[field.value ?? 0]}
+                      value={[field.value ?? 50]}
                       onValueChange={(value) => field.onChange(value[0])}
                       className="py-2"
                     />
@@ -433,7 +433,7 @@ export const VoiceAndToneSettings = () => {
                         max={100}
                         step={5}
                         previewValues
-                        value={[field.value ?? 0]}
+                        value={[field.value ?? 50]}
                         onValueChange={(value) => field.onChange(value[0])}
                         className="py-2"
                       />

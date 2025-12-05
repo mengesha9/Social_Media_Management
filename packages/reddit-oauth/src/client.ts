@@ -1,7 +1,7 @@
 import { RedditCredentialsOAuth } from "@squib/db"
 import logger from "@squib/logger"
-import { refreshAccessToken } from "./oauth-flow"
-import { RedditMediaAsset, RedditTokens, SubmitMediaParams } from "./types"
+import { refreshAccessToken } from "./oauth-flow.js"
+import { RedditMediaAsset, RedditTokens, SubmitMediaParams } from "./types.js"
 
 // Feature flag for media posts (images/videos). Default true; tests may toggle.
 export const REDDIT_MEDIA_POSTS_ENABLED = process.env.REDDIT_MEDIA_POSTS_ENABLED
