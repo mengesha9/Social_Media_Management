@@ -1,5 +1,5 @@
 import { initTRPC, TRPCError } from "@trpc/server"
-import type { TRPCContext } from "./context"
+import type { TRPCContext } from "./context.js"
 
 /**
  * Initialize tRPC instance with context

@@ -209,11 +209,7 @@ export const VoiceAndToneSettings = () => {
                         max={100}
                         step={5}
                         previewValues
-<<<<<<< HEAD
                         value={[field.value ?? 50]}
-=======
-                        value={[field.value ?? 0]}
->>>>>>> origin/preview-deployment
                         onValueChange={(value) => field.onChange(value[0])}
                         className="py-2"
                       />
@@ -437,11 +433,7 @@ export const VoiceAndToneSettings = () => {
                         max={100}
                         step={5}
                         previewValues
-<<<<<<< HEAD
                         value={[field.value ?? 50]}
-=======
-                        value={[field.value ?? 0]}
->>>>>>> origin/preview-deployment
                         onValueChange={(value) => field.onChange(value[0])}
                         className="py-2"
                       />
