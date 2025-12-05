@@ -1,15 +1,14 @@
-import { 
-  db, 
-  timelinePoolTable, 
-  hotRefreshTrackingTable, 
-  eq, 
-  and, 
-  desc, 
-  gte, 
-  lt, 
-  isNull,
+import {
+  and,
+  db,
+  desc,
+  eq,
+  gte,
+  hotRefreshTrackingTable,
+  lt,
   PooledTweet,
-  RateLimitInfo
+  RateLimitInfo,
+  timelinePoolTable,
 } from "@squib/db"
 import logger from "@squib/logger"
 import { v4 as uuidv4 } from "uuid"
@@ -53,13 +52,15 @@ export class TimelinePoolManager {
         startupTime: this.startupTime,
         isHotRefresh,
         consecutiveStarts,
-        timelineFetchCooldownUntil: isHotRefresh 
+        timelineFetchCooldownUntil: isHotRefresh
           ? new Date(Date.now() + 5 * 60 * 1000) // 5 minute cooldown for hot refresh
-          : null
+          : null,
       })
 
       if (isHotRefresh) {
-        logger.info(`🔥 Hot refresh detected! Consecutive starts: ${consecutiveStarts}. Timeline fetch cooldown active for 5 minutes.`)
+        logger.info(
+          `🔥 Hot refresh detected! Consecutive starts: ${consecutiveStarts}. Timeline fetch cooldown active for 5 minutes.`,
+        )
       } else {
         logger.info(`✅ Clean startup detected. Timeline fetching allowed.`)
       }
@@ -68,7 +69,6 @@ export class TimelinePoolManager {
       await db
         .delete(hotRefreshTrackingTable)
         .where(lt(hotRefreshTrackingTable.startupTime, new Date(Date.now() - 60 * 60 * 1000)))
-
     } catch (error) {
       logger.error("Failed to initialize TimelinePoolManager:", error)
       throw error
@@ -91,10 +91,12 @@ export class TimelinePoolManager {
       }
 
       const record = tracking[0]
-      
+
       // Check if we're still in cooldown
       if (record.timelineFetchCooldownUntil && record.timelineFetchCooldownUntil > new Date()) {
-        const remainingSeconds = Math.ceil((record.timelineFetchCooldownUntil.getTime() - Date.now()) / 1000)
+        const remainingSeconds = Math.ceil(
+          (record.timelineFetchCooldownUntil.getTime() - Date.now()) / 1000,
+        )
         logger.info(`⏳ Timeline fetch still in cooldown for ${remainingSeconds} seconds`)
         return false
       }
@@ -114,27 +116,30 @@ export class TimelinePoolManager {
     sourceUsername: string,
     timelineType: "home" | "following",
     tweets: PooledTweet[],
-    rateLimitInfo?: RateLimitInfo
+    rateLimitInfo?: RateLimitInfo,
   ): Promise<string> {
     try {
       // Set expiry to 15 minutes from now (fresh timeline data)
       const expiresAt = new Date(Date.now() + 15 * 60 * 1000)
 
-      const [result] = await db.insert(timelinePoolTable).values({
-        sourceAgentId,
-        fetchedByUsername: sourceUsername,
-        timelineType,
-        tweetData: tweets,
-        tweetCount: tweets.length,
-        apiCallsUsed: 1,
-        rateLimit: rateLimitInfo,
-        expiresAt,
-      }).returning({ id: timelinePoolTable.id })
+      const [result] = await db
+        .insert(timelinePoolTable)
+        .values({
+          sourceAgentId,
+          fetchedByUsername: sourceUsername,
+          timelineType,
+          tweetData: tweets,
+          tweetCount: tweets.length,
+          apiCallsUsed: 1,
+          rateLimit: rateLimitInfo,
+          expiresAt,
+        })
+        .returning({ id: timelinePoolTable.id })
 
       logger.info(`📦 Stored ${tweets.length} tweets in timeline pool from @${sourceUsername}`, {
         poolId: result.id,
         timelineType,
-        expiresAt: expiresAt.toISOString()
+        expiresAt: expiresAt.toISOString(),
       })
 
       // Update our tracking record
@@ -142,7 +147,7 @@ export class TimelinePoolManager {
         .update(hotRefreshTrackingTable)
         .set({
           lastTimelineFetch: new Date(),
-          updatedAt: new Date()
+          updatedAt: new Date(),
         })
         .where(eq(hotRefreshTrackingTable.instanceId, this.instanceId))
 
@@ -158,8 +163,8 @@ export class TimelinePoolManager {
    */
   async getPooledTimelineData(
     timelineType: "home" | "following",
-    maxAgeMinutes: number = 10
-  ): Promise<{ tweets: PooledTweet[], sourceUsername: string, poolId: string } | null> {
+    maxAgeMinutes: number = 10,
+  ): Promise<{ tweets: PooledTweet[]; sourceUsername: string; poolId: string } | null> {
     try {
       const minFetchTime = new Date(Date.now() - maxAgeMinutes * 60 * 1000)
 
@@ -173,25 +178,27 @@ export class TimelinePoolManager {
             eq(timelinePoolTable.isStale, false),
             gte(timelinePoolTable.fetchedAt, minFetchTime),
             // Only get non-expired data
-            gte(timelinePoolTable.expiresAt, new Date())
-          )
+            gte(timelinePoolTable.expiresAt, new Date()),
+          ),
         )
         .orderBy(desc(timelinePoolTable.fetchedAt))
         .limit(1)
 
       if (!pooledData.length) {
-        logger.debug(`No fresh pooled data found for ${timelineType} timeline (max age: ${maxAgeMinutes}m)`)
+        logger.debug(
+          `No fresh pooled data found for ${timelineType} timeline (max age: ${maxAgeMinutes}m)`,
+        )
         return null
       }
 
       const data = pooledData[0]
-      
+
       // Update share count and tracking
       await db
         .update(timelinePoolTable)
         .set({
           shareCount: data.shareCount + 1,
-          updatedAt: new Date()
+          updatedAt: new Date(),
         })
         .where(eq(timelinePoolTable.id, data.id))
 
@@ -200,13 +207,13 @@ export class TimelinePoolManager {
         timelineType,
         tweetCount: data.tweetCount,
         ageMinutes: Math.round((Date.now() - data.fetchedAt.getTime()) / (1000 * 60)),
-        shareCount: data.shareCount + 1
+        shareCount: data.shareCount + 1,
       })
 
       return {
         tweets: data.tweetData as PooledTweet[],
         sourceUsername: data.fetchedByUsername,
-        poolId: data.id
+        poolId: data.id,
       }
     } catch (error) {
       logger.error("Failed to get pooled timeline data:", error)
@@ -232,7 +239,7 @@ export class TimelinePoolManager {
             .update(timelinePoolTable)
             .set({
               sharedWithAgents: [...currentShared, usingAgentId],
-              updatedAt: new Date()
+              updatedAt: new Date(),
             })
             .where(eq(timelinePoolTable.id, poolId))
         }
@@ -249,16 +256,11 @@ export class TimelinePoolManager {
   async cleanupExpiredData(): Promise<void> {
     try {
       const now = new Date()
-      
+
       // Delete expired data
       const expiredResult = await db
         .delete(timelinePoolTable)
-        .where(
-          and(
-            lt(timelinePoolTable.expiresAt, now),
-            eq(timelinePoolTable.isStale, false)
-          )
-        )
+        .where(and(lt(timelinePoolTable.expiresAt, now), eq(timelinePoolTable.isStale, false)))
         .returning({ count: timelinePoolTable.id })
 
       // Mark very old data as stale (older than 1 hour)
@@ -268,13 +270,15 @@ export class TimelinePoolManager {
         .where(
           and(
             lt(timelinePoolTable.fetchedAt, new Date(Date.now() - 60 * 60 * 1000)),
-            eq(timelinePoolTable.isStale, false)
-          )
+            eq(timelinePoolTable.isStale, false),
+          ),
         )
         .returning({ count: timelinePoolTable.id })
 
       if (expiredResult.length > 0 || staleResult.length > 0) {
-        logger.info(`🧹 Timeline pool cleanup: removed ${expiredResult.length} expired, marked ${staleResult.length} as stale`)
+        logger.info(
+          `🧹 Timeline pool cleanup: removed ${expiredResult.length} expired, marked ${staleResult.length} as stale`,
+        )
       }
     } catch (error) {
       logger.error("Failed to cleanup timeline pool:", error)
@@ -294,15 +298,18 @@ export class TimelinePoolManager {
   }> {
     try {
       const allData = await db.select().from(timelinePoolTable)
-      
+
       const totalEntries = allData.length
-      const activeEntries = allData.filter(entry => !entry.isStale && entry.expiresAt && entry.expiresAt > new Date()).length
-      const staleEntries = allData.filter(entry => entry.isStale).length
+      const activeEntries = allData.filter(
+        (entry) => !entry.isStale && entry.expiresAt && entry.expiresAt > new Date(),
+      ).length
+      const staleEntries = allData.filter((entry) => entry.isStale).length
       const totalTweets = allData.reduce((sum, entry) => sum + entry.tweetCount, 0)
       const totalApiCalls = allData.reduce((sum, entry) => sum + entry.apiCallsUsed, 0)
-      const avgShareCount = totalEntries > 0 
-        ? allData.reduce((sum, entry) => sum + entry.shareCount, 0) / totalEntries 
-        : 0
+      const avgShareCount =
+        totalEntries > 0
+          ? allData.reduce((sum, entry) => sum + entry.shareCount, 0) / totalEntries
+          : 0
 
       return {
         totalEntries,
@@ -310,7 +317,7 @@ export class TimelinePoolManager {
         staleEntries,
         totalTweets,
         totalApiCalls,
-        avgShareCount: Math.round(avgShareCount * 100) / 100
+        avgShareCount: Math.round(avgShareCount * 100) / 100,
       }
     } catch (error) {
       logger.error("Failed to get pool stats:", error)
@@ -320,7 +327,7 @@ export class TimelinePoolManager {
         staleEntries: 0,
         totalTweets: 0,
         totalApiCalls: 0,
-        avgShareCount: 0
+        avgShareCount: 0,
       }
     }
   }

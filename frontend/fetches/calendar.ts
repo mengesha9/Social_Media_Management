@@ -5,9 +5,9 @@ import {
   CALENDAR_CLEAR_URL,
   CALENDAR_ENTRIES_URL,
   CALENDAR_ENTRY_APPROVE_URL,
+  CALENDAR_ENTRY_GENERATE_URL,
   CALENDAR_ENTRY_REJECT_URL,
   CALENDAR_ENTRY_SCHEDULE_URL,
-  CALENDAR_ENTRY_GENERATE_URL,
   CALENDAR_ENTRY_URL,
 } from "@/constants/api"
 import { fetchWithAuthClient } from "@/lib/fetches/fetchWithAuthClient"
@@ -270,4 +270,3 @@ export async function generateCalendarEntry(entryId: string) {
 
   return payload
 }
-

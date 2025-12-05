@@ -1,10 +1,7 @@
 import logger from "@squib/logger"
-import { PlatformPost } from "../PlatformClient"
 import { CONFIG } from "../../config"
-import fs from "fs"
 import { stripKnowledgeMarkers } from "../../utils/knowledge"
-
-
+import { PlatformPost } from "../PlatformClient"
 
 /**
  * Ensures a LinkedIn post ID is in the correct URN format
@@ -988,18 +985,16 @@ export async function sendLinkedInReaction(
     )
 
     const actorUrn = `urn:li:person:${personSub}`
-    
+
     // Extract numeric ID if needed
-    const numericId = postId.startsWith("urn:li:") 
-      ? postId.split(":").pop() 
-      : postId
+    const numericId = postId.startsWith("urn:li:") ? postId.split(":").pop() : postId
 
     // Try multiple URN formats - LinkedIn reactions API is picky about URN format
     // Order based on LinkedIn API docs (2024/2025): share URN is most commonly used for reactions
     const urnFormatsToTry = [
-      `urn:li:share:${numericId}`,        // PRIMARY: LinkedIn docs show this format for reactions
-      `urn:li:activity:${numericId}`,     // For reshared/activity content
-      `urn:li:ugcPost:${numericId}`,      // UGC posts (less common for reactions API)
+      `urn:li:share:${numericId}`, // PRIMARY: LinkedIn docs show this format for reactions
+      `urn:li:activity:${numericId}`, // For reshared/activity content
+      `urn:li:ugcPost:${numericId}`, // UGC posts (less common for reactions API)
     ]
 
     let lastError: Error | null = null
@@ -1022,7 +1017,7 @@ export async function sendLinkedInReaction(
               headers: {
                 Authorization: `Bearer ${token}`,
                 "Content-Type": "application/json",
-                "LinkedIn-Version": "202507",  // Current version (July 2025) - 202410 was sunset
+                "LinkedIn-Version": "202507", // Current version (July 2025) - 202410 was sunset
                 "X-Restli-Protocol-Version": "2.0.0",
               },
               body: JSON.stringify({
@@ -1036,12 +1031,14 @@ export async function sendLinkedInReaction(
           clearTimeout(timeoutId)
 
           if (response.ok) {
-            logger.info(`✅ Successfully sent ${reactionType} reaction to LinkedIn post: ${rootUrn}`)
+            logger.info(
+              `✅ Successfully sent ${reactionType} reaction to LinkedIn post: ${rootUrn}`,
+            )
             return true
           }
 
           const errorBody = await response.text()
-          
+
           // If 404, try next URN format
           if (response.status === 404) {
             logger.warn(`❌ Post not found with URN format ${rootUrn} (404), trying next format...`)
@@ -1051,7 +1048,9 @@ export async function sendLinkedInReaction(
 
           // For other errors (400, 403, etc.), log but don't throw immediately - might be URN format issue
           if (response.status < 500) {
-            logger.warn(`⚠️ LinkedIn API returned ${response.status} for URN ${rootUrn}: ${errorBody}. Trying next format...`)
+            logger.warn(
+              `⚠️ LinkedIn API returned ${response.status} for URN ${rootUrn}: ${errorBody}. Trying next format...`,
+            )
             lastError = new Error(`LinkedIn API error ${response.status}: ${errorBody}`)
             continue
           }
@@ -1059,29 +1058,32 @@ export async function sendLinkedInReaction(
           // For 5xx errors, throw immediately (server issue, not format issue)
           logger.error(`LinkedIn Reactions API server error ${response.status}:`, errorBody)
           throw new Error(`LinkedIn API error ${response.status}: ${errorBody}`)
-
         } finally {
           clearTimeout(timeoutId)
         }
-
       } catch (error: any) {
         // Handle timeout specifically
-        if (error?.name === 'TimeoutError' || error?.code === 'ETIMEDOUT') {
+        if (error?.name === "TimeoutError" || error?.code === "ETIMEDOUT") {
           logger.warn(`⏱️ Timeout with URN format ${rootUrn}, trying next format...`)
           lastError = error
           continue
         }
 
         // Handle abort signal (timeout)
-        if (error?.name === 'AbortError') {
-          logger.warn(`⏱️ Request aborted (timeout) with URN format ${rootUrn}, trying next format...`)
+        if (error?.name === "AbortError") {
+          logger.warn(
+            `⏱️ Request aborted (timeout) with URN format ${rootUrn}, trying next format...`,
+          )
           lastError = error
           continue
         }
 
         // If it's a network error and not explicitly a timeout, try next format
-        if (error instanceof TypeError && error.message.includes('fetch failed')) {
-          logger.warn(`🌐 Network error with URN format ${rootUrn}, trying next format...`, error.message)
+        if (error instanceof TypeError && error.message.includes("fetch failed")) {
+          logger.warn(
+            `🌐 Network error with URN format ${rootUrn}, trying next format...`,
+            error.message,
+          )
           lastError = error
           continue
         }

@@ -1,6 +1,6 @@
-import type { Metadata } from "next"
 import AuthPageWrapper from "@/features/accounts/auth-page-wrapper"
 import SignUpPage from "@/features/accounts/sign-up-page"
+import type { Metadata } from "next"
 
 export const metadata: Metadata = {
   robots: {

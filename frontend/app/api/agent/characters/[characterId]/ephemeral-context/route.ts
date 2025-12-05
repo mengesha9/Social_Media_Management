@@ -1,7 +1,7 @@
-import { NextRequest, NextResponse } from "next/server"
-import { db, charactersTable } from "@squib/db"
-import { eq } from "drizzle-orm"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
+import { charactersTable, db } from "@squib/db"
+import { eq } from "drizzle-orm"
+import { NextRequest, NextResponse } from "next/server"
 
 /**
  * GET /api/agent/characters/[characterId]/ephemeral-context
@@ -13,7 +13,7 @@ export async function GET(
 ) {
   try {
     const characterId = (await params).characterId
-    
+
     // Get user info
     const { data: user, error: userError } = await getUserInfo()
     if (userError || !user) {
@@ -60,10 +60,7 @@ export async function GET(
     return NextResponse.json({ context: null })
   } catch (error) {
     console.error("Error fetching ephemeral context:", error)
-    return NextResponse.json(
-      { error: "Internal server error" },
-      { status: 500 },
-    )
+    return NextResponse.json({ error: "Internal server error" }, { status: 500 })
   }
 }
 
@@ -77,7 +74,7 @@ export async function POST(
 ) {
   try {
     const characterId = (await params).characterId
-    
+
     // Get user info
     const { data: user, error: userError } = await getUserInfo()
     if (userError || !user) {
@@ -139,10 +136,7 @@ export async function POST(
     })
   } catch (error) {
     console.error("Error saving ephemeral context:", error)
-    return NextResponse.json(
-      { error: "Internal server error" },
-      { status: 500 },
-    )
+    return NextResponse.json({ error: "Internal server error" }, { status: 500 })
   }
 }
 
@@ -156,7 +150,7 @@ export async function DELETE(
 ) {
   try {
     const characterId = (await params).characterId
-    
+
     // Get user info
     const { data: user, error: userError } = await getUserInfo()
     if (userError || !user) {
@@ -188,10 +182,6 @@ export async function DELETE(
     return NextResponse.json({ success: true })
   } catch (error) {
     console.error("Error clearing ephemeral context:", error)
-    return NextResponse.json(
-      { error: "Internal server error" },
-      { status: 500 },
-    )
+    return NextResponse.json({ error: "Internal server error" }, { status: 500 })
   }
 }
-

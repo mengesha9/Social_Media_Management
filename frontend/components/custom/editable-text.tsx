@@ -1,7 +1,7 @@
-import React, { useState, useRef, useEffect } from "react"
-import { cn } from "@/utils/ui/utils"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import { processTextContent } from "@/utils/text"
+import { cn } from "@/utils/ui/utils"
+import React, { useEffect, useRef, useState } from "react"
 
 interface EditableTextProps {
   value: string
@@ -42,7 +42,7 @@ export function EditableText({
           textareaRef.current.style.height = `${textareaRef.current.scrollHeight}px`
         }
       }, 100)
-      
+
       return () => clearTimeout(timeoutId)
     }
   }, [isEditing])
@@ -143,15 +143,15 @@ export function EditableText({
               }
             }}
           >
-            {displayValue ? processTextContent(displayValue) : <span className="text-muted-foreground">{placeholder}</span>}
+            {displayValue ? (
+              processTextContent(displayValue)
+            ) : (
+              <span className="text-muted-foreground">{placeholder}</span>
+            )}
           </div>
         </TooltipTrigger>
         {!disabled && (
-          <TooltipContent
-            side="bottom"
-            align="end"
-            className="text-muted-foreground text-xs"
-          >
+          <TooltipContent side="bottom" align="end" className="text-muted-foreground text-xs">
             Click to edit
           </TooltipContent>
         )}

@@ -1,11 +1,6 @@
 export default function SquibIcon() {
   return (
-    <svg
-      viewBox="0 0 38 38"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      className="squib-icon"
-    >
+    <svg viewBox="0 0 38 38" fill="none" xmlns="http://www.w3.org/2000/svg" className="squib-icon">
       <g transform="translate(-64, 0)">
         <rect
           x="64"

@@ -29,11 +29,11 @@
   ],
   "ignoreDependencies": [
     "@next/env",
-    "@sentry/cli", 
+    "@sentry/cli",
     "drizzle-orm",
     "eslint",
     "eslint-config-next",
-    "eslint-plugin-drizzle", 
+    "eslint-plugin-drizzle",
     "eslint-plugin-tailwindcss",
     "eslint-plugin-unicorn",
     "prettier",
@@ -51,12 +51,7 @@
     "postcss",
     "@types/chrome"
   ],
-  "ignoreBinaries": [
-    "next",
-    "sentry-cli",
-    "tsc",
-    "knip"
-  ],
+  "ignoreBinaries": ["next", "sentry-cli", "tsc", "knip"],
   "ignoreExportsUsedInFile": true,
   "includeEntryExports": false
 }

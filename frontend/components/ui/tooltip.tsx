@@ -1,8 +1,8 @@
 "use client"
 
-import * as React from "react"
 import * as TooltipPrimitive from "@radix-ui/react-tooltip"
 import { cva, type VariantProps } from "class-variance-authority"
+import * as React from "react"
 
 import { cn } from "@/utils/ui/utils"
 
@@ -48,12 +48,22 @@ function Tooltip({ ...props }: React.ComponentProps<typeof TooltipPrimitive.Root
   )
 }
 
-function TooltipTrigger({ className, ...props }: React.ComponentProps<typeof TooltipPrimitive.Trigger>) {
-  return <TooltipPrimitive.Trigger data-slot="tooltip-trigger" className={cn("touch-manipulation", className)} {...props} />
+function TooltipTrigger({
+  className,
+  ...props
+}: React.ComponentProps<typeof TooltipPrimitive.Trigger>) {
+  return (
+    <TooltipPrimitive.Trigger
+      data-slot="tooltip-trigger"
+      className={cn("touch-manipulation", className)}
+      {...props}
+    />
+  )
 }
 
 export interface TooltipContentProps
-  extends React.ComponentProps<typeof TooltipPrimitive.Content>,
+  extends
+    React.ComponentProps<typeof TooltipPrimitive.Content>,
     VariantProps<typeof tooltipVariants> {}
 
 function TooltipContent({
@@ -86,4 +96,4 @@ function TooltipContent({
   )
 }
 
-export { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider }
+export { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger }

@@ -1,8 +1,8 @@
 "use client"
 
 import { toast } from "@/utils/toast"
-import { createSubscriptionCheckout } from "./stripe-server"
 import { loadStripe } from "@stripe/stripe-js"
+import { createSubscriptionCheckout } from "./stripe-server"
 
 type PlanType = "STANDARD" | "PRO" | "STANDARD_YEARLY" | "PRO_YEARLY"
 type BillingInterval = "monthly" | "yearly"

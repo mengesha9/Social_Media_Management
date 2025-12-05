@@ -10,22 +10,22 @@ interface AgentsSearchProps {
   onStatusFilterChange: (statuses: string[]) => void
 }
 
-export default function AgentsSearch({ 
-  onSearchChange, 
-  searchValue, 
-  selectedStatuses, 
-  onStatusFilterChange 
+export default function AgentsSearch({
+  onSearchChange,
+  searchValue,
+  selectedStatuses,
+  onStatusFilterChange,
 }: AgentsSearchProps) {
   return (
     <>
       <StandardInput
         placeholder="Search agents"
-        className="w-full sm:flex-1 sm:max-w-md"
+        className="w-full sm:max-w-md sm:flex-1"
         leftIconElement={MagnifyingGlassIcon}
         value={searchValue}
         onChange={(e) => onSearchChange(e.target.value)}
       />
-      <AgentStatusFilter 
+      <AgentStatusFilter
         selectedStatuses={selectedStatuses}
         onStatusChange={onStatusFilterChange}
       />

@@ -6,28 +6,28 @@ import { RedditOAuthClient } from "@squib/reddit-oauth"
  */
 export interface SubredditRequirements {
   subreddit: string
-  
+
   // Post type restrictions
   allowsSelfPosts: boolean
   allowsLinkPosts: boolean
   allowsImagePosts: boolean
   allowsVideoPosts: boolean
   allowsPollPosts: boolean
-  
+
   // Flair requirements
   flairRequired: boolean
   flairPosition?: "left" | "right"
-  
+
   // Content restrictions
   bodyTextRestricted: boolean
   titleRestricted: boolean
-  
+
   // Posting rules
   minTitleLength?: number
   maxTitleLength?: number
   minBodyLength?: number
   maxBodyLength?: number
-  
+
   // Community guidelines
   guidelines?: string[]
   rules?: Array<{
@@ -35,14 +35,14 @@ export interface SubredditRequirements {
     description?: string
     kind: string
   }>
-  
+
   // Submission type
   submissionType?: "link" | "self" | "any"
-  
+
   // NSFW/Spoiler
   isNSFW?: boolean
   allowNSFW?: boolean
-  
+
   // Metadata
   checkedAt: Date
   source: "subreddit_about" | "rules" | "fallback"
@@ -124,7 +124,7 @@ export class SubredditRequirementsService {
 
       // Parse submission_type: "any", "link", or "self"
       const submissionType = data.submission_type || "any"
-      
+
       return {
         subreddit,
         allowsSelfPosts: submissionType === "any" || submissionType === "self",
@@ -155,7 +155,7 @@ export class SubredditRequirementsService {
    */
   private getFallbackRequirements(subreddit: string): SubredditRequirements {
     logger.warn("Using fallback requirements", { subreddit })
-    
+
     return {
       subreddit,
       allowsSelfPosts: true,
@@ -185,7 +185,7 @@ export class SubredditRequirementsService {
           description: rule.description,
           kind: rule.kind || "all",
         }))
-        
+
         logger.debug("Enriched with subreddit rules", {
           subreddit: requirements.subreddit,
           ruleCount: requirements.rules.length,
@@ -215,7 +215,7 @@ export class SubredditRequirementsService {
     if (requirements.allowsImagePosts) allowedTypes.push("image posts")
     if (requirements.allowsVideoPosts) allowedTypes.push("video posts")
     if (requirements.allowsPollPosts) allowedTypes.push("polls")
-    
+
     if (allowedTypes.length > 0) {
       parts.push(`**Allowed post types:** ${allowedTypes.join(", ")}`)
     }
@@ -232,8 +232,10 @@ export class SubredditRequirementsService {
     // Length restrictions
     if (requirements.minTitleLength || requirements.maxTitleLength) {
       const titleRange = []
-      if (requirements.minTitleLength) titleRange.push(`minimum ${requirements.minTitleLength} characters`)
-      if (requirements.maxTitleLength) titleRange.push(`maximum ${requirements.maxTitleLength} characters`)
+      if (requirements.minTitleLength)
+        titleRange.push(`minimum ${requirements.minTitleLength} characters`)
+      if (requirements.maxTitleLength)
+        titleRange.push(`maximum ${requirements.maxTitleLength} characters`)
       parts.push(`**Title length:** ${titleRange.join(", ")}`)
     }
 
@@ -256,7 +258,9 @@ export class SubredditRequirementsService {
       parts.push("")
       parts.push("**Community Rules:**")
       requirements.rules.slice(0, 5).forEach((rule, i) => {
-        parts.push(`${i + 1}. ${rule.shortName}${rule.description ? `: ${rule.description.slice(0, 100)}` : ""}`)
+        parts.push(
+          `${i + 1}. ${rule.shortName}${rule.description ? `: ${rule.description.slice(0, 100)}` : ""}`,
+        )
       })
       if (requirements.rules.length > 5) {
         parts.push(`... and ${requirements.rules.length - 5} more rules`)

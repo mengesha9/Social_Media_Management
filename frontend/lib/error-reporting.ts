@@ -26,11 +26,7 @@ class ErrorReporting {
     this.sendToSentry(error, errorInfo, context)
   }
 
-  private sendToSentry(
-    error: Error & { digest?: string },
-    errorInfo: ErrorInfo,
-    context?: string
-  ) {
+  private sendToSentry(error: Error & { digest?: string }, errorInfo: ErrorInfo, context?: string) {
     try {
       Sentry.withScope((scope) => {
         if (context) {
@@ -76,7 +72,7 @@ class ErrorReporting {
       userEmail?: string
       action?: string
       route?: string
-    }
+    },
   ) {
     if (userContext) {
       Sentry.withScope((scope) => {
@@ -104,7 +100,7 @@ class ErrorReporting {
   addBreadcrumb(
     message: string,
     category: string = "custom",
-    level: "info" | "warning" | "error" = "info"
+    level: "info" | "warning" | "error" = "info",
   ) {
     Sentry.addBreadcrumb({
       message,

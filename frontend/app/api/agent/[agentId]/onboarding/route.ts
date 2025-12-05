@@ -1,13 +1,10 @@
 import { getAgentInfo } from "@/fetches/agent/getAgentInfo"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
-import { NextResponse } from "next/server"
-import logger from "@squib/logger"
 import { db, eq, onboardingTable } from "@squib/db"
+import logger from "@squib/logger"
+import { NextResponse } from "next/server"
 
-export async function GET(
-  request: Request,
-  { params }: { params: Promise<{ agentId: string }> }
-) {
+export async function GET(request: Request, { params }: { params: Promise<{ agentId: string }> }) {
   try {
     const { agentId } = await params
 
@@ -21,10 +18,7 @@ export async function GET(
     const agentResponse = await getAgentInfo(agentId)
 
     if (agentResponse.error || !agentResponse.data) {
-      return NextResponse.json(
-        { error: agentResponse.error || "Agent not found" },
-        { status: 404 }
-      )
+      return NextResponse.json({ error: agentResponse.error || "Agent not found" }, { status: 404 })
     }
 
     // Verify user owns this agent
@@ -38,10 +32,7 @@ export async function GET(
     })
 
     if (!onboarding) {
-      return NextResponse.json(
-        { error: "Onboarding data not found" },
-        { status: 404 }
-      )
+      return NextResponse.json({ error: "Onboarding data not found" }, { status: 404 })
     }
 
     return NextResponse.json({
@@ -59,11 +50,8 @@ export async function GET(
       agentId: agentId,
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
     })
-    return NextResponse.json(
-      { error: "Internal server error" },
-      { status: 500 }
-    )
+    return NextResponse.json({ error: "Internal server error" }, { status: 500 })
   }
 }

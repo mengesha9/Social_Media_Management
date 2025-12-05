@@ -1,9 +1,9 @@
-import { createClient } from "@/lib/supabase/server"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
-import { NextRequest, NextResponse } from "next/server"
-import { z } from "zod"
+import { createClient } from "@/lib/supabase/server"
 import { InferSelectModel, onboardingTable } from "@squib/db"
 import logger from "@squib/logger"
+import { NextRequest, NextResponse } from "next/server"
+import { z } from "zod"
 
 export const runtime = "nodejs"
 
@@ -15,7 +15,7 @@ const fileMetaSchema = z.object({
 export async function POST(req: NextRequest) {
   let user: any = null
   let json: any = null
-  
+
   try {
     const { data: userData, error: authError } = await getUserInfo({ withOnboarding: true })
     user = userData
@@ -27,19 +27,21 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Agent ID is required" }, { status: 400 })
     }
 
-    const onboarding = user?.onboarding?.find((o: InferSelectModel<typeof onboardingTable>) => o.agentId === agentId)
+    const onboarding = user?.onboarding?.find(
+      (o: InferSelectModel<typeof onboardingTable>) => o.agentId === agentId,
+    )
     if (authError || !user || !onboarding?.id) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
     }
 
     const filesInput = z.array(fileMetaSchema).safeParse(files)
     if (!filesInput.success) {
-      logger.error("Invalid files input for signed upload", { 
-        endpoint: "/api/files/signed-upload", 
-        method: "POST", 
-        agentId, 
-        userId: user?.id, 
-        validationError: filesInput.error.message 
+      logger.error("Invalid files input for signed upload", {
+        endpoint: "/api/files/signed-upload",
+        method: "POST",
+        agentId,
+        userId: user?.id,
+        validationError: filesInput.error.message,
       })
       return NextResponse.json({ error: "Invalid input" }, { status: 400 })
     }
@@ -84,12 +86,12 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ signedUrls, duplicates, error: null })
   } catch (err) {
-    logger.error("Server error in signed upload endpoint", { 
-      endpoint: "/api/files/signed-upload", 
-      method: "POST", 
+    logger.error("Server error in signed upload endpoint", {
+      endpoint: "/api/files/signed-upload",
+      method: "POST",
       error: err instanceof Error ? err.message : String(err),
       agentId: json?.agentId,
-      userId: user?.id 
+      userId: user?.id,
     })
     return NextResponse.json({ error: "Server error" }, { status: 500 })
   }

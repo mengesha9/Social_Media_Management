@@ -1,5 +1,5 @@
 import { getUserInfo } from "@/fetches/user/getUserInfo"
-import { ProgressData, InferSelectModel, onboardingTable } from "@squib/db"
+import { InferSelectModel, onboardingTable, ProgressData } from "@squib/db"
 import logger from "@squib/logger"
 import { NextResponse } from "next/server"
 

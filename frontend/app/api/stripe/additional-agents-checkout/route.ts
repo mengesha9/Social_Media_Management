@@ -1,51 +1,47 @@
+import { getUserInfo } from "@/fetches/user/getUserInfo"
+import { db, eq, usersTable } from "@squib/db"
+import logger from "@squib/logger"
 import { NextResponse } from "next/server"
 import Stripe from "stripe"
-import { db, usersTable, eq } from "@squib/db"
-import logger from "@squib/logger"
-import { getUserInfo } from "@/fetches/user/getUserInfo"
 
 const stripe = new Stripe(process.env.STRIPE_SK!)
 const ADDITIONAL_AGENT_PRICE_ID = process.env.NEXT_PUBLIC_ADDITIONAL_AGENT_PRICE_ID
 
 export async function POST(request: Request) {
   try {
-    const {data, error} = await getUserInfo()
-    
+    const { data, error } = await getUserInfo()
+
     if (error || !data) {
       return NextResponse.json(
         { error: "Authentication required. Please log in to purchase additional agents." },
-        { status: 401 }
+        { status: 401 },
       )
     }
 
-    const [user] = await db
-      .select()
-      .from(usersTable)
-      .where(eq(usersTable.id, data.id))
-      .limit(1)
+    const [user] = await db.select().from(usersTable).where(eq(usersTable.id, data.id)).limit(1)
 
     if (!user) {
       return NextResponse.json(
         { error: "User profile not found. Please contact support." },
-        { status: 404 }
+        { status: 404 },
       )
     }
 
     // Only pro users and pro trial users can purchase additional agents
     // Pro trial users have agentLimit of 10
     const isProOrProTrial = user.plan === "pro" || (user.plan === "trial" && user.agentLimit === 10)
-    
+
     if (!isProOrProTrial) {
       return NextResponse.json(
         { error: "Additional agent slots are only available for Pro plan users." },
-        { status: 400 }
+        { status: 400 },
       )
     }
 
     if (!ADDITIONAL_AGENT_PRICE_ID) {
       return NextResponse.json(
         { error: "Additional agent pricing not configured. Please contact support." },
-        { status: 500 }
+        { status: 500 },
       )
     }
 
@@ -55,18 +51,20 @@ export async function POST(request: Request) {
     if (quantity < 1 || quantity > 10) {
       return NextResponse.json(
         { error: "Invalid quantity. You can add between 1 and 10 agents." },
-        { status: 400 }
+        { status: 400 },
       )
     }
 
     // Check current agent count to prevent exceeding limit
     const currentAgents = user.concurrentAgentLimit || 1
     const newTotal = currentAgents + quantity
-    
+
     if (newTotal > 10) {
       return NextResponse.json(
-        { error: `Cannot add ${quantity} agents. Maximum is 10 total (you have ${currentAgents}).` },
-        { status: 400 }
+        {
+          error: `Cannot add ${quantity} agents. Maximum is 10 total (you have ${currentAgents}).`,
+        },
+        { status: 400 },
       )
     }
 
@@ -104,19 +102,18 @@ export async function POST(request: Request) {
     if (!session.url) {
       return NextResponse.json(
         { error: "Failed to create checkout session. Please try again." },
-        { status: 500 }
+        { status: 500 },
       )
     }
 
     return NextResponse.json({
       checkoutUrl: session.url,
       sessionId: session.id,
-      message: "Checkout session created successfully"
+      message: "Checkout session created successfully",
     })
-
   } catch (error) {
     const { data: userData } = await getUserInfo().catch(() => ({ data: null }))
-    
+
     logger.error("Additional agents checkout creation failed", {
       endpoint: "/api/stripe/additional-agents-checkout",
       method: "POST",
@@ -124,19 +121,21 @@ export async function POST(request: Request) {
       userEmail: userData?.email || "unknown",
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
     })
-    
+
     if (error instanceof Stripe.errors.StripeError) {
       return NextResponse.json(
-        { error: `Stripe error: ${error.message}. Please check your payment method or contact support.` },
-        { status: 400 }
+        {
+          error: `Stripe error: ${error.message}. Please check your payment method or contact support.`,
+        },
+        { status: 400 },
       )
     }
-    
+
     return NextResponse.json(
       { error: "Failed to create checkout session. Please try again or contact support." },
-      { status: 500 }
+      { status: 500 },
     )
   }
 }

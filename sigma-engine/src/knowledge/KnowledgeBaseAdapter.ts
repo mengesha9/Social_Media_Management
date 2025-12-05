@@ -41,7 +41,10 @@ const IMPORTANCE_PREFIX = "importance:"
 const CHUNK_PREFIX = "chunk_type:"
 
 function slugifyDocumentName(name: string): string {
-  return name.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "")
+  return name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_|_$/g, "")
 }
 
 function parseImportance(value?: string | null): KnowledgeSnippet["importance"] {
@@ -157,7 +160,7 @@ export class KnowledgeBaseAdapter {
             const documentRecord = documents[derivedSlug]
             source = {
               id: documentRecord?.id,
-              slug: documentRecord?.id ? derivedSlug : slugFromTag ?? derivedSlug,
+              slug: documentRecord?.id ? derivedSlug : (slugFromTag ?? derivedSlug),
               name: documentRecord?.name || derivedName,
             }
           }
@@ -199,5 +202,3 @@ export class KnowledgeBaseAdapter {
     }
   }
 }
-
-

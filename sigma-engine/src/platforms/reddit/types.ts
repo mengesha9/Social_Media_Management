@@ -1,5 +1,3 @@
-import { RedditPost, RedditComment, SubredditInfo } from "@squib/reddit-oauth"
-
 export interface RedditEngagementContext {
   subreddit: string
   postId: string
@@ -16,7 +14,7 @@ export interface RedditEngagementContext {
 
 export interface RedditEngagementDecision {
   shouldEngage: boolean
-  engagementType: 'comment' | 'upvote' | 'downvote' | 'skip'
+  engagementType: "comment" | "upvote" | "downvote" | "skip"
   reason: string
   confidence: number
   responseContent?: string
@@ -28,7 +26,7 @@ export interface RedditPostDecision {
   title: string
   content?: string
   url?: string
-  postType: 'text' | 'link'
+  postType: "text" | "link"
   reason: string
   confidence: number
 }
@@ -37,7 +35,7 @@ interface RedditMemoryContext {
   subreddit: string
   postId?: string
   commentId?: string
-  interactionType: 'post' | 'comment' | 'upvote' | 'downvote'
+  interactionType: "post" | "comment" | "upvote" | "downvote"
   content?: string
   timestamp: Date
 }

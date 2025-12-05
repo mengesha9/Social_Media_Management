@@ -184,11 +184,7 @@ export async function checkAgentStartEligibility(
           : ""
 
       // Check if this agent belongs to this subscription
-      const agentIds = [
-        metadata?.agentId,
-        metadata?.agentId1,
-        metadata?.agentId2,
-      ].filter(Boolean)
+      const agentIds = [metadata?.agentId, metadata?.agentId1, metadata?.agentId2].filter(Boolean)
 
       if (agentIds.includes(agentId)) {
         agentSubscription = subscription

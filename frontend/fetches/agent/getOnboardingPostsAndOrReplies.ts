@@ -1,7 +1,7 @@
 "use server"
 
 import { getUserInfo } from "@/fetches/user/getUserInfo"
-import { db, postFeedbackDisplayTable, agentsTable, eq, and, or } from "@squib/db"
+import { and, db, eq, or, postFeedbackDisplayTable } from "@squib/db"
 
 type GeneratedFeedback = {
   [key: string]: {
@@ -25,7 +25,6 @@ export async function fetchOnboardingPostsAndOrReplies(
   agentId: string,
 ) {
   try {
-
     const { data: user, error } = await getUserInfo()
     if (error || !user) {
       return { data: null, error: "Not authenticated" }

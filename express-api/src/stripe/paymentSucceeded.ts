@@ -1,10 +1,9 @@
 import { db, eq, usersTable } from "@squib/db"
-import { Request, Response } from "express"
-import Stripe from "stripe"
-import { sendPurchaseConfirmationEmail } from "./utils/sendSubscriptionEmails"
-import { paymentSucceededSchema, PaymentSucceededPayload } from "./schemas/webhook-schemas"
-import { TEST_MODE_CONFIG } from "./utils/testModeConfig"
 import logger from "@squib/logger"
+import { Request, Response } from "express"
+import { paymentSucceededSchema } from "./schemas/webhook-schemas"
+import { sendPurchaseConfirmationEmail } from "./utils/sendSubscriptionEmails"
+import { TEST_MODE_CONFIG } from "./utils/testModeConfig"
 
 export default async function handlePaymentSucceeded(req: Request, res: Response) {
   // Validate request body
@@ -13,13 +12,11 @@ export default async function handlePaymentSucceeded(req: Request, res: Response
     logger.error("Invalid payment succeeded payload:", parseResult.error.errors)
     return res.status(400).send({ data: null, error: "Invalid payload" })
   }
-  
+
   const { invoice, eventType } = parseResult.data
-  
+
   const stripeCustomerId =
-    typeof invoice.customer === "string"
-      ? invoice.customer
-      : invoice.customer?.id
+    typeof invoice.customer === "string" ? invoice.customer : invoice.customer?.id
 
   if (!stripeCustomerId) {
     return res.status(400).send({ data: null, error: "No customer ID found" })

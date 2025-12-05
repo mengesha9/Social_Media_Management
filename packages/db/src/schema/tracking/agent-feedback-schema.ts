@@ -1,28 +1,13 @@
-import { charactersTable } from "../character/character-schema"
-import {
-  boolean,
-  jsonb,
-  pgEnum,
-  pgTable,
-  text,
-  timestamp,
-  uuid,
-} from "drizzle-orm/pg-core"
-import { usersTable } from "../user/user-schema"
-import { postFeedbackType } from "./post-feedback-schema"
 import { relations } from "drizzle-orm"
+import { boolean, pgEnum, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core"
+import { charactersTable } from "../character/character-schema"
+import { usersTable } from "../user/user-schema"
 
 type FeedbackData = {
   instructions: {
     originalFeedback: string
     refinedInstruction: string
-    category:
-      | "style"
-      | "topics"
-      | "tone"
-      | "content"
-      | "knowledge"
-      | "personality"
+    category: "style" | "topics" | "tone" | "content" | "knowledge" | "personality"
     severity: "low" | "medium" | "high"
   }[]
 }
@@ -63,16 +48,13 @@ export const agentFeedbackTable = pgTable("agent_feedback", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
 })
 
-export const agentFeedbackRelations = relations(
-  agentFeedbackTable,
-  ({ one }) => ({
-    user: one(usersTable, {
-      fields: [agentFeedbackTable.userId],
-      references: [usersTable.id],
-    }),
-    character: one(charactersTable, {
-      fields: [agentFeedbackTable.charactersTable],
-      references: [charactersTable.id],
-    }),
-  })
-)
+export const agentFeedbackRelations = relations(agentFeedbackTable, ({ one }) => ({
+  user: one(usersTable, {
+    fields: [agentFeedbackTable.userId],
+    references: [usersTable.id],
+  }),
+  character: one(charactersTable, {
+    fields: [agentFeedbackTable.charactersTable],
+    references: [charactersTable.id],
+  }),
+}))

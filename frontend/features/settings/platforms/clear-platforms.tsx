@@ -78,8 +78,8 @@ export default function ClearPlatforms({ user }: { user: UserInfo<{ withCredenti
                   {credential.data.client === "twitter"
                     ? `@${credential.data.username}`
                     : (credential.data.client as string) === "reddit"
-                    ? `u/${(credential.data as any).username}`
-                    : (credential.data as any).name}
+                      ? `u/${(credential.data as any).username}`
+                      : (credential.data as any).name}
                 </span>
                 <span className="text-muted-foreground flex items-center gap-1 text-sm">
                   <MailIcon className="h-4 w-4" />

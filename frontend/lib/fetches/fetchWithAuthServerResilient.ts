@@ -1,5 +1,5 @@
-import "server-only"
 import { createClient } from "@/lib/supabase/server"
+import "server-only"
 
 interface RetryOptions {
   maxRetries?: number
@@ -16,69 +16,67 @@ const defaultRetryOptions: Required<RetryOptions> = {
     // Retry on network errors or 5xx server errors
     if (!response) return true // Network error
     return response.status >= 500 && response.status < 600
-  }
+  },
 }
 
 /**
  * Enhanced fetchWithAuthServer with retry logic and exponential backoff
  */
 export const fetchWithAuthServerResilient = async (
-  input: RequestInfo | URL, 
+  input: RequestInfo | URL,
   init?: RequestInit,
-  retryOptions?: RetryOptions
+  retryOptions?: RetryOptions,
 ): Promise<Response> => {
   const options = { ...defaultRetryOptions, ...retryOptions }
-  
+
   for (let attempt = 1; attempt <= options.maxRetries + 1; attempt++) {
     try {
       const response = await fetchWithAuthServerAttempt(input, init)
-      
+
       // Check if response indicates success or non-retryable error
-      if (response.ok || !options.retryCondition(new Error('HTTP Error'), response)) {
+      if (response.ok || !options.retryCondition(new Error("HTTP Error"), response)) {
         return response
       }
-      
+
       // If this was the last attempt, return the response (don't throw)
       if (attempt === options.maxRetries + 1) {
         return response
       }
-      
+
       // Wait before retrying
       const delay = Math.min(
         options.baseDelay * Math.pow(2, attempt - 1), // Exponential backoff
-        options.maxDelay
+        options.maxDelay,
       )
-      
-      
+
       await sleep(delay)
-      
     } catch (error) {
       // Network error or other exception
       if (attempt === options.maxRetries + 1) {
         throw error
       }
-      
+
       if (!options.retryCondition(error as Error)) {
         throw error
       }
-      
-      const delay = Math.min(
-        options.baseDelay * Math.pow(2, attempt - 1),
-        options.maxDelay
-      )
-      
+
+      const delay = Math.min(options.baseDelay * Math.pow(2, attempt - 1), options.maxDelay)
+
       await sleep(delay)
     }
   }
-  
+
   // This should never be reached, but TypeScript needs it
-  throw new Error('Unexpected end of retry loop')
+  throw new Error("Unexpected end of retry loop")
 }
 
 /**
  * Single attempt at the authenticated fetch
  */
-async function fetchWithAuthServerAttempt(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+async function fetchWithAuthServerAttempt(
+  input: RequestInfo | URL,
+  init?: RequestInit,
+): Promise<Response> {
   const supabase = await createClient()
   const {
     data: { session },
@@ -103,18 +101,18 @@ async function fetchWithAuthServerAttempt(input: RequestInfo | URL, init?: Reque
 
   const headers = new Headers(init?.headers || {})
   headers.set("Authorization", `Bearer ${session.access_token}`)
-  
+
   // Add request timeout
   const controller = new AbortController()
   const timeoutId = setTimeout(() => controller.abort(), 30000) // 30 second timeout
-  
+
   try {
     const response = await fetch(input, {
       ...init,
       headers,
       signal: controller.signal,
     })
-    
+
     clearTimeout(timeoutId)
     return response
   } catch (error) {
@@ -127,5 +125,5 @@ async function fetchWithAuthServerAttempt(input: RequestInfo | URL, init?: Reque
  * Sleep utility for delays
  */
 function sleep(ms: number): Promise<void> {
-  return new Promise(resolve => setTimeout(resolve, ms))
+  return new Promise((resolve) => setTimeout(resolve, ms))
 }

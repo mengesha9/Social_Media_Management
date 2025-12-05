@@ -1,11 +1,11 @@
 "use server"
 
 import checkIsAdmin from "@/fetches/checkIsAdmin"
-import { db, linkedinAuthorDumpTable } from "@squib/db"
 import {
   createLinkedinAuthorSchema,
   type CreateLinkedinAuthorInput,
 } from "@/lib/validations/linkedin"
+import { db, linkedinAuthorDumpTable } from "@squib/db"
 import logger from "@squib/logger"
 import Together from "together-ai"
 
@@ -71,9 +71,9 @@ export async function createLinkedInAuthor(input: CreateLinkedinAuthorInput) {
 
     return { data: author, error: null }
   } catch (error) {
-    logger.error("Error creating LinkedIn author", { 
+    logger.error("Error creating LinkedIn author", {
       error: error instanceof Error ? error.message : String(error),
-      authorName: input.name
+      authorName: input.name,
     })
     if (error instanceof Error) {
       return { data: null, error: error.message }

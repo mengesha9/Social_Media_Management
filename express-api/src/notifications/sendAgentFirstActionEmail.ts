@@ -1,6 +1,14 @@
-import { db, eq, usersTable, agentsTable, actionsTable, and, sentNotificationsTable } from "@squib/db"
-import dotenv from "dotenv"
+import {
+  actionsTable,
+  agentsTable,
+  and,
+  db,
+  eq,
+  sentNotificationsTable,
+  usersTable,
+} from "@squib/db"
 import logger from "@squib/logger"
+import dotenv from "dotenv"
 import { escape } from "html-escaper"
 import { formatFirstName } from "../utils/format-name"
 
@@ -16,7 +24,12 @@ interface AgentFirstActionEmailData {
   userId: string
 }
 
-export async function sendAgentFirstActionEmail(userId: string, agentId: string, actionId: string, forceResend: boolean = false) {
+export async function sendAgentFirstActionEmail(
+  userId: string,
+  agentId: string,
+  actionId: string,
+  forceResend: boolean = false,
+) {
   const apiKey = process.env.SENDGRID_API_KEY
   if (!apiKey) {
     logger.error("[sendAgentFirstActionEmail] SENDGRID_API_KEY is not set")
@@ -29,12 +42,14 @@ export async function sendAgentFirstActionEmail(userId: string, agentId: string,
       where: and(
         eq(sentNotificationsTable.userId, userId),
         eq(sentNotificationsTable.agentId, agentId),
-        eq(sentNotificationsTable.type, "first_action")
+        eq(sentNotificationsTable.type, "first_action"),
       ),
     })
 
     if (alreadySent && !forceResend) {
-      logger.info(`[sendAgentFirstActionEmail] Notification already sent for user ${userId} agent ${agentId}`)
+      logger.info(
+        `[sendAgentFirstActionEmail] Notification already sent for user ${userId} agent ${agentId}`,
+      )
       return { success: true, alreadySent: true }
     }
 
@@ -52,11 +67,13 @@ export async function sendAgentFirstActionEmail(userId: string, agentId: string,
       logger.error("[sendAgentFirstActionEmail] User or agent not found")
       return { success: false, error: "Required data not found" }
     }
-    
+
     // Check email preferences
-    const emailPrefs = user.emailPreferences as any || { first_action: true }
+    const emailPrefs = (user.emailPreferences as any) || { first_action: true }
     if (!emailPrefs.first_action && !forceResend) {
-      logger.info(`[sendAgentFirstActionEmail] Skipping user ${userId} - opted out of first action notifications`)
+      logger.info(
+        `[sendAgentFirstActionEmail] Skipping user ${userId} - opted out of first action notifications`,
+      )
       return { success: true, message: "User opted out of first action notifications" }
     }
 
@@ -64,12 +81,12 @@ export async function sendAgentFirstActionEmail(userId: string, agentId: string,
     let action = null
     let postContent = ""
     let actionType = "post"
-    
+
     try {
       action = await db.query.actionsTable.findFirst({
         where: eq(actionsTable.id, actionId),
       })
-      
+
       if (action) {
         const actionData = action.data as any
         postContent = actionData?.text || actionData?.content || ""
@@ -151,7 +168,7 @@ export async function sendAgentFirstActionEmail(userId: string, agentId: string,
 function getAgentFirstActionEmailHtml(data: AgentFirstActionEmailData): string {
   const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://heysquib.com"
   const actionTypeLabel = getActionTypeLabel(data.actionType)
-  
+
   return `
     <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #1a1a1a;">
       <div style="text-align: left; margin-bottom: 30px;">
@@ -169,16 +186,20 @@ function getAgentFirstActionEmailHtml(data: AgentFirstActionEmailData): string {
         Your AI agent is now actively engaging with your audience!
       </p>
       
-      ${data.postContent ? `
+      ${
+        data.postContent
+          ? `
       <div style="background-color: #f8fafc; border-left: 4px solid #8b5cf6; padding: 20px; margin: 25px 0; border-radius: 0 8px 8px 0;">
         <p style="color: #6b7280; font-size: 14px; margin: 0 0 10px 0; text-transform: uppercase; letter-spacing: 0.5px;">
-          ${data.actionType === 'post' ? 'POSTED' : data.actionType.toUpperCase()}:
+          ${data.actionType === "post" ? "POSTED" : data.actionType.toUpperCase()}:
         </p>
         <p style="color: #1a1a1a; font-size: 16px; line-height: 1.6; margin: 0; font-style: italic;">
-          "${escape(data.postContent)}${data.postContent.length >= 280 ? '...' : ''}"
+          "${escape(data.postContent)}${data.postContent.length >= 280 ? "..." : ""}"
         </p>
       </div>
-      ` : ''}
+      `
+          : ""
+      }
       
       <div style="background-color: #f3f4f6; border-radius: 8px; padding: 20px; margin: 20px 0;">
         <h3 style="color: #1a1a1a; margin-top: 0; font-size: 18px;">What happens next?</h3>

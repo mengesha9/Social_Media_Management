@@ -8,7 +8,6 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
 import {
@@ -20,19 +19,19 @@ import {
   FormMessage,
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
+import { Separator } from "@/components/ui/separator"
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
+import { useSquibExtension } from "@/hooks/useSquibExtension"
 import { updateTwitterCredentials } from "@/mutations/credentials/updateTwitterCredentials"
 import { configLoginSchema } from "@/schemas/onboarding/config-schemas"
 import { toast } from "@/utils/toast"
 import { zodResolver } from "@hookform/resolvers/zod"
+import * as Sentry from "@sentry/nextjs"
 import { credentialsTable, InferSelectModel } from "@squib/db"
-import { InfoIcon, LockIcon, ChromeIcon, ShieldCheckIcon } from "lucide-react"
+import { ChromeIcon, InfoIcon, LockIcon, ShieldCheckIcon } from "lucide-react"
 import React, { useState } from "react"
 import { useForm } from "react-hook-form"
 import z from "zod"
-import { useSquibExtension } from "@/hooks/useSquibExtension"
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
-import { Separator } from "@/components/ui/separator"
-import * as Sentry from "@sentry/nextjs"
 import { TwitterAccountSwitchModal } from "./twitter-account-switch-modal"
 
 interface TwitterAccountDialogProps {

@@ -1,13 +1,13 @@
 import { WebClient } from "@slack/web-api"
-import { eq, db, slackConnectInvitationsTable } from "@squib/db"
+import { db, eq, slackConnectInvitationsTable } from "@squib/db"
+import logger from "@squib/logger"
+import { INVITATION_ERRORS } from "./constants/invitation-errors"
 import {
   InvitationData,
   InvitationResult,
   SlackConnectConfig,
   UserInfo,
 } from "./types/slack-invitation"
-import { INVITATION_ERRORS } from "./constants/invitation-errors"
-import logger from "@squib/logger"
 
 export class SlackInvitationService {
   private slackClient: WebClient
@@ -132,7 +132,6 @@ export class SlackInvitationService {
     }
   }
 
-
   async checkUserInvitationStatus(userId: string): Promise<{
     hasSuccessfulInvitation: boolean
     canSubmitInvitation: boolean
@@ -142,11 +141,7 @@ export class SlackInvitationService {
     try {
       // Check for any successful invitation for this user
       const successfulInvitation = await db.query.slackConnectInvitationsTable.findFirst({
-        where: (table, { and, eq }) =>
-          and(
-            eq(table.userId, userId),
-            eq(table.status, "sent")
-          ),
+        where: (table, { and, eq }) => and(eq(table.userId, userId), eq(table.status, "sent")),
         orderBy: (table, { desc }) => desc(table.createdAt),
       })
 
@@ -180,7 +175,6 @@ export class SlackInvitationService {
       }
     }
   }
-
 
   private async getUserInfo(userId: string): Promise<UserInfo | null> {
     try {
@@ -369,7 +363,6 @@ export class SlackInvitationService {
       if (!result.ok) {
         throw new Error(`Failed to send message: ${result.error}`)
       }
-
     } catch (error) {
       logger.error("Failed to send channel message:", {
         channelId,

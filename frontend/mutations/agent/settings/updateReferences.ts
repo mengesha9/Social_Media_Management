@@ -1,7 +1,14 @@
 "use server"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
-import { db, agentsTable, onboardingTable, eq, InferSelectModel, type BusinessFile } from "@squib/db"
 import { researchReferencesSchema } from "@/schemas/onboarding/research-schemas"
+import {
+  agentsTable,
+  db,
+  eq,
+  InferSelectModel,
+  onboardingTable,
+  type BusinessFile,
+} from "@squib/db"
 import { z } from "zod"
 import { partiallyRegenerateCharacter } from "./partiallyRegenerateCharacter"
 
@@ -12,10 +19,7 @@ const isImageFile = (fileName: string): boolean => {
   return ["png", "jpg", "jpeg", "gif"].includes(extension)
 }
 
-export default async function updateReferences(
-  data: ReferencesInput,
-  agentId: string
-) {
+export default async function updateReferences(data: ReferencesInput, agentId: string) {
   try {
     const { data: user, error } = await getUserInfo({ withAgents: true })
     if (error || !user) {
@@ -23,7 +27,7 @@ export default async function updateReferences(
     }
 
     const agent = user.agents.find(
-      (agent: InferSelectModel<typeof agentsTable>) => agent.id === agentId
+      (agent: InferSelectModel<typeof agentsTable>) => agent.id === agentId,
     )
     if (!agent) {
       return { error: "Agent not found" }
@@ -36,23 +40,28 @@ export default async function updateReferences(
     }
 
     // Transform reference files to ensure they have the isImage property
-    const transformedReferenceFiles: BusinessFile[] = validationResult.data.referenceFiles.map((file) => {
-      if (file instanceof File) {
-        return {
-          name: file.name,
-          path: "", // This will be set after upload
-          size: file.size,
-          isImage: isImageFile(file.name),
+    const transformedReferenceFiles: BusinessFile[] = validationResult.data.referenceFiles.map(
+      (file) => {
+        if (file instanceof File) {
+          return {
+            name: file.name,
+            path: "", // This will be set after upload
+            size: file.size,
+            isImage: isImageFile(file.name),
+          }
+        } else {
+          return {
+            name: file.name,
+            path: file.path,
+            size: file.size,
+            isImage:
+              "isImage" in file && typeof file.isImage === "boolean"
+                ? file.isImage
+                : isImageFile(file.name),
+          }
         }
-      } else {
-        return {
-          name: file.name,
-          path: file.path,
-          size: file.size,
-          isImage: ("isImage" in file && typeof file.isImage === "boolean") ? file.isImage : isImageFile(file.name),
-        }
-      }
-    })
+      },
+    )
 
     // Update onboarding table with references information
     await db

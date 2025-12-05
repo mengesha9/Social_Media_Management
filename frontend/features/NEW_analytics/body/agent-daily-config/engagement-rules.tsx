@@ -1,20 +1,20 @@
 "use client"
 
-import React, { useState, useEffect } from "react"
-import { toast } from "@/utils/toast"
-import { Button } from "@/components/ui/button"
 import {
   Accordion,
   AccordionContent,
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion"
-import { Textarea } from "@/components/ui/textarea"
-import { Label } from "@/components/ui/label"
-import { Info, ChevronDownIcon } from "lucide-react"
-import { useAgentAnalytics } from "../../analytics-provider"
-import { fetchWithAuthClient } from "@/lib/fetches/fetchWithAuthClient"
 import { Alert, AlertDescription } from "@/components/ui/alert"
+import { Button } from "@/components/ui/button"
+import { Label } from "@/components/ui/label"
+import { Textarea } from "@/components/ui/textarea"
+import { fetchWithAuthClient } from "@/lib/fetches/fetchWithAuthClient"
+import { toast } from "@/utils/toast"
+import { ChevronDownIcon, Info } from "lucide-react"
+import React, { useEffect, useState } from "react"
+import { useAgentAnalytics } from "../../analytics-provider"
 import { useDailyConfig } from "./daily-config-provider"
 
 export default function EngagementRules() {
@@ -97,7 +97,7 @@ export default function EngagementRules() {
           body: JSON.stringify({
             rules: rulesArray,
           }),
-        }
+        },
       )
 
       if (!response.ok) {
@@ -129,7 +129,7 @@ export default function EngagementRules() {
         `${process.env.NEXT_PUBLIC_GO_API_URL}/agent/engagement-rules/${agentData.id}`,
         {
           method: "DELETE",
-        }
+        },
       )
 
       if (!response.ok) {
@@ -169,7 +169,7 @@ export default function EngagementRules() {
             <div className="flex w-full items-center justify-between">
               <div className="flex items-center gap-3">
                 <div className="flex flex-col items-start">
-                  <h3 className="font-semibold text-base">Daily Engagement Guidelines</h3>
+                  <h3 className="text-base font-semibold">Daily Engagement Guidelines</h3>
                   <p className="text-muted-foreground text-xs">
                     Customize how your agent responds to each topic
                   </p>
@@ -178,11 +178,12 @@ export default function EngagementRules() {
               <ChevronDownIcon className="text-muted-foreground size-4 transition-transform duration-200 group-data-[state=open]:rotate-180" />
             </div>
           </AccordionTrigger>
-          <AccordionContent className="px-4 pb-4 border-t">
-            <Alert className="border-info bg-info/5 mb-4 mt-4 flex items-center gap-3 [&>svg]:static [&>svg~*]:pl-0 [&>svg+div]:translate-y-0">
+          <AccordionContent className="border-t px-4 pb-4">
+            <Alert className="border-info bg-info/5 mt-4 mb-4 flex items-center gap-3 [&>svg]:static [&>svg+div]:translate-y-0 [&>svg~*]:pl-0">
               <Info className="text-info size-4 shrink-0" />
               <AlertDescription className="text-xs">
-                Set specific guidelines for how your agent should engage with each daily topic. Leave blank to use default behavior.
+                Set specific guidelines for how your agent should engage with each daily topic.
+                Leave blank to use default behavior.
               </AlertDescription>
             </Alert>
 

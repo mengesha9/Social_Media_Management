@@ -1,9 +1,9 @@
-import z from "zod"
-import callLLM from "@squib/llm"
-import { ANTHROPIC_CHAR_KEY, OPENAI_CHAR_KEY } from "express-api/src"
-import createClient from "../../../utils/createClient"
 import { imageUploadsTable, InferSelectModel } from "@squib/db"
+import callLLM from "@squib/llm"
 import logger from "@squib/logger"
+import z from "zod"
+import { ANTHROPIC_CHAR_KEY, OPENAI_CHAR_KEY } from "../../../index"
+import createClient from "../../../utils/createClient"
 
 type GenerateImageSummaryResponse = {
   id: string

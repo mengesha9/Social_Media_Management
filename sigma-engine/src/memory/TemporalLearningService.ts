@@ -1,14 +1,14 @@
-import { MemoryAdapter } from "./MemoryAdapter"
-import { ContextAwareMemoryService } from "./ContextAwareMemoryService"
-import { CONFIG } from "../config"
-import logger from "@squib/logger"
-import { Memory } from "./types"
-import callLLM from "@squib/llm"
-import { z } from "zod"
-import { ANTHROPIC_KEY } from "../index"
-import { applyImmediateCharacterUpdates } from "./utils"
-import { AgentManager } from "../core/AgentManager"
 import { agentsTable, charactersTable, db, eq, InferSelectModel } from "@squib/db"
+import callLLM from "@squib/llm"
+import logger from "@squib/logger"
+import { z } from "zod"
+import { CONFIG } from "../config"
+import { AgentManager } from "../core/AgentManager"
+import { ANTHROPIC_KEY } from "../index"
+import { ContextAwareMemoryService } from "./ContextAwareMemoryService"
+import { MemoryAdapter } from "./MemoryAdapter"
+import { Memory } from "./types"
+import { applyImmediateCharacterUpdates } from "./utils"
 
 const shouldApplyImmediateInstructionsSchema = z.object({
   shouldApply: z.boolean(),
@@ -288,12 +288,12 @@ export class TemporalLearningService {
         return
       }
 
-      const agent = await db.query.agentsTable.findFirst({
+      const agent = (await db.query.agentsTable.findFirst({
         where: eq(agentsTable.id, agentId),
         with: {
           character: true,
         },
-      }) as any
+      })) as any
       if (!agent) {
         logger.warn(`Agent ${agentId} not found for feedback processing`)
         return

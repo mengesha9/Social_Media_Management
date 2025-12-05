@@ -1,17 +1,14 @@
 "use client"
-import { useForm } from "react-hook-form"
-import { researchBasicInformationSchema } from "@/schemas/onboarding/research-schemas"
-import { zodResolver } from "@hookform/resolvers/zod"
+import { Button } from "@/components/ui/button"
 import {
   Form,
-  FormLabel,
-  FormItem,
-  FormField,
   FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
   FormMessage,
 } from "@/components/ui/form"
-import { z } from "zod"
-import { Separator } from "@/components/ui/separator"
+import { Input } from "@/components/ui/input"
 import {
   Select,
   SelectContent,
@@ -19,14 +16,17 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { Input } from "@/components/ui/input"
-import { Building2Icon, ChevronRightIcon, UserIcon } from "lucide-react"
+import { Separator } from "@/components/ui/separator"
 import TextareaWithLimit from "@/components/ui/textarea-with-limit"
-import { useResearch } from "../research-provider"
-import { Button } from "@/components/ui/button"
-import PlatformFieldWrapper from "../../configuration/platform-field-wrapper"
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
+import { researchBasicInformationSchema } from "@/schemas/onboarding/research-schemas"
+import { zodResolver } from "@hookform/resolvers/zod"
+import { Building2Icon, ChevronRightIcon, UserIcon } from "lucide-react"
+import { useForm } from "react-hook-form"
+import { z } from "zod"
 import { getPlatformConfig } from "../../configuration/platform-config"
-import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from "@/components/ui/tooltip"
+import PlatformFieldWrapper from "../../configuration/platform-field-wrapper"
+import { useResearch } from "../research-provider"
 
 export default function BasicInformationResearch({
   defaultValues,

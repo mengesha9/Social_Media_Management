@@ -1,17 +1,8 @@
 {
   "$schema": "https://unpkg.com/knip@5/schema.json",
-  "entry": [
-    "scripts/**/*.ts"
-  ],
-  "project": [
-    "src/**/*.ts",
-    "scripts/**/*.ts"
-  ],
-  "ignore": [
-    "dist/**",
-    "node_modules/**",
-    "test/**"
-  ],
+  "entry": ["scripts/**/*.ts"],
+  "project": ["src/**/*.ts", "scripts/**/*.ts"],
+  "ignore": ["dist/**", "node_modules/**", "test/**"],
   "ignoreExportsUsedInFile": {
     "interface": true,
     "type": true
@@ -26,13 +17,6 @@
     "tsx",
     "tsc-alias"
   ],
-  "ignoreBinaries": [
-    "tsx",
-    "nodemon",
-    "tsc",
-    "tsc-alias"
-  ],
-  "tags": [
-    "-lintignore"
-  ]
+  "ignoreBinaries": ["tsx", "nodemon", "tsc", "tsc-alias"],
+  "tags": ["-lintignore"]
 }

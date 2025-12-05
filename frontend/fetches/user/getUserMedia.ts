@@ -1,5 +1,5 @@
-import { InferSelectModel, userMediaTable } from "@squib/db"
 import * as Sentry from "@sentry/nextjs"
+import { InferSelectModel, userMediaTable } from "@squib/db"
 
 export type UserMedia = InferSelectModel<typeof userMediaTable> & {
   signedUrl?: string

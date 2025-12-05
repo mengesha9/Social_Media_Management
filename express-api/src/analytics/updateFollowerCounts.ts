@@ -1,8 +1,8 @@
+import { agentMetricsTable, db, sql } from "@squib/db"
+import logger from "@squib/logger"
 import { Rettiwt } from "rettiwt-api"
 import { COOKIE_LIST } from "../data/twitter-cookies"
 import { PROXY_LIST } from "../data/twitter-proxies"
-import { db, agentMetricsTable, sql } from "@squib/db"
-import logger from "@squib/logger"
 
 type FollowerCountParam = {
   credentialsId: string
@@ -36,7 +36,7 @@ export default async function updateFollowerCounts(params: FollowerCountParam[])
       logger.error("User not found for follower count update", {
         context: "updateFollowerCounts",
         username,
-        credentialsId
+        credentialsId,
       })
       continue
     }
@@ -51,7 +51,7 @@ export default async function updateFollowerCounts(params: FollowerCountParam[])
   if (results.length === 0) {
     logger.info("No follower counts to update", {
       context: "updateFollowerCounts",
-      targetTime: targetTime.toISOString()
+      targetTime: targetTime.toISOString(),
     })
     return
   }
@@ -71,13 +71,13 @@ export default async function updateFollowerCounts(params: FollowerCountParam[])
     logger.info("Successfully updated follower counts", {
       context: "updateFollowerCounts",
       count: results.length,
-      targetTime: targetTime.toISOString()
+      targetTime: targetTime.toISOString(),
     })
   } catch (error) {
     logger.error("Error updating follower counts", {
       context: "updateFollowerCounts",
       error: error instanceof Error ? error.message : String(error),
-      stack: error instanceof Error ? error.stack : undefined
+      stack: error instanceof Error ? error.stack : undefined,
     })
     throw error
   }

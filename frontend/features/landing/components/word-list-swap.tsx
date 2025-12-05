@@ -1,12 +1,5 @@
 "use client"
-import {
-  forwardRef,
-  useCallback,
-  useEffect,
-  useImperativeHandle,
-  useMemo,
-  useState,
-} from "react"
+import { cn } from "@/utils/ui/utils"
 import {
   AnimatePresence,
   type AnimatePresenceProps,
@@ -14,7 +7,7 @@ import {
   type MotionProps,
   type Transition,
 } from "motion/react"
-import { cn } from "@/utils/ui/utils"
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useState } from "react"
 
 interface WordListSwapProps {
   texts: string[]
@@ -70,7 +63,7 @@ const WordListSwap = forwardRef<WordListSwapRef, WordListSwapProps>(
       elementLevelClassName,
       ...props
     },
-    ref
+    ref,
   ) => {
     const [currentTextIndex, setCurrentTextIndex] = useState(0)
 
@@ -112,7 +105,7 @@ const WordListSwap = forwardRef<WordListSwapRef, WordListSwapProps>(
         }
         return Math.abs(staggerFrom - index) * staggerDuration
       },
-      [staggerFrom, staggerDuration]
+      [staggerFrom, staggerDuration],
     )
 
     // Helper function to handle index changes and trigger callback
@@ -121,7 +114,7 @@ const WordListSwap = forwardRef<WordListSwapRef, WordListSwapProps>(
         setCurrentTextIndex(newIndex)
         onNext?.(newIndex)
       },
-      [onNext]
+      [onNext],
     )
 
     const next = useCallback(() => {
@@ -157,7 +150,7 @@ const WordListSwap = forwardRef<WordListSwapRef, WordListSwapProps>(
           handleIndexChange(validIndex)
         }
       },
-      [texts.length, currentTextIndex, handleIndexChange]
+      [texts.length, currentTextIndex, handleIndexChange],
     )
 
     const reset = useCallback(() => {
@@ -175,7 +168,7 @@ const WordListSwap = forwardRef<WordListSwapRef, WordListSwapProps>(
         jumpTo,
         reset,
       }),
-      [next, previous, jumpTo, reset]
+      [next, previous, jumpTo, reset],
     )
 
     useEffect(() => {
@@ -195,16 +188,10 @@ const WordListSwap = forwardRef<WordListSwapRef, WordListSwapProps>(
       >
         <span className="sr-only">{texts[currentTextIndex]}</span>
 
-        <AnimatePresence
-          mode={animatePresenceMode}
-          initial={animatePresenceInitial}
-        >
+        <AnimatePresence mode={animatePresenceMode} initial={animatePresenceInitial}>
           <motion.span
             key={currentTextIndex}
-            className={cn(
-              "flex flex-wrap",
-              splitBy === "lines" && "w-full flex-col"
-            )}
+            className={cn("flex flex-wrap", splitBy === "lines" && "w-full flex-col")}
             layout={true}
             aria-hidden="true"
           >
@@ -234,10 +221,7 @@ const WordListSwap = forwardRef<WordListSwapRef, WordListSwapProps>(
                         ...transition,
                         delay: getStaggerDelay(
                           previousCharsCount + charIndex,
-                          array.reduce(
-                            (sum, word) => sum + word.characters.length,
-                            0
-                          )
+                          array.reduce((sum, word) => sum + word.characters.length, 0),
                         ),
                       }}
                       className={cn("inline-block", elementLevelClassName)}
@@ -245,9 +229,7 @@ const WordListSwap = forwardRef<WordListSwapRef, WordListSwapProps>(
                       {char}
                     </motion.span>
                   ))}
-                  {wordObj.needsSpace && (
-                    <span className="whitespace-pre"> </span>
-                  )}
+                  {wordObj.needsSpace && <span className="whitespace-pre"> </span>}
                 </span>
               )
             })}
@@ -255,7 +237,7 @@ const WordListSwap = forwardRef<WordListSwapRef, WordListSwapProps>(
         </AnimatePresence>
       </motion.span>
     )
-  }
+  },
 )
 
 export default WordListSwap

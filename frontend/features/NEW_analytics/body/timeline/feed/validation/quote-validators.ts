@@ -2,7 +2,7 @@
  * Validation utilities for Quote actions
  */
 
-import { InferSelectModel, actionsTable, TwitterQuoteData } from "@squib/db"
+import { actionsTable, InferSelectModel, TwitterQuoteData } from "@squib/db"
 
 export interface ValidationError {
   field?: string
@@ -31,14 +31,14 @@ function getDaysOld(timestamp: string | Date): number {
 function hasUniqueCommentary(content: string): boolean {
   // Check if it's too short to be meaningful
   if (content.trim().length < 20) return false
-  
+
   // Check if it's just generic phrases
   const genericPhrases = ["this", "interesting", "wow", "check this out", "look at this"]
   const lowerContent = content.toLowerCase()
-  const isGeneric = genericPhrases.some(phrase => 
-    lowerContent === phrase || lowerContent === phrase + "!"
+  const isGeneric = genericPhrases.some(
+    (phrase) => lowerContent === phrase || lowerContent === phrase + "!",
   )
-  
+
   return !isGeneric
 }
 
@@ -47,7 +47,7 @@ function hasUniqueCommentary(content: string): boolean {
  */
 export function validateQuote(
   action: InferSelectModel<typeof actionsTable> & { data: TwitterQuoteData },
-  content: string
+  content: string,
 ): ValidationResult {
   const errors: ValidationError[] = []
   const { data } = action
@@ -78,7 +78,8 @@ export function validateQuote(
   if (!hasUniqueCommentary(content)) {
     errors.push({
       field: "content",
-      message: "Add meaningful commentary to provide value beyond the original tweet (minimum 20 characters)",
+      message:
+        "Add meaningful commentary to provide value beyond the original tweet (minimum 20 characters)",
       severity: "error",
     })
   }
@@ -86,7 +87,7 @@ export function validateQuote(
   // 4. Relevance check - warn about old tweets
   if (quotedTweet.timestamp) {
     const daysOld = getDaysOld(quotedTweet.timestamp)
-    
+
     if (daysOld > 7) {
       errors.push({
         field: "relevance",
@@ -94,7 +95,7 @@ export function validateQuote(
         severity: "warning",
       })
     }
-    
+
     if (daysOld > 30) {
       errors.push({
         field: "relevance",
@@ -117,14 +118,15 @@ export function validateQuote(
   if (quotedTweet.likes !== undefined && quotedTweet.likes < 10) {
     errors.push({
       field: "engagement",
-      message: "The quoted tweet has low engagement. Consider if it's valuable to share with your audience.",
+      message:
+        "The quoted tweet has low engagement. Consider if it's valuable to share with your audience.",
       severity: "warning",
     })
   }
 
   // Determine if valid (only block on errors, not warnings)
-  const hasErrors = errors.some(e => e.severity === "error")
-  
+  const hasErrors = errors.some((e) => e.severity === "error")
+
   return {
     valid: !hasErrors,
     errors,
@@ -134,12 +136,15 @@ export function validateQuote(
 /**
  * Get engagement level indicator
  */
-export function getEngagementLevel(likes: number, retweets: number): {
+export function getEngagementLevel(
+  likes: number,
+  retweets: number,
+): {
   level: string
   color: string
   description: string
 } {
-  const totalEngagement = likes + (retweets * 2) // Weight retweets more
+  const totalEngagement = likes + retweets * 2 // Weight retweets more
 
   if (totalEngagement > 10000) {
     return {
@@ -148,7 +153,7 @@ export function getEngagementLevel(likes: number, retweets: number): {
       description: "High engagement - great opportunity",
     }
   }
-  
+
   if (totalEngagement > 1000) {
     return {
       level: "High",
@@ -156,7 +161,7 @@ export function getEngagementLevel(likes: number, retweets: number): {
       description: "Good engagement",
     }
   }
-  
+
   if (totalEngagement > 100) {
     return {
       level: "Moderate",
@@ -164,11 +169,10 @@ export function getEngagementLevel(likes: number, retweets: number): {
       description: "Decent engagement",
     }
   }
-  
+
   return {
     level: "Low",
     color: "text-orange-600 dark:text-orange-400",
     description: "Limited engagement",
   }
 }
-

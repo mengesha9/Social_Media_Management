@@ -3,7 +3,6 @@ import { db, eq, usersTable } from "@squib/db"
 import logger from "@squib/logger"
 import { NextResponse } from "next/server"
 
-
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url)
   const code = searchParams.get("code")
@@ -11,9 +10,9 @@ export async function GET(request: Request) {
 
   if (code) {
     const supabase = await createClient()
-    
+
     const { data, error } = await supabase.auth.exchangeCodeForSession(code)
-    
+
     if (error) {
       logger.error("Failed to exchange code for session", {
         error: error.message,
@@ -23,7 +22,6 @@ export async function GET(request: Request) {
     }
 
     if (data.user) {
-     
       const newEmail = data.user.email
       const userId = data.user.id
 
@@ -36,10 +34,7 @@ export async function GET(request: Request) {
 
           if (currentUser && currentUser.email !== newEmail) {
             // Email has changed - update database
-            await db
-              .update(usersTable)
-              .set({ email: newEmail })
-              .where(eq(usersTable.id, userId))
+            await db.update(usersTable).set({ email: newEmail }).where(eq(usersTable.id, userId))
 
             logger.info("Email updated in database after confirmation", {
               userId,
@@ -64,4 +59,3 @@ export async function GET(request: Request) {
   // If no code provided or exchange failed, redirect to error page
   return NextResponse.redirect(`${origin}/auth/error`)
 }
-

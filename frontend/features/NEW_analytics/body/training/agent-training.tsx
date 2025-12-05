@@ -1,30 +1,24 @@
-import React, { useState, useEffect, useRef, useCallback } from "react"
-import { useAgentAnalytics } from "../../analytics-provider"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
 import { Textarea } from "@/components/ui/textarea"
-import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from "@/components/ui/tooltip"
-import { toast } from "@/utils/toast"
-import { fetchWithAuthClient } from "@/lib/fetches/fetchWithAuthClient"
-import { createClient } from "@/lib/supabase/client"
-import { RealtimeChannel } from "@supabase/supabase-js"
-import { trackFeatureDiscovery } from "@/lib/posthog-product-events"
 import UnifiedFileUpload from "@/features/knowledge/unified-file-upload"
+import { fetchWithAuthClient } from "@/lib/fetches/fetchWithAuthClient"
+import { trackFeatureDiscovery } from "@/lib/posthog-product-events"
+import { createClient } from "@/lib/supabase/client"
+import { toast } from "@/utils/toast"
+import { RealtimeChannel } from "@supabase/supabase-js"
+import { useCallback, useEffect, useRef, useState } from "react"
+import { useAgentAnalytics } from "../../analytics-provider"
 
 // Add interface for better error handling
 interface DirectClientError {
-  message: string;
-  details?: any;
-  code?: string;
+  message: string
+  details?: any
+  code?: string
 }
 
-import {
-  BrainIcon,
-  SendIcon,
-  Loader2Icon,
-} from "lucide-react"
-
+import { BrainIcon, Loader2Icon, SendIcon } from "lucide-react"
 
 interface DirectChatMessage {
   id: string
@@ -53,32 +47,29 @@ export default function AgentTraining() {
     if (!agentData?.id || documentChannelRef.current) return
 
     const supabase = createClient()
-    
+
     const channel = supabase
-      .channel('document-updates')
+      .channel("document-updates")
       .on(
-        'postgres_changes',
+        "postgres_changes",
         {
-          event: 'UPDATE',
-          schema: 'public',
-          table: 'document_uploads',
-          filter: `agent_id=eq.${agentData.id}`
+          event: "UPDATE",
+          schema: "public",
+          table: "document_uploads",
+          filter: `agent_id=eq.${agentData.id}`,
         },
         (payload) => {
-          
           // Update the specific document in agentData
-          setAgentData(prev => ({
+          setAgentData((prev) => ({
             ...prev,
-            documents: prev.documents?.map(doc => 
-              doc.id === payload.new.id 
-                ? { ...doc, ...payload.new }
-                : doc
-            ) || []
+            documents:
+              prev.documents?.map((doc) =>
+                doc.id === payload.new.id ? { ...doc, ...payload.new } : doc,
+              ) || [],
           }))
-        }
+        },
       )
-      .subscribe((status) => {
-      })
+      .subscribe((status) => {})
 
     documentChannelRef.current = channel
   }, [agentData?.id, setAgentData])
@@ -92,14 +83,10 @@ export default function AgentTraining() {
   }, [])
   const [messages, setMessages] = useState<DirectChatMessage[]>([])
 
-
-
-
-
   // Track feature discovery when component mounts
   useEffect(() => {
     if (agentData?.id) {
-      trackFeatureDiscovery('knowledge_base', 'discovered', agentData.id)
+      trackFeatureDiscovery("knowledge_base", "discovered", agentData.id)
     }
   }, [agentData?.id])
 
@@ -130,36 +117,36 @@ export default function AgentTraining() {
   // Cleanup function
   const cleanup = async () => {
     if (cleanupPromiseRef.current) {
-      return cleanupPromiseRef.current;
+      return cleanupPromiseRef.current
     }
 
     cleanupPromiseRef.current = (async () => {
       try {
-        setIsConnected(false);
-        isInitializingRef.current = false;
+        setIsConnected(false)
+        isInitializingRef.current = false
 
         // First, unsubscribe from channel with timeout
         if (channelRef.current) {
           try {
             await Promise.race([
               channelRef.current.unsubscribe(),
-              new Promise((_, reject) => 
-                setTimeout(() => reject(new Error("Unsubscribe timeout")), 5000)
-              )
-            ]);
+              new Promise((_, reject) =>
+                setTimeout(() => reject(new Error("Unsubscribe timeout")), 5000),
+              ),
+            ])
           } catch (error) {
           } finally {
-            channelRef.current = null;
+            channelRef.current = null
           }
         }
 
         // Then stop the direct chat session with retries
         if (agentData.id) {
-          const maxRetries = 2;
+          const maxRetries = 2
           for (let attempt = 1; attempt <= maxRetries; attempt++) {
             try {
-              const controller = new AbortController();
-              const timeoutId = setTimeout(() => controller.abort(), 8000); // Increased timeout
+              const controller = new AbortController()
+              const timeoutId = setTimeout(() => controller.abort(), 8000) // Increased timeout
 
               await fetchWithAuthClient(
                 `${process.env.NEXT_PUBLIC_GO_API_URL}/direct/stop/${agentData.id}?force=true`,
@@ -167,31 +154,29 @@ export default function AgentTraining() {
                   method: "POST",
                   signal: controller.signal,
                 },
-              );
-              
-              clearTimeout(timeoutId);
-              break; // Success, exit retry loop
-              
+              )
+
+              clearTimeout(timeoutId)
+              break // Success, exit retry loop
             } catch (error) {
-              
               if (attempt === maxRetries) {
               } else {
                 // Wait before retry
-                await new Promise(resolve => setTimeout(resolve, 1000));
+                await new Promise((resolve) => setTimeout(resolve, 1000))
               }
             }
           }
         }
       } finally {
         // Always reset state
-        setIsConnected(false);
-        isInitializingRef.current = false;
-        cleanupPromiseRef.current = null;
+        setIsConnected(false)
+        isInitializingRef.current = false
+        cleanupPromiseRef.current = null
       }
-    })();
+    })()
 
-    return cleanupPromiseRef.current;
-  };
+    return cleanupPromiseRef.current
+  }
 
   // Add helper function for force cleanup
   const forceBackendCleanup = async () => {
@@ -201,13 +186,12 @@ export default function AgentTraining() {
         {
           method: "POST",
         },
-      );
-      
+      )
+
       if (!response.ok) {
       }
-    } catch (error) {
-    }
-  };
+    } catch (error) {}
+  }
 
   // Initialize DirectClient connection
   useEffect(() => {
@@ -217,31 +201,31 @@ export default function AgentTraining() {
         try {
           await Promise.race([
             cleanupPromiseRef.current,
-            new Promise((_, reject) => 
-              setTimeout(() => reject(new Error("Cleanup timeout")), 10000)
-            )
-          ]);
+            new Promise((_, reject) =>
+              setTimeout(() => reject(new Error("Cleanup timeout")), 10000),
+            ),
+          ])
         } catch (error) {
           // Reset state if cleanup fails
-          isInitializingRef.current = false;
-          channelRef.current = null;
-          cleanupPromiseRef.current = null;
+          isInitializingRef.current = false
+          channelRef.current = null
+          cleanupPromiseRef.current = null
         }
       }
 
       // Prevent multiple initializations with better checking
       if (isInitializingRef.current || channelRef.current) {
-        return;
+        return
       }
 
-      isInitializingRef.current = true;
+      isInitializingRef.current = true
 
       // Add retry logic for backend start
-      let lastError: DirectClientError | null = null;
-      
+      let lastError: DirectClientError | null = null
+
       try {
-        const maxRetries = 3;
-        
+        const maxRetries = 3
+
         for (let attempt = 1; attempt <= maxRetries; attempt++) {
           try {
             const response = await fetchWithAuthClient(
@@ -249,16 +233,16 @@ export default function AgentTraining() {
               {
                 method: "POST",
               },
-            );
+            )
 
             if (!response.ok) {
-              const errorBody = await response.text();
+              const errorBody = await response.text()
               lastError = {
                 message: `HTTP ${response.status}: ${response.statusText}`,
                 details: errorBody,
-                code: response.status.toString()
-              };
-              
+                code: response.status.toString(),
+              }
+
               // If it's a 400 or 409 (client already running/conflict), force stop and retry
               if ((response.status === 400 || response.status === 409) && attempt < maxRetries) {
                 // Show user-friendly message only on first retry
@@ -266,61 +250,60 @@ export default function AgentTraining() {
                   toast({
                     title: "Connecting...",
                     description: "Resolving connection conflict, please wait...",
-                  });
+                  })
                 }
-                
-                await forceBackendCleanup();
+
+                await forceBackendCleanup()
                 // Longer wait for 409 conflicts as they indicate timing issues
-                const waitTime = response.status === 409 ? 2000 : 1000;
-                await new Promise(resolve => setTimeout(resolve, waitTime));
-                continue;
+                const waitTime = response.status === 409 ? 2000 : 1000
+                await new Promise((resolve) => setTimeout(resolve, waitTime))
+                continue
               }
-              
-              throw new Error(lastError.message);
+
+              throw new Error(lastError.message)
             }
 
-            const sessionData = await response.json();
-            break; // Success, exit retry loop
-            
+            const sessionData = await response.json()
+            break // Success, exit retry loop
           } catch (error) {
             lastError = {
               message: error instanceof Error ? error.message : "Unknown error",
-              details: error
-            };
-            
-            if (attempt === maxRetries) {
-              throw error;
+              details: error,
             }
-            
+
+            if (attempt === maxRetries) {
+              throw error
+            }
+
             // Wait before retry (exponential backoff)
-            await new Promise(resolve => setTimeout(resolve, attempt * 1000));
+            await new Promise((resolve) => setTimeout(resolve, attempt * 1000))
           }
         }
 
         // Create supabase client
-        const supabase = createClient();
+        const supabase = createClient()
 
         // Set up Supabase realtime channel with better error handling
-        const channelName = `${agentData.id}-realtime-chat`;
-        const channel = supabase.channel(channelName);
+        const channelName = `${agentData.id}-realtime-chat`
+        const channel = supabase.channel(channelName)
 
         // Listen for agent messages
         channel.on("broadcast", { event: "agent_message" }, (payload: any) => {
-          const { messageId, text, timestamp, metadata } = payload.payload;
+          const { messageId, text, timestamp, metadata } = payload.payload
           const agentMessage: DirectChatMessage = {
             id: messageId,
             text,
             sender: "agent",
             timestamp: new Date(timestamp),
             metadata,
-          };
-          setMessages((prev) => [...prev, agentMessage]);
-          setIsLoading(false);
-        });
+          }
+          setMessages((prev) => [...prev, agentMessage])
+          setIsLoading(false)
+        })
 
         // Listen for tool results
         channel.on("broadcast", { event: "tool_result" }, (payload: any) => {
-          const { result } = payload.payload;
+          const { result } = payload.payload
           if (result.type === "memory_search") {
             const memoryMessage: DirectChatMessage = {
               id: `memory-${Date.now()}-${Math.random()}`,
@@ -328,106 +311,105 @@ export default function AgentTraining() {
               sender: "agent",
               timestamp: new Date(),
               metadata: { type: "memory_search", data: result },
-            };
-            setMessages((prev) => [...prev, memoryMessage]);
+            }
+            setMessages((prev) => [...prev, memoryMessage])
           }
-          setIsLoading(false);
-        });
+          setIsLoading(false)
+        })
 
         // Subscribe with longer timeout and better error handling
         await new Promise<void>((resolve, reject) => {
-          let subscribed = false;
+          let subscribed = false
           const timeoutId = setTimeout(() => {
             if (!subscribed) {
-              reject(new Error("Supabase subscription timeout after 20 seconds"));
+              reject(new Error("Supabase subscription timeout after 20 seconds"))
             }
-          }, 20000); // Increased to 20 seconds for production
+          }, 20000) // Increased to 20 seconds for production
 
           channel.subscribe((status: string) => {
-            if (subscribed) return;
+            if (subscribed) return
 
             if (status === "SUBSCRIBED") {
-              subscribed = true;
-              clearTimeout(timeoutId);
-              setIsConnected(true);
-              channelRef.current = channel;
-              
+              subscribed = true
+              clearTimeout(timeoutId)
+              setIsConnected(true)
+              channelRef.current = channel
+
               // Add welcome message
               const welcomeMessage: DirectChatMessage = {
                 id: `agent-welcome-${Date.now()}`,
                 text: "Hey! What's on your mind? I can share my thoughts, experiences, or just chat about whatever interests you. Feel free to ask me anything!",
                 sender: "agent",
                 timestamp: new Date(),
-              };
-              setMessages([welcomeMessage]);
-              resolve();
+              }
+              setMessages([welcomeMessage])
+              resolve()
             } else if (status === "CLOSED" || status === "CHANNEL_ERROR") {
-              subscribed = true;
-              clearTimeout(timeoutId);
-              reject(new Error(`Supabase channel error: ${status}`));
+              subscribed = true
+              clearTimeout(timeoutId)
+              reject(new Error(`Supabase channel error: ${status}`))
             }
             // Handle other statuses like "CONNECTING" - just wait
-          });
-        });
+          })
+        })
 
         toast({
           title: "Connected",
           description: "Connected to your agent successfully!",
-        });
-
+        })
       } catch (error) {
-        
         // Enhanced error reporting with user-friendly messages
-        let errorMessage = "Failed to connect to your agent.";
+        let errorMessage = "Failed to connect to your agent."
         if (lastError) {
           // Make conflict errors more user-friendly
           if (lastError.code === "409" || lastError.code === "400") {
-            errorMessage = "Your agent is busy right now. Please try refreshing the page in a few seconds.";
+            errorMessage =
+              "Your agent is busy right now. Please try refreshing the page in a few seconds."
           } else {
-            errorMessage += ` Error: ${lastError.message}`;
+            errorMessage += ` Error: ${lastError.message}`
             if (lastError.code && lastError.code !== "409" && lastError.code !== "400") {
-              errorMessage += ` (Code: ${lastError.code})`;
+              errorMessage += ` (Code: ${lastError.code})`
             }
           }
         }
-        
+
         toast({
           title: "Connection Error",
           description: errorMessage,
           variant: "destructive",
-        });
+        })
       } finally {
-        isInitializingRef.current = false;
+        isInitializingRef.current = false
       }
     }
 
     if (agentData.id && !isInitializingRef.current) {
       if (initTimeoutRef.current) {
-        clearTimeout(initTimeoutRef.current);
+        clearTimeout(initTimeoutRef.current)
       }
 
       // Increased debounce for production
       initTimeoutRef.current = setTimeout(() => {
-        initializeDirectClient();
-      }, 1000); // Increased from 500ms to 1000ms
+        initializeDirectClient()
+      }, 1000) // Increased from 500ms to 1000ms
     }
 
     const handleBeforeUnload = (event: BeforeUnloadEvent) => {
       // Start cleanup immediately (don't wait for it)
-      cleanup();
+      cleanup()
       // Don't prevent page unload
-    };
+    }
 
-    window.addEventListener("beforeunload", handleBeforeUnload);
+    window.addEventListener("beforeunload", handleBeforeUnload)
 
     return () => {
-      window.removeEventListener("beforeunload", handleBeforeUnload);
+      window.removeEventListener("beforeunload", handleBeforeUnload)
       if (initTimeoutRef.current) {
-        clearTimeout(initTimeoutRef.current);
+        clearTimeout(initTimeoutRef.current)
       }
       // Start cleanup but don't block component unmount
-      void cleanup();
-    };
+      void cleanup()
+    }
   }, [agentData.id])
 
   // Handle memory search
@@ -499,28 +481,25 @@ export default function AgentTraining() {
     }
   }
 
-
-
-
   return (
-    <div className="flex flex-col lg:flex-row gap-6 p-4 sm:p-6">
+    <div className="flex flex-col gap-6 p-4 sm:p-6 lg:flex-row">
       {/* Left Side - Knowledge Base Upload */}
-      <div className="flex-1 lg:max-w-[50%] flex flex-col min-h-0">
+      <div className="flex min-h-0 flex-1 flex-col lg:max-w-[50%]">
         <UnifiedFileUpload
           agentId={agentData.id}
           images={agentData.images}
           documents={agentData.documents}
           userPlan={user.plan}
-          onImagesUpdate={(images) => setAgentData(prev => ({ ...prev, images }))}
-          onDocumentsUpdate={(documents) => setAgentData(prev => ({ ...prev, documents }))}
+          onImagesUpdate={(images) => setAgentData((prev) => ({ ...prev, images }))}
+          onDocumentsUpdate={(documents) => setAgentData((prev) => ({ ...prev, documents }))}
         />
       </div>
 
       {/* Right Side - Chat Interface */}
-      <div className="flex-1 lg:max-w-[50%] flex flex-col min-h-0">
+      <div className="flex min-h-0 flex-1 flex-col lg:max-w-[50%]">
         <Card className="flex h-full flex-col">
           <CardHeader className="pb-3 sm:pb-6">
-            <CardTitle className="flex flex-col sm:flex-row sm:items-center gap-2">
+            <CardTitle className="flex flex-col gap-2 sm:flex-row sm:items-center">
               <div className="flex items-center gap-2">
                 <BrainIcon className="h-4 w-4 sm:h-5 sm:w-5" />
                 <span className="text-lg sm:text-xl">Chat with {agentData.name}</span>
@@ -531,10 +510,10 @@ export default function AgentTraining() {
             </CardDescription>
           </CardHeader>
 
-          <CardContent className="flex flex-1 flex-col overflow-hidden p-3 sm:p-4 relative">
+          <CardContent className="relative flex flex-1 flex-col overflow-hidden p-3 sm:p-4">
             {/* Disabled overlay with Coming Soon */}
-            <div className="absolute inset-0 bg-background/60 z-10 flex items-center justify-center">
-              <Badge variant="default" className="text-base px-4 py-2">
+            <div className="bg-background/60 absolute inset-0 z-10 flex items-center justify-center">
+              <Badge variant="default" className="px-4 py-2 text-base">
                 Coming Soon
               </Badge>
             </div>
@@ -542,7 +521,7 @@ export default function AgentTraining() {
             {/* Messages - Fixed height with proper scrolling */}
             <div
               ref={messagesContainerRef}
-              className="bg-muted/10 flex-1 space-y-2 sm:space-y-3 overflow-y-auto rounded-lg border p-3 sm:p-4"
+              className="bg-muted/10 flex-1 space-y-2 overflow-y-auto rounded-lg border p-3 sm:space-y-3 sm:p-4"
               style={{ minHeight: 0 }}
             >
               {messages.map((msg) => (
@@ -551,14 +530,14 @@ export default function AgentTraining() {
                   className={`flex ${msg.sender === "user" ? "justify-end" : "justify-start"}`}
                 >
                   <div
-                    className={`max-w-[85%] sm:max-w-[80%] rounded-lg px-3 py-2 sm:px-4 ${
+                    className={`max-w-[85%] rounded-lg px-3 py-2 sm:max-w-[80%] sm:px-4 ${
                       msg.sender === "user"
                         ? "bg-primary text-primary-foreground"
                         : "bg-background border"
                     }`}
                   >
-                    <p className="text-xs sm:text-sm whitespace-pre-wrap break-words">{msg.text}</p>
-                    <span className="mt-1 block text-[10px] sm:text-xs opacity-60">
+                    <p className="text-xs break-words whitespace-pre-wrap sm:text-sm">{msg.text}</p>
+                    <span className="mt-1 block text-[10px] opacity-60 sm:text-xs">
                       {msg.timestamp.toLocaleTimeString()}
                     </span>
                   </div>
@@ -577,8 +556,8 @@ export default function AgentTraining() {
             </div>
 
             {/* Input - Fixed height area */}
-            <div className="mt-3 sm:mt-4 space-y-2 flex-shrink-0">
-              <div className="flex gap-2 items-end">
+            <div className="mt-3 flex-shrink-0 space-y-2 sm:mt-4">
+              <div className="flex items-end gap-2">
                 <Textarea
                   placeholder={isConnected ? "Type your message here..." : "Connecting to agent..."}
                   value={message}
@@ -589,7 +568,7 @@ export default function AgentTraining() {
                       handleSendMessage()
                     }
                   }}
-                  className="min-h-[40px] max-h-[100px] flex-1 rounded-lg resize-none"
+                  className="max-h-[100px] min-h-[40px] flex-1 resize-none rounded-lg"
                   disabled={true}
                   rows={1}
                 />
@@ -597,7 +576,7 @@ export default function AgentTraining() {
                   onClick={handleSendMessage}
                   disabled={true}
                   size="sm"
-                  className="h-[40px] w-[40px] rounded-full flex-shrink-0 p-0"
+                  className="h-[40px] w-[40px] flex-shrink-0 rounded-full p-0"
                 >
                   <SendIcon className="h-4 w-4" />
                 </Button>

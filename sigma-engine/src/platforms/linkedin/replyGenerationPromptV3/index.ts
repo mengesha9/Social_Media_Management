@@ -1,10 +1,9 @@
-import { InferSelectModel } from "@squib/db"
-import { charactersTable } from "@squib/db"
-import { FullLinkedinAgent } from "../../../types/agent"
-import { getPromptTemplate } from "./prompt-template"
-import { getMemoryInstructions } from "./memory-instructions"
-import { getStyleAndStructureInstructions } from "./style-and-structure"
+import { charactersTable, InferSelectModel } from "@squib/db"
 import { logger } from "@squib/logger"
+import { FullLinkedinAgent } from "../../../types/agent"
+import { getMemoryInstructions } from "./memory-instructions"
+import { getPromptTemplate } from "./prompt-template"
+import { getStyleAndStructureInstructions } from "./style-and-structure"
 interface ReplyGenerationPromptV3Params {
   character: InferSelectModel<typeof charactersTable>
   originalPost: {

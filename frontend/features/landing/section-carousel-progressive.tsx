@@ -1,13 +1,9 @@
 "use client"
 
-import React, { useState, useEffect, useRef, memo, useCallback } from "react"
 import { cn } from "@/utils/ui/utils"
-import { 
-  LayoutDashboardIcon, 
-  CalendarDaysIcon, 
-  TrendingUpIcon 
-} from "lucide-react"
+import { CalendarDaysIcon, LayoutDashboardIcon, TrendingUpIcon } from "lucide-react"
 import Image from "next/image"
+import { memo, useCallback, useEffect, useRef, useState } from "react"
 
 const carouselItems = [
   {
@@ -42,27 +38,27 @@ const carouselItems = [
   },
 ]
 
-const CarouselNavButton = memo(function CarouselNavButton({ 
-  item, 
-  isActive, 
-  onClick 
-}: { 
-  item: typeof carouselItems[0], 
-  isActive: boolean, 
-  onClick: () => void 
+const CarouselNavButton = memo(function CarouselNavButton({
+  item,
+  isActive,
+  onClick,
+}: {
+  item: (typeof carouselItems)[0]
+  isActive: boolean
+  onClick: () => void
 }) {
   return (
     <button
       onClick={onClick}
       className={cn(
-        "flex flex-col items-center justify-center gap-0.5 px-2 sm:px-2.5 py-1.5 rounded-lg transition-all duration-200 cursor-pointer min-w-0",
+        "flex min-w-0 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-lg px-2 py-1.5 transition-all duration-200 sm:px-2.5",
         isActive
-          ? "bg-primary/10 text-primary" 
-          : "hover:bg-muted/50 text-muted-foreground hover:text-foreground"
+          ? "bg-primary/10 text-primary"
+          : "hover:bg-muted/50 text-muted-foreground hover:text-foreground",
       )}
     >
       <item.icon className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true" />
-      <p className="text-[11px] sm:text-xs font-medium whitespace-nowrap">{item.title}</p>
+      <p className="text-[11px] font-medium whitespace-nowrap sm:text-xs">{item.title}</p>
     </button>
   )
 })
@@ -75,7 +71,7 @@ export default function SectionCarouselProgressive() {
   const [textVisible, setTextVisible] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
   const observerRef = useRef<IntersectionObserver | null>(null)
-  
+
   // Show text immediately when component mounts
   useEffect(() => {
     setTextVisible(true)
@@ -93,7 +89,7 @@ export default function SectionCarouselProgressive() {
           }
         })
       },
-      { threshold: 0.1 }
+      { threshold: 0.1 },
     )
 
     if (containerRef.current) {
@@ -128,27 +124,29 @@ export default function SectionCarouselProgressive() {
   return (
     <section
       ref={containerRef}
-      className="w-full flex justify-center px-0 sm:px-6 lg:px-8 pt-2 sm:pt-4 pb-4 sm:pb-6 lg:pt-8 lg:pb-8"
+      className="flex w-full justify-center px-0 pt-2 pb-4 sm:px-6 sm:pt-4 sm:pb-6 lg:px-8 lg:pt-8 lg:pb-8"
     >
-      <div className="w-full max-w-7xl flex flex-col items-center">
-        <div className="flex flex-col w-full px-4 sm:px-0">
+      <div className="flex w-full max-w-7xl flex-col items-center">
+        <div className="flex w-full flex-col px-4 sm:px-0">
           {/* Carousel images - appears first */}
           <div className="relative w-full" role="region" aria-roledescription="carousel">
             <div className="relative">
               {/* Placeholder skeleton while images load */}
               {!imagesLoaded && (
                 <div className="absolute inset-0 z-10 flex items-center justify-center">
-                  <div className="w-full h-[200px] sm:h-[350px] md:h-[462px] rounded-xl bg-muted animate-pulse" />
+                  <div className="bg-muted h-[200px] w-full animate-pulse rounded-xl sm:h-[350px] md:h-[462px]" />
                 </div>
               )}
-              <div className={`overflow-hidden rounded-xl transition-opacity duration-700 ${
-                imagesLoaded ? 'opacity-100' : 'opacity-0'
-              }`}>
+              <div
+                className={`overflow-hidden rounded-xl transition-opacity duration-700 ${
+                  imagesLoaded ? "opacity-100" : "opacity-0"
+                }`}
+              >
                 <div
                   className="flex transition-transform duration-300 ease-out"
                   style={{
                     transform: `translateX(-${activeIndex * 100}%)`,
-                    willChange: 'transform'
+                    willChange: "transform",
                   }}
                 >
                   {carouselItems.map((item, index) => (
@@ -158,15 +156,15 @@ export default function SectionCarouselProgressive() {
                       role="group"
                       aria-roledescription="slide"
                     >
-                      <div className="relative h-full p-0 flex flex-col items-center gap-0">
-                        <div className="relative flex shadow-xl border w-full overflow-hidden h-[200px] sm:h-[350px] md:h-[462px]">
+                      <div className="relative flex h-full flex-col items-center gap-0 p-0">
+                        <div className="relative flex h-[200px] w-full overflow-hidden border shadow-xl sm:h-[350px] md:h-[462px]">
                           {imagesLoaded && (
                             <Image
                               alt={item.heading}
                               loading={index === 0 ? "eager" : "lazy"}
                               width={2160}
                               height={1440}
-                              className="w-full h-full object-cover object-top"
+                              className="h-full w-full object-cover object-top"
                               src={item.image}
                               priority={index === 0}
                               quality={index === 0 ? 90 : 75}
@@ -181,14 +179,15 @@ export default function SectionCarouselProgressive() {
                   ))}
                 </div>
               </div>
-              
+
               {/* Navigation buttons - fade in after text */}
-              <div className={`absolute bottom-0 left-1/2 transform -translate-x-1/2 translate-y-1/2 z-20 transition-all duration-700 ${
-                textVisible ? 'opacity-100 scale-100' : 'opacity-0 scale-95'
-              }`}
-                style={{ transitionDelay: '400ms' }}
+              <div
+                className={`absolute bottom-0 left-1/2 z-20 -translate-x-1/2 translate-y-1/2 transform transition-all duration-700 ${
+                  textVisible ? "scale-100 opacity-100" : "scale-95 opacity-0"
+                }`}
+                style={{ transitionDelay: "400ms" }}
               >
-                <div className="inline-flex items-center justify-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1.5 sm:py-2 bg-background/95 backdrop-blur-sm rounded-xl shadow-2xl border border-border/50">
+                <div className="bg-background/95 border-border/50 inline-flex items-center justify-center gap-1 rounded-xl border px-2 py-1.5 shadow-2xl backdrop-blur-sm sm:gap-1.5 sm:px-2.5 sm:py-2">
                   {carouselItems.map((navItem, navIndex) => (
                     <CarouselNavButton
                       key={navItem.id}
@@ -201,25 +200,26 @@ export default function SectionCarouselProgressive() {
               </div>
             </div>
           </div>
-          
+
           {/* Text content - appears after carousel with fade-in */}
-          <div className={`mt-12 sm:mt-24 transition-all duration-700 ${
-            textVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'
-          }`}
-            style={{ transitionDelay: '200ms' }}
+          <div
+            className={`mt-12 transition-all duration-700 sm:mt-24 ${
+              textVisible ? "translate-y-0 opacity-100" : "translate-y-8 opacity-0"
+            }`}
+            style={{ transitionDelay: "200ms" }}
           >
             <div className="overflow-hidden">
               <div
                 className="flex transition-transform duration-300 ease-out"
                 style={{
                   transform: `translateX(-${activeIndex * 100}%)`,
-                  willChange: 'transform'
+                  willChange: "transform",
                 }}
               >
                 {carouselItems.map((item) => (
                   <div key={item.id} className="min-w-full shrink-0 grow-0 basis-full">
-                    <div className="flex flex-col space-y-3 sm:space-y-4 md:space-y-6 text-balance max-w-screen-md text-center mx-auto px-2 sm:px-4">
-                      <h2 className="text-xl sm:text-2xl md:text-4xl font-medium tracking-tight">
+                    <div className="mx-auto flex max-w-screen-md flex-col space-y-3 px-2 text-center text-balance sm:space-y-4 sm:px-4 md:space-y-6">
+                      <h2 className="text-xl font-medium tracking-tight sm:text-2xl md:text-4xl">
                         {item.heading}
                       </h2>
                       <p className="text-muted-foreground text-center text-sm sm:text-base md:text-lg">

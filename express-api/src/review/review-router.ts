@@ -1,7 +1,7 @@
-import { Router } from "express"
-import { z } from "zod"
 import logger from "@squib/logger"
+import { Router } from "express"
 import fetch from "node-fetch"
+import { z } from "zod"
 import {
   createReviewFeedback,
   createReviewLink,
@@ -13,17 +13,15 @@ import {
   markReviewLinkCompletedIfReady,
   markReviewLinkExpired,
   recordReviewLinkView,
-  sendReviewInviteEmail,
   revokeReviewLink,
+  sendReviewInviteEmail,
 } from "./review-service"
 
 type ReviewLinkWithContext = NonNullable<
   Awaited<ReturnType<typeof getReviewLinkWithContextByToken>>
 >
 
-type ReviewLinkForAgent = Awaited<
-  ReturnType<typeof listReviewLinksForAgent>
->["reviewLinks"][number]
+type ReviewLinkForAgent = Awaited<ReturnType<typeof listReviewLinksForAgent>>["reviewLinks"][number]
 
 const router = Router()
 
@@ -43,11 +41,7 @@ const createReviewLinkSchema = z.object({
 
 const feedbackSchema = z.object({
   actionId: z.string().uuid().optional(),
-  comment: z
-    .string()
-    .trim()
-    .min(1, "Comment is required")
-    .max(5000, "Comment is too long"),
+  comment: z.string().trim().min(1, "Comment is required").max(5000, "Comment is too long"),
   authorName: z.string().trim().min(1).max(120).optional(),
   authorEmail: z.string().email().optional(),
   authorPhone: z.string().min(4).max(32).optional(),
@@ -63,11 +57,7 @@ const approveActionSchema = z.object({
 })
 
 const rejectActionSchema = approveActionSchema.extend({
-  comment: z
-    .string()
-    .trim()
-    .min(1, "Please share what needs to change before rejecting")
-    .max(5000),
+  comment: z.string().trim().min(1, "Please share what needs to change before rejecting").max(5000),
 })
 
 function serializeFeedback(feedback: {
@@ -159,9 +149,7 @@ function serializeAdminFeedback(feedback: ReviewLinkForAgent["feedback"][number]
   }
 }
 
-function serializeReviewActionSummary(
-  linkAction: ReviewLinkForAgent["actions"][number],
-) {
+function serializeReviewActionSummary(linkAction: ReviewLinkForAgent["actions"][number]) {
   const action = linkAction.action
   if (!action) {
     return {
@@ -219,9 +207,7 @@ function serializeReviewLinkForAgentView(reviewLink: ReviewLinkForAgent) {
   }
 }
 
-async function resolveReviewLink(
-  token: string,
-): Promise<
+async function resolveReviewLink(token: string): Promise<
   | {
       reviewLink: ReviewLinkWithContext
     }
@@ -317,7 +303,6 @@ async function sendReviewInviteEmailWithLogging({
   }
 }
 
-
 router.post("/links/reviewer", async (req, res) => {
   const validation = createReviewerSchema.safeParse(req.body)
 
@@ -332,14 +317,8 @@ router.post("/links/reviewer", async (req, res) => {
     })
   }
 
-  const {
-    agentId,
-    createdByUserId,
-    actionIds,
-    reviewerName,
-    reviewerEmail,
-    reviewerPhone,
-  } = validation.data
+  const { agentId, createdByUserId, actionIds, reviewerName, reviewerEmail, reviewerPhone } =
+    validation.data
 
   try {
     const result = await createReviewLink({
@@ -419,14 +398,8 @@ router.post("/links", async (req, res) => {
     })
   }
 
-  const {
-    agentId,
-    createdByUserId,
-    actionIds,
-    reviewerName,
-    reviewerEmail,
-    reviewerPhone,
-  } = validation.data
+  const { agentId, createdByUserId, actionIds, reviewerName, reviewerEmail, reviewerPhone } =
+    validation.data
 
   try {
     const result = await createReviewLink({
@@ -587,8 +560,7 @@ router.post("/token/:token/feedback", async (req, res) => {
       })
     }
 
-    const { actionId, comment, authorName, authorEmail, authorPhone, metadata } =
-      validation.data
+    const { actionId, comment, authorName, authorEmail, authorPhone, metadata } = validation.data
 
     if (actionId) {
       try {
@@ -922,4 +894,3 @@ router.get("/agents/:agentId/links", async (req, res) => {
 })
 
 export default router
-

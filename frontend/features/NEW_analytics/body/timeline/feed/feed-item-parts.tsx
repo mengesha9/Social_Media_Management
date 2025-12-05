@@ -1,14 +1,13 @@
-import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
-import { AGENT_ACTION_CANCEL_URL } from "@/constants/api"
+import { Button } from "@/components/ui/button"
 import { useAgentAnalytics } from "@/features/NEW_analytics/analytics-provider"
-import { fetchWithAuthClient } from "@/lib/fetches/fetchWithAuthClient"
+import { formatInTimezone, useTimezone } from "@/hooks/useTimezone"
+import { trpc } from "@/lib/trpc/react"
 import { toast } from "@/utils/toast"
 import { actionsTable, InferSelectModel } from "@squib/db"
 import { format, formatDistanceToNow } from "date-fns"
-import { ClockIcon, Loader2Icon, XCircle, AlertCircle, RefreshCw } from "lucide-react"
-import { useEffect, useState, useMemo } from "react"
-import { useTimezone, formatInTimezone } from "@/hooks/useTimezone"
+import { ClockIcon, XCircle } from "lucide-react"
+import { useEffect, useMemo, useState } from "react"
 
 export function FeedItemRejected({ rejectionReason }: { rejectionReason: string | null }) {
   return (
@@ -34,6 +33,7 @@ export function FeedItemScheduled({ action }: { action: InferSelectModel<typeof 
   const [isLoading, setIsLoading] = useState(false)
 
   const timezone = useTimezone(user?.metadata?.timezone)
+  const cancelScheduledMutation = trpc.actions.cancelScheduled.useMutation()
 
   const formattedDate = useMemo(() => {
     if (!action.postAt || !(action.postAt instanceof Date) || isNaN(action.postAt.getTime())) {
@@ -44,51 +44,26 @@ export function FeedItemScheduled({ action }: { action: InferSelectModel<typeof 
   }, [action.postAt, timezone])
 
   const handleCancel = async () => {
-    setActions((prev) => 
-      prev.map((a) => 
-        a.id === action.id 
-          ? { ...a, status: "pending" as const, postAt: null }
-          : a
-      )
+    setActions((prev) =>
+      prev.map((a) =>
+        a.id === action.id ? { ...a, status: "pending" as const, postAt: null } : a,
+      ),
     )
-    
+
     setIsLoading(true)
     try {
-      const res = await fetchWithAuthClient(AGENT_ACTION_CANCEL_URL(action.id), {
-        method: "POST",
+      await cancelScheduledMutation.mutateAsync({
+        id: action.id,
       })
-      if (!res.ok) {
-        // Revert on error
-        setActions((prev) => 
-          prev.map((a) => 
-            a.id === action.id 
-              ? { ...a, status: "scheduled" as const, postAt: action.postAt }
-              : a
-          )
-        )
-        toast({
-          title: "Error",
-          description: "Failed to cancel pending action",
-          variant: "destructive",
-        })
-        return
-      }
+
       toast({
-        title: "Success",
-        description: "Pending action cancelled",
+        title: "Scheduled action cancelled",
+        description: "The action has been cancelled successfully",
       })
     } catch (error) {
-      // Revert on error
-      setActions((prev) => 
-        prev.map((a) => 
-          a.id === action.id 
-            ? { ...a, status: "scheduled" as const, postAt: action.postAt }
-            : a
-        )
-      )
       toast({
-        title: "Error",
-        description: "Failed to cancel pending action",
+        title: "Failed to cancel action",
+        description: error instanceof Error ? error.message : "Please try again",
         variant: "destructive",
       })
     } finally {
@@ -102,8 +77,7 @@ export function FeedItemScheduled({ action }: { action: InferSelectModel<typeof 
         <ClockIcon className="text-primary h-4 w-4 flex-shrink-0" />
 
         <p className="text-primary flex-grow text-xs" suppressHydrationWarning>
-          <span className="font-medium">Scheduled for:</span>{" "}
-          {formattedDate || "Loading..."}
+          <span className="font-medium">Scheduled for:</span> {formattedDate || "Loading..."}
         </p>
         <Button
           variant="destructive-outline"
@@ -207,9 +181,8 @@ export const FeedItemHeader = ({
   }, [action.createdAt])
 
   // Validate date - if invalid, use current date as fallback
-  const validDate = createdAt && !isNaN(new Date(createdAt).getTime()) 
-    ? new Date(createdAt) 
-    : new Date()
+  const validDate =
+    createdAt && !isNaN(new Date(createdAt).getTime()) ? new Date(createdAt) : new Date()
 
   // Check if action is scheduled (has postAt) to show scheduling indicator
   // This helps differentiate between:
@@ -221,9 +194,7 @@ export const FeedItemHeader = ({
     ? formatDistanceToNow(createdAt, { addSuffix: true }).replace("about ", "")
     : "just now"
 
-  const formattedTime = createdAt
-    ? format(createdAt, "h:mm a").toLowerCase()
-    : ""
+  const formattedTime = createdAt ? format(createdAt, "h:mm a").toLowerCase() : ""
 
   return (
     <div className="flex flex-col">

@@ -1,11 +1,9 @@
-import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
-import { InferSelectModel, actionsTable, TwitterReplyData } from "@squib/db"
-import { validateReply, getToneLabel, ValidationError } from "./validation/reply-validators"
-import { AlertCircle, MessageSquareIcon, InfoIcon } from "lucide-react"
+import { actionsTable, InferSelectModel, TwitterReplyData } from "@squib/db"
+import { AlertCircle, InfoIcon, MessageSquareIcon } from "lucide-react"
 import FeedItemFooter from "./feed-item-footer"
+import { getToneLabel, validateReply } from "./validation/reply-validators"
 
 interface ReplyApprovalFooterProps {
   action: InferSelectModel<typeof actionsTable> & { data: TwitterReplyData }
@@ -23,17 +21,18 @@ export default function ReplyApprovalFooter({
   setIsRejecting,
 }: ReplyApprovalFooterProps) {
   // Get the content
-  const content = typeof action.data.content === "string" 
-    ? action.data.content 
-    : (action.data.content as any)?.text || ""
+  const content =
+    typeof action.data.content === "string"
+      ? action.data.content
+      : (action.data.content as any)?.text || ""
 
   // Get parent tweet
   const parentTweet = (action.data as any).replyingTo
 
   // Run validation
   const validation = validateReply(action, content)
-  const errors = validation.errors.filter(e => e.severity === "error")
-  const warnings = validation.errors.filter(e => e.severity === "warning")
+  const errors = validation.errors.filter((e) => e.severity === "error")
+  const warnings = validation.errors.filter((e) => e.severity === "warning")
 
   // Get tone information
   const parentTone = parentTweet ? getToneLabel(parentTweet.text || "") : null
@@ -42,7 +41,7 @@ export default function ReplyApprovalFooter({
   return (
     <div className="space-y-3">
       {/* Reply-Specific Context Section */}
-      <div className="rounded-lg border border-border bg-muted/50 p-3 space-y-2">
+      <div className="border-border bg-muted/50 space-y-2 rounded-lg border p-3">
         <div className="flex items-center gap-2 text-sm font-medium">
           <MessageSquareIcon className="size-4" />
           Reply Context
@@ -126,4 +125,3 @@ export default function ReplyApprovalFooter({
     </div>
   )
 }
-

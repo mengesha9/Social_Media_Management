@@ -56,8 +56,7 @@ export function DocsTableOfContents({ content }: DocsTableOfContentsProps) {
     const element = document.getElementById(id)
     if (element) {
       // Calculate position with offset for sticky header
-      const elementPosition =
-        element.getBoundingClientRect().top + window.scrollY
+      const elementPosition = element.getBoundingClientRect().top + window.scrollY
       const offsetPosition = elementPosition - 100
 
       window.scrollTo({
@@ -85,9 +84,7 @@ export function DocsTableOfContents({ content }: DocsTableOfContentsProps) {
         // Find the topmost intersecting element
         if (intersectingElements.size > 0) {
           // Get all intersecting elements and find the one that appears first in the headers array
-          const firstIntersecting = headers.find((header) =>
-            intersectingElements.has(header.id)
-          )
+          const firstIntersecting = headers.find((header) => intersectingElements.has(header.id))
           if (firstIntersecting) {
             setActiveId(firstIntersecting.id)
           }
@@ -96,7 +93,7 @@ export function DocsTableOfContents({ content }: DocsTableOfContentsProps) {
       {
         rootMargin: "-100px 0px -50% 0px", // Offset for sticky header
         threshold: 0.1,
-      }
+      },
     )
 
     // Observe all header elements
@@ -120,9 +117,7 @@ export function DocsTableOfContents({ content }: DocsTableOfContentsProps) {
   return (
     <div className="w-full">
       <div className="space-y-1">
-        <h3 className="text-foreground mb-4 text-sm font-semibold tracking-wide">
-          On this page
-        </h3>
+        <h3 className="text-foreground mb-4 text-sm font-semibold tracking-wide">On this page</h3>
 
         <nav className="space-y-1">
           <ul className="space-y-1">

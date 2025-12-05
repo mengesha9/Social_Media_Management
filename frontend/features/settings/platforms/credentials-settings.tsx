@@ -1,34 +1,32 @@
 "use client"
 import LinkedinIcon from "@/components/interface/brand-icons/linkedin-icon"
-import TwitterIcon from "@/components/interface/brand-icons/twitter-icon"
 import RedditIcon from "@/components/interface/brand-icons/reddit-icon"
+import TwitterIcon from "@/components/interface/brand-icons/twitter-icon"
+import { Alert, AlertDescription } from "@/components/ui/alert"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { UserInfo } from "@/types/user"
-import { format } from "date-fns"
-import { InfoIcon, PlusIcon, SearchIcon, ExternalLinkIcon, Eye } from "lucide-react"
-import React, { useState, useMemo, useEffect } from "react"
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { credentialsTable, InferSelectModel, agentsTable } from "@squib/db"
-import DeleteCredentialDialog from "./delete-credential-dialog"
-import { useRouter } from "next/navigation"
-import { Alert, AlertDescription } from "@/components/ui/alert"
-import AgentCredentialSelector from "./agent-credential-selector"
-import StartStopButton from "@/features/agent/start-stop-button"
-import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
 import { Input } from "@/components/ui/input"
-import { Badge } from "@/components/ui/badge"
-import { useSearchParams } from "next/navigation"
+import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
+import StartStopButton from "@/features/agent/start-stop-button"
+import { UserInfo } from "@/types/user"
+import { agentsTable, InferSelectModel } from "@squib/db"
+import { format } from "date-fns"
+import { ExternalLinkIcon, Eye, InfoIcon, PlusIcon, SearchIcon } from "lucide-react"
+import { useRouter, useSearchParams } from "next/navigation"
+import { useEffect, useMemo, useState } from "react"
 import { toast } from "sonner"
-import { LinkedInConnectionModal } from "./linkedin-connection-modal"
-import { LinkedInReauthenticationModal } from "./linkedin-reauthentication-modal"
-import { LinkedInCountdown } from "./linkedin-countdown"
-import { differenceInDays } from "date-fns"
 import AddTwitterAccountDialog from "./add-twitter-account-dialog"
+import AgentCredentialSelector from "./agent-credential-selector"
+import DeleteCredentialDialog from "./delete-credential-dialog"
+import { LinkedInConnectionModal } from "./linkedin-connection-modal"
+import { LinkedInCountdown } from "./linkedin-countdown"
+import { LinkedInReauthenticationModal } from "./linkedin-reauthentication-modal"
 import { TwitterAccountSwitchModal } from "./twitter-account-switch-modal"
 
 export default function CredentialsSettings({
@@ -143,7 +141,9 @@ export default function CredentialsSettings({
     try {
       // Check if user already has Reddit credentials
       if (hasRedditCredentials) {
-        toast.error("You already have a Reddit account connected. Reddit only allows one account per user.")
+        toast.error(
+          "You already have a Reddit account connected. Reddit only allows one account per user.",
+        )
         return
       }
 
@@ -155,16 +155,16 @@ export default function CredentialsSettings({
         },
         body: JSON.stringify({
           returnUrl: "/dashboard/settings/platforms",
-          credentialsId: undefined
-        })
+          credentialsId: undefined,
+        }),
       })
-      
+
       if (!response.ok) {
         throw new Error("Failed to initiate Reddit OAuth flow")
       }
 
       const { authUrl } = await response.json()
-      
+
       // Redirect to Reddit OAuth
       window.location.href = authUrl
     } catch (err) {
@@ -180,12 +180,21 @@ export default function CredentialsSettings({
 
     const query = searchQuery.toLowerCase()
     return credentials.filter((credential) => {
-      const platformName = credential.client === "twitter" ? "x" : credential.client === "linkedin" ? "linkedin" : "reddit"
+      const platformName =
+        credential.client === "twitter"
+          ? "x"
+          : credential.client === "linkedin"
+            ? "linkedin"
+            : "reddit"
       const accountName =
-        credential.data.client === "twitter" ? credential.data.username : 
-        credential.data.client === "linkedin" ? credential.data.name :
-        credential.data.client === "reddit" ? credential.data.username : ""
-      const email = credential.data.client === "reddit" ? "" : (credential.data.email || "")
+        credential.data.client === "twitter"
+          ? credential.data.username
+          : credential.data.client === "linkedin"
+            ? credential.data.name
+            : credential.data.client === "reddit"
+              ? credential.data.username
+              : ""
+      const email = credential.data.client === "reddit" ? "" : credential.data.email || ""
 
       return (
         platformName.includes(query) ||
@@ -261,10 +270,7 @@ export default function CredentialsSettings({
               <LinkedinIcon className="h-4 w-4" />
               LinkedIn
             </DropdownMenuItem>
-            <DropdownMenuItem 
-              onClick={handleRedditOAuth}
-              disabled={hasRedditCredentials}
-            >
+            <DropdownMenuItem onClick={handleRedditOAuth} disabled={hasRedditCredentials}>
               <RedditIcon className="h-4 w-4" />
               Reddit {hasRedditCredentials && "(1 account limit)"}
             </DropdownMenuItem>
@@ -316,12 +322,7 @@ export default function CredentialsSettings({
                 <LinkedinIcon className="h-4 w-4" />
                 Add LinkedIn
               </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={handleRedditOAuth}
-                className="gap-2"
-              >
+              <Button variant="outline" size="sm" onClick={handleRedditOAuth} className="gap-2">
                 <RedditIcon className="h-4 w-4" />
                 Add Reddit
               </Button>
@@ -362,8 +363,11 @@ export default function CredentialsSettings({
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-2">
                         <h3 className="text-base font-semibold sm:text-base">
-                          {credential.client === "twitter" ? "X (Twitter)" : 
-                           credential.client === "linkedin" ? "LinkedIn" : "Reddit"}
+                          {credential.client === "twitter"
+                            ? "X (Twitter)"
+                            : credential.client === "linkedin"
+                              ? "LinkedIn"
+                              : "Reddit"}
                         </h3>
                         {activeAgent && (
                           <Badge
@@ -405,12 +409,13 @@ export default function CredentialsSettings({
                         </div>
                         {/* Email and Date - Stack on mobile, inline on desktop */}
                         <div className="text-muted-foreground flex flex-col gap-1 text-sm sm:flex-row sm:items-center sm:gap-4">
-                          {(credential.data.client as string) !== "reddit" && (credential.data as any).email && (
-                            <>
-                              <span>{(credential.data as any).email}</span>
-                              <span className="hidden sm:inline">•</span>
-                            </>
-                          )}
+                          {(credential.data.client as string) !== "reddit" &&
+                            (credential.data as any).email && (
+                              <>
+                                <span>{(credential.data as any).email}</span>
+                                <span className="hidden sm:inline">•</span>
+                              </>
+                            )}
                           <span>Added {format(credential.createdAt, "MMM d, yyyy")}</span>
                           {credential.client === "linkedin" && (
                             <>

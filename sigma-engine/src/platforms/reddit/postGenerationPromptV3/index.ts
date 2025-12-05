@@ -1,9 +1,9 @@
 import { InferSelectModel, charactersTable } from "@squib/db"
+import logger from "@squib/logger"
 import { FullRedditAgent } from "../../../types/agent"
 import { getMemoryInstructions } from "./memory-instructions"
-import { getStyleAndStructureInstructions } from "./style-and-structure"
 import { getPromptTemplate } from "./prompt-template"
-import logger from "@squib/logger"
+import { getStyleAndStructureInstructions } from "./style-and-structure"
 
 export interface PostGenerationPromptV3Params {
   character: InferSelectModel<typeof charactersTable>
@@ -53,16 +53,20 @@ export async function buildEnhancedPostGenerationPromptV3(
   logger.info("🚀 REDDIT V3 POST GENERATION STARTED")
   logger.info("=".repeat(80))
   logger.info(`   Character: ${character.name}`)
-  logger.info(`   Topic: ${selectedTopic || 'any'}`)
-  logger.info(`   Adjective: ${selectedAdjective || 'any'}`)
-  logger.info(`   User Content: ${userContent ? `"${userContent.substring(0, 50)}..."` : 'none'}`)
-  logger.info(`   Ephemeral Context: ${ephemeralContext ? `"${ephemeralContext.substring(0, 50)}..."` : 'none'}`)
+  logger.info(`   Topic: ${selectedTopic || "any"}`)
+  logger.info(`   Adjective: ${selectedAdjective || "any"}`)
+  logger.info(`   User Content: ${userContent ? `"${userContent.substring(0, 50)}..."` : "none"}`)
+  logger.info(
+    `   Ephemeral Context: ${ephemeralContext ? `"${ephemeralContext.substring(0, 50)}..."` : "none"}`,
+  )
   logger.info(`   Subreddit: r/${subreddit}`)
   logger.info(`   Length: ${finalMinLength}-${finalMaxLength} chars`)
-  
+
   if (params.toneDistribution && params.activePresetName) {
     logger.info(`   Tone Preset: "${params.activePresetName}"`)
-    logger.info(`   Distribution: Professional ${params.toneDistribution.professional}% | Conversational ${params.toneDistribution.conversational}% | Educational ${params.toneDistribution.educational}% | Inspirational ${params.toneDistribution.inspirational}% | Playful ${params.toneDistribution.playful}% | Philosophical ${params.toneDistribution.philosophical}% | Tactical ${params.toneDistribution.tactical}%`)
+    logger.info(
+      `   Distribution: Professional ${params.toneDistribution.professional}% | Conversational ${params.toneDistribution.conversational}% | Educational ${params.toneDistribution.educational}% | Inspirational ${params.toneDistribution.inspirational}% | Playful ${params.toneDistribution.playful}% | Philosophical ${params.toneDistribution.philosophical}% | Tactical ${params.toneDistribution.tactical}%`,
+    )
   } else {
     logger.info(`   Tone Preset: None (using character adjectives)`)
   }
@@ -110,4 +114,3 @@ export async function buildEnhancedPostGenerationPromptV3(
 
   return prompt
 }
-

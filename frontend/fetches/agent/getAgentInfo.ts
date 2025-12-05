@@ -1,4 +1,4 @@
-import { db, eq, desc, actionsTable, agentsTable, type InferSelectModel } from "@squib/db"
+import { actionsTable, agentsTable, db, desc, eq, type InferSelectModel } from "@squib/db"
 import { getUserInfo } from "../user/getUserInfo"
 
 export const getAgentInfo = async (

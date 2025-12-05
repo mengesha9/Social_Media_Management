@@ -1,6 +1,6 @@
 import { db, eq, usersTable } from "@squib/db"
-import { TEST_MODE_CONFIG } from "./testModeConfig"
 import logger from "@squib/logger"
+import { TEST_MODE_CONFIG } from "./testModeConfig"
 
 /**
  * Creates or finds a test user for Stripe webhook testing

@@ -1,10 +1,20 @@
+import {
+  agentsTable,
+  charactersTable,
+  db,
+  documentUploadsTable,
+  eq,
+  imageUploadsTable,
+  inArray,
+  onboardingTable,
+  usersTable,
+} from "@squib/db"
 import { Router } from "express"
-import { db, eq, imageUploadsTable, agentsTable, inArray, usersTable, onboardingTable, documentUploadsTable, charactersTable } from "@squib/db"
 
-import generateImageSummary from "./NEW_generation/posts/generateImageSummary"
-import generateDocumentSummary from "./NEW_generation/documents/generateDocumentSummary"
-import { processMultipleDocumentMemories, processDocumentMemoriesWithSummary } from "./NEW_generation/documents/processDocumentMemories"
 import logger from "@squib/logger"
+import generateDocumentSummary from "./NEW_generation/documents/generateDocumentSummary"
+import { processDocumentMemoriesWithSummary } from "./NEW_generation/documents/processDocumentMemories"
+import generateImageSummary from "./NEW_generation/posts/generateImageSummary"
 import sendEmailOnCompletion from "./utils/sendEmailOnCompletion"
 
 const router = Router()
@@ -61,7 +71,9 @@ router.post("/generate-document-summary", async (req, res) => {
   // values have already been validated by the frontend server
   const { userId, uploadedDocuments } = req.body as { userId: string; uploadedDocuments: string[] }
 
-  logger.info(`[EXPRESS API] Document summary request - userId: ${userId}, documents: ${uploadedDocuments?.length || 0}`)
+  logger.info(
+    `[EXPRESS API] Document summary request - userId: ${userId}, documents: ${uploadedDocuments?.length || 0}`,
+  )
 
   if (!userId || !uploadedDocuments) {
     logger.error(
@@ -83,18 +95,27 @@ router.post("/generate-document-summary", async (req, res) => {
   logger.info(`[EXPRESS API] Found ${documentRows.length} documents in database`)
 
   // Log status of each document
-  documentRows.forEach(doc => {
-    logger.info(`[EXPRESS API] Document "${doc.name}": isParsed=${doc.isParsed}, parsedPath=${doc.parsedPath}, hasAISummary=${!!doc.ai_summary}`)
+  documentRows.forEach((doc) => {
+    logger.info(
+      `[EXPRESS API] Document "${doc.name}": isParsed=${doc.isParsed}, parsedPath=${doc.parsedPath}, hasAISummary=${!!doc.ai_summary}`,
+    )
   })
 
-  const needsSummary = documentRows.filter((documentRow) => !documentRow.ai_summary && documentRow.isParsed)
+  const needsSummary = documentRows.filter(
+    (documentRow) => !documentRow.ai_summary && documentRow.isParsed,
+  )
   const needsParsing = documentRows.filter((documentRow) => !documentRow.isParsed)
   const alreadyProcessed = documentRows.filter((documentRow) => !!documentRow.ai_summary)
 
-  logger.info(`[EXPRESS API] Document status: ${needsSummary.length} need summary, ${needsParsing.length} need parsing, ${alreadyProcessed.length} already processed`)
+  logger.info(
+    `[EXPRESS API] Document status: ${needsSummary.length} need summary, ${needsParsing.length} need parsing, ${alreadyProcessed.length} already processed`,
+  )
 
   if (needsParsing.length > 0) {
-    logger.warn(`[EXPRESS API] ${needsParsing.length} documents are not parsed yet:`, needsParsing.map(d => d.name))
+    logger.warn(
+      `[EXPRESS API] ${needsParsing.length} documents are not parsed yet:`,
+      needsParsing.map((d) => d.name),
+    )
   }
 
   if (needsSummary.length === 0) {
@@ -130,7 +151,9 @@ router.post("/generate-document-summary", async (req, res) => {
         }
       }
 
-      logger.info(`[EXPRESS] ${successfulSummaries} document summaries generated and saved successfully for ${userId}`)
+      logger.info(
+        `[EXPRESS] ${successfulSummaries} document summaries generated and saved successfully for ${userId}`,
+      )
 
       // Generate memory chunks from the processed documents
       const firstDocument = documentRows[0]
@@ -138,10 +161,10 @@ router.post("/generate-document-summary", async (req, res) => {
         logger.info(`Generating memory chunks for ${summary.length} documents`)
 
         const processedDocuments = summary
-          .filter(res => res.documentSummary !== null)
-          .map(res => ({
+          .filter((res) => res.documentSummary !== null)
+          .map((res) => ({
             id: res.id,
-            summary: res.documentSummary
+            summary: res.documentSummary,
           }))
 
         if (processedDocuments.length > 0) {
@@ -151,25 +174,30 @@ router.post("/generate-document-summary", async (req, res) => {
           // Process each document with its summary
           for (const processedDoc of processedDocuments) {
             // Find the original document row
-            const originalDoc = documentRows.find(d => d.id === processedDoc.id)
+            const originalDoc = documentRows.find((d) => d.id === processedDoc.id)
             if (originalDoc) {
               // Create a modified document with the new summary for memory processing
               const docWithSummary = {
                 ...originalDoc,
-                ai_summary: processedDoc.summary as any
+                ai_summary: processedDoc.summary as any,
               }
 
               // Process memories with the updated document
               const result = await processDocumentMemoriesWithSummary(
                 docWithSummary,
-                firstDocument.agentId!
+                firstDocument.agentId!,
               )
               memoryResults.push(result)
             }
           }
 
-          const totalMemories = memoryResults.reduce((sum, result) => sum + result.memoriesCreated, 0)
-          logger.info(`[EXPRESS] Generated ${totalMemories} memory chunks from ${processedDocuments.length} documents`)
+          const totalMemories = memoryResults.reduce(
+            (sum, result) => sum + result.memoriesCreated,
+            0,
+          )
+          logger.info(
+            `[EXPRESS] Generated ${totalMemories} memory chunks from ${processedDocuments.length} documents`,
+          )
 
           // Update document status to "AI Analyzed" for successfully processed documents
           for (let i = 0; i < processedDocuments.length; i++) {
@@ -180,17 +208,21 @@ router.post("/generate-document-summary", async (req, res) => {
               await tx
                 .update(documentUploadsTable)
                 .set({
-                  updated_at: new Date()
+                  updated_at: new Date(),
                 })
                 .where(eq(documentUploadsTable.id, documentId))
 
-              logger.debug(`[EXPRESS] Updated document ${documentId} status to "AI Analyzed" with ${memoryResult.memoriesCreated} memories`)
+              logger.debug(
+                `[EXPRESS] Updated document ${documentId} status to "AI Analyzed" with ${memoryResult.memoriesCreated} memories`,
+              )
             } else if (memoryResult) {
-              logger.error(`[EXPRESS] Failed to generate memories for document ${documentId}: ${memoryResult.error}`)
+              logger.error(
+                `[EXPRESS] Failed to generate memories for document ${documentId}: ${memoryResult.error}`,
+              )
             }
           }
 
-          const successfulCount = memoryResults.filter(r => r.success).length
+          const successfulCount = memoryResults.filter((r) => r.success).length
           logger.info(`[EXPRESS] Updated ${successfulCount} documents to "AI Analyzed" status`)
         }
       }
@@ -198,7 +230,7 @@ router.post("/generate-document-summary", async (req, res) => {
   } catch (transactionError) {
     logger.error("Error in document processing transaction:", transactionError)
     return res.status(500).json({
-      error: "Failed to process documents and generate memories"
+      error: "Failed to process documents and generate memories",
     })
   }
 
@@ -304,7 +336,12 @@ router.post("/send-completion-email", async (req, res) => {
       return res.status(404).json({ error: "User not found" })
     }
 
-    if (!('onboarding' in user) || !user.onboarding || !Array.isArray(user.onboarding) || user.onboarding.length === 0) {
+    if (
+      !("onboarding" in user) ||
+      !user.onboarding ||
+      !Array.isArray(user.onboarding) ||
+      user.onboarding.length === 0
+    ) {
       return res.status(404).json({ error: "Onboarding not found" })
     }
 
@@ -336,18 +373,25 @@ router.post("/set-daily-topics", async (req, res) => {
   }
 
   if (!userId || !agentId || !topics || !Array.isArray(topics) || topics.length === 0) {
-    logger.error("[Express API] Missing required fields - userId:", userId, "agentId:", agentId, "topics:", topics)
+    logger.error(
+      "[Express API] Missing required fields - userId:",
+      userId,
+      "agentId:",
+      agentId,
+      "topics:",
+      topics,
+    )
     return res.status(400).json({ error: "Missing required fields" })
   }
 
   // Normalize to new format
   let normalizedTopics: Array<{ topic: string; expiresAt: string }>
-  if (typeof topics[0] === 'string') {
+  if (typeof topics[0] === "string") {
     const expiresAt = req.body.expiresAt as string
     if (!expiresAt) {
       return res.status(400).json({ error: "Missing expiresAt for old format" })
     }
-    normalizedTopics = (topics as string[]).map(topic => ({ topic, expiresAt }))
+    normalizedTopics = (topics as string[]).map((topic) => ({ topic, expiresAt }))
   } else {
     normalizedTopics = topics as Array<{ topic: string; expiresAt: string }>
   }
@@ -364,7 +408,9 @@ router.post("/set-daily-topics", async (req, res) => {
 
     // Verify the agent belongs to the user
     if (agent.userId !== userId) {
-      logger.error(`[Express API] User ${userId} attempted to set daily topics for agent ${agentId} owned by ${agent.userId}`)
+      logger.error(
+        `[Express API] User ${userId} attempted to set daily topics for agent ${agentId} owned by ${agent.userId}`,
+      )
       return res.status(403).json({ error: "Unauthorized: Agent does not belong to user" })
     }
 
@@ -388,7 +434,9 @@ router.post("/set-daily-topics", async (req, res) => {
       })
       .where(eq(charactersTable.id, character.id))
 
-    logger.info(`[Express API] Set daily topics for agent ${agentId} character ${character.id}: ${normalizedTopics.map(t => t.topic).join(", ")}`)
+    logger.info(
+      `[Express API] Set daily topics for agent ${agentId} character ${character.id}: ${normalizedTopics.map((t) => t.topic).join(", ")}`,
+    )
 
     return res.status(200).json({ success: true })
   } catch (error) {
@@ -417,7 +465,9 @@ router.post("/clear-daily-topics", async (req, res) => {
 
     // Verify the agent belongs to the user
     if (agent.userId !== userId) {
-      logger.error(`[Express API] User ${userId} attempted to clear daily topics for agent ${agentId} owned by ${agent.userId}`)
+      logger.error(
+        `[Express API] User ${userId} attempted to clear daily topics for agent ${agentId} owned by ${agent.userId}`,
+      )
       return res.status(403).json({ error: "Unauthorized: Agent does not belong to user" })
     }
 
@@ -448,10 +498,21 @@ router.post("/clear-daily-topics", async (req, res) => {
 })
 
 router.post("/set-engagement-rules", async (req, res) => {
-  const { userId, agentId, rules } = req.body as { userId: string; agentId: string; rules: Array<{ topic: string; guideline: string }> }
+  const { userId, agentId, rules } = req.body as {
+    userId: string
+    agentId: string
+    rules: Array<{ topic: string; guideline: string }>
+  }
 
   if (!userId || !agentId || !rules) {
-    logger.error("[Express API] Missing required fields - userId:", userId, "agentId:", agentId, "rules:", rules)
+    logger.error(
+      "[Express API] Missing required fields - userId:",
+      userId,
+      "agentId:",
+      agentId,
+      "rules:",
+      rules,
+    )
     return res.status(400).json({ error: "Missing required fields" })
   }
 
@@ -467,7 +528,9 @@ router.post("/set-engagement-rules", async (req, res) => {
 
     // Verify the agent belongs to the user
     if (agent.userId !== userId) {
-      logger.error(`[Express API] User ${userId} attempted to set engagement rules for agent ${agentId} owned by ${agent.userId}`)
+      logger.error(
+        `[Express API] User ${userId} attempted to set engagement rules for agent ${agentId} owned by ${agent.userId}`,
+      )
       return res.status(403).json({ error: "Unauthorized: Agent does not belong to user" })
     }
 
@@ -488,7 +551,9 @@ router.post("/set-engagement-rules", async (req, res) => {
       })
       .where(eq(charactersTable.id, character.id))
 
-    logger.info(`[Express API] Set engagement rules for agent ${agentId} character ${character.id}: ${rules.length} rules`)
+    logger.info(
+      `[Express API] Set engagement rules for agent ${agentId} character ${character.id}: ${rules.length} rules`,
+    )
 
     return res.status(200).json({ success: true })
   } catch (error) {
@@ -517,7 +582,9 @@ router.post("/clear-engagement-rules", async (req, res) => {
 
     // Verify the agent belongs to the user
     if (agent.userId !== userId) {
-      logger.error(`[Express API] User ${userId} attempted to clear engagement rules for agent ${agentId} owned by ${agent.userId}`)
+      logger.error(
+        `[Express API] User ${userId} attempted to clear engagement rules for agent ${agentId} owned by ${agent.userId}`,
+      )
       return res.status(403).json({ error: "Unauthorized: Agent does not belong to user" })
     }
 
@@ -538,7 +605,9 @@ router.post("/clear-engagement-rules", async (req, res) => {
       })
       .where(eq(charactersTable.id, character.id))
 
-    logger.info(`[Express API] Cleared engagement rules for agent ${agentId} character ${character.id}`)
+    logger.info(
+      `[Express API] Cleared engagement rules for agent ${agentId} character ${character.id}`,
+    )
 
     return res.status(200).json({ success: true })
   } catch (error) {

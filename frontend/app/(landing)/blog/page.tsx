@@ -1,7 +1,7 @@
+import { BlogFilterView } from "@/app/(landing)/blog/blog-filter-view"
 import { getBlogPosts } from "@/fetches/blog/blog-fetches"
 import { Metadata } from "next"
 import { Suspense } from "react"
-import { BlogFilterView } from "@/app/(landing)/blog/blog-filter-view"
 
 export const metadata: Metadata = {
   title: "Blog | Squib",
@@ -25,9 +25,7 @@ async function BlogPageContent() {
   if (error || !posts) {
     return (
       <div className="py-12 text-center">
-        <p className="text-muted-foreground">
-          No blog posts available at the moment.
-        </p>
+        <p className="text-muted-foreground">No blog posts available at the moment.</p>
       </div>
     )
   }
@@ -43,12 +41,10 @@ export default function BlogPage() {
         {/* Header */}
         <div className="mb-12 text-center">
           <p className="mb-2 font-medium text-[#9153C5]">Insights & Updates</p>
-          <h1 className="text-foreground mb-4 text-4xl font-bold">
-            Latest from Squib
-          </h1>
+          <h1 className="text-foreground mb-4 text-4xl font-bold">Latest from Squib</h1>
           <p className="text-muted-foreground mx-auto max-w-2xl text-xl">
-            Insights, tutorials, and updates on AI agents, automation, and
-            building the future of digital business.
+            Insights, tutorials, and updates on AI agents, automation, and building the future of
+            digital business.
           </p>
         </div>
 

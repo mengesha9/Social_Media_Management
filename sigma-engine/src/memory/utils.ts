@@ -1,8 +1,8 @@
-import z from "zod"
-import callLLM from "@squib/llm"
-import { ANTHROPIC_KEY } from ".."
-import logger from "@squib/logger"
 import { agentsTable, charactersTable, db, eq, InferSelectModel } from "@squib/db"
+import callLLM from "@squib/llm"
+import logger from "@squib/logger"
+import z from "zod"
+import { ANTHROPIC_KEY } from ".."
 import { immediateFeedbackAnalysisSchema } from "./TemporalLearningService"
 
 async function generateChangeSummaries(
@@ -227,7 +227,6 @@ export async function applyImmediateCharacterUpdates(
       newCharacterId: newCharacter.id,
       appliedChanges: instructions,
     })
-
 
     return {
       success: true,

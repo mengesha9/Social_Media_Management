@@ -1,16 +1,16 @@
 "use client"
 
-import * as React from "react"
+import { Button } from "@/components/ui/button"
 import {
   Dialog,
   DialogContent,
-  DialogHeader,
-  DialogTitle,
   DialogDescription,
   DialogFooter,
+  DialogHeader,
+  DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog"
-import { Button } from "@/components/ui/button"
+import * as React from "react"
 import { uploadManualCandidatesAction } from "./actions"
 
 type Props = {
@@ -72,18 +72,9 @@ export default function ManualUploadModal({ agentId }: Props) {
 
     for (let i = startIdx; i < lines.length; i++) {
       const rowParts = lines[i].split(",").map((p) => p.trim().replace(/^"|"$/g, ""))
-      const u =
-        typeof colIndex["username"] === "number"
-          ? rowParts[colIndex["username"]] || ""
-          : ""
-      const uid =
-        typeof colIndex["user_id"] === "number"
-          ? rowParts[colIndex["user_id"]] || ""
-          : ""
-      const lbl =
-        typeof colIndex["label"] === "number"
-          ? rowParts[colIndex["label"]] || ""
-          : ""
+      const u = typeof colIndex["username"] === "number" ? rowParts[colIndex["username"]] || "" : ""
+      const uid = typeof colIndex["user_id"] === "number" ? rowParts[colIndex["user_id"]] || "" : ""
+      const lbl = typeof colIndex["label"] === "number" ? rowParts[colIndex["label"]] || "" : ""
 
       if (u) {
         usernames.push(u.replace(/^@/, ""))
@@ -130,8 +121,12 @@ export default function ManualUploadModal({ agentId }: Props) {
       if (parsed.labelFromCsv && !label) {
         setLabel(parsed.labelFromCsv)
       }
-      setResult(`Parsed from CSV: ${parsed.usernames.length} usernames, ${parsed.userIds.length} user IDs`)
-      setFileInfo(`${file.name} • ${parsed.usernames.length} handles${parsed.userIds.length ? `, ${parsed.userIds.length} IDs` : ""}`)
+      setResult(
+        `Parsed from CSV: ${parsed.usernames.length} usernames, ${parsed.userIds.length} user IDs`,
+      )
+      setFileInfo(
+        `${file.name} • ${parsed.usernames.length} handles${parsed.userIds.length ? `, ${parsed.userIds.length} IDs` : ""}`,
+      )
     } catch (err) {
       setResult(`Error parsing CSV`)
       setFileInfo(null)
@@ -179,34 +174,34 @@ export default function ManualUploadModal({ agentId }: Props) {
         <DialogHeader>
           <DialogTitle>Manual follow candidates</DialogTitle>
           <DialogDescription>
-            Paste Twitter handles (with or without @, separated by commas or newlines). Optionally add numeric user IDs.
+            Paste Twitter handles (with or without @, separated by commas or newlines). Optionally
+            add numeric user IDs.
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={onSubmit} className="grid gap-3">
           <div className="grid gap-1">
             <label className="text-sm">CSV upload (optional)</label>
-          <div className="flex items-center gap-3">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => fileInputRef.current?.click()}
-              className="h-9"
-            >
-              Choose file
-            </Button>
-            <span className="text-xs text-muted-foreground">
-              {fileInfo ?? "No file chosen"}
-            </span>
-          </div>
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept=".csv,text/csv"
-            onChange={onFileChange}
-            className="hidden"
-          />
-            <p className="text-xs text-muted-foreground">
-              CSV headers supported: username, user_id, label. Without headers, a single username column is assumed.
+            <div className="flex items-center gap-3">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => fileInputRef.current?.click()}
+                className="h-9"
+              >
+                Choose file
+              </Button>
+              <span className="text-muted-foreground text-xs">{fileInfo ?? "No file chosen"}</span>
+            </div>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".csv,text/csv"
+              onChange={onFileChange}
+              className="hidden"
+            />
+            <p className="text-muted-foreground text-xs">
+              CSV headers supported: username, user_id, label. Without headers, a single username
+              column is assumed.
             </p>
           </div>
           <div className="grid gap-1">
@@ -215,7 +210,7 @@ export default function ManualUploadModal({ agentId }: Props) {
               value={handlesText}
               onChange={(e) => setHandlesText(e.target.value)}
               rows={5}
-              className="min-h-[120px] rounded-md border border-input bg-background p-2 text-sm"
+              className="border-input bg-background min-h-[120px] rounded-md border p-2 text-sm"
               placeholder="@handle1, @handle2 or one per line"
             />
           </div>
@@ -225,7 +220,7 @@ export default function ManualUploadModal({ agentId }: Props) {
               value={userIdsText}
               onChange={(e) => setUserIdsText(e.target.value)}
               rows={3}
-              className="min-h-[80px] rounded-md border border-input bg-background p-2 text-sm"
+              className="border-input bg-background min-h-[80px] rounded-md border p-2 text-sm"
               placeholder="12345, 67890 or one per line"
             />
           </div>
@@ -234,7 +229,7 @@ export default function ManualUploadModal({ agentId }: Props) {
             <input
               value={label}
               onChange={(e) => setLabel(e.target.value)}
-              className="h-9 rounded-md border border-input bg-background px-2 text-sm"
+              className="border-input bg-background h-9 rounded-md border px-2 text-sm"
               placeholder="e.g. event-list"
             />
           </div>
@@ -249,5 +244,3 @@ export default function ManualUploadModal({ agentId }: Props) {
     </Dialog>
   )
 }
-
-

@@ -4,7 +4,7 @@ import { createAdminClient } from "./admin"
 
 export async function deleteFileFromSupabase(
   fileName: string,
-  bucket: string = "curation-inspiration"
+  bucket: string = "curation-inspiration",
 ): Promise<{ success: boolean; error?: string }> {
   try {
     const { supabase, error: adminError } = await createAdminClient()

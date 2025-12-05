@@ -1,6 +1,6 @@
-import logger from "@squib/logger"
 import { InferSelectModel, charactersTable } from "@squib/db"
 import callLLM from "@squib/llm"
+import logger from "@squib/logger"
 import { ANTHROPIC_KEY } from "../../../index"
 
 /**
@@ -434,7 +434,7 @@ const tweetMoods = [
 
 /**
  * Get style and structure instructions for Twitter post generation V3
- * 
+ *
  * This module randomly selects tweet structures and moods, then uses an LLM
  * to consolidate them into personalized style guidance.
  */
@@ -453,7 +453,8 @@ export async function getStyleAndStructureInstructions(
     // Get character style requirements
     const styleAll = character.style?.all?.join(", ") || "No specific general style requirements"
     const stylePost = character.style?.post?.join(", ") || "No specific tweet style requirements"
-    const styleGuidelines = [styleAll, stylePost].filter((s) => s).join("; ") || "No specific style guidelines"
+    const styleGuidelines =
+      [styleAll, stylePost].filter((s) => s).join("; ") || "No specific style guidelines"
 
     logger.debug(
       `Selected ${selectedStructures.length} structures and ${selectedMoods.length} moods for Twitter style generation`,
@@ -511,5 +512,3 @@ A single paragraph of tweet guidance that feels natural and specific to this cha
     return "Use a direct, engaging style that fits Twitter's conversational format."
   }
 }
-
-

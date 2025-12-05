@@ -8,19 +8,19 @@ export default async function Page({ params }: { params: Promise<{ agent_id: str
       <div className="grid gap-3">
         <Link
           href={`/dashboard/agents/${agentId}/settings/tone`}
-          className="border rounded-md p-4 hover:bg-accent transition-colors"
+          className="hover:bg-accent rounded-md border p-4 transition-colors"
         >
           <div className="font-medium">Tone Variants</div>
-          <div className="text-sm text-muted-foreground">
+          <div className="text-muted-foreground text-sm">
             Manage tone profiles, view performance analytics, and enable auto-learning.
           </div>
         </Link>
         <Link
           href={`/dashboard/agents/${agentId}/settings/growth`}
-          className="border rounded-md p-4 hover:bg-accent transition-colors"
+          className="hover:bg-accent rounded-md border p-4 transition-colors"
         >
           <div className="font-medium">Growth (Follow/Unfollow)</div>
-          <div className="text-sm text-muted-foreground">
+          <div className="text-muted-foreground text-sm">
             Configure follow policies, upload candidate lists, and manage whitelist.
           </div>
         </Link>
@@ -28,6 +28,3 @@ export default async function Page({ params }: { params: Promise<{ agent_id: str
     </div>
   )
 }
-
-
-

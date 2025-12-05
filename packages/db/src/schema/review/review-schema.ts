@@ -10,9 +10,9 @@ import {
   uuid,
 } from "drizzle-orm/pg-core"
 import { actionsTable } from "../actions/action-schema"
+import { reviewFeedbackTypeEnum, reviewLinkStatusEnum } from "../shared/enums-schema"
 import { agentsTable } from "../sigma/sigma-schema"
 import { usersTable } from "../user/user-schema"
-import { reviewFeedbackTypeEnum, reviewLinkStatusEnum } from "../shared/enums-schema"
 
 export type ReviewMetadata = Record<string, unknown>
 
@@ -89,4 +89,3 @@ export const reviewFeedbackTable = pgTable(
     index("review_feedback_type_idx").on(table.feedbackType),
   ],
 )
-

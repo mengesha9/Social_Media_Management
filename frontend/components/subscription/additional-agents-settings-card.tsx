@@ -1,25 +1,23 @@
 "use client"
 
-import { useState } from "react"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
-import { Minus, Plus, Users, Loader2, AlertCircle, Info } from "lucide-react"
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import { UserInfo } from "@/types/user"
 import { toast } from "@/utils/toast"
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip"
+import { AlertCircle, Info, Loader2, Minus, Plus, Users } from "lucide-react"
+import { useState } from "react"
 
 interface AdditionalAgentsSettingsCardProps {
   user: UserInfo
   onUpdate?: () => void
 }
 
-export function AdditionalAgentsSettingsCard({ user, onUpdate }: AdditionalAgentsSettingsCardProps) {
+export function AdditionalAgentsSettingsCard({
+  user,
+  onUpdate,
+}: AdditionalAgentsSettingsCardProps) {
   // Show for Pro users and Pro trial users (Pro trial has agentLimit of 10)
   const isProOrProTrial = user.plan === "pro" || (user.plan === "trial" && user.agentLimit === 10)
 
@@ -30,33 +28,40 @@ export function AdditionalAgentsSettingsCard({ user, onUpdate }: AdditionalAgent
   if (!isProOrProTrial) {
     return null
   }
-  
+
   // Calculate active additional agent subscriptions
   // Pro plan comes with 1 agent, so additional agents = current - 1
   const activeSubscriptions = Math.max(0, initialAgents - 1)
 
   const handleUpdateAgents = async () => {
     const difference = targetAgents - initialAgents
-    
+
     if (difference === 0) {
       return
     }
 
     try {
       setIsLoading(true)
-      console.log("Updating agents, difference:", difference, "target:", targetAgents, "initial:", initialAgents)
-      
+      console.log(
+        "Updating agents, difference:",
+        difference,
+        "target:",
+        targetAgents,
+        "initial:",
+        initialAgents,
+      )
+
       if (difference > 0) {
         // Adding agents - create Stripe checkout
         const quantity = difference
         console.log("Adding agents, quantity:", quantity)
-        
+
         // Show loading toast
         toast({
           title: "Creating checkout session...",
           description: "Please wait while we prepare your checkout",
         })
-        
+
         // Create checkout session for additional agents
         const response = await fetch("/api/stripe/additional-agents-checkout", {
           method: "POST",
@@ -78,7 +83,7 @@ export function AdditionalAgentsSettingsCard({ user, onUpdate }: AdditionalAgent
 
         const data = await response.json()
         console.log("Checkout data:", data)
-        
+
         if (data.checkoutUrl) {
           console.log("Redirecting to:", data.checkoutUrl)
           window.location.href = data.checkoutUrl
@@ -88,7 +93,7 @@ export function AdditionalAgentsSettingsCard({ user, onUpdate }: AdditionalAgent
       } else {
         // Removing agents - cancel subscriptions
         const quantityToRemove = Math.abs(difference)
-        
+
         const response = await fetch("/api/stripe/cancel-additional-agents", {
           method: "POST",
           headers: {
@@ -106,7 +111,7 @@ export function AdditionalAgentsSettingsCard({ user, onUpdate }: AdditionalAgent
 
         toast({
           title: "Agents removed successfully",
-          description: `${quantityToRemove} agent${quantityToRemove > 1 ? 's' : ''} will be removed at the end of your billing period.`,
+          description: `${quantityToRemove} agent${quantityToRemove > 1 ? "s" : ""} will be removed at the end of your billing period.`,
         })
 
         // Trigger parent update
@@ -137,9 +142,7 @@ export function AdditionalAgentsSettingsCard({ user, onUpdate }: AdditionalAgent
               <Users className="h-5 w-5" />
               Concurrent Agents
             </CardTitle>
-            <CardDescription>
-              Manage how many agents can run simultaneously
-            </CardDescription>
+            <CardDescription>Manage how many agents can run simultaneously</CardDescription>
           </div>
           <Badge variant="outline" className="font-mono text-lg">
             {initialAgents} active
@@ -160,11 +163,11 @@ export function AdditionalAgentsSettingsCard({ user, onUpdate }: AdditionalAgent
               >
                 <Minus className="h-4 w-4" />
               </Button>
-              
+
               <div className="w-16 text-center">
                 <span className="text-2xl font-bold">{targetAgents}</span>
               </div>
-              
+
               <Button
                 variant="outline"
                 size="icon"
@@ -179,14 +182,14 @@ export function AdditionalAgentsSettingsCard({ user, onUpdate }: AdditionalAgent
 
         {/* Visual indicator - spacing matched to lead credits */}
         <div className="space-y-2 pb-4">
-          <div className="w-full bg-secondary rounded-full h-2">
-            <div 
-              className="bg-primary rounded-full h-2 transition-all duration-300"
+          <div className="bg-secondary h-2 w-full rounded-full">
+            <div
+              className="bg-primary h-2 rounded-full transition-all duration-300"
               style={{ width: `${Math.min(100, (targetAgents / maxAgents) * 100)}%` }}
             />
           </div>
-          
-          <div className="flex justify-between text-xs text-muted-foreground">
+
+          <div className="text-muted-foreground flex justify-between text-xs">
             <span>1 agent</span>
             <span>{maxAgents} agents (max)</span>
           </div>
@@ -207,24 +210,30 @@ export function AdditionalAgentsSettingsCard({ user, onUpdate }: AdditionalAgent
             </>
           ) : hasChanges ? (
             isAdding ? (
-              <>Add {targetAgents - initialAgents} Agent{targetAgents - initialAgents > 1 ? 's' : ''} - ${monthlyPrice}/month</>
+              <>
+                Add {targetAgents - initialAgents} Agent
+                {targetAgents - initialAgents > 1 ? "s" : ""} - ${monthlyPrice}/month
+              </>
             ) : (
-              <>Remove {initialAgents - targetAgents} Agent{initialAgents - targetAgents > 1 ? 's' : ''}</>
+              <>
+                Remove {initialAgents - targetAgents} Agent
+                {initialAgents - targetAgents > 1 ? "s" : ""}
+              </>
             )
           ) : (
             <>
               <Users className="mr-2 h-4 w-4" />
-              {initialAgents} Concurrent Agent{initialAgents > 1 ? 's' : ''} Active
+              {initialAgents} Concurrent Agent{initialAgents > 1 ? "s" : ""} Active
             </>
           )}
         </Button>
 
         {/* Footer with tooltip */}
-        <div className="flex items-center justify-end h-4">
+        <div className="flex h-4 items-center justify-end">
           <TooltipProvider>
             <Tooltip>
               <TooltipTrigger asChild>
-                <div className="flex items-center gap-1 text-xs text-muted-foreground cursor-help">
+                <div className="text-muted-foreground flex cursor-help items-center gap-1 text-xs">
                   <Info className="h-3 w-3" />
                   <span>Pricing info</span>
                 </div>
@@ -236,14 +245,16 @@ export function AdditionalAgentsSettingsCard({ user, onUpdate }: AdditionalAgent
                   <p>• Changes are prorated immediately</p>
                   <p>• Cancellations take effect at billing period end</p>
                   {activeSubscriptions > 0 && (
-                    <p className="pt-1 border-t">Current additional cost: ${activeSubscriptions * 350}/month</p>
+                    <p className="border-t pt-1">
+                      Current additional cost: ${activeSubscriptions * 350}/month
+                    </p>
                   )}
                 </div>
               </TooltipContent>
             </Tooltip>
           </TooltipProvider>
         </div>
-        
+
         {targetAgents >= maxAgents && (
           <div className="flex items-center gap-2 text-xs text-amber-600">
             <AlertCircle className="h-3 w-3" />

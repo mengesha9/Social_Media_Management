@@ -1,23 +1,23 @@
 "use client"
 
-import React, { memo, useEffect, useRef, useState } from "react"
+import { memo, useEffect, useRef, useState } from "react"
 
 const stats = [
   {
     topLine: "100,000+",
     bottomLine: "Posts",
-    label: "Analyzed"
+    label: "Analyzed",
   },
   {
     topLine: "$2.5M+",
     bottomLine: "in Pipeline",
-    label: "Value"
+    label: "Value",
   },
   {
     topLine: "6 to 1,200",
     bottomLine: "Followers",
-    label: "in Three Weeks"
-  }
+    label: "in Three Weeks",
+  },
 ]
 
 const SectionStatsOptimized = memo(function SectionStatsOptimized() {
@@ -34,7 +34,7 @@ const SectionStatsOptimized = memo(function SectionStatsOptimized() {
           }
         })
       },
-      { threshold: 0.1 }
+      { threshold: 0.1 },
     )
 
     if (sectionRef.current) {
@@ -47,32 +47,30 @@ const SectionStatsOptimized = memo(function SectionStatsOptimized() {
   return (
     <section
       ref={sectionRef}
-      className="pt-8 pb-6 sm:pt-6 sm:pb-6 lg:pt-8 lg:pb-8 flex justify-center"
+      className="flex justify-center pt-8 pb-6 sm:pt-6 sm:pb-6 lg:pt-8 lg:pb-8"
     >
-      
       <div className="w-full max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="items-center grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 sm:gap-6 lg:gap-12 justify-center mx-auto">
+        <div className="mx-auto grid grid-cols-1 items-center justify-center gap-8 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3 lg:gap-12">
           {stats.map((stat, index) => (
             <div
               key={stat.label}
-              className={`text-center transition-all duration-500 ${isVisible
-                  ? 'opacity-100 translate-y-0'
-                  : 'opacity-0 translate-y-4'
-                }`}
+              className={`text-center transition-all duration-500 ${
+                isVisible ? "translate-y-0 opacity-100" : "translate-y-4 opacity-0"
+              }`}
               style={{
-                transitionDelay: `${index * 50}ms`
+                transitionDelay: `${index * 50}ms`,
               }}
             >
               <div className="flex flex-col items-center">
                 <div className="flex flex-col items-center">
-                  <div className="text-3xl sm:text-4xl md:text-5xl font-semibold text-foreground leading-none">
+                  <div className="text-foreground text-3xl leading-none font-semibold sm:text-4xl md:text-5xl">
                     {stat.topLine}
                   </div>
-                  <div className="text-3xl sm:text-4xl md:text-5xl font-semibold text-foreground leading-none mt-0.5 sm:mt-1">
+                  <div className="text-foreground mt-0.5 text-3xl leading-none font-semibold sm:mt-1 sm:text-4xl md:text-5xl">
                     {stat.bottomLine}
                   </div>
                 </div>
-                <p className="text-xs sm:text-sm text-muted-foreground text-center mt-2 sm:mt-3">
+                <p className="text-muted-foreground mt-2 text-center text-xs sm:mt-3 sm:text-sm">
                   {stat.label}
                 </p>
               </div>
@@ -84,6 +82,6 @@ const SectionStatsOptimized = memo(function SectionStatsOptimized() {
   )
 })
 
-SectionStatsOptimized.displayName = 'SectionStatsOptimized'
+SectionStatsOptimized.displayName = "SectionStatsOptimized"
 
 export default SectionStatsOptimized

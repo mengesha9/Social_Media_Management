@@ -1,7 +1,7 @@
 "use server"
 
 import { getUserInfo } from "@/fetches/user/getUserInfo"
-import { db, agentsTable, eq, InferSelectModel } from "@squib/db"
+import { agentsTable, db, eq, InferSelectModel } from "@squib/db"
 import { revalidatePath } from "next/cache"
 import deleteAgentHistory from "./deleteAgentHistory"
 

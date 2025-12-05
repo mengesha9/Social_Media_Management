@@ -1,7 +1,7 @@
-import { FullRedditAgent } from "../../../types/agent"
-import { MemoryAdapter } from "../../../memory/MemoryAdapter"
 import callLLM from "@squib/llm"
 import logger from "@squib/logger"
+import { MemoryAdapter } from "../../../memory/MemoryAdapter"
+import { FullRedditAgent } from "../../../types/agent"
 
 const ANTHROPIC_KEY = process.env.ANTHROPIC_API_KEY || ""
 
@@ -37,9 +37,10 @@ export async function getMemoryInstructions(
           platform: "reddit",
           limit: 5,
           orderBy: "recency",
-          query: selectedTopic && selectedAdjective 
-            ? `Post about ${selectedTopic} with a ${selectedAdjective} tone/perspective`
-            : undefined,
+          query:
+            selectedTopic && selectedAdjective
+              ? `Post about ${selectedTopic} with a ${selectedAdjective} tone/perspective`
+              : undefined,
         }),
         memoryAdapter.searchMemories({
           agentId: agentData.id,
@@ -47,32 +48,33 @@ export async function getMemoryInstructions(
           platform: "document",
           limit: 2, // Reddit posts are shorter - only 2 most relevant chunks
           orderBy: "relevance",
-          query: selectedTopic && selectedAdjective
-            ? `${selectedTopic} ${selectedAdjective} casual insights knowledge`
-            : undefined,
+          query:
+            selectedTopic && selectedAdjective
+              ? `${selectedTopic} ${selectedAdjective} casual insights knowledge`
+              : undefined,
         }),
       ])
 
     // Build memory sections with structured tags
     if (fiveRecentPosts.memories.length > 0) {
       memorySections.push(
-        `<recent_posts>${fiveRecentPosts.memories.map((m) => m.content).join("\n")}</recent_posts>`
+        `<recent_posts>${fiveRecentPosts.memories.map((m) => m.content).join("\n")}</recent_posts>`,
       )
     }
 
     if (fiveRejectedPosts.memories.length > 0) {
       memorySections.push(
         `<rejected_posts>${fiveRejectedPosts.memories
-          .map((m) => 
-            `${m.content}${m.feedback?.reason ? ` Feedback: "${m.feedback.reason}"` : ""}`
+          .map(
+            (m) => `${m.content}${m.feedback?.reason ? ` Feedback: "${m.feedback.reason}"` : ""}`,
           )
-          .join("\n")}</rejected_posts>`
+          .join("\n")}</rejected_posts>`,
       )
     }
 
     if (fiveRelevantPosts.memories.length > 0) {
       memorySections.push(
-        `<relevant_posts>${fiveRelevantPosts.memories.map((m) => m.content).join("\n")}</relevant_posts>`
+        `<relevant_posts>${fiveRelevantPosts.memories.map((m) => m.content).join("\n")}</relevant_posts>`,
       )
     }
 
@@ -80,16 +82,18 @@ export async function getMemoryInstructions(
     if (relevantDocumentKnowledge.memories.length > 0) {
       const docKnowledge = relevantDocumentKnowledge.memories
         .map((memory) => {
-          const importanceTag = memory.tags?.find((tag) => tag.startsWith("importance:"))?.split(":")[1] || "medium"
-          const sourceTag = memory.tags?.find((tag) => tag.startsWith("source:"))?.split(":")[1] || "document"
+          const importanceTag =
+            memory.tags?.find((tag) => tag.startsWith("importance:"))?.split(":")[1] || "medium"
+          const sourceTag =
+            memory.tags?.find((tag) => tag.startsWith("source:"))?.split(":")[1] || "document"
           return `[${importanceTag.toUpperCase()}] ${memory.content} (Source: ${sourceTag})`
         })
         .join("\n")
       memorySections.push(`<document_knowledge>${docKnowledge}</document_knowledge>`)
     }
   } catch (error) {
-    logger.warn("Failed to retrieve memory context", { 
-      error: error instanceof Error ? error.message : String(error)
+    logger.warn("Failed to retrieve memory context", {
+      error: error instanceof Error ? error.message : String(error),
     })
   }
 
@@ -146,8 +150,8 @@ ${memorySections.join("\n\n")}`
         ? consolidatedMemory
         : "No specific memory guidance available."
     } catch (error) {
-      logger.warn("Failed to consolidate memory with LLM", { 
-        error: error instanceof Error ? error.message : String(error)
+      logger.warn("Failed to consolidate memory with LLM", {
+        error: error instanceof Error ? error.message : String(error),
       })
       return "No specific memory guidance available."
     }
@@ -155,4 +159,3 @@ ${memorySections.join("\n\n")}`
 
   return "No specific memory guidance available."
 }
-

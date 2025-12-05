@@ -1,14 +1,14 @@
-import { NextRequest, NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
 import logger from "@squib/logger"
+import { NextRequest, NextResponse } from "next/server"
 
 export async function POST(
   request: NextRequest,
-  { params }: { params: Promise<{ agentId: string }> }
+  { params }: { params: Promise<{ agentId: string }> },
 ) {
   let userId: string | undefined
   let agentId: string | undefined
-  
+
   try {
     const supabase = await createClient()
     const {
@@ -18,7 +18,7 @@ export async function POST(
     if (!session) {
       logger.warn("Unauthorized attempt to start direct chat", {
         route: "/api/sigma-engine/direct/start/[agentId]",
-        method: "POST"
+        method: "POST",
       })
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
     }
@@ -31,7 +31,7 @@ export async function POST(
       route: "/api/sigma-engine/direct/start/[agentId]",
       method: "POST",
       userId,
-      agentId
+      agentId,
     })
 
     // Proxy request to sigma-engine through agent-api
@@ -41,19 +41,16 @@ export async function POST(
         route: "/api/sigma-engine/direct/start/[agentId]",
         method: "POST",
         userId,
-        agentId
+        agentId,
       })
-      return NextResponse.json(
-        { error: "Server configuration error" },
-        { status: 500 }
-      )
+      return NextResponse.json({ error: "Server configuration error" }, { status: 500 })
     }
-    
+
     const response = await fetch(`${agentApiUrl}/direct/start/${agentId}`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "Authorization": `Bearer ${session.access_token}`,
+        Authorization: `Bearer ${session.access_token}`,
       },
       body: JSON.stringify({
         userId: session.user.id,
@@ -69,23 +66,23 @@ export async function POST(
         userId,
         agentId,
         status: response.status,
-        error
+        error,
       })
       return NextResponse.json(
         { error: `Failed to start direct chat: ${error}` },
-        { status: response.status }
+        { status: response.status },
       )
     }
 
     const data = await response.json()
-    
+
     logger.info("Direct chat started successfully", {
       route: "/api/sigma-engine/direct/start/[agentId]",
       method: "POST",
       userId,
-      agentId
+      agentId,
     })
-    
+
     return NextResponse.json(data)
   } catch (error) {
     logger.error("Direct chat start proxy error", {
@@ -94,11 +91,8 @@ export async function POST(
       userId,
       agentId,
       error: error instanceof Error ? error.message : "Unknown error",
-      stack: error instanceof Error ? error.stack : undefined
+      stack: error instanceof Error ? error.stack : undefined,
     })
-    return NextResponse.json(
-      { error: "Failed to start direct chat" },
-      { status: 500 }
-    )
+    return NextResponse.json({ error: "Failed to start direct chat" }, { status: 500 })
   }
 }

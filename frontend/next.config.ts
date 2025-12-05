@@ -1,6 +1,6 @@
 import { withSentryConfig } from "@sentry/nextjs"
-import type { NextConfig } from "next"
 import { config } from "dotenv"
+import type { NextConfig } from "next"
 
 if (process.env.NODE_ENV !== "production") {
   config({ path: "../.env" })

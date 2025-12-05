@@ -29,13 +29,23 @@ export function getPrimaryActionText(action: Action | null | undefined): string 
       if (typeof content === "string") {
         return content
       }
-      if (content && typeof content === "object" && "text" in content && typeof (content as any).text === "string") {
+      if (
+        content &&
+        typeof content === "object" &&
+        "text" in content &&
+        typeof (content as any).text === "string"
+      ) {
         return (content as any).text as string
       }
     }
     if ("variations" in data && Array.isArray(data.variations) && data.variations.length > 0) {
       const first = data.variations[0]
-      if (first && typeof first === "object" && "content" in first && typeof (first as any).content === "string") {
+      if (
+        first &&
+        typeof first === "object" &&
+        "content" in first &&
+        typeof (first as any).content === "string"
+      ) {
         return (first as any).content as string
       }
     }
@@ -47,13 +57,23 @@ export function getPrimaryActionText(action: Action | null | undefined): string 
       if (typeof content === "string") {
         return content
       }
-      if (content && typeof content === "object" && "text" in content && typeof (content as any).text === "string") {
+      if (
+        content &&
+        typeof content === "object" &&
+        "text" in content &&
+        typeof (content as any).text === "string"
+      ) {
         return (content as any).text as string
       }
     }
     if ("variations" in data && Array.isArray(data.variations) && data.variations.length > 0) {
       const first = data.variations[0]
-      if (first && typeof first === "object" && "content" in first && typeof (first as any).content === "string") {
+      if (
+        first &&
+        typeof first === "object" &&
+        "content" in first &&
+        typeof (first as any).content === "string"
+      ) {
         return (first as any).content as string
       }
     }
@@ -112,4 +132,3 @@ export function getActionMediaReferences(action: Action | null | undefined): Use
 
   return media
 }
-

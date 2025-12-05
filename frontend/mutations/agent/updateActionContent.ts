@@ -1,6 +1,6 @@
 "use server"
-import { db, actionsTable, eq, InferSelectModel, agentsTable } from "@squib/db"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
+import { actionsTable, agentsTable, db, eq, InferSelectModel } from "@squib/db"
 import logger from "@squib/logger"
 
 export const updateActionContent = async (
@@ -14,19 +14,22 @@ export const updateActionContent = async (
     if (!actionId || typeof actionId !== "string") {
       return { data: null, error: "Invalid action ID" }
     }
-    
+
     // Only validate content if we're actually updating it
     if (!onlyUpdateSelection) {
       if (!content || typeof content !== "string") {
         return { data: null, error: "Invalid content" }
       }
-      
+
       const maxContentLength = 5000
       if (content.length > maxContentLength) {
-        return { data: null, error: `Content exceeds maximum length of ${maxContentLength} characters` }
+        return {
+          data: null,
+          error: `Content exceeds maximum length of ${maxContentLength} characters`,
+        }
       }
     }
-    
+
     const { data, error } = await getUserInfo({ withAgents: true })
     if (error || !data) {
       return { data: null, error: "Failed to get user info" }
@@ -42,8 +45,10 @@ export const updateActionContent = async (
     if (!currentAction) {
       return { data: null, error: "Action not found" }
     }
-    
-    const userOwnsAction = data.agents.some((agent: InferSelectModel<typeof agentsTable>) => agent.id === currentAction.agentId)
+
+    const userOwnsAction = data.agents.some(
+      (agent: InferSelectModel<typeof agentsTable>) => agent.id === currentAction.agentId,
+    )
     if (!userOwnsAction) {
       return { data: null, error: "Unauthorized: You don't have access to this action" }
     }
@@ -60,56 +65,64 @@ export const updateActionContent = async (
     // If only updating selection, just set the selectedIndex
     if (onlyUpdateSelection) {
       updatedData.selectedIndex = selectedIndex
-      
+
       // Track tone variant selection if tone metadata exists
       const selectedVariation = updatedData.variations?.[selectedIndex]
       if (selectedVariation?.tone?.label) {
         // Import dynamically to avoid circular dependencies
         import("@/mutations/agent/tone/trackToneSelection")
-          .then(({ trackToneSelection }) => 
-            trackToneSelection(actionId, selectedVariation.tone.label)
+          .then(({ trackToneSelection }) =>
+            trackToneSelection(actionId, selectedVariation.tone.label),
           )
           .catch(() => {}) // Silent fail - don't block user action
       }
     } else {
       // Ensure variations array exists and is not empty
-      if (!updatedData.variations || !Array.isArray(updatedData.variations) || updatedData.variations.length === 0) {
+      if (
+        !updatedData.variations ||
+        !Array.isArray(updatedData.variations) ||
+        updatedData.variations.length === 0
+      ) {
         // Initialize variations with just the original if missing or empty
-        const originalContent = 
-          client === "linkedin" ? updatedData.content :
-          updatedData.type === "post" && typeof updatedData.content === "object" ? updatedData.content.text :
-          updatedData.content
-        
-        updatedData.variations = [{
-          content: originalContent || content,
-          thought: "Original version",
-          isOriginal: true
-        }]
+        const originalContent =
+          client === "linkedin"
+            ? updatedData.content
+            : updatedData.type === "post" && typeof updatedData.content === "object"
+              ? updatedData.content.text
+              : updatedData.content
+
+        updatedData.variations = [
+          {
+            content: originalContent || content,
+            thought: "Original version",
+            isOriginal: true,
+          },
+        ]
       }
-      
+
       // Check if we're editing within bounds (after ensuring array is initialized)
       if (selectedIndex >= updatedData.variations.length) {
         // If index is out of bounds, expand the array
-        logger.info("Expanding variations array", { 
-          currentLength: updatedData.variations.length, 
+        logger.info("Expanding variations array", {
+          currentLength: updatedData.variations.length,
           newLength: selectedIndex + 1,
-          actionId
+          actionId,
         })
         while (updatedData.variations.length <= selectedIndex) {
           updatedData.variations.push({
             content: content,
             thought: "AI rewritten version",
-            isOriginal: false
+            isOriginal: false,
           })
         }
       }
-      
+
       // Update the specific variation's content
       updatedData.variations[selectedIndex] = {
         ...updatedData.variations[selectedIndex],
         content: content,
       }
-      
+
       // Update the main content if it's the original (index 0)
       if (selectedIndex === 0) {
         if (client === "linkedin") {
@@ -119,7 +132,10 @@ export const updateActionContent = async (
           // Twitter posts have different structures based on type
           switch (updatedData.type) {
             case "post":
-              if (typeof updatedData.content === "object" && updatedData.content.text !== undefined) {
+              if (
+                typeof updatedData.content === "object" &&
+                updatedData.content.text !== undefined
+              ) {
                 updatedData.content.text = content
               } else {
                 updatedData.content = { type: "text", text: content }
@@ -134,7 +150,7 @@ export const updateActionContent = async (
           }
         }
       }
-      
+
       // Store which variation is selected
       updatedData.selectedIndex = selectedIndex
     }

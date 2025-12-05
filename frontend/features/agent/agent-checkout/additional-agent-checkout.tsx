@@ -1,13 +1,13 @@
 "use client"
 
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
-import { Loader2, Zap, Users, Rocket, CheckCircle } from "lucide-react"
-import { toast } from "@/utils/toast"
-import { useState } from "react"
-import { UserInfo } from "@/types/user"
 import { createAdditionalAgentCheckout } from "@/mutations/stripe/createAdditionalAgentCheckout"
+import { UserInfo } from "@/types/user"
+import { toast } from "@/utils/toast"
+import { CheckCircle, Loader2, Rocket, Users, Zap } from "lucide-react"
+import { useState } from "react"
 
 interface AdditionalAgentCheckoutProps {
   user: UserInfo
@@ -48,7 +48,7 @@ export default function AdditionalAgentCheckout({ user }: AdditionalAgentCheckou
   return (
     <div className="w-full space-y-6">
       <Card className="border-primary relative overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-transparent" />
+        <div className="from-primary/5 absolute inset-0 bg-gradient-to-br to-transparent" />
         <CardHeader className="relative">
           <div className="flex items-start justify-between">
             <div>
@@ -57,16 +57,17 @@ export default function AdditionalAgentCheckout({ user }: AdditionalAgentCheckou
                 Add the ability to run one more agent concurrently
               </CardDescription>
             </div>
-            <Badge variant="secondary" className="text-lg px-3 py-1">
+            <Badge variant="secondary" className="px-3 py-1 text-lg">
               $350/month
             </Badge>
           </div>
-          
+
           <div className="mt-6 space-y-4">
             <div className="flex items-center gap-3">
-              <Users className="h-5 w-5 text-primary" />
+              <Users className="text-primary h-5 w-5" />
               <span className="text-muted-foreground">
-                Currently running: {user.concurrentAgentLimit} agent{user.concurrentAgentLimit > 1 ? 's' : ''} at a time
+                Currently running: {user.concurrentAgentLimit} agent
+                {user.concurrentAgentLimit > 1 ? "s" : ""} at a time
               </span>
             </div>
             <div className="flex items-center gap-3">
@@ -80,22 +81,22 @@ export default function AdditionalAgentCheckout({ user }: AdditionalAgentCheckou
 
         <CardContent className="relative space-y-6">
           <div className="space-y-3">
-            <h4 className="font-semibold text-sm">What's included:</h4>
+            <h4 className="text-sm font-semibold">What's included:</h4>
             <div className="space-y-2">
               <div className="flex items-center gap-2">
-                <CheckCircle className="h-4 w-4 text-green-500 flex-shrink-0" />
+                <CheckCircle className="h-4 w-4 flex-shrink-0 text-green-500" />
                 <span className="text-sm">Run one additional agent concurrently</span>
               </div>
               <div className="flex items-center gap-2">
-                <CheckCircle className="h-4 w-4 text-green-500 flex-shrink-0" />
+                <CheckCircle className="h-4 w-4 flex-shrink-0 text-green-500" />
                 <span className="text-sm">No interruption to currently running agents</span>
               </div>
               <div className="flex items-center gap-2">
-                <CheckCircle className="h-4 w-4 text-green-500 flex-shrink-0" />
+                <CheckCircle className="h-4 w-4 flex-shrink-0 text-green-500" />
                 <span className="text-sm">Instant activation upon payment</span>
               </div>
               <div className="flex items-center gap-2">
-                <CheckCircle className="h-4 w-4 text-green-500 flex-shrink-0" />
+                <CheckCircle className="h-4 w-4 flex-shrink-0 text-green-500" />
                 <span className="text-sm">Cancel anytime - pro-rated billing</span>
               </div>
             </div>
@@ -103,22 +104,18 @@ export default function AdditionalAgentCheckout({ user }: AdditionalAgentCheckou
 
           <div className="bg-muted/50 rounded-lg p-4">
             <div className="flex items-start gap-3">
-              <Zap className="h-5 w-5 text-primary mt-0.5" />
+              <Zap className="text-primary mt-0.5 h-5 w-5" />
               <div>
-                <p className="font-medium text-sm">Pro Tip</p>
-                <p className="text-sm text-muted-foreground mt-1">
-                  Each additional agent slot allows you to scale your social media presence across multiple accounts or platforms simultaneously.
+                <p className="text-sm font-medium">Pro Tip</p>
+                <p className="text-muted-foreground mt-1 text-sm">
+                  Each additional agent slot allows you to scale your social media presence across
+                  multiple accounts or platforms simultaneously.
                 </p>
               </div>
             </div>
           </div>
 
-          <Button
-            onClick={handleCheckout}
-            disabled={isLoading}
-            className="w-full"
-            size="lg"
-          >
+          <Button onClick={handleCheckout} disabled={isLoading} className="w-full" size="lg">
             {isLoading ? (
               <>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -129,31 +126,33 @@ export default function AdditionalAgentCheckout({ user }: AdditionalAgentCheckou
             )}
           </Button>
 
-          <p className="text-xs text-muted-foreground text-center">
-            This will be added to your existing Pro subscription. You can manage all subscriptions from your account settings.
+          <p className="text-muted-foreground text-center text-xs">
+            This will be added to your existing Pro subscription. You can manage all subscriptions
+            from your account settings.
           </p>
         </CardContent>
       </Card>
 
       <div className="text-muted-foreground text-center text-xs">
         By proceeding, you agree to our{" "}
-        <a 
-          href="https://www.heysquib.com/terms" 
+        <a
+          href="https://www.heysquib.com/terms"
           target="_blank"
           rel="noopener noreferrer"
-          className="underline underline-offset-2 hover:text-foreground"
+          className="hover:text-foreground underline underline-offset-2"
         >
           Terms of Service
         </a>{" "}
         and{" "}
-        <a 
-          href="https://www.heysquib.com/privacy" 
+        <a
+          href="https://www.heysquib.com/privacy"
           target="_blank"
           rel="noopener noreferrer"
-          className="underline underline-offset-2 hover:text-foreground"
+          className="hover:text-foreground underline underline-offset-2"
         >
           Privacy Policy
-        </a>.
+        </a>
+        .
       </div>
     </div>
   )

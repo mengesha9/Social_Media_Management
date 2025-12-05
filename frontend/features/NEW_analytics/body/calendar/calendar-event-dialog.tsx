@@ -1,32 +1,32 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { Button } from "@/components/ui/button"
 import {
   Dialog,
   DialogContent,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogFooter,
 } from "@/components/ui/dialog"
-import { Button } from "@/components/ui/button"
-import { Textarea } from "@/components/ui/textarea"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Switch } from "@/components/ui/switch"
-import { format } from "date-fns"
-import { fetchWithAuthClient } from "@/lib/fetches/fetchWithAuthClient"
-import { toast } from "@/utils/toast"
-import { trackContentInteraction } from "@/lib/posthog-product-events"
-import { useRouter } from "next/navigation"
-import { useAgentAnalytics } from "@/features/NEW_analytics/analytics-provider"
-import { ChevronDownIcon, ImageIcon, XIcon } from "lucide-react"
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { Switch } from "@/components/ui/switch"
+import { Textarea } from "@/components/ui/textarea"
+import { useAgentAnalytics } from "@/features/NEW_analytics/analytics-provider"
 import { scheduleCalendarEntry, updateCalendarEntry } from "@/fetches/calendar"
+import { fetchWithAuthClient } from "@/lib/fetches/fetchWithAuthClient"
+import { trackContentInteraction } from "@/lib/posthog-product-events"
+import { toast } from "@/utils/toast"
+import { format } from "date-fns"
+import { ChevronDownIcon, ImageIcon, XIcon } from "lucide-react"
+import { useRouter } from "next/navigation"
+import { useEffect, useState } from "react"
 
 interface CalendarEventDialogProps {
   isOpen: boolean
@@ -51,22 +51,24 @@ export default function CalendarEventDialog({
   const [selectedTime, setSelectedTime] = useState("")
   const [pendingActionId, setPendingActionId] = useState<string | null>(null)
   const [isCancelling, setIsCancelling] = useState(false)
-  
+
   // Update time when selectedDate changes
   useEffect(() => {
     if (selectedDate) {
       setSelectedTime(format(selectedDate, "HH:mm"))
     }
   }, [selectedDate])
-  
+
   // Get recent actions (only pending ones with content)
-  const recentActions = actions.filter(action => {
-    if (action.status !== "pending") return false
-    const data = action.data as any
-    // Check for various content fields based on action type
-    return data?.content || data?.content?.text || data?.text || data?.title
-  }).slice(0, 10)
-  
+  const recentActions = actions
+    .filter((action) => {
+      if (action.status !== "pending") return false
+      const data = action.data as any
+      // Check for various content fields based on action type
+      return data?.content || data?.content?.text || data?.text || data?.title
+    })
+    .slice(0, 10)
+
   const getActionContent = (action: any): string => {
     const data = action.data as any
     if (data?.content) {
@@ -77,16 +79,16 @@ export default function CalendarEventDialog({
     if (data?.title) return data.title
     return ""
   }
-  
+
   const handleActionSelect = (action: any) => {
     setSelectedAction(action)
     setContent(getActionContent(action))
   }
-  
+
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (!file) return
-    
+
     // For now, just convert to base64 for preview
     const reader = new FileReader()
     reader.onloadend = () => {
@@ -94,30 +96,32 @@ export default function CalendarEventDialog({
     }
     reader.readAsDataURL(file)
   }
-  
+
   const handleCreateEvent = async () => {
     if (!selectedDate || !content.trim()) return
-    
+
     // Combine date and time
     const [hours, minutes] = selectedTime.split(":").map(Number)
     const scheduledDate = new Date(selectedDate)
     scheduledDate.setHours(hours, minutes, 0, 0)
-    
+
     setIsLoading(true)
-    
+
     try {
       let res: Response | null = null
-      
+
       if (selectedAction && showRecentActions) {
         await scheduleCalendarEntry(selectedAction.id, scheduledDate)
         setPendingActionId(selectedAction.id)
         trackContentInteraction("approved", "post", agentId)
         updateActionStatus(selectedAction.id, "scheduled", scheduledDate)
-        
+
         // Optimistically update analytics actions list
         setActions((prev) =>
           prev.map((a) =>
-            a.id === selectedAction.id ? { ...a, status: "scheduled" as const, postAt: scheduledDate } : a,
+            a.id === selectedAction.id
+              ? { ...a, status: "scheduled" as const, postAt: scheduledDate }
+              : a,
           ),
         )
       } else {
@@ -130,7 +134,7 @@ export default function CalendarEventDialog({
             scheduledAt: scheduledDate.toISOString(),
           }),
         })
-        
+
         trackContentInteraction("approved", "post", agentId)
       }
       let newAction: any = null
@@ -144,12 +148,12 @@ export default function CalendarEventDialog({
         // Add new action to the list
         setActions((prev) => [newAction.data || newAction, ...prev])
       }
-      
+
       toast({
         title: "Post scheduled successfully",
         description: `Your post has been scheduled for ${format(scheduledDate, "PPP 'at' h:mm a")}`,
       })
-      
+
       // Reset form and close dialog
       setContent("")
       setSelectedAction(null)
@@ -165,35 +169,35 @@ export default function CalendarEventDialog({
       setIsLoading(false)
     }
   }
-  
+
   // Add cancellation handler
   const handleCancelAction = async () => {
     if (!pendingActionId) return
-    
+
     setIsCancelling(true)
     try {
       await updateCalendarEntry(pendingActionId, { status: "pending", postAt: null })
       updateActionStatus(pendingActionId, "pending")
-      
+
       // Update the action to pending status (don't remove it!)
-      setActions((prev) => 
-        prev.map((a) => 
-          a.id === pendingActionId 
-            ? { ...a, status: "pending" as const, postAt: null }
-            : a
-        )
+      setActions((prev) =>
+        prev.map((a) =>
+          a.id === pendingActionId ? { ...a, status: "pending" as const, postAt: null } : a,
+        ),
       )
-      
+
       // Notify calendar component to refresh pending actions
-      window.dispatchEvent(new CustomEvent('calendar-action-cancelled', {
-        detail: { actionId: pendingActionId, newStatus: "pending" }
-      }))
-      
+      window.dispatchEvent(
+        new CustomEvent("calendar-action-cancelled", {
+          detail: { actionId: pendingActionId, newStatus: "pending" },
+        }),
+      )
+
       toast({
         title: "Action cancelled",
         description: "The scheduled post has been cancelled and returned to pending",
       })
-      
+
       // Reset states and close dialog
       setPendingActionId(null)
       onOpenChange(false)
@@ -207,9 +211,9 @@ export default function CalendarEventDialog({
       setIsCancelling(false)
     }
   }
-  
+
   if (!selectedDate) return null
-  
+
   // Update the dialog close handler
   const handleDialogClose = (open: boolean) => {
     if (!open) {
@@ -228,7 +232,7 @@ export default function CalendarEventDialog({
         <DialogHeader>
           <DialogTitle>Schedule New Post</DialogTitle>
         </DialogHeader>
-        
+
         <div className="space-y-4 py-4">
           <div className="space-y-2">
             <Label>Date & Time</Label>
@@ -250,7 +254,7 @@ export default function CalendarEventDialog({
               </div>
             </div>
           </div>
-          
+
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <Label htmlFor="recent-actions-toggle">Recent Actions</Label>
@@ -261,39 +265,45 @@ export default function CalendarEventDialog({
               />
             </div>
           </div>
-          
+
           {showRecentActions ? (
             <div className="space-y-2">
               <Label>Select Recent Action</Label>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="outline" className="w-full justify-between text-left font-normal">
+                  <Button
+                    variant="outline"
+                    className="w-full justify-between text-left font-normal"
+                  >
                     <span className="truncate">
-                      {selectedAction ? 
-                        (getActionContent(selectedAction).length > 50 ? 
-                          getActionContent(selectedAction).substring(0, 50) + "..." : 
-                          getActionContent(selectedAction)) 
+                      {selectedAction
+                        ? getActionContent(selectedAction).length > 50
+                          ? getActionContent(selectedAction).substring(0, 50) + "..."
+                          : getActionContent(selectedAction)
                         : "Choose a recent action..."}
                     </span>
                     <ChevronDownIcon className="h-4 w-4 shrink-0 opacity-50" />
                   </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent className="w-[400px] max-h-[300px] overflow-y-auto">
+                <DropdownMenuContent className="max-h-[300px] w-[400px] overflow-y-auto">
                   {recentActions.length === 0 ? (
-                    <div className="p-2 text-sm text-muted-foreground">No recent actions available</div>
+                    <div className="text-muted-foreground p-2 text-sm">
+                      No recent actions available
+                    </div>
                   ) : (
                     recentActions.map((action) => {
                       const content = getActionContent(action)
-                      const truncatedContent = content.length > 60 ? content.substring(0, 60) + "..." : content
+                      const truncatedContent =
+                        content.length > 60 ? content.substring(0, 60) + "..." : content
                       return (
                         <DropdownMenuItem
                           key={action.id}
                           onClick={() => handleActionSelect(action)}
                           className="cursor-pointer"
                         >
-                          <div className="flex flex-col gap-1 w-full">
+                          <div className="flex w-full flex-col gap-1">
                             <span className="text-sm">{truncatedContent}</span>
-                            <span className="text-xs text-muted-foreground">
+                            <span className="text-muted-foreground text-xs">
                               {format(action.createdAt, "MMM d, h:mm a")}
                             </span>
                           </div>
@@ -303,11 +313,11 @@ export default function CalendarEventDialog({
                   )}
                 </DropdownMenuContent>
               </DropdownMenu>
-              
+
               {selectedAction && (
-                <div className="rounded-md border p-3 space-y-2 bg-muted/50">
+                <div className="bg-muted/50 space-y-2 rounded-md border p-3">
                   <div className="space-y-1">
-                    <p className="text-xs text-muted-foreground font-medium">Selected Action:</p>
+                    <p className="text-muted-foreground text-xs font-medium">Selected Action:</p>
                     <p className="text-sm break-words">{content}</p>
                   </div>
                   <Button
@@ -335,11 +345,9 @@ export default function CalendarEventDialog({
                   className="min-h-[120px] resize-none"
                   maxLength={280}
                 />
-                <p className="text-xs text-muted-foreground text-right">
-                  {content.length}/280
-                </p>
+                <p className="text-muted-foreground text-right text-xs">{content.length}/280</p>
               </div>
-              
+
               <div className="space-y-2">
                 <Label>Image</Label>
                 <div className="flex items-center gap-2">
@@ -355,12 +363,12 @@ export default function CalendarEventDialog({
                     variant="outline"
                     size="sm"
                     className="cursor-pointer"
-                    onClick={() => document.getElementById('image-upload')?.click()}
+                    onClick={() => document.getElementById("image-upload")?.click()}
                   >
-                    <ImageIcon className="h-4 w-4 mr-2" />
+                    <ImageIcon className="mr-2 h-4 w-4" />
                     Upload Image
                   </Button>
-                  
+
                   {uploadedImage && (
                     <Button
                       type="button"
@@ -372,13 +380,13 @@ export default function CalendarEventDialog({
                     </Button>
                   )}
                 </div>
-                
+
                 {uploadedImage && (
                   <div className="mt-2">
                     <img
                       src={uploadedImage}
                       alt="Upload preview"
-                      className="rounded-md border max-h-[200px] object-contain"
+                      className="max-h-[200px] rounded-md border object-contain"
                     />
                   </div>
                 )}
@@ -386,7 +394,7 @@ export default function CalendarEventDialog({
             </div>
           )}
         </div>
-        
+
         <DialogFooter>
           <Button
             variant="ghost"
@@ -400,17 +408,13 @@ export default function CalendarEventDialog({
           >
             Close
           </Button>
-          
+
           {pendingActionId && (
-            <Button 
-              variant="destructive" 
-              onClick={handleCancelAction}
-              loading={isCancelling}
-            >
+            <Button variant="destructive" onClick={handleCancelAction} loading={isCancelling}>
               Cancel Post
             </Button>
           )}
-          
+
           <Button
             onClick={handleCreateEvent}
             loading={isLoading}

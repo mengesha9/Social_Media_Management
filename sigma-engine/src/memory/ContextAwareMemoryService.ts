@@ -1,16 +1,16 @@
 import logger from "@squib/logger"
-import { MemoryAdapter } from "./MemoryAdapter"
-import { Memory } from "./types"
 import {
   BaseMemoryContext,
-  MemoryRetrievalConfig,
   CategorizedMemories,
-  StructuredMemoryContext,
+  DEFAULT_MEMORY_CONFIGS,
   MemoryContextRequest,
   MemoryContextResponse,
-  DEFAULT_MEMORY_CONFIGS,
+  MemoryRetrievalConfig,
+  StructuredMemoryContext,
 } from "./context-types"
+import { MemoryAdapter } from "./MemoryAdapter"
 import { TemporalLearningService } from "./TemporalLearningService"
+import { Memory } from "./types"
 
 /**
  * ContextAwareMemoryService
@@ -319,9 +319,12 @@ ${contextual}
         .slice(0, 6) // Limit document knowledge to avoid overwhelming prompt
         .map((memory) => {
           const content = memory.content
-          const importance = memory.tags?.find(tag => tag.startsWith('importance:'))?.split(':')[1] || 'medium'
-          const chunkType = memory.tags?.find(tag => tag.startsWith('chunk_type:'))?.split(':')[1] || 'context'
-          const source = memory.tags?.find(tag => tag.startsWith('source:'))?.split(':')[1] || 'document'
+          const importance =
+            memory.tags?.find((tag) => tag.startsWith("importance:"))?.split(":")[1] || "medium"
+          const chunkType =
+            memory.tags?.find((tag) => tag.startsWith("chunk_type:"))?.split(":")[1] || "context"
+          const source =
+            memory.tags?.find((tag) => tag.startsWith("source:"))?.split(":")[1] || "document"
           return `- [${importance.toUpperCase()}] ${content} (Source: ${source})`
         })
         .join("\n")

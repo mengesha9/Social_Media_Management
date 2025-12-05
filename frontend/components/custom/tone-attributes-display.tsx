@@ -1,5 +1,5 @@
-import { Progress } from "@/components/ui/progress"
 import { Badge } from "@/components/ui/badge"
+import { Progress } from "@/components/ui/progress"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import { InfoIcon } from "lucide-react"
 
@@ -34,7 +34,7 @@ export function ToneAttributesDisplay({ tone }: { tone: ToneMetadata }) {
         <TooltipProvider>
           <Tooltip>
             <TooltipTrigger>
-              <InfoIcon className="h-3 w-3 text-muted-foreground" />
+              <InfoIcon className="text-muted-foreground h-3 w-3" />
             </TooltipTrigger>
             <TooltipContent className="max-w-xs">
               <p className="text-xs">{tone.description}</p>
@@ -47,7 +47,7 @@ export function ToneAttributesDisplay({ tone }: { tone: ToneMetadata }) {
         {attributes.map((attr) => (
           <div key={attr.name} className="space-y-1">
             <div className="flex items-center justify-between">
-              <span className="text-xs text-muted-foreground">{attr.name}</span>
+              <span className="text-muted-foreground text-xs">{attr.name}</span>
               <span className="text-xs font-semibold">{attr.value}/100</span>
             </div>
             <Progress value={attr.value} className="h-1.5" indicatorClassName={attr.color} />
@@ -56,8 +56,8 @@ export function ToneAttributesDisplay({ tone }: { tone: ToneMetadata }) {
       </div>
 
       {tone.vocabularyHints && tone.vocabularyHints.length > 0 && (
-        <div className="pt-2 border-t">
-          <p className="text-xs text-muted-foreground mb-1">Vocabulary Style</p>
+        <div className="border-t pt-2">
+          <p className="text-muted-foreground mb-1 text-xs">Vocabulary Style</p>
           <p className="text-xs">{tone.vocabularyHints.join(", ")}</p>
         </div>
       )}
@@ -67,12 +67,12 @@ export function ToneAttributesDisplay({ tone }: { tone: ToneMetadata }) {
 
 function CompactToneDisplayComponent({ tone }: { tone?: ToneMetadata }) {
   if (!tone) return null
-  
+
   return (
     <TooltipProvider>
       <Tooltip>
         <TooltipTrigger asChild>
-          <Badge variant="outline" className="capitalize cursor-help">
+          <Badge variant="outline" className="cursor-help capitalize">
             {tone.label}
           </Badge>
         </TooltipTrigger>

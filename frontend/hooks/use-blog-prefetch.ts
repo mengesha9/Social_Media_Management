@@ -1,8 +1,8 @@
 "use client"
 
-import { useCallback, useRef, useEffect } from "react"
-import { useRouter } from "next/navigation"
 import { BlogPostListItem } from "@/types/blog"
+import { useRouter } from "next/navigation"
+import { useCallback, useEffect, useRef } from "react"
 import { toast } from "sonner"
 
 export function useBlogPrefetch() {
@@ -22,7 +22,7 @@ export function useBlogPrefetch() {
         toast.error(`Failed to prefetch route: ${slug}`)
       }
     },
-    [router]
+    [router],
   )
 
   // Prefetch top posts immediately
@@ -36,7 +36,7 @@ export function useBlogPrefetch() {
         }, index * 50)
       })
     },
-    [prefetchRoute]
+    [prefetchRoute],
   )
 
   // Setup intersection observer for scroll-based prefetching
@@ -54,13 +54,13 @@ export function useBlogPrefetch() {
             }
           })
         },
-        { rootMargin: "200px", threshold: 0.1 }
+        { rootMargin: "200px", threshold: 0.1 },
       )
 
       observer.observe(element)
       observers.current.set(slug, observer)
     },
-    [prefetchRoute]
+    [prefetchRoute],
   )
 
   // Prefetch on hover
@@ -68,7 +68,7 @@ export function useBlogPrefetch() {
     (slug: string) => {
       prefetchRoute(slug)
     },
-    [prefetchRoute]
+    [prefetchRoute],
   )
 
   // Cleanup

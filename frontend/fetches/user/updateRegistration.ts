@@ -2,9 +2,7 @@
 
 import { createClient } from "@/lib/supabase/server"
 
-export async function updateRegistration(
-  isRegistered: boolean
-): Promise<{ error: string | null }> {
+export async function updateRegistration(isRegistered: boolean): Promise<{ error: string | null }> {
   try {
     const supabase = await createClient()
     const { data, error: authError } = await supabase.auth.updateUser({

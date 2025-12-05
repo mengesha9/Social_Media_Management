@@ -1,9 +1,26 @@
-import { db, eq, and, isNull, isNotNull, ne, lte, gte, sql, usersTable, agentsTable, retentionEmailsTable } from "@squib/db"
-import dotenv from "dotenv"
+import {
+  agentsTable,
+  and,
+  db,
+  eq,
+  gte,
+  isNotNull,
+  lte,
+  ne,
+  retentionEmailsTable,
+  usersTable,
+} from "@squib/db"
 import logger from "@squib/logger"
+import dotenv from "dotenv"
 import { escape } from "html-escaper"
 import { formatFirstName } from "../utils/format-name"
-import { baseEmailTemplate, featureHighlightBox, ctaButton, alertBox, testimonialBox } from "./email-templates"
+import {
+  alertBox,
+  baseEmailTemplate,
+  ctaButton,
+  featureHighlightBox,
+  testimonialBox,
+} from "./email-templates"
 
 dotenv.config()
 
@@ -26,104 +43,116 @@ interface DraftRetentionEmailData {
 }
 
 export async function checkAndSendRetentionEmails(force: boolean = false) {
-  logger.info(`[checkAndSendRetentionEmails] Starting retention email check${force ? ' (FORCE MODE)' : ''}`)
-  
+  logger.info(
+    `[checkAndSendRetentionEmails] Starting retention email check${force ? " (FORCE MODE)" : ""}`,
+  )
+
   try {
     // Check for two types of retention scenarios
     let totalSuccessCount = 0
     let totalErrorCount = 0
     let totalUsersContacted = 0
-    
+
     // 1. Find users who created account 5+ days ago and have not created any agents
     const fiveDaysAgo = new Date()
     fiveDaysAgo.setDate(fiveDaysAgo.getDate() - 5)
-    
-    const userQuery = force 
+
+    const userQuery = force
       ? {
           where: and(
             // In force mode, just check for valid emails
             isNotNull(usersTable.email),
-            ne(usersTable.email, '')
-          )
+            ne(usersTable.email, ""),
+          ),
         }
       : {
           where: and(
             lte(usersTable.createdAt, fiveDaysAgo),
             // Exclude users who have opted out or have invalid emails
             isNotNull(usersTable.email),
-            ne(usersTable.email, '')
-          )
+            ne(usersTable.email, ""),
+          ),
         }
-    
+
     const allUsers = await db.query.usersTable.findMany({
       ...userQuery,
       with: {
-        agents: true
-      }
+        agents: true,
+      },
     })
-    
+
     logger.info(`[checkAndSendRetentionEmails] Total users found: ${allUsers.length}`)
-    
-    const usersWithoutAgents = allUsers.filter(user => {
+
+    const usersWithoutAgents = allUsers
+      .filter((user) => {
         // In force mode, include all users with valid emails
         if (force) {
-          const hasValidEmail = user.email && user.email.includes('@')
+          const hasValidEmail = user.email && user.email.includes("@")
           if (!hasValidEmail) {
-            logger.info(`[checkAndSendRetentionEmails] Skipping user ${user.id} - invalid email in force mode`)
+            logger.info(
+              `[checkAndSendRetentionEmails] Skipping user ${user.id} - invalid email in force mode`,
+            )
           }
           return hasValidEmail
         }
         // Filter out users who already have agents
-        if ('agents' in user && user.agents && Array.isArray(user.agents) && user.agents.length > 0) return false
+        if ("agents" in user && user.agents && Array.isArray(user.agents) && user.agents.length > 0)
+          return false
         // Filter out users without valid email
-        if (!user.email || !user.email.includes('@')) return false
+        if (!user.email || !user.email.includes("@")) return false
         return true
       })
-        .map(user => ({
-          id: user.id,
-          email: user.email,
-          fullName: user.fullName,
-          createdAt: user.createdAt,
-          emailPreferences: user.emailPreferences,
-          unsubscribeToken: user.unsubscribeToken
-        }))
-    
-    logger.info(`[checkAndSendRetentionEmails] Found ${usersWithoutAgents.length} users without agents${force ? ' (in force mode)' : ''}`)
-    
+      .map((user) => ({
+        id: user.id,
+        email: user.email,
+        fullName: user.fullName,
+        createdAt: user.createdAt,
+        emailPreferences: user.emailPreferences,
+        unsubscribeToken: user.unsubscribeToken,
+      }))
+
+    logger.info(
+      `[checkAndSendRetentionEmails] Found ${usersWithoutAgents.length} users without agents${force ? " (in force mode)" : ""}`,
+    )
+
     // Send emails to users without agents
     for (const user of usersWithoutAgents) {
       // Check email preferences (skip in force mode)
       if (!force) {
-        const emailPrefs = user.emailPreferences as any || { retention: true }
+        const emailPrefs = (user.emailPreferences as any) || { retention: true }
         if (!emailPrefs.retention) {
-          logger.info(`[checkAndSendRetentionEmails] Skipping user ${user.id} - opted out of retention emails`)
+          logger.info(
+            `[checkAndSendRetentionEmails] Skipping user ${user.id} - opted out of retention emails`,
+          )
           continue
         }
       }
-      
+
       // Check if we've already sent this retention email recently (skip in force mode)
       if (!force) {
         const sevenDaysAgo = new Date()
         sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7)
-        
+
         const existingEmail = await db.query.retentionEmailsTable.findFirst({
           where: and(
             eq(retentionEmailsTable.userId, user.id),
             eq(retentionEmailsTable.emailType, "no_agent_5_days"),
-            gte(retentionEmailsTable.sentAt, sevenDaysAgo)
-          )
+            gte(retentionEmailsTable.sentAt, sevenDaysAgo),
+          ),
         })
-        
+
         if (existingEmail) {
-          logger.info(`[checkAndSendRetentionEmails] Skipping user ${user.id} - already sent no_agent_5_days email within last 7 days`)
+          logger.info(
+            `[checkAndSendRetentionEmails] Skipping user ${user.id} - already sent no_agent_5_days email within last 7 days`,
+          )
           continue
         }
       }
-      
+
       const daysSinceSignup = Math.floor(
-        (Date.now() - new Date(user.createdAt).getTime()) / (1000 * 60 * 60 * 24)
+        (Date.now() - new Date(user.createdAt).getTime()) / (1000 * 60 * 60 * 24),
       )
-      
+
       try {
         const result = await sendRetentionEmail({
           userId: user.id,
@@ -132,7 +161,7 @@ export async function checkAndSendRetentionEmails(force: boolean = false) {
           daysSinceSignup,
           unsubscribeToken: user.unsubscribeToken || undefined,
         })
-        
+
         if (result.success) {
           totalSuccessCount++
         } else {
@@ -144,24 +173,19 @@ export async function checkAndSendRetentionEmails(force: boolean = false) {
         totalErrorCount++
         totalUsersContacted++
       }
-      
+
       // Add small delay between emails to avoid rate limiting
-      await new Promise(resolve => setTimeout(resolve, 100))
+      await new Promise((resolve) => setTimeout(resolve, 100))
     }
-    
+
     // 2. Find agents that are still in draft status and created 3+ days ago
     const threeDaysAgo = new Date()
     threeDaysAgo.setDate(threeDaysAgo.getDate() - 3)
-    
+
     const draftQuery = force
-      ? and(
-          eq(agentsTable.isDraft, true)
-        )
-      : and(
-          eq(agentsTable.isDraft, true),
-          lte(agentsTable.createdAt, threeDaysAgo)
-        )
-    
+      ? and(eq(agentsTable.isDraft, true))
+      : and(eq(agentsTable.isDraft, true), lte(agentsTable.createdAt, threeDaysAgo))
+
     const incompleteDrafts = await db
       .select({
         id: agentsTable.id,
@@ -176,48 +200,52 @@ export async function checkAndSendRetentionEmails(force: boolean = false) {
       .from(agentsTable)
       .innerJoin(usersTable, eq(agentsTable.userId, usersTable.id))
       .where(draftQuery)
-    
+
     logger.info(`[checkAndSendRetentionEmails] Found ${incompleteDrafts.length} incomplete drafts`)
-    
+
     // Send emails for incomplete drafts
     for (const draft of incompleteDrafts) {
       if (!draft.user) continue
-      
+
       const user = draft.user // TypeScript now knows user is not null
-      
+
       // Check email preferences - get from database as the join might not include it
       const fullUser = await db.query.usersTable.findFirst({
-        where: eq(usersTable.id, user.id)
+        where: eq(usersTable.id, user.id),
       })
-      
-      const emailPrefs = fullUser?.emailPreferences as any || { retention: true }
+
+      const emailPrefs = (fullUser?.emailPreferences as any) || { retention: true }
       const unsubscribeToken = fullUser?.unsubscribeToken
-      
+
       // Check email preferences (skip in force mode)
       if (!force && !emailPrefs.retention) {
-        logger.info(`[checkAndSendRetentionEmails] Skipping user ${user.id} - opted out of retention emails`)
+        logger.info(
+          `[checkAndSendRetentionEmails] Skipping user ${user.id} - opted out of retention emails`,
+        )
         continue
       }
-      
+
       // Check if we've already sent a draft reminder for this user recently (skip in force mode)
       if (!force) {
         const sevenDaysAgo = new Date()
         sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7)
-        
+
         const existingEmail = await db.query.retentionEmailsTable.findFirst({
           where: and(
             eq(retentionEmailsTable.userId, user.id),
             eq(retentionEmailsTable.emailType, "draft_incomplete_3_days"),
-            gte(retentionEmailsTable.sentAt, sevenDaysAgo)
-          )
+            gte(retentionEmailsTable.sentAt, sevenDaysAgo),
+          ),
         })
-        
+
         if (existingEmail) {
-          logger.info(`[checkAndSendRetentionEmails] Skipping user ${user.id} - already sent draft_incomplete_3_days email within last 7 days`)
+          logger.info(
+            `[checkAndSendRetentionEmails] Skipping user ${user.id} - already sent draft_incomplete_3_days email within last 7 days`,
+          )
           continue
         }
       }
-      
+
       try {
         const result = await sendDraftRetentionEmail({
           userId: user.id,
@@ -225,10 +253,12 @@ export async function checkAndSendRetentionEmails(force: boolean = false) {
           fullName: formatFirstName(user.fullName),
           agentName: draft.name,
           agentId: draft.id,
-          daysAgo: Math.floor((Date.now() - new Date(draft.createdAt).getTime()) / (1000 * 60 * 60 * 24)),
+          daysAgo: Math.floor(
+            (Date.now() - new Date(draft.createdAt).getTime()) / (1000 * 60 * 60 * 24),
+          ),
           unsubscribeToken: unsubscribeToken || undefined,
         })
-        
+
         if (result.success) {
           totalSuccessCount++
         } else {
@@ -236,17 +266,22 @@ export async function checkAndSendRetentionEmails(force: boolean = false) {
         }
         totalUsersContacted++
       } catch (error) {
-        logger.error(`[checkAndSendRetentionEmails] Error sending draft email for agent ${draft.id}:`, error)
+        logger.error(
+          `[checkAndSendRetentionEmails] Error sending draft email for agent ${draft.id}:`,
+          error,
+        )
         totalErrorCount++
         totalUsersContacted++
       }
-      
+
       // Add small delay between emails to avoid rate limiting
-      await new Promise(resolve => setTimeout(resolve, 100))
+      await new Promise((resolve) => setTimeout(resolve, 100))
     }
-    
-    logger.info(`[checkAndSendRetentionEmails] Completed. Total Success: ${totalSuccessCount}, Total Errors: ${totalErrorCount}`)
-    
+
+    logger.info(
+      `[checkAndSendRetentionEmails] Completed. Total Success: ${totalSuccessCount}, Total Errors: ${totalErrorCount}`,
+    )
+
     return {
       success: true,
       totalUsers: totalUsersContacted,
@@ -255,7 +290,7 @@ export async function checkAndSendRetentionEmails(force: boolean = false) {
       details: {
         usersWithoutAgents: usersWithoutAgents.length,
         incompleteDrafts: incompleteDrafts.length,
-      }
+      },
     }
   } catch (error) {
     logger.error("[checkAndSendRetentionEmails] Error:", error)
@@ -304,13 +339,15 @@ async function sendRetentionEmail(data: RetentionEmailData) {
     })
 
     if (!response.ok) {
-      logger.error(`[sendRetentionEmail] Failed to send email to ${data.email}: ${response.statusText}`)
+      logger.error(
+        `[sendRetentionEmail] Failed to send email to ${data.email}: ${response.statusText}`,
+      )
       // Track failed email attempt
       await db.insert(retentionEmailsTable).values({
         userId: data.userId,
         emailType: "no_agent_5_days",
         success: false,
-        error: response.statusText
+        error: response.statusText,
       })
       return { success: false, error: `Failed to send email: ${response.statusText}` }
     }
@@ -319,7 +356,7 @@ async function sendRetentionEmail(data: RetentionEmailData) {
     await db.insert(retentionEmailsTable).values({
       userId: data.userId,
       emailType: "no_agent_5_days",
-      success: true
+      success: true,
     })
 
     logger.info(`[sendRetentionEmail] Successfully sent retention email to ${data.email}`)
@@ -332,7 +369,7 @@ async function sendRetentionEmail(data: RetentionEmailData) {
 
 function getRetentionEmailHtml(data: RetentionEmailData): string {
   const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://heysquib.com"
-  
+
   const content = `
     <h1 style="color: #1a1a1a; font-size: 28px; margin-bottom: 20px;">
       Hey ${escape(data.fullName)}, Your AI Agents Are Waiting! 🤖
@@ -345,7 +382,7 @@ function getRetentionEmailHtml(data: RetentionEmailData): string {
     
     ${alertBox(
       "<strong>💡 Did you know?</strong> Most Squib users see their first AI-generated post within <strong>10 minutes</strong> of creating an agent. That's faster than making a cup of coffee!",
-      'info'
+      "info",
     )}
     
     <h2 style="color: #1a1a1a; font-size: 22px; margin: 30px 0 20px 0;">
@@ -353,9 +390,24 @@ function getRetentionEmailHtml(data: RetentionEmailData): string {
     </h2>
     
     ${featureHighlightBox([
-      { icon: '✨', title: 'Save 10+ Hours Per Week', description: 'Your AI agents create engaging content while you focus on what matters most - growing your business.' },
-      { icon: '📈', title: 'Grow Your Audience 3x Faster', description: 'Consistent, high-quality posts that resonate with your audience and attract new followers.' },
-      { icon: '🎯', title: 'Never Miss a Trend Again', description: 'Your agents stay on top of what\'s happening in your industry and engage at the perfect time.' }
+      {
+        icon: "✨",
+        title: "Save 10+ Hours Per Week",
+        description:
+          "Your AI agents create engaging content while you focus on what matters most - growing your business.",
+      },
+      {
+        icon: "📈",
+        title: "Grow Your Audience 3x Faster",
+        description:
+          "Consistent, high-quality posts that resonate with your audience and attract new followers.",
+      },
+      {
+        icon: "🎯",
+        title: "Never Miss a Trend Again",
+        description:
+          "Your agents stay on top of what's happening in your industry and engage at the perfect time.",
+      },
     ])}
     
     <div style="background-color: #ede9fe; border-radius: 8px; padding: 20px; margin: 25px 0; text-align: center;">
@@ -377,12 +429,12 @@ function getRetentionEmailHtml(data: RetentionEmailData): string {
     
     ${testimonialBox(
       "I went from spending 2 hours daily on social media to just 15 minutes a week. My engagement has tripled!",
-      "Sarah, Marketing Consultant"
+      "Sarah, Marketing Consultant",
     )}
     
     ${testimonialBox(
       "Squib's AI agents understand my voice perfectly. It's like having a clone that knows exactly what to post.",
-      "Michael, Startup Founder"
+      "Michael, Startup Founder",
     )}
     
     <p style="color: #1a1a1a; font-size: 16px; line-height: 1.6; margin-top: 30px;">
@@ -390,23 +442,23 @@ function getRetentionEmailHtml(data: RetentionEmailData): string {
       guide you through creating your first agent.
     </p>
     
-    ${ctaButton('Start My Free Trial', `${appUrl}/dashboard/agents/new`, 'secondary')}
+    ${ctaButton("Start My Free Trial", `${appUrl}/dashboard/agents/new`, "secondary")}
     
     <p style="color: #6b7280; font-size: 14px; text-align: center; margin-top: 30px;">
       Don't let another day pass without AI on your side!<br>
       Matt & The Squib Team
     </p>
   `
-  
+
   return baseEmailTemplate({
     appUrl,
     title: "Your AI Agents Are Waiting",
     content,
     footerLinks: [
-      { text: 'heysquib.com', url: 'https://heysquib.com' },
-      { text: 'Manage email settings', url: `${appUrl}/dashboard/settings/account` }
+      { text: "heysquib.com", url: "https://heysquib.com" },
+      { text: "Manage email settings", url: `${appUrl}/dashboard/settings/account` },
     ],
-    unsubscribeUrl: `${appUrl}/unsubscribe?userId=${data.userId}&email=${encodeURIComponent(data.email)}`
+    unsubscribeUrl: `${appUrl}/unsubscribe?userId=${data.userId}&email=${encodeURIComponent(data.email)}`,
   })
 }
 
@@ -448,13 +500,15 @@ async function sendDraftRetentionEmail(data: DraftRetentionEmailData) {
     })
 
     if (!response.ok) {
-      logger.error(`[sendDraftRetentionEmail] Failed to send email to ${data.email}: ${response.statusText}`)
+      logger.error(
+        `[sendDraftRetentionEmail] Failed to send email to ${data.email}: ${response.statusText}`,
+      )
       // Track failed email attempt
       await db.insert(retentionEmailsTable).values({
         userId: data.userId,
         emailType: "draft_incomplete_3_days",
         success: false,
-        error: response.statusText
+        error: response.statusText,
       })
       return { success: false, error: `Failed to send email: ${response.statusText}` }
     }
@@ -463,10 +517,12 @@ async function sendDraftRetentionEmail(data: DraftRetentionEmailData) {
     await db.insert(retentionEmailsTable).values({
       userId: data.userId,
       emailType: "draft_incomplete_3_days",
-      success: true
+      success: true,
     })
 
-    logger.info(`[sendDraftRetentionEmail] Successfully sent draft retention email to ${data.email}`)
+    logger.info(
+      `[sendDraftRetentionEmail] Successfully sent draft retention email to ${data.email}`,
+    )
     return { success: true }
   } catch (error) {
     logger.error("[sendDraftRetentionEmail] Error:", error)
@@ -476,7 +532,7 @@ async function sendDraftRetentionEmail(data: DraftRetentionEmailData) {
 
 function getDraftRetentionEmailHtml(data: DraftRetentionEmailData): string {
   const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://heysquib.com"
-  
+
   return `
     <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #1a1a1a;">
       <div style="text-align: left; margin-bottom: 30px;">

@@ -1,20 +1,20 @@
 import {
   AlertDialog,
+  AlertDialogCancel,
   AlertDialogContent,
-  AlertDialogHeader,
-  AlertDialogTitle,
   AlertDialogDescription,
   AlertDialogFooter,
-  AlertDialogCancel,
+  AlertDialogHeader,
+  AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { deleteCredential } from "@/mutations/user/deleteCredential"
 import { toast } from "@/utils/toast"
-import { credentialsTable, InferSelectModel, agentsTable } from "@squib/db"
-import { TrashIcon, AlertCircle } from "lucide-react"
-import React, { useState, useEffect } from "react"
-import { Badge } from "@/components/ui/badge"
+import { agentsTable, credentialsTable, InferSelectModel } from "@squib/db"
+import { AlertCircle, TrashIcon } from "lucide-react"
+import React, { useState } from "react"
 
 export default function DeleteCredentialDialog({
   credId,
@@ -27,11 +27,11 @@ export default function DeleteCredentialDialog({
 }) {
   const [isOpen, setIsOpen] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
-  
+
   // Find agents using this credential
-  const affectedAgents = agents.filter(agent => agent.credentialsId === credId)
-  const runningAgents = affectedAgents.filter(agent => agent.status === "running")
-  
+  const affectedAgents = agents.filter((agent) => agent.credentialsId === credId)
+  const runningAgents = affectedAgents.filter((agent) => agent.status === "running")
+
   const handleDelete = async () => {
     setIsLoading(true)
     const { error } = await deleteCredential(credId)
@@ -53,7 +53,12 @@ export default function DeleteCredentialDialog({
   return (
     <AlertDialog open={isOpen} onOpenChange={setIsOpen}>
       <AlertDialogTrigger asChild>
-        <Button size="sm" variant="destructive" disabled={isLoading} className="h-9 min-w-[100px] gap-1">
+        <Button
+          size="sm"
+          variant="destructive"
+          disabled={isLoading}
+          className="h-9 min-w-[100px] gap-1"
+        >
           <TrashIcon className="h-3.5 w-3.5" />
           Remove
         </Button>
@@ -63,30 +68,35 @@ export default function DeleteCredentialDialog({
           <AlertDialogTitle>Delete Credential</AlertDialogTitle>
           <AlertDialogDescription className="space-y-3">
             <p>This will delete the credentials, not the agent. This action cannot be undone.</p>
-            
+
             {affectedAgents.length > 0 && (
-              <div className="rounded-lg bg-destructive/10 p-3 space-y-2">
-                <div className="flex items-center gap-2 text-destructive">
+              <div className="bg-destructive/10 space-y-2 rounded-lg p-3">
+                <div className="text-destructive flex items-center gap-2">
                   <AlertCircle className="h-4 w-4" />
                   <span className="font-medium">
-                    {affectedAgents.length} agent{affectedAgents.length > 1 ? 's' : ''} will be affected
+                    {affectedAgents.length} agent{affectedAgents.length > 1 ? "s" : ""} will be
+                    affected
                   </span>
                 </div>
-                
+
                 <div className="space-y-1">
-                  {affectedAgents.map(agent => (
+                  {affectedAgents.map((agent) => (
                     <div key={agent.id} className="flex items-center justify-between text-sm">
                       <span className="text-muted-foreground">{agent.name}</span>
-                      <Badge variant={agent.status === "running" ? "destructive" : "secondary"} className="text-xs">
+                      <Badge
+                        variant={agent.status === "running" ? "destructive" : "secondary"}
+                        className="text-xs"
+                      >
                         {agent.status}
                       </Badge>
                     </div>
                   ))}
                 </div>
-                
+
                 {runningAgents.length > 0 && (
-                  <p className="text-sm text-destructive mt-2">
-                    {runningAgents.length} running agent{runningAgents.length > 1 ? 's' : ''} will be stopped automatically.
+                  <p className="text-destructive mt-2 text-sm">
+                    {runningAgents.length} running agent{runningAgents.length > 1 ? "s" : ""} will
+                    be stopped automatically.
                   </p>
                 )}
               </div>

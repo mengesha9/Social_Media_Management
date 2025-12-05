@@ -1,8 +1,5 @@
 "use client"
 
-import { useState, useMemo } from "react"
-import { useAgentAnalytics } from "../../analytics-provider"
-import AnalyticsChart from "./analytics-chart"
 import {
   Select,
   SelectContent,
@@ -10,6 +7,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
+import { useMemo, useState } from "react"
+import { useAgentAnalytics } from "../../analytics-provider"
+import AnalyticsChart from "./analytics-chart"
 
 type TimeRange = "1week" | "2weeks" | "1month"
 
@@ -101,10 +101,12 @@ export default function AgentAnalytics() {
 
   return (
     <div className="space-y-4 p-2 sm:p-4">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-col">
-          <h2 className="text-lg sm:text-xl font-medium">Agent Analytics</h2>
-          <p className="text-muted-foreground text-xs sm:text-sm">Analytics are updated every 6 hours.</p>
+          <h2 className="text-lg font-medium sm:text-xl">Agent Analytics</h2>
+          <p className="text-muted-foreground text-xs sm:text-sm">
+            Analytics are updated every 6 hours.
+          </p>
         </div>
         <Select value={timeRange} onValueChange={(value) => setTimeRange(value as TimeRange)}>
           <SelectTrigger className="w-full sm:w-[180px]">
@@ -129,7 +131,7 @@ export default function AgentAnalytics() {
         />
 
         {/* Other metrics in grid - single column on mobile */}
-        <div className="grid gap-3 sm:gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
           <AnalyticsChart
             title="Posts Sent"
             description="Number of posts created"

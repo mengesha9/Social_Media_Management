@@ -5,10 +5,7 @@ declare module "typewriter-effect/dist/core" {
     deleteAll(speed?: number): Typewriter
     deleteChars(count: number): Typewriter
     pauseFor(milliseconds: number): Typewriter
-    callFunction(
-      callback: () => void,
-      thisArg?: Record<string, unknown>
-    ): Typewriter
+    callFunction(callback: () => void, thisArg?: Record<string, unknown>): Typewriter
     start(): Typewriter
     stop(): Typewriter
   }

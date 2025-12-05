@@ -1,9 +1,9 @@
-import React, { useRef, useState } from "react"
-import { Input } from "./input"
-import { Button } from "./button"
 import { PlusIcon, XIcon } from "lucide-react"
+import React, { useRef, useState } from "react"
 import { FieldError, Merge } from "react-hook-form"
 import { z } from "zod"
+import { Button } from "./button"
+import { Input } from "./input"
 
 // make this turn any url into the base and 1 path, if more paths, add ...
 // example: https://www.google.com/search?q=hello -> google.com/search

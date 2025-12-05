@@ -4,7 +4,7 @@ import { AGENT_START_FEEDBACK_REFINEMENT_URL } from "@/constants/api"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { fetchWithAuthServer } from "@/lib/fetches/fetchWithAuthServer"
 import { fullFeedbackSchema } from "@/schemas/onboarding/feedback-schemas"
-import { db, eq, onboardingTable, InferSelectModel } from "@squib/db"
+import { db, eq, InferSelectModel, onboardingTable } from "@squib/db"
 import logger from "@squib/logger"
 import z from "zod"
 
@@ -87,9 +87,13 @@ export default async function startFeedbackRefinement(
     // Find the onboarding record for this specific agent
     const currentOnboarding = Array.isArray(user.onboarding)
       ? agentId
-        ? user.onboarding.find((o: InferSelectModel<typeof onboardingTable>) => o.agentId === agentId)
-        : user.onboarding.find((o: InferSelectModel<typeof onboardingTable>) => o.characterId && o.generationStatus !== "completed") ||
-          user.onboarding[0]
+        ? user.onboarding.find(
+            (o: InferSelectModel<typeof onboardingTable>) => o.agentId === agentId,
+          )
+        : user.onboarding.find(
+            (o: InferSelectModel<typeof onboardingTable>) =>
+              o.characterId && o.generationStatus !== "completed",
+          ) || user.onboarding[0]
       : user.onboarding
 
     if (!currentOnboarding) {
@@ -129,7 +133,7 @@ export default async function startFeedbackRefinement(
     return { success: true }
   } catch (error) {
     const { data: userData } = await getUserInfo().catch(() => ({ data: null }))
-    
+
     logger.error("Failed to start feedback refinement", {
       context: "startFeedbackRefinement",
       userId: userData?.id || "unknown",
@@ -137,9 +141,9 @@ export default async function startFeedbackRefinement(
       agentId: agentId || "not-provided",
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
     })
-    
+
     return { error: "Failed to start feedback refinement" }
   }
 }

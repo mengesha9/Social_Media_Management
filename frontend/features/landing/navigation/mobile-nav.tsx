@@ -1,10 +1,10 @@
 "use client"
 
+import AnimatedHamburger from "@/components/custom/animated-hamburger"
+import SquibIcon from "@/components/interface/squib-icon"
 import Link from "next/link"
 import { useRef, useState } from "react"
 import HeaderButton from "../ui/header-button"
-import AnimatedHamburger from "@/components/custom/animated-hamburger"
-import SquibIcon from "@/components/interface/squib-icon"
 
 export default function MobileNav({ children }: { children: React.ReactNode }) {
   const [isOpen, setIsOpen] = useState(false)

@@ -1,5 +1,5 @@
-import { getPrivateEnv } from "./getPrivateEnv"
 import { formatFirstName } from "./formatFirstName"
+import { getPrivateEnv } from "./getPrivateEnv"
 
 interface UserData {
   id: string
@@ -7,7 +7,9 @@ interface UserData {
   fullName: string | null
 }
 
-export async function sendVerificationEmailOnSignup(user: UserData): Promise<{ success: boolean; error?: string }> {
+export async function sendVerificationEmailOnSignup(
+  user: UserData,
+): Promise<{ success: boolean; error?: string }> {
   try {
     const SENDGRID_KEY = getPrivateEnv("SENDGRID_API_KEY")
     const APP_URL = getPrivateEnv("NEXT_PUBLIC_APP_URL") || "https://heysquib.com"

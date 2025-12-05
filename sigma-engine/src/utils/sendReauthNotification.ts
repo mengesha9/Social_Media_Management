@@ -9,7 +9,7 @@ export async function sendReauthNotification(
   platform: Platform,
   type: ReauthEmailType,
   reason?: string,
-  timeRemaining?: string
+  timeRemaining?: string,
 ): Promise<void> {
   try {
     const expressApiUrl = process.env.EXPRESS_API_URL
@@ -20,8 +20,6 @@ export async function sendReauthNotification(
     }
 
     const apiUrl = `${expressApiUrl}/notifications/send-reauth-email`
-    
-
 
     const response = await fetch(apiUrl, {
       method: "POST",
@@ -79,4 +77,3 @@ export async function sendReauthNotification(
     // Don't throw - email notification failure shouldn't break OAuth failure handling
   }
 }
-

@@ -1,3 +1,5 @@
+import SignoutButton from "@/components/custom/sign-out-button"
+import SquibIcon from "@/components/interface/squib-icon"
 import { buttonVariants } from "@/components/ui/button"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import "@/styles/auth-styles.css"
@@ -5,8 +7,6 @@ import { cn } from "@/utils/ui/utils"
 import { ArrowLeftIcon } from "lucide-react"
 import Link from "next/link"
 import React from "react"
-import SquibIcon from "@/components/interface/squib-icon"
-import SignoutButton from "@/components/custom/sign-out-button"
 
 type AuthRoute =
   | "sign-in"
@@ -22,36 +22,32 @@ interface AuthPageWrapperProps {
   backHref?: string
 }
 
-const PAGE_CONTENT: Record<AuthRoute, { title: string; description: string }> =
-  {
-    "sign-in": {
-      title: "Log in to your account",
-      description: "Start your journey with Persona by Squib",
-    },
-    "sign-up": {
-      title: "Create an account",
-      description: "Start your journey with Persona by Squib",
-    },
-    "forgot-password": {
-      title: "Forgot your password",
-      description:
-        "Enter your email and we'll send you a link to reset your password",
-    },
-    checkout: {
-      title: "Welcome to Persona by Squib!",
-      description:
-        "Checkout now to get instant access to our platform or schedule a demo.",
-    },
-    "update-password": {
-      title: "Update Password",
-      description:
-        "Enter your new password and confirm it to update your password",
-    },
-    "reset-password": {
-      title: "Reset Password",
-      description: "Enter your new password to complete the reset process",
-    },
-  }
+const PAGE_CONTENT: Record<AuthRoute, { title: string; description: string }> = {
+  "sign-in": {
+    title: "Log in to your account",
+    description: "Start your journey with Persona by Squib",
+  },
+  "sign-up": {
+    title: "Create an account",
+    description: "Start your journey with Persona by Squib",
+  },
+  "forgot-password": {
+    title: "Forgot your password",
+    description: "Enter your email and we'll send you a link to reset your password",
+  },
+  checkout: {
+    title: "Welcome to Persona by Squib!",
+    description: "Checkout now to get instant access to our platform or schedule a demo.",
+  },
+  "update-password": {
+    title: "Update Password",
+    description: "Enter your new password and confirm it to update your password",
+  },
+  "reset-password": {
+    title: "Reset Password",
+    description: "Enter your new password to complete the reset process",
+  },
+}
 
 export default function AuthPageWrapper({
   currentRoute,
@@ -83,10 +79,7 @@ export default function AuthPageWrapper({
               <p className="text-sm">Don&apos;t have an account?</p>
               <Link
                 href="/accounts/sign-up"
-                className={cn(
-                  buttonVariants({ variant: "link" }),
-                  "p-0 text-sm"
-                )}
+                className={cn(buttonVariants({ variant: "link" }), "p-0 text-sm")}
               >
                 Sign up
               </Link>
@@ -97,10 +90,7 @@ export default function AuthPageWrapper({
               <p className="text-sm">Already have an account?</p>
               <Link
                 href="/accounts/sign-in"
-                className={cn(
-                  buttonVariants({ variant: "link" }),
-                  "p-0 text-sm"
-                )}
+                className={cn(buttonVariants({ variant: "link" }), "p-0 text-sm")}
               >
                 Log in
               </Link>
@@ -112,18 +102,11 @@ export default function AuthPageWrapper({
 
       <div className="mx-auto mt-24 flex w-full flex-col items-center gap-4 sm:max-w-[320px]">
         <div className="flex flex-col items-center gap-2">
-          <h3 className="text-center text-2xl font-semibold">
-            {pageContent.title}
-          </h3>
-          <p className="text-muted-foreground text-center text-base">
-            {pageContent.description}
-          </p>
+          <h3 className="text-center text-2xl font-semibold">{pageContent.title}</h3>
+          <p className="text-muted-foreground text-center text-base">{pageContent.description}</p>
         </div>
         {(currentRoute === "sign-in" || currentRoute === "sign-up") && (
-          <Tabs
-            defaultValue={currentRoute}
-            className="flex w-full flex-col gap-4"
-          >
+          <Tabs defaultValue={currentRoute} className="flex w-full flex-col gap-4">
             <TabsList className="grid w-full grid-cols-2">
               <TabsTrigger value="sign-up" asChild>
                 <Link href="/accounts/sign-up">Sign up</Link>
@@ -135,8 +118,7 @@ export default function AuthPageWrapper({
             {children}
           </Tabs>
         )}
-        {!(currentRoute === "sign-in" || currentRoute === "sign-up") &&
-          children}
+        {!(currentRoute === "sign-in" || currentRoute === "sign-up") && children}
       </div>
 
       <div className="auth-gradient-grid absolute top-0 left-0 h-screen w-screen" />

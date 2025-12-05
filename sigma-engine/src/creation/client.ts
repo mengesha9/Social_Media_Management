@@ -1,39 +1,39 @@
 import {
-  InferSelectModel,
-  onboardingTable,
-  db,
-  eq,
-  and,
-  MessageExample,
-  charactersTable,
-  ProgressData,
   agentsTable,
-  postFeedbackDisplayTable,
+  and,
   BusinessFile,
-  memoriesTable,
+  charactersTable,
+  db,
   documentUploadsTable,
+  eq,
+  InferSelectModel,
+  memoriesTable,
+  MessageExample,
+  onboardingTable,
+  postFeedbackDisplayTable,
+  ProgressData,
 } from "@squib/db"
-import { ScrapeResult, TwitterScrapingFetchClient } from "./twitter-fetch"
-import { startGettingLinkedinProfile } from "../platforms/linkedin/utils"
+import callLLM from "@squib/llm"
 import logger from "@squib/logger"
+import { z } from "zod"
 import { ScrapedLinkedInProfile, ScrapedLinkedInTimeline } from "../platforms/linkedin/types"
-import generateTopics from "./generateProperties/topic"
-import generateBio from "./generateProperties/bio"
-import generateLore from "./generateProperties/lore"
-import generateKnowledge from "./generateProperties/knowledge"
-import generatePostExamples from "./generateProperties/postExamples"
-import generateMessageExamples from "./generateProperties/messageExamples"
-import generateStyle from "./generateProperties/style"
+import { startGettingLinkedinProfile } from "../platforms/linkedin/utils"
+import { getSupabase } from "../utils/getSupabase"
+import { CreationPostGenerationService } from "./CreationPostGenerationService"
 import generateAdjectives from "./generateProperties/adjectives"
+import generateBio from "./generateProperties/bio"
+import generateKnowledge from "./generateProperties/knowledge"
+import generateLore from "./generateProperties/lore"
+import generateMessageExamples from "./generateProperties/messageExamples"
+import generatePostExamples from "./generateProperties/postExamples"
+import generateStyle from "./generateProperties/style"
 import generateSystem from "./generateProperties/system"
-import removeRedundancy from "./validation/removeRedundancy"
-import ensureCharacterFile from "./validation/ensureCharacterFile"
+import generateTopics from "./generateProperties/topic"
 import { CharacterRefinement } from "./refinement"
 import { filterScrapedTweets } from "./tweet-filter"
-import { CreationPostGenerationService } from "./CreationPostGenerationService"
-import { getSupabase } from "../utils/getSupabase"
-import callLLM from "@squib/llm"
-import { z } from "zod"
+import { ScrapeResult, TwitterScrapingFetchClient } from "./twitter-fetch"
+import ensureCharacterFile from "./validation/ensureCharacterFile"
+import removeRedundancy from "./validation/removeRedundancy"
 
 export type CharacterFile = {
   system: string // the system prompt for the character
@@ -193,10 +193,8 @@ export class CreationClient {
   }
 
   async start() {
-    this.overallTimeout = setTimeout( async () => {
-      logger.error(
-        `[CreationClient] Overall timeout reached for onboarding ${this.onboarding.id}`,
-      )
+    this.overallTimeout = setTimeout(async () => {
+      logger.error(`[CreationClient] Overall timeout reached for onboarding ${this.onboarding.id}`)
       this.didTimeout = true
       await db
         .update(onboardingTable)
@@ -527,47 +525,44 @@ export class CreationClient {
         `[CreationClient] DEBUG - onboarding object keys:`,
         Object.keys(this.onboarding).join(", "),
       )
-      
+
       // Convert word-based length to character-based length (1 word ≈ 5 chars)
       // Platform-specific max lengths: Twitter=280, Reddit=40000, LinkedIn=3000
       const platform = (this.onboarding.platform as string) || "twitter"
-      const platformMaxLength =
-        platform === "twitter" ? 280 :
-        platform === "reddit" ? 40000 :
-        3000 // LinkedIn
+      const platformMaxLength = platform === "twitter" ? 280 : platform === "reddit" ? 40000 : 3000 // LinkedIn
 
       const postLengthConstraints = this.onboarding.typicalPostLength
         ? {
             min: Math.max(this.onboarding.typicalPostLength[0] * 5, 40), // At least 40 chars
-            max: Math.min(this.onboarding.typicalPostLength[1] * 5, platformMaxLength) // Respect platform limits
+            max: Math.min(this.onboarding.typicalPostLength[1] * 5, platformMaxLength), // Respect platform limits
           }
         : { min: 60, max: platformMaxLength }
 
       const replyLengthConstraints = this.onboarding.typicalReplyLength
         ? {
             min: Math.max(this.onboarding.typicalReplyLength[0] * 5, 40), // At least 40 chars
-            max: Math.min(this.onboarding.typicalReplyLength[1] * 5, platformMaxLength) // Respect platform limits
+            max: Math.min(this.onboarding.typicalReplyLength[1] * 5, platformMaxLength), // Respect platform limits
           }
         : { min: 60, max: platformMaxLength }
 
       // Safety check: ensure min <= max (should never happen now, but defensive)
       if (postLengthConstraints.min > postLengthConstraints.max) {
         logger.warn(
-          `[CreationClient] Post length constraints had min > max (${postLengthConstraints.min} > ${postLengthConstraints.max}). Using defaults.`
+          `[CreationClient] Post length constraints had min > max (${postLengthConstraints.min} > ${postLengthConstraints.max}). Using defaults.`,
         )
         postLengthConstraints.min = 60
         postLengthConstraints.max = platformMaxLength
       }
       if (replyLengthConstraints.min > replyLengthConstraints.max) {
         logger.warn(
-          `[CreationClient] Reply length constraints had min > max (${replyLengthConstraints.min} > ${replyLengthConstraints.max}). Using defaults.`
+          `[CreationClient] Reply length constraints had min > max (${replyLengthConstraints.min} > ${replyLengthConstraints.max}). Using defaults.`,
         )
         replyLengthConstraints.min = 60
         replyLengthConstraints.max = platformMaxLength
       }
 
       logger.info(
-        `[CreationClient] Post length constraints: ${postLengthConstraints.min}-${postLengthConstraints.max} characters (from ${this.onboarding.typicalPostLength?.[0] || 'default'}-${this.onboarding.typicalPostLength?.[1] || 'default'} words)`,
+        `[CreationClient] Post length constraints: ${postLengthConstraints.min}-${postLengthConstraints.max} characters (from ${this.onboarding.typicalPostLength?.[0] || "default"}-${this.onboarding.typicalPostLength?.[1] || "default"} words)`,
       )
 
       let characterFile: CharacterFile = {
@@ -739,10 +734,8 @@ export class CreationClient {
           createdAt: new Date(),
         })
         .returning({ id: charactersTable.id })
-      
-      logger.info(
-        `[CreationClient] DEBUG - Character inserted with ID: ${characterRow.id}`,
-      )
+
+      logger.info(`[CreationClient] DEBUG - Character inserted with ID: ${characterRow.id}`)
 
       if (!characterRow) {
         throw new Error("Failed to save character to database")
@@ -985,7 +978,8 @@ export class CreationClient {
       await this.updateProgress("createExamplePosts", "createExamplePosts", 0.1)
 
       const postGenerationService = new CreationPostGenerationService()
-      const platform = (this.onboarding.platform as "twitter" | "linkedin" | "reddit" | undefined) || "twitter"
+      const platform =
+        (this.onboarding.platform as "twitter" | "linkedin" | "reddit" | undefined) || "twitter"
       // Reddit and Twitter get 12 example posts, LinkedIn gets 3
       const postCount = platform === "linkedin" ? 3 : 12
 
@@ -1041,7 +1035,9 @@ export class CreationClient {
     try {
       logger.info("[CreationClient] Generating Reddit target subreddits based on persona")
 
-      const bioText = Array.isArray(characterFile.bio) ? characterFile.bio.join(" ") : characterFile.bio || ""
+      const bioText = Array.isArray(characterFile.bio)
+        ? characterFile.bio.join(" ")
+        : characterFile.bio || ""
       const topicsText = characterFile.topics?.join(", ") || ""
       const knowledgeText = characterFile.knowledge?.join(", ") || ""
       const background = this.onboarding.background || ""
@@ -1093,10 +1089,10 @@ Return ONLY the subreddit names as a JSON array.`
       }
 
       // Update onboarding with generated subreddits
-      const existingInfo = this.onboarding.additionalReferencesInfo 
-        ? JSON.parse(this.onboarding.additionalReferencesInfo) 
+      const existingInfo = this.onboarding.additionalReferencesInfo
+        ? JSON.parse(this.onboarding.additionalReferencesInfo)
         : {}
-      
+
       const updatedInfo = {
         ...existingInfo,
         targetSubreddits: response.subreddits,

@@ -1,6 +1,5 @@
 import Image from "next/image"
 import Link from "next/link"
-import React from "react"
 
 const Logo = ({
   href,
@@ -45,19 +44,13 @@ const Logo = ({
   }
 
   const image =
-    type === "agent"
-      ? `/branding/internal/agent-logo.svg`
-      : `/branding/internal/logo.png`
+    type === "agent" ? `/branding/internal/agent-logo.svg` : `/branding/internal/logo.png`
 
   const defaultClasses = "w-auto h-auto rounded-md overflow-hidden"
 
   if (!href) {
     return (
-      <div
-        className={`h-fit w-fit ${className} ${
-          type === "general" && defaultClasses
-        }`}
-      >
+      <div className={`h-fit w-fit ${className} ${type === "general" && defaultClasses}`}>
         <Image
           src={image}
           alt="Logo"
@@ -72,11 +65,7 @@ const Logo = ({
 
   return (
     <Link href={href} className="cursor-pointer">
-      <div
-        className={`h-fit w-fit ${className} ${
-          type === "general" && defaultClasses
-        }`}
-      >
+      <div className={`h-fit w-fit ${className} ${type === "general" && defaultClasses}`}>
         <Image
           src={image}
           alt="Logo"

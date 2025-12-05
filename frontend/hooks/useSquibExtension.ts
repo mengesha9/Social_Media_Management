@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react"
+import { useCallback, useEffect, useState } from "react"
 
 interface TwitterCookie {
   key: string
@@ -37,7 +37,9 @@ export const useSquibExtension = (extensionId?: string) => {
   const [accounts, setAccounts] = useState<AccountInfo[]>([])
   const [isLoading, setIsLoading] = useState<boolean>(true)
   const [error, setError] = useState<string | null>(null)
-  const [isChromeBrowser] = useState(() => typeof chrome !== 'undefined' && chrome?.runtime?.sendMessage)
+  const [isChromeBrowser] = useState(
+    () => typeof chrome !== "undefined" && chrome?.runtime?.sendMessage,
+  )
   const [isTabActive, setIsTabActive] = useState<boolean>(true)
 
   // Check if extension is installed
@@ -161,8 +163,8 @@ export const useSquibExtension = (extensionId?: string) => {
       setIsTabActive(false)
     }
 
-    window.addEventListener('focus', handleFocus)
-    window.addEventListener('blur', handleBlur)
+    window.addEventListener("focus", handleFocus)
+    window.addEventListener("blur", handleBlur)
 
     // Also track visibility change
     const handleVisibilityChange = () => {
@@ -175,12 +177,12 @@ export const useSquibExtension = (extensionId?: string) => {
       }
     }
 
-    document.addEventListener('visibilitychange', handleVisibilityChange)
+    document.addEventListener("visibilitychange", handleVisibilityChange)
 
     return () => {
-      window.removeEventListener('focus', handleFocus)
-      window.removeEventListener('blur', handleBlur)
-      document.removeEventListener('visibilitychange', handleVisibilityChange)
+      window.removeEventListener("focus", handleFocus)
+      window.removeEventListener("blur", handleBlur)
+      document.removeEventListener("visibilitychange", handleVisibilityChange)
     }
   }, [checkExtension])
 

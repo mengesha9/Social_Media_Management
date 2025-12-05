@@ -1,10 +1,10 @@
 import { InferSelectModel, charactersTable } from "@squib/db"
-import { FullTwitterAgent } from "../../../types/agent"
-import { getMemoryInstructions } from "./memory-instructions"
-import { getStyleAndStructureInstructions } from "./style-and-structure"
-import { getPromptTemplate } from "./prompt-template"
 import logger from "@squib/logger"
 import { KnowledgeSnippet } from "../../../knowledge/KnowledgeBaseAdapter"
+import { FullTwitterAgent } from "../../../types/agent"
+import { getMemoryInstructions } from "./memory-instructions"
+import { getPromptTemplate } from "./prompt-template"
+import { getStyleAndStructureInstructions } from "./style-and-structure"
 
 /**
  * Parameters for Twitter post generation V3
@@ -29,12 +29,12 @@ export interface PostGenerationPromptV3Params {
 
 /**
  * Build enhanced post generation prompt V3 for Twitter
- * 
+ *
  * This is the main orchestrator that coordinates all V3 modules:
  * 1. Memory consolidation (retrieves and consolidates memories via LLM)
  * 2. Style generation (selects and consolidates structures/moods via LLM)
  * 3. Prompt assembly (creates final prompt with all components)
- * 
+ *
  * Key improvements over V2:
  * - Modular architecture (easier to maintain and extend)
  * - LLM-based memory consolidation (reduces tokens, improves signal)
@@ -53,25 +53,24 @@ export async function buildEnhancedPostGenerationPromptV3(
     logger.info("🚀 TWITTER V3 POST GENERATION STARTED")
     logger.info("=".repeat(80))
     logger.info(`   Character: ${params.character.name}`)
-    logger.info(`   Topic: ${params.selectedTopic || 'any'}`)
-    logger.info(`   Adjective: ${params.selectedAdjective || 'any'}`)
-    logger.info(`   User Content: ${params.userContent ? `"${params.userContent.substring(0, 50)}..."` : 'none'}`)
-    logger.info(`   Ephemeral Context: ${params.ephemeralContext ? `"${params.ephemeralContext.substring(0, 50)}..."` : 'none'}`)
-    logger.info(`   Image Context: ${params.imageContext ? 'YES' : 'NO'}`)
+    logger.info(`   Topic: ${params.selectedTopic || "any"}`)
+    logger.info(`   Adjective: ${params.selectedAdjective || "any"}`)
+    logger.info(
+      `   User Content: ${params.userContent ? `"${params.userContent.substring(0, 50)}..."` : "none"}`,
+    )
+    logger.info(
+      `   Ephemeral Context: ${params.ephemeralContext ? `"${params.ephemeralContext.substring(0, 50)}..."` : "none"}`,
+    )
+    logger.info(`   Image Context: ${params.imageContext ? "YES" : "NO"}`)
     logger.info(`   Length: ${minLength}-${maxLength} chars`)
     logger.info("=".repeat(80))
 
     // Execute memory and style generation in parallel (key performance optimization)
     const [memoryInstructions, styleAndStructureInstructions] = await Promise.all([
-      getMemoryInstructions(
-        params.agentData,
-        params.selectedTopic,
-        params.selectedAdjective,
-        {
-          knowledgeSnippets: params.knowledgeSnippets,
-          knowledgeMode: params.knowledgeMode,
-        },
-      ),
+      getMemoryInstructions(params.agentData, params.selectedTopic, params.selectedAdjective, {
+        knowledgeSnippets: params.knowledgeSnippets,
+        knowledgeMode: params.knowledgeMode,
+      }),
       getStyleAndStructureInstructions(params.character),
     ])
 
@@ -115,5 +114,3 @@ export async function buildEnhancedPostGenerationPromptV3(
     throw error
   }
 }
-
-

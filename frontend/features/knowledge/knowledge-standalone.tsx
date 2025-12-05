@@ -1,11 +1,10 @@
 "use client"
-import React, { useState, useEffect } from "react"
-import { toast } from "@/utils/toast"
-import { Loader2Icon } from "lucide-react"
+import AnimatedLogoOutline from "@/components/interface/logo/animated-logo-outline"
 import AnalyticsProvider from "@/features/NEW_analytics/analytics-provider"
 import AgentTraining from "@/features/NEW_analytics/body/training/agent-training"
 import { AgentInfo } from "@/types/agent"
-import AnimatedLogoOutline from "@/components/interface/logo/animated-logo-outline"
+import { toast } from "@/utils/toast"
+import { useEffect, useState } from "react"
 
 interface KnowledgeStandaloneProps {
   agentId: string
@@ -14,7 +13,12 @@ interface KnowledgeStandaloneProps {
   userCharacters: any[]
 }
 
-export default function KnowledgeStandalone({ agentId, userId, userPlan = "free", userCharacters }: KnowledgeStandaloneProps) {
+export default function KnowledgeStandalone({
+  agentId,
+  userId,
+  userPlan = "free",
+  userCharacters,
+}: KnowledgeStandaloneProps) {
   const [agentData, setAgentData] = useState<any>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [chartData, setChartData] = useState<any[]>([])
@@ -24,14 +28,16 @@ export default function KnowledgeStandalone({ agentId, userId, userPlan = "free"
       try {
         setIsLoading(true)
         const [knowledgeResponse, chartResponse] = await Promise.all([
-          fetch(`/api/agent/${agentId}/knowledge-data`).then(res => res.json()),
-          fetch(`/api/agent/${agentId}/chart-data`).then(res => res.ok ? res.json() : { data: [] })
+          fetch(`/api/agent/${agentId}/knowledge-data`).then((res) => res.json()),
+          fetch(`/api/agent/${agentId}/chart-data`).then((res) =>
+            res.ok ? res.json() : { data: [] },
+          ),
         ])
-        
+
         if (knowledgeResponse.error) {
           throw new Error(knowledgeResponse.error)
         }
-        
+
         setAgentData(knowledgeResponse.agentData)
         setChartData(chartResponse.data || [])
       } catch (error) {
@@ -84,14 +90,16 @@ export default function KnowledgeStandalone({ agentId, userId, userPlan = "free"
   return (
     <AnalyticsProvider
       userInfo={userInfo as any}
-      agentInfo={agentData as AgentInfo<{
-        withSettings: true
-        withCredentials: true
-        withLogs: true
-        withCharacter: true
-        withImages: true
-        withDocuments: true
-      }>}
+      agentInfo={
+        agentData as AgentInfo<{
+          withSettings: true
+          withCredentials: true
+          withLogs: true
+          withCharacter: true
+          withImages: true
+          withDocuments: true
+        }>
+      }
       initialCharacters={agentCharacters}
       chartData={chartData}
     >

@@ -1,11 +1,11 @@
 "use client"
-import { useAgentAnalytics, AgentActionFilters } from "@/features/NEW_analytics/analytics-provider"
+import { Button } from "@/components/ui/button"
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
+import { AgentActionFilters, useAgentAnalytics } from "@/features/NEW_analytics/analytics-provider"
 import { cn } from "@/utils/ui/utils"
+import { FilterIcon } from "lucide-react"
 import React, { useMemo } from "react"
 import ActionDateFilter from "./action-date-filter"
-import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover"
-import { Button } from "@/components/ui/button"
-import { FilterIcon } from "lucide-react"
 
 const ALL_ACTION_TYPES = [
   { value: "post", label: "Posts" },
@@ -30,16 +30,16 @@ const STATUS_OPTIONS = [
 const getPlatformActionTypes = (client: string) => {
   switch (client) {
     case "twitter":
-      return ALL_ACTION_TYPES.filter(
-        (type) => ["post", "reply", "like", "repost", "quote"].includes(type.value)
+      return ALL_ACTION_TYPES.filter((type) =>
+        ["post", "reply", "like", "repost", "quote"].includes(type.value),
       )
     case "linkedin":
-      return ALL_ACTION_TYPES.filter(
-        (type) => ["post", "reply", "comment", "like", "repost", "quote"].includes(type.value)
+      return ALL_ACTION_TYPES.filter((type) =>
+        ["post", "reply", "comment", "like", "repost", "quote"].includes(type.value),
       )
     case "reddit":
-      return ALL_ACTION_TYPES.filter(
-        (type) => ["post", "comment", "upvote", "downvote"].includes(type.value)
+      return ALL_ACTION_TYPES.filter((type) =>
+        ["post", "comment", "upvote", "downvote"].includes(type.value),
       )
     default:
       return ALL_ACTION_TYPES
@@ -52,7 +52,7 @@ export default function FilterDropdown() {
 
   const platformActionTypes = useMemo(
     () => getPlatformActionTypes(agentData.client),
-    [agentData.client]
+    [agentData.client],
   )
 
   const isAllActionTypesSelected = useMemo(() => {
@@ -68,22 +68,22 @@ export default function FilterDropdown() {
   // Calculate active filter count (count filter groups, not individual filters)
   const activeFilterCount = useMemo(() => {
     let count = 0
-    
+
     // Count action type filter group (if not all selected)
     if (!isAllActionTypesSelected) {
       count += 1
     }
-    
+
     // Count status filter group (if not all selected)
     if (!isAllStatusSelected) {
       count += 1
     }
-    
+
     // Count date filter group (if any date filter is active)
     if (filters.startDate || filters.endDate) {
       count += 1
     }
-    
+
     return count
   }, [filters, isAllActionTypesSelected, isAllStatusSelected])
 
@@ -112,9 +112,10 @@ export default function FilterDropdown() {
         }
         const newActionTypes = prev.actionType.filter((type) => type !== actionType)
         const platformActionTypeValues = platformActionTypes.map((t) => t.value)
-        const allSelected = platformActionTypeValues.length === newActionTypes.length &&
+        const allSelected =
+          platformActionTypeValues.length === newActionTypes.length &&
           platformActionTypeValues.every((type) => newActionTypes.includes(type as any))
-        
+
         return {
           ...prev,
           actionType: allSelected ? platformActionTypes.map((t) => t.value as any) : newActionTypes,
@@ -122,9 +123,10 @@ export default function FilterDropdown() {
       } else {
         const newActionTypes = [...prev.actionType, actionType as any]
         const platformActionTypeValues = platformActionTypes.map((t) => t.value)
-        const allSelected = platformActionTypeValues.length === newActionTypes.length &&
+        const allSelected =
+          platformActionTypeValues.length === newActionTypes.length &&
           platformActionTypeValues.every((type) => newActionTypes.includes(type as any))
-        
+
         return {
           ...prev,
           actionType: allSelected ? platformActionTypes.map((t) => t.value as any) : newActionTypes,
@@ -158,9 +160,10 @@ export default function FilterDropdown() {
         }
         const newStatuses = prev.approvalState.filter((s) => s !== status)
         const statusValues = STATUS_OPTIONS.map((s) => s.value)
-        const allSelected = statusValues.length === newStatuses.length &&
+        const allSelected =
+          statusValues.length === newStatuses.length &&
           statusValues.every((s) => newStatuses.includes(s as any))
-        
+
         return {
           ...prev,
           approvalState: allSelected ? STATUS_OPTIONS.map((s) => s.value as any) : newStatuses,
@@ -168,9 +171,10 @@ export default function FilterDropdown() {
       } else {
         const newStatuses = [...prev.approvalState, status as any]
         const statusValues = STATUS_OPTIONS.map((s) => s.value)
-        const allSelected = statusValues.length === newStatuses.length &&
+        const allSelected =
+          statusValues.length === newStatuses.length &&
           statusValues.every((s) => newStatuses.includes(s as any))
-        
+
         return {
           ...prev,
           approvalState: allSelected ? STATUS_OPTIONS.map((s) => s.value as any) : newStatuses,
@@ -196,19 +200,18 @@ export default function FilterDropdown() {
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button
-          variant="outline"
-          className="gap-2 w-full md:w-auto"
-        >
+        <Button variant="outline" className="w-full gap-2 md:w-auto">
           <FilterIcon className="h-4 w-4" />
-          <span className="flex-1 md:flex-initial text-left md:text-center">
-            {activeFilterCount > 0 ? `${activeFilterCount} Filter${activeFilterCount !== 1 ? 's' : ''}` : 'Filters'}
+          <span className="flex-1 text-left md:flex-initial md:text-center">
+            {activeFilterCount > 0
+              ? `${activeFilterCount} Filter${activeFilterCount !== 1 ? "s" : ""}`
+              : "Filters"}
           </span>
         </Button>
       </PopoverTrigger>
-      <PopoverContent 
+      <PopoverContent
         align="end"
-        className="w-[calc(100vw-2rem)] max-w-[420px] max-h-[85vh] overflow-y-auto p-4 sm:p-6"
+        className="max-h-[85vh] w-[calc(100vw-2rem)] max-w-[420px] overflow-y-auto p-4 sm:p-6"
         side="bottom"
         sideOffset={8}
       >
@@ -216,13 +219,15 @@ export default function FilterDropdown() {
           <div className="flex items-center justify-between">
             <h3 className="text-base font-semibold">Filters</h3>
             {activeFilterCount > 0 && (
-              <span className="text-sm text-muted-foreground">{activeFilterCount} Filter{activeFilterCount !== 1 ? 's' : ''}</span>
+              <span className="text-muted-foreground text-sm">
+                {activeFilterCount} Filter{activeFilterCount !== 1 ? "s" : ""}
+              </span>
             )}
           </div>
 
           {/* 1. Action Type */}
           <div className="flex flex-col gap-2">
-            <div className="text-sm font-medium text-muted-foreground">Action Type</div>
+            <div className="text-muted-foreground text-sm font-medium">Action Type</div>
             <div className="flex flex-wrap gap-2">
               <FilterCheckboxButton
                 label="All"
@@ -242,7 +247,7 @@ export default function FilterDropdown() {
 
           {/* 2. Status */}
           <div className="flex flex-col gap-2">
-            <div className="text-sm font-medium text-muted-foreground">Status</div>
+            <div className="text-muted-foreground text-sm font-medium">Status</div>
             <div className="flex flex-wrap gap-2">
               <FilterCheckboxButton
                 label="All"
@@ -262,7 +267,7 @@ export default function FilterDropdown() {
 
           {/* 3. Date (Before/After) and 4. From (presets) */}
           <div className="flex flex-col gap-2">
-            <div className="text-sm font-medium text-muted-foreground">Date Range</div>
+            <div className="text-muted-foreground text-sm font-medium">Date Range</div>
             <ActionDateFilter
               filters={filters}
               setFilters={(filters) => setFilters(filters as AgentActionFilters)}
@@ -286,23 +291,23 @@ const FilterCheckboxButton = ({
   return (
     <div
       className={cn(
-        "flex items-center gap-2 rounded-sm border px-1.5 py-1 text-sm transition-colors duration-75 select-none cursor-pointer",
+        "flex cursor-pointer items-center gap-2 rounded-sm border px-1.5 py-1 text-sm transition-colors duration-75 select-none",
         "bg-[var(--muted)]",
         isActive
           ? "text-foreground border-[var(--primary-button-bg)]/50"
-          : "border-border hover:bg-accent text-muted-foreground hover:text-foreground"
+          : "border-border hover:bg-accent text-muted-foreground hover:text-foreground",
       )}
       onClick={onClick}
     >
-      <div className={cn(
-        "flex size-4 items-center justify-center rounded border transition-all duration-100",
-        isActive ? "border-[var(--primary-button-bg)]/50" : "border-border"
-      )}>
+      <div
+        className={cn(
+          "flex size-4 items-center justify-center rounded border transition-all duration-100",
+          isActive ? "border-[var(--primary-button-bg)]/50" : "border-border",
+        )}
+      >
         {isActive && (
           <div
-            className={cn(
-              "bg-[var(--primary-button-bg)] size-2.5 transition-all duration-100"
-            )}
+            className={cn("size-2.5 bg-[var(--primary-button-bg)] transition-all duration-100")}
           />
         )}
       </div>

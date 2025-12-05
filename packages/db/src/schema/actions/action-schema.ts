@@ -1,8 +1,8 @@
 import { jsonb, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core"
-import { agentClientEnum, actionStatusEnum, actionTypeEnum } from "../shared/enums-schema"
+import { actionStatusEnum, actionTypeEnum, agentClientEnum } from "../shared/enums-schema"
 import { agentsTable } from "../sigma/sigma-schema"
-import { Action } from "./action-types"
 import { usersTable } from "../user/user-schema"
+import { Action } from "./action-types"
 
 export const actionsTable = pgTable("actions", {
   id: uuid("id").primaryKey().notNull().defaultRandom(),

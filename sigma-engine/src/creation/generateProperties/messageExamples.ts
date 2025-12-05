@@ -1,7 +1,7 @@
-import z from "zod"
-import callLLM from "@squib/llm"
-import { CharacterFileData, GenerationError } from "../client"
 import { MessageExample } from "@squib/db"
+import callLLM from "@squib/llm"
+import z from "zod"
+import { CharacterFileData, GenerationError } from "../client"
 
 const messageExampleSchema = z.object({
   user: z.string(),

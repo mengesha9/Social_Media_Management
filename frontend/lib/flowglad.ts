@@ -1,5 +1,5 @@
-import { createFlowgladServer } from "@squib/flowglad"
 import { createClient } from "@/lib/supabase/server"
+import { createFlowgladServer } from "@squib/flowglad"
 
 async function getRequestingCustomer() {
   const supabase = await createClient()

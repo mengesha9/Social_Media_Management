@@ -3,7 +3,7 @@
 import { CREATE_NEW_CHARACTER_URL } from "@/constants/api"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { fetchWithAuthServer } from "@/lib/fetches/fetchWithAuthServer"
-import { db, eq, onboardingTable, InferSelectModel } from "@squib/db"
+import { db, eq, InferSelectModel, onboardingTable } from "@squib/db"
 
 /**
  * Triggers character regeneration after settings updates
@@ -32,7 +32,7 @@ export async function regenerateCharacter(agentId: string) {
 
     // Find the onboarding record for this agent
     const onboarding = user.onboarding.find(
-      (o: InferSelectModel<typeof onboardingTable>) => o.agentId === agentId
+      (o: InferSelectModel<typeof onboardingTable>) => o.agentId === agentId,
     )
 
     if (!onboarding) {
@@ -40,7 +40,12 @@ export async function regenerateCharacter(agentId: string) {
       return { error: "Onboarding data not found for this agent" }
     }
 
-    console.log("[REGEN] Found onboarding record:", onboarding.id, "Current status:", onboarding.generationStatus)
+    console.log(
+      "[REGEN] Found onboarding record:",
+      onboarding.id,
+      "Current status:",
+      onboarding.generationStatus,
+    )
 
     // Check if generation is already running
     if (onboarding.generationStatus === "running") {

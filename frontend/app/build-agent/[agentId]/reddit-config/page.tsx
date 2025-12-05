@@ -1,6 +1,5 @@
-import React from "react"
-import { getUserInfo } from "@/fetches/user/getUserInfo"
 import RedditConfig from "@/features/onboarding/reddit-config/reddit-config"
+import { getUserInfo } from "@/fetches/user/getUserInfo"
 
 export default async function Page({ params }: { params: Promise<{ agentId: string }> }) {
   const { agentId } = await params
@@ -14,5 +13,3 @@ export default async function Page({ params }: { params: Promise<{ agentId: stri
     </div>
   )
 }
-
-

@@ -1,4 +1,4 @@
-import { db, agentsTable, eq } from "@squib/db"
+import { agentsTable, db, eq } from "@squib/db"
 import logger from "@squib/logger"
 import { recomputeCadenceSnapshot, type AgentClient } from "./cadence-service"
 
@@ -76,4 +76,3 @@ export function stopCadenceRefreshJob() {
     logger.info("Cadence refresh cron stopped")
   }
 }
-

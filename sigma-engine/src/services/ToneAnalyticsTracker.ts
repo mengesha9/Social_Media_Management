@@ -1,6 +1,6 @@
-import { db, toneAnalyticsTable, eq, and } from "@squib/db"
+import type { EngagementMetrics, ToneLabel } from "@squib/db"
+import { and, db, eq, toneAnalyticsTable } from "@squib/db"
 import { logger } from "@squib/logger"
-import type { ToneLabel, EngagementMetrics } from "@squib/db"
 
 type PostVariation = {
   tone?: {
@@ -59,7 +59,9 @@ export class ToneAnalyticsTracker {
     await db
       .update(toneAnalyticsTable)
       .set({ wasPublished: true })
-      .where(and(eq(toneAnalyticsTable.actionId, actionId), eq(toneAnalyticsTable.wasSelected, true)))
+      .where(
+        and(eq(toneAnalyticsTable.actionId, actionId), eq(toneAnalyticsTable.wasSelected, true)),
+      )
 
     logger.info("Tracked tone variant published", { actionId })
   }
@@ -95,6 +97,3 @@ export class ToneAnalyticsTracker {
     })
   }
 }
-
-
-

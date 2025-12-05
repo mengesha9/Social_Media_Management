@@ -1,6 +1,15 @@
-import { db, eq, usersTable, agentsTable, credentialsTable, and, sentNotificationsTable, oauthTokensTable, desc } from "@squib/db"
-import dotenv from "dotenv"
+import {
+  agentsTable,
+  and,
+  db,
+  desc,
+  eq,
+  oauthTokensTable,
+  sentNotificationsTable,
+  usersTable,
+} from "@squib/db"
 import logger from "@squib/logger"
+import dotenv from "dotenv"
 import { escape } from "html-escaper"
 import { formatFirstName } from "../utils/format-name"
 
@@ -36,7 +45,7 @@ export async function sendReauthEmail(
   type: ReauthEmailType,
   reason?: string,
   timeRemaining?: string,
-  forceResend: boolean = false
+  forceResend: boolean = false,
 ) {
   const apiKey = process.env.SENDGRID_API_KEY
   if (!apiKey) {
@@ -51,7 +60,7 @@ export async function sendReauthEmail(
       where: and(
         eq(sentNotificationsTable.userId, userId),
         eq(sentNotificationsTable.agentId, agentId),
-        eq(sentNotificationsTable.type, type)
+        eq(sentNotificationsTable.type, type),
       ),
       orderBy: [desc(sentNotificationsTable.sentAt)],
     })
@@ -99,9 +108,12 @@ export async function sendReauthEmail(
 
     const multipleAgents: ReauthEmailData["multipleAgents"] = []
     for (const userAgent of userAgents) {
-      if (!userAgent.credentialsId || !('credentials' in userAgent) || !userAgent.credentials) continue
-      
-      const credentials = userAgent.credentials as { oauthTokens?: Array<{ expiresAt: Date | null; refreshToken: string | null }> }
+      if (!userAgent.credentialsId || !("credentials" in userAgent) || !userAgent.credentials)
+        continue
+
+      const credentials = userAgent.credentials as {
+        oauthTokens?: Array<{ expiresAt: Date | null; refreshToken: string | null }>
+      }
       const latestToken = credentials.oauthTokens?.[0]
       if (!latestToken) continue
 
@@ -190,7 +202,7 @@ export async function sendReauthEmail(
 
 function getReauthEmailContent(
   data: ReauthEmailData,
-  type: ReauthEmailType
+  type: ReauthEmailType,
 ): { subject: string; htmlContent: string } {
   const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://heysquib.com"
   const platformDisplayName = getPlatformDisplayName(data.platform)
@@ -213,7 +225,7 @@ function getExpiringSoonEmailHtml(
   data: ReauthEmailData,
   appUrl: string,
   platformDisplayName: string,
-  reauthUrl: string
+  reauthUrl: string,
 ): string {
   return `
     <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #1a1a1a;">
@@ -279,7 +291,7 @@ function getReauthNeededEmailHtml(
   data: ReauthEmailData,
   appUrl: string,
   platformDisplayName: string,
-  reauthUrl: string
+  reauthUrl: string,
 ): string {
   const impactedSection = `
     <div style="background-color: #fee2e2; border-left: 4px solid #ef4444; padding: 20px; margin: 25px 0; border-radius: 0 8px 8px 0;">
@@ -292,7 +304,9 @@ function getReauthNeededEmailHtml(
     </div>
   `
 
-  const multipleAgentsTable = data.multipleAgents && data.multipleAgents.length > 1 ? `
+  const multipleAgentsTable =
+    data.multipleAgents && data.multipleAgents.length > 1
+      ? `
     <div style="background-color: #f9fafb; border-radius: 8px; padding: 20px; margin: 25px 0;">
       <h3 style="color: #1a1a1a; margin-top: 0; font-size: 18px;">Multiple Agents Need Re-authentication</h3>
       <table style="width: 100%; border-collapse: collapse; margin-top: 15px;">
@@ -304,20 +318,25 @@ function getReauthNeededEmailHtml(
           </tr>
         </thead>
         <tbody>
-          ${data.multipleAgents.map((agent, idx) => `
+          ${data.multipleAgents
+            .map(
+              (agent, idx) => `
             <tr style="border-bottom: 1px solid #e5e7eb;">
               <td style="padding: 10px; color: #1a1a1a; font-size: 14px;">${escape(agent.agentName)}</td>
               <td style="padding: 10px; color: #1a1a1a; font-size: 14px;">${getPlatformDisplayName(agent.platform)}</td>
               <td style="padding: 10px; color: #ef4444; font-size: 14px;">${escape(agent.status)}</td>
             </tr>
-          `).join("")}
+          `,
+            )
+            .join("")}
         </tbody>
       </table>
       <p style="color: #6b7280; font-size: 14px; margin: 15px 0 0 0;">
         <a href="${appUrl}/dashboard/settings/platforms" style="color: #8b5cf6; text-decoration: none;">Re-authenticate all connections →</a>
       </p>
     </div>
-  ` : ""
+  `
+      : ""
 
   return `
     <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #1a1a1a;">
@@ -386,4 +405,3 @@ function getPlatformDisplayName(platform: Platform): string {
   }
   return names[platform] || platform
 }
-

@@ -11,7 +11,16 @@ export const actionStatusEnum = pgEnum("status", [
   "flagged",
 ])
 
-export const actionTypeEnum = pgEnum("action_type", ["post", "quote", "reply", "like", "repost", "comment", "upvote", "downvote"])
+export const actionTypeEnum = pgEnum("action_type", [
+  "post",
+  "quote",
+  "reply",
+  "like",
+  "repost",
+  "comment",
+  "upvote",
+  "downvote",
+])
 
 export const reviewLinkStatusEnum = pgEnum("review_link_status", [
   "active",

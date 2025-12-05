@@ -1,4 +1,4 @@
-import logger from "@squib/logger";
+import logger from "@squib/logger"
 
 export type TargetCharacterAttributes = {
   system: string
@@ -37,10 +37,7 @@ function addHeader(header: string, body: string): string {
 /**
  * Simple template replacement function matching Eliza's behavior
  */
-function composePromptFromState(options: {
-  state: ElizaState
-  template: string
-}): string {
+function composePromptFromState(options: { state: ElizaState; template: string }): string {
   const { state, template } = options
 
   let result = template
@@ -60,7 +57,7 @@ function composePromptFromState(options: {
  */
 function createCharacterProvider(
   character: TargetCharacterAttributes,
-  agentName: string
+  agentName: string,
 ): {
   values: { [key: string]: any }
   data: { [key: string]: any }
@@ -105,9 +102,7 @@ function createCharacterProvider(
   // Select random adjective if available
   const adjectiveString =
     character.adjectives && character.adjectives.length > 0
-      ? character.adjectives[
-          Math.floor(Math.random() * character.adjectives.length)
-        ]
+      ? character.adjectives[Math.floor(Math.random() * character.adjectives.length)]
       : ""
   const adjective = adjectiveString || ""
 
@@ -120,12 +115,8 @@ function createCharacterProvider(
     : ""
 
   const characterPostExamples =
-    formattedCharacterPostExamples &&
-    formattedCharacterPostExamples.replace(/\n/g, "").length > 0
-      ? addHeader(
-          `# Example Posts for ${agentName}`,
-          formattedCharacterPostExamples
-        )
+    formattedCharacterPostExamples && formattedCharacterPostExamples.replace(/\n/g, "").length > 0
+      ? addHeader(`# Example Posts for ${agentName}`, formattedCharacterPostExamples)
       : ""
 
   // Post directions (combining all and post styles)
@@ -133,10 +124,7 @@ function createCharacterProvider(
     character.style?.all?.length > 0 || character.style?.post?.length > 0
       ? addHeader(
           `# Post Directions for ${agentName}`,
-          [
-            ...(character.style?.all || []),
-            ...(character.style?.post || []),
-          ].join("\n")
+          [...(character.style?.all || []), ...(character.style?.post || [])].join("\n"),
         )
       : ""
 
@@ -164,12 +152,8 @@ function createCharacterProvider(
     system,
   }
 
-  const topicSentence = topicString
-    ? `${agentName} is currently interested in ${topicString}`
-    : ""
-  const adjectiveSentence = adjectiveString
-    ? `${agentName} is ${adjectiveString}`
-    : ""
+  const topicSentence = topicString ? `${agentName} is currently interested in ${topicString}` : ""
+  const adjectiveSentence = adjectiveString ? `${agentName} is ${adjectiveString}` : ""
 
   // Combine all text sections
   const text = [
@@ -267,7 +251,7 @@ Your reponse should ONLY contain the XML block.`
 export function generateElizaPostPrompt(
   character: TargetCharacterAttributes,
   agentName: string = "Agent",
-  twitterUserName?: string
+  twitterUserName?: string,
 ): string {
   // Create provider data
   const characterProvider = createCharacterProvider(character, agentName)

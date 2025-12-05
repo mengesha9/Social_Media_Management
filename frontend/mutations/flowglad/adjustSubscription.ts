@@ -1,7 +1,7 @@
 "use server"
 
-import logger from "@squib/logger"
 import { SubscriptionAdjustment } from "@/types/flowglad"
+import logger from "@squib/logger"
 /**
  * Server action to adjust a Flowglad subscription by adding metadata.
  * This updates the subscription item with agent information.

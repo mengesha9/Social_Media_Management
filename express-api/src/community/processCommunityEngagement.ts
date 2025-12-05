@@ -1,5 +1,5 @@
-import { Request, Response } from "express"
 import logger from "@squib/logger"
+import { Request, Response } from "express"
 
 async function callSigmaEndpoint(endpoint: string, data: any, timeoutMs: number = 60000) {
   const sigmaUrl = process.env.SIGMA_URL
@@ -27,7 +27,9 @@ async function callSigmaEndpoint(endpoint: string, data: any, timeoutMs: number 
 
     if (!response.ok) {
       const errorBody = await response.text()
-      throw new Error(`Sigma endpoint ${endpoint} failed with status ${response.status}: ${errorBody}`)
+      throw new Error(
+        `Sigma endpoint ${endpoint} failed with status ${response.status}: ${errorBody}`,
+      )
     }
 
     return await response.json()
@@ -54,7 +56,7 @@ export async function processCommunityEngagement(req: Request, res: Response) {
     const discoverResponse = await callSigmaEndpoint(
       "/community/discover-posts",
       { platform },
-      60000 // 1 minute timeout
+      60000, // 1 minute timeout
     )
 
     logger.info(`Discovered posts for ${platform}:`, discoverResponse)
@@ -63,7 +65,7 @@ export async function processCommunityEngagement(req: Request, res: Response) {
     const scheduleResponse = await callSigmaEndpoint(
       "/community/schedule-engagements",
       { platform },
-      60000
+      60000,
     )
 
     logger.info(`Scheduled engagements for ${platform}:`, scheduleResponse)
@@ -72,7 +74,7 @@ export async function processCommunityEngagement(req: Request, res: Response) {
     const executeResponse = await callSigmaEndpoint(
       "/community/execute-engagements",
       { platform },
-      120000 // 2 minute timeout for execution
+      120000, // 2 minute timeout for execution
     )
 
     logger.info(`Executed engagements for ${platform}:`, executeResponse)

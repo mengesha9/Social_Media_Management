@@ -1,11 +1,8 @@
 "use client"
 
-import { useCallback, useMemo, useState } from "react"
-import { FlaggedActionRecord } from "@/types/flagged-action"
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Textarea } from "@/components/ui/textarea"
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import {
   Dialog,
   DialogContent,
@@ -15,12 +12,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog"
-import { toast } from "@/utils/toast"
-import { formatDistanceToNow } from "date-fns"
-import { AGENT_ACTION_APPROVE_URL, AGENT_ACTION_REJECT_URL, AGENT_ACTION_RESOLVE_FLAG_URL } from "@/constants/api"
-import { fetchWithAuthClient } from "@/lib/fetches/fetchWithAuthClient"
-import { Loader2, RefreshCw, Send, Undo2, XCircle } from "lucide-react"
-import { trackContentInteraction } from "@/lib/posthog-product-events"
+import { Label } from "@/components/ui/label"
 import {
   Select,
   SelectContent,
@@ -28,7 +20,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { Label } from "@/components/ui/label"
+import { Textarea } from "@/components/ui/textarea"
+import { trackContentInteraction } from "@/lib/posthog-product-events"
+import { trpc } from "@/lib/trpc/react"
+import { FlaggedActionRecord } from "@/types/flagged-action"
+import { toast } from "@/utils/toast"
+import { formatDistanceToNow } from "date-fns"
+import { Loader2, RefreshCw, Send, Undo2, XCircle } from "lucide-react"
+import { useCallback, useMemo, useState } from "react"
 
 type FlaggedActionsPanelClientProps = {
   initialActions: FlaggedActionRecord[]
@@ -118,7 +117,10 @@ function extractPreview(action: FlaggedActionRecord): string {
 const EMPTY_STATE_MESSAGE =
   "No items are currently flagged. When an assistant flags an action for review, it will appear here for approval."
 
-export default function FlaggedActionsPanelClient({ initialActions, initialMeta }: FlaggedActionsPanelClientProps) {
+export default function FlaggedActionsPanelClient({
+  initialActions,
+  initialMeta,
+}: FlaggedActionsPanelClientProps) {
   const [actions, setActions] = useState<FlaggedActionRecord[]>(initialActions)
   const [meta, setMeta] = useState<FlaggedActionsMeta>(initialMeta)
   const [filters, setFilters] = useState<{ client: ClientFilter; type: TypeFilter }>({
@@ -135,7 +137,12 @@ export default function FlaggedActionsPanelClient({ initialActions, initialMeta 
   const [isRejectOpen, setIsRejectOpen] = useState(false)
 
   const loadPage = useCallback(
-    async (pageOverride?: number, clientOverride?: ClientFilter, typeOverride?: TypeFilter, suppressToast?: boolean) => {
+    async (
+      pageOverride?: number,
+      clientOverride?: ClientFilter,
+      typeOverride?: TypeFilter,
+      suppressToast?: boolean,
+    ) => {
       const nextClient = clientOverride ?? filters.client
       const nextType = typeOverride ?? filters.type
       const targetPage = pageOverride ?? meta.page
@@ -194,30 +201,30 @@ export default function FlaggedActionsPanelClient({ initialActions, initialMeta 
     }
   }, [filters.client, filters.type, loadPage, meta.page])
 
-  const resolveFlagToPending = useCallback(async (actionId: string, resolutionNote?: string) => {
-    const response = await fetchWithAuthClient(AGENT_ACTION_RESOLVE_FLAG_URL(actionId), {
-      method: "POST",
-      body: JSON.stringify({
+  const resolveFlagMutation = trpc.actions.resolveFlag.useMutation()
+
+  const resolveFlagToPending = useCallback(
+    async (actionId: string, resolutionNote?: string) => {
+      await resolveFlagMutation.mutateAsync({
+        id: actionId,
         resolution: "pending",
         resolutionReason: resolutionNote,
-      }),
-    })
-    if (!response.ok) {
-      throw new Error(await response.text())
-    }
-  }, [])
+      })
+    },
+    [resolveFlagMutation],
+  )
+
+  const approveMutation = trpc.actions.approve.useMutation()
 
   const handleApprove = useCallback(
     async (action: FlaggedActionRecord) => {
       setWorkingActionId(action.id)
       try {
         await resolveFlagToPending(action.id, "Approved by admin")
-        const res = await fetchWithAuthClient(AGENT_ACTION_APPROVE_URL(action.id), {
-          method: "POST",
+        await approveMutation.mutateAsync({
+          id: action.id,
+          time: "instant",
         })
-        if (!res.ok) {
-          throw new Error(await res.text())
-        }
         trackContentInteraction("approved", action.type, action.agentId)
 
         const shouldGoBack = actions.length === 1 && meta.page > 1
@@ -237,7 +244,15 @@ export default function FlaggedActionsPanelClient({ initialActions, initialMeta 
         setWorkingActionId(null)
       }
     },
-    [actions.length, filters.client, filters.type, loadPage, meta.page, resolveFlagToPending],
+    [
+      actions.length,
+      filters.client,
+      filters.type,
+      loadPage,
+      meta.page,
+      resolveFlagToPending,
+      approveMutation,
+    ],
   )
 
   const handleReturnToPending = useCallback(
@@ -252,7 +267,8 @@ export default function FlaggedActionsPanelClient({ initialActions, initialMeta 
           description: "The action is back in the team review queue.",
         })
       } catch (error) {
-        const message = error instanceof Error ? error.message : "Failed to return action to pending"
+        const message =
+          error instanceof Error ? error.message : "Failed to return action to pending"
         toast({
           title: "Return failed",
           description: message,
@@ -265,21 +281,18 @@ export default function FlaggedActionsPanelClient({ initialActions, initialMeta 
     [actions.length, filters.client, filters.type, loadPage, meta.page, resolveFlagToPending],
   )
 
+  const rejectMutation = trpc.actions.reject.useMutation()
+
   const handleReject = useCallback(
     async (action: FlaggedActionRecord, reason: string) => {
       setWorkingActionId(action.id)
       try {
         const note = reason.trim()
         await resolveFlagToPending(action.id, note ? `Rejected: ${note}` : "Rejected by admin")
-        const res = await fetchWithAuthClient(AGENT_ACTION_REJECT_URL(action.id), {
-          method: "POST",
-          body: JSON.stringify({
-            rejectionReason: note || undefined,
-          }),
+        await rejectMutation.mutateAsync({
+          id: action.id,
+          rejectionReason: note || undefined,
         })
-        if (!res.ok) {
-          throw new Error(await res.text())
-        }
         trackContentInteraction("rejected", action.type, action.agentId)
         const shouldGoBack = actions.length === 1 && meta.page > 1
         await loadPage(shouldGoBack ? meta.page - 1 : meta.page, filters.client, filters.type, true)
@@ -300,7 +313,15 @@ export default function FlaggedActionsPanelClient({ initialActions, initialMeta 
         setRejectDialog({ id: "", reason: "" })
       }
     },
-    [actions.length, filters.client, filters.type, loadPage, meta.page, resolveFlagToPending],
+    [
+      actions.length,
+      filters.client,
+      filters.type,
+      loadPage,
+      meta.page,
+      resolveFlagToPending,
+      rejectMutation,
+    ],
   )
 
   const flaggedCountSummary = useMemo(() => {
@@ -322,7 +343,7 @@ export default function FlaggedActionsPanelClient({ initialActions, initialMeta 
         </div>
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:gap-4">
           <div className="flex flex-col gap-1">
-            <Label className="text-xs font-medium uppercase text-muted-foreground">Platform</Label>
+            <Label className="text-muted-foreground text-xs font-medium uppercase">Platform</Label>
             <Select
               value={filters.client}
               onValueChange={(value) => loadPage(1, value as ClientFilter, filters.type, true)}
@@ -341,7 +362,9 @@ export default function FlaggedActionsPanelClient({ initialActions, initialMeta 
             </Select>
           </div>
           <div className="flex flex-col gap-1">
-            <Label className="text-xs font-medium uppercase text-muted-foreground">Action type</Label>
+            <Label className="text-muted-foreground text-xs font-medium uppercase">
+              Action type
+            </Label>
             <Select
               value={filters.type}
               onValueChange={(value) => loadPage(1, filters.client, value as TypeFilter, true)}
@@ -360,7 +383,11 @@ export default function FlaggedActionsPanelClient({ initialActions, initialMeta 
             </Select>
           </div>
           <Button variant="outline" onClick={refresh} disabled={isRefreshing || isLoading}>
-            {isRefreshing ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-2 h-4 w-4" />}
+            {isRefreshing ? (
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            ) : (
+              <RefreshCw className="mr-2 h-4 w-4" />
+            )}
             Refresh
           </Button>
         </div>
@@ -376,7 +403,9 @@ export default function FlaggedActionsPanelClient({ initialActions, initialMeta 
         <div className="space-y-4">
           {actions.map((action) => {
             const preview = extractPreview(action)
-            const flaggedAgo = action.flaggedAt ? formatDistanceToNow(new Date(action.flaggedAt), { addSuffix: true }) : "Unknown"
+            const flaggedAgo = action.flaggedAt
+              ? formatDistanceToNow(new Date(action.flaggedAt), { addSuffix: true })
+              : "Unknown"
             const isWorking = workingActionId === action.id
             const flagReason = action.flagReason ? action.flagReason.trim() : ""
 
@@ -387,7 +416,7 @@ export default function FlaggedActionsPanelClient({ initialActions, initialMeta 
                     <CardTitle className="text-base font-semibold">
                       {action.agentName || "Unnamed Agent"}
                     </CardTitle>
-                    <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                    <div className="text-muted-foreground flex flex-wrap items-center gap-2 text-xs">
                       <Badge className={STATUS_COLORS[action.agentClient]} variant="outline">
                         {action.agentClient.toUpperCase()}
                       </Badge>
@@ -395,43 +424,60 @@ export default function FlaggedActionsPanelClient({ initialActions, initialMeta 
                       <span>Flagged {flaggedAgo}</span>
                     </div>
                   </div>
-                  <div className="text-xs text-muted-foreground">
+                  <div className="text-muted-foreground text-xs">
                     Flagged by{" "}
                     {action.flaggedBy ? (
-                      <span className="font-medium">{action.flaggedBy.fullName || action.flaggedBy.email}</span>
+                      <span className="font-medium">
+                        {action.flaggedBy.fullName || action.flaggedBy.email}
+                      </span>
                     ) : (
                       "Unknown"
                     )}
                     {action.flaggedAt ? ` • ${flaggedAgo}` : null}
                   </div>
                   {action.agentOwner && (
-                    <div className="text-xs text-muted-foreground">
-                      Agent owner: <span className="font-medium">{action.agentOwner.fullName || action.agentOwner.email}</span>
+                    <div className="text-muted-foreground text-xs">
+                      Agent owner:{" "}
+                      <span className="font-medium">
+                        {action.agentOwner.fullName || action.agentOwner.email}
+                      </span>
                     </div>
                   )}
                 </CardHeader>
                 <CardContent className="space-y-3">
                   {flagReason && (
-                    <div className="bg-destructive/10 border border-destructive/30 rounded-md p-3">
+                    <div className="bg-destructive/10 border-destructive/30 rounded-md border p-3">
                       <p className="text-destructive text-sm font-semibold">Flag reason</p>
-                      <p className="text-destructive/80 mt-1 whitespace-pre-wrap text-sm leading-relaxed">{flagReason}</p>
+                      <p className="text-destructive/80 mt-1 text-sm leading-relaxed whitespace-pre-wrap">
+                        {flagReason}
+                      </p>
                     </div>
                   )}
                   {preview ? (
-                    <div className="bg-muted/40 border-border/40 whitespace-pre-wrap rounded-md border p-3 text-sm leading-relaxed">
+                    <div className="bg-muted/40 border-border/40 rounded-md border p-3 text-sm leading-relaxed whitespace-pre-wrap">
                       {preview}
                     </div>
                   ) : (
-                    <p className="text-muted-foreground text-sm">No preview available for this action.</p>
+                    <p className="text-muted-foreground text-sm">
+                      No preview available for this action.
+                    </p>
                   )}
-                  <div className="text-xs text-muted-foreground">
+                  <div className="text-muted-foreground text-xs">
                     Created {formatDistanceToNow(new Date(action.createdAt), { addSuffix: true })}
                   </div>
                 </CardContent>
                 <CardFooter className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                   <div className="flex flex-wrap gap-2">
-                    <Button size="sm" onClick={() => handleApprove(action)} disabled={isWorking || isLoading}>
-                      {isWorking ? <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" /> : <Send className="mr-2 h-3.5 w-3.5" />}
+                    <Button
+                      size="sm"
+                      onClick={() => handleApprove(action)}
+                      disabled={isWorking || isLoading}
+                    >
+                      {isWorking ? (
+                        <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <Send className="mr-2 h-3.5 w-3.5" />
+                      )}
                       Approve &amp; Post
                     </Button>
                     <Button
@@ -440,14 +486,20 @@ export default function FlaggedActionsPanelClient({ initialActions, initialMeta 
                       onClick={() => handleReturnToPending(action)}
                       disabled={isWorking || isLoading}
                     >
-                      {isWorking ? <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" /> : <Undo2 className="mr-2 h-3.5 w-3.5" />}
+                      {isWorking ? (
+                        <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <Undo2 className="mr-2 h-3.5 w-3.5" />
+                      )}
                       Return to Pending
                     </Button>
                     <Dialog
                       open={isRejectOpen && rejectDialog.id === action.id}
                       onOpenChange={(open) => {
                         setIsRejectOpen(open)
-                        setRejectDialog(open ? { id: action.id, reason: "" } : { id: "", reason: "" })
+                        setRejectDialog(
+                          open ? { id: action.id, reason: "" } : { id: "", reason: "" },
+                        )
                       }}
                     >
                       <DialogTrigger asChild>
@@ -460,14 +512,17 @@ export default function FlaggedActionsPanelClient({ initialActions, initialMeta 
                         <DialogHeader>
                           <DialogTitle>Reject flagged action</DialogTitle>
                           <DialogDescription>
-                            Share feedback so the executive assistant understands why this was rejected.
+                            Share feedback so the executive assistant understands why this was
+                            rejected.
                           </DialogDescription>
                         </DialogHeader>
                         <div className="space-y-2">
                           <Textarea
                             placeholder="Why should this action be rejected?"
                             value={rejectDialog.reason}
-                            onChange={(event) => setRejectDialog((prev) => ({ ...prev, reason: event.target.value }))}
+                            onChange={(event) =>
+                              setRejectDialog((prev) => ({ ...prev, reason: event.target.value }))
+                            }
                             maxLength={1500}
                             className="min-h-[120px]"
                           />
@@ -481,7 +536,11 @@ export default function FlaggedActionsPanelClient({ initialActions, initialMeta 
                             onClick={() => handleReject(action, rejectDialog.reason)}
                             disabled={isWorking || isLoading}
                           >
-                            {isWorking ? <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" /> : <XCircle className="mr-2 h-3.5 w-3.5" />}
+                            {isWorking ? (
+                              <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" />
+                            ) : (
+                              <XCircle className="mr-2 h-3.5 w-3.5" />
+                            )}
                             Reject action
                           </Button>
                         </DialogFooter>
@@ -495,8 +554,8 @@ export default function FlaggedActionsPanelClient({ initialActions, initialMeta 
         </div>
       )}
 
-      <div className="flex flex-col gap-3 rounded-md border border-border/60 p-3 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-xs text-muted-foreground">
+      <div className="border-border/60 flex flex-col gap-3 rounded-md border p-3 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-muted-foreground text-xs">
           {meta.totalCount === 0
             ? "No flagged actions to review."
             : `Showing ${rangeStart}-${rangeEnd} of ${meta.totalCount}`}
@@ -510,13 +569,15 @@ export default function FlaggedActionsPanelClient({ initialActions, initialMeta 
           >
             Previous
           </Button>
-          <span className="text-xs text-muted-foreground">
+          <span className="text-muted-foreground text-xs">
             Page {meta.page} of {totalPages}
           </span>
           <Button
             variant="outline"
             size="sm"
-            onClick={() => loadPage(Math.min(totalPages, meta.page + 1), undefined, undefined, true)}
+            onClick={() =>
+              loadPage(Math.min(totalPages, meta.page + 1), undefined, undefined, true)
+            }
             disabled={meta.page >= totalPages || isLoading}
           >
             Next
@@ -526,4 +587,3 @@ export default function FlaggedActionsPanelClient({ initialActions, initialMeta 
     </div>
   )
 }
-

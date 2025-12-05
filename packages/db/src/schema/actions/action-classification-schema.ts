@@ -1,7 +1,7 @@
-import { pgTable, uuid, text, real, jsonb, timestamp, index } from "drizzle-orm/pg-core"
-import { actionsTable } from "./action-schema"
-import { agentsTable } from "../sigma/sigma-schema"
+import { index, jsonb, pgTable, real, text, timestamp, uuid } from "drizzle-orm/pg-core"
 import { agentClientEnum } from "../shared/enums-schema"
+import { agentsTable } from "../sigma/sigma-schema"
+import { actionsTable } from "./action-schema"
 
 export type ActionClassificationMetadata = Record<string, unknown>
 
@@ -43,4 +43,3 @@ export const actionClassificationsTable = pgTable(
 )
 
 export type ActionClassification = typeof actionClassificationsTable.$inferSelect
-

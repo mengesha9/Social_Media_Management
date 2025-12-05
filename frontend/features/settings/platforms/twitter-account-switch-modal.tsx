@@ -1,5 +1,7 @@
 "use client"
 
+import TwitterIcon from "@/components/interface/brand-icons/twitter-icon"
+import { Button } from "@/components/ui/button"
 import {
   Dialog,
   DialogContent,
@@ -7,9 +9,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { Button } from "@/components/ui/button"
-import TwitterIcon from "@/components/interface/brand-icons/twitter-icon"
-import { ExternalLinkIcon, CheckCircleIcon } from "lucide-react"
+import { CheckCircleIcon, ExternalLinkIcon } from "lucide-react"
 
 interface TwitterAccountSwitchModalProps {
   open: boolean
@@ -31,15 +31,17 @@ export function TwitterAccountSwitchModal({
             Connect Different Twitter Account
           </DialogTitle>
           <DialogDescription>
-            We've detected you already have a Twitter account connected. To add a different account, we'll prompt you to sign in with the new account.
+            We've detected you already have a Twitter account connected. To add a different account,
+            we'll prompt you to sign in with the new account.
           </DialogDescription>
         </DialogHeader>
 
         <div className="mt-4 space-y-4">
-          <div className="bg-muted/50 border border-border rounded-lg p-4">
-            <p className="text-sm font-medium mb-2">Important: To add a different X account</p>
+          <div className="bg-muted/50 border-border rounded-lg border p-4">
+            <p className="mb-2 text-sm font-medium">Important: To add a different X account</p>
             <p className="text-muted-foreground text-sm">
-              You must log out of your current X account first. Otherwise, Twitter will automatically use your currently logged-in account.
+              You must log out of your current X account first. Otherwise, Twitter will
+              automatically use your currently logged-in account.
             </p>
           </div>
 
@@ -48,10 +50,11 @@ export function TwitterAccountSwitchModal({
               <div className="bg-primary/10 text-primary flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full text-sm font-medium">
                 <CheckCircleIcon className="h-3 w-3" />
               </div>
-              <div className="space-y-1 flex-1">
+              <div className="flex-1 space-y-1">
                 <p className="text-sm font-medium">Step 1: Log Out of X (Required)</p>
                 <p className="text-muted-foreground text-sm">
-                  Log out of your current X account to allow connecting a different account. This opens in a new tab.
+                  Log out of your current X account to allow connecting a different account. This
+                  opens in a new tab.
                 </p>
                 <Button
                   variant="outline"
@@ -70,10 +73,11 @@ export function TwitterAccountSwitchModal({
                 <div className="bg-muted text-muted-foreground flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full text-sm">
                   <ExternalLinkIcon className="h-3 w-3" />
                 </div>
-                <div className="space-y-1 flex-1">
+                <div className="flex-1 space-y-1">
                   <p className="text-sm font-medium">Step 2: Connect New Account</p>
                   <p className="text-muted-foreground text-sm">
-                    After logging out, click below to start the OAuth flow. You'll be able to sign in with a different X account.
+                    After logging out, click below to start the OAuth flow. You'll be able to sign
+                    in with a different X account.
                   </p>
                   <Button
                     className="mt-2 gap-2"

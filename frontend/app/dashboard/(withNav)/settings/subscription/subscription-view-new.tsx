@@ -1,9 +1,8 @@
 "use client"
 
-import { useEffect, useState } from "react"
-import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
 import AnimatedLogoOutline from "@/components/interface/logo/animated-logo-outline"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import {
   Dialog,
@@ -13,21 +12,22 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { toast } from "@/utils/toast"
-import { UserInfo } from "@/types/user"
-import { InfoIcon, Check } from "lucide-react"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-import { cn } from "@/utils/ui/utils"
-import { getCurrentPlanServer } from "@/mutations/flowglad/getCurrentPlan"
-import { getPlanSubscriptionMapServer } from "@/mutations/flowglad/getPlanSubscriptionMap"
-import { useBilling } from "@flowglad/react"
-import { PricingModelDetailsRecord } from "@flowglad/node/resources/shared"
-import { Subscription, SubscriptionAdjustment } from "@/types/flowglad"
-import { BaseAgentInfo } from "@/types/agent"
-import { getPlanAgentMapServer } from "@/mutations/flowglad/getPlanAgentMap"
-import { getSubscriptionIdCancellableAgentMapServer } from "@/mutations/flowglad/getSubscriptionIdCancellableAgentMap"
 import { adjustSubscriptionMetadata } from "@/mutations/flowglad/adjustSubscription"
+import { getCurrentPlanServer } from "@/mutations/flowglad/getCurrentPlan"
+import { getPlanAgentMapServer } from "@/mutations/flowglad/getPlanAgentMap"
+import { getPlanSubscriptionMapServer } from "@/mutations/flowglad/getPlanSubscriptionMap"
+import { getSubscriptionIdCancellableAgentMapServer } from "@/mutations/flowglad/getSubscriptionIdCancellableAgentMap"
 import { uncancelSubscription } from "@/mutations/flowglad/uncancelSubscription"
+import { BaseAgentInfo } from "@/types/agent"
+import { Subscription, SubscriptionAdjustment } from "@/types/flowglad"
+import { UserInfo } from "@/types/user"
+import { toast } from "@/utils/toast"
+import { cn } from "@/utils/ui/utils"
+import { PricingModelDetailsRecord } from "@flowglad/node/resources/shared"
+import { useBilling } from "@flowglad/react"
+import { Check, InfoIcon } from "lucide-react"
+import { useEffect, useState } from "react"
 
 interface SubscriptionViewProps {
   user: UserInfo<{ withAgents: true }>
@@ -100,11 +100,11 @@ export default function SubscriptionViewNew({ user }: SubscriptionViewProps) {
 
   const getPlanId = (plan: PricingModelDetailsRecord.Product) => {
     if (plan.name.toLowerCase().includes("engagement only")) {
-      return "standard"
+      return "engagement_only_monthly"
     } else if (plan.name.toLowerCase().includes("full access")) {
-      return "premium"
+      return "full_access_montly"
     } else if (plan.name.toLowerCase().includes("agency")) {
-      return "agency"
+      return "agency_monthly"
     }
     return null
   }
@@ -138,7 +138,11 @@ export default function SubscriptionViewNew({ user }: SubscriptionViewProps) {
   const noTrialPriceIds: Record<"standard" | "premium" | "agency", string> = noTrialPlans.reduce(
     (acc, plan) => {
       const planId = getPlanId(plan)
-      if (planId === "standard" || planId === "premium" || planId === "agency") {
+      if (
+        planId === "engagement_only_monthly" ||
+        planId === "full_access_montly" ||
+        planId === "agency_monthly"
+      ) {
         acc[planId] = plan.defaultPrice.id
       }
       return acc

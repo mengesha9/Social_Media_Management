@@ -1,6 +1,6 @@
-import { NextResponse } from "next/server"
 import Flowglad from "@flowglad/node"
 import logger from "@squib/logger"
+import { NextResponse } from "next/server"
 
 export async function GET() {
   try {

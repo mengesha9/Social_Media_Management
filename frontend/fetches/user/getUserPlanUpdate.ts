@@ -1,5 +1,5 @@
-import { db, usersTable, eq } from "@squib/db"
 import { createClient } from "@/lib/supabase/server"
+import { db, eq, usersTable } from "@squib/db"
 
 export async function getUserPlanUpdate() {
   const supabase = await createClient()

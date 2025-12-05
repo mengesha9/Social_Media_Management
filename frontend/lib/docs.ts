@@ -1,6 +1,6 @@
 import fs from "fs"
-import path from "path"
 import matter from "gray-matter"
+import path from "path"
 import { remark } from "remark"
 import html from "remark-html"
 
@@ -19,9 +19,7 @@ export interface Doc {
 export function getAllDocSlugs(): string[] {
   try {
     const fileNames = fs.readdirSync(docsDirectory)
-    return fileNames
-      .filter((name) => name.endsWith(".md"))
-      .map((name) => name.replace(/\.md$/, ""))
+    return fileNames.filter((name) => name.endsWith(".md")).map((name) => name.replace(/\.md$/, ""))
   } catch (error) {
     return []
   }
@@ -46,10 +44,7 @@ export async function getDocBySlug(slug: string): Promise<Doc | null> {
       } else {
         title = slug
           .replace(/-/g, " ")
-          .replace(
-            /\w\S*/g,
-            (txt) => txt.charAt(0).toUpperCase() + txt.substr(1).toLowerCase()
-          )
+          .replace(/\w\S*/g, (txt) => txt.charAt(0).toUpperCase() + txt.substr(1).toLowerCase())
       }
     }
 

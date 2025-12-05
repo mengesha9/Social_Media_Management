@@ -10,25 +10,25 @@ export function validateTwitterOAuthConfig(): TwitterOAuthConfig {
   const redirectUri = process.env.TWITTER_REDIRECT_URI
 
   const missing: string[] = []
-  
-  if (!clientId) missing.push('TWITTER_CLIENT_ID')
-  if (!clientSecret) missing.push('TWITTER_CLIENT_SECRET')
-  if (!redirectUri) missing.push('TWITTER_REDIRECT_URI')
+
+  if (!clientId) missing.push("TWITTER_CLIENT_ID")
+  if (!clientSecret) missing.push("TWITTER_CLIENT_SECRET")
+  if (!redirectUri) missing.push("TWITTER_REDIRECT_URI")
 
   if (missing.length > 0) {
-    throw new Error(`Missing required Twitter OAuth environment variables: ${missing.join(', ')}`)
+    throw new Error(`Missing required Twitter OAuth environment variables: ${missing.join(", ")}`)
   }
 
   // Validate redirect URI format
   try {
     new URL(redirectUri!)
   } catch {
-    throw new Error('TWITTER_REDIRECT_URI must be a valid URL')
+    throw new Error("TWITTER_REDIRECT_URI must be a valid URL")
   }
 
   return {
     clientId: clientId!,
     clientSecret: clientSecret!,
-    redirectUri: redirectUri!
+    redirectUri: redirectUri!,
   }
 }

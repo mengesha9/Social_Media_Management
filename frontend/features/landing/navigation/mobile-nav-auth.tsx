@@ -1,8 +1,8 @@
 "use client"
 
-import React, { useEffect, useState } from "react"
-import HeaderButton from "../ui/header-button"
 import { createClient } from "@/lib/supabase/client"
+import { useEffect, useState } from "react"
+import HeaderButton from "../ui/header-button"
 
 export default function MobileNavAuth() {
   const [isLoggedIn, setIsLoggedIn] = useState<boolean | null>(null)
@@ -10,7 +10,9 @@ export default function MobileNavAuth() {
   useEffect(() => {
     const checkAuth = async () => {
       const supabase = createClient()
-      const { data: { user } } = await supabase.auth.getUser()
+      const {
+        data: { user },
+      } = await supabase.auth.getUser()
       setIsLoggedIn(!!user)
     }
 
@@ -18,7 +20,9 @@ export default function MobileNavAuth() {
 
     // Subscribe to auth changes
     const supabase = createClient()
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event, session) => {
       setIsLoggedIn(!!session?.user)
     })
 
@@ -72,7 +76,7 @@ function MobileNavAuthLoggedOut() {
         size="sm"
         hoverEffect={false}
         shadowEffect={false}
-        className="!text-white py-2 shadow-sm hover:shadow-md"
+        className="py-2 !text-white shadow-sm hover:shadow-md"
         action="link"
         href="/accounts/sign-up"
       >

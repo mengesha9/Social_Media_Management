@@ -1,12 +1,11 @@
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import {
-  agentsTable,
   credentialsTable,
   InferSelectModel,
   onboardingTable,
   postFeedbackDisplayTable,
-  userPreferences,
   userMetadataTable,
+  userPreferences,
 } from "@squib/db"
 import { AgentInfo } from "./agent"
 

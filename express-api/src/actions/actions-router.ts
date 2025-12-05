@@ -1,16 +1,16 @@
 import {
   actionsTable,
+  agentsTable,
+  and,
   db,
   eq,
-  InferSelectModel,
-  and,
-  isNotNull,
   gte,
-  agentsTable,
+  InferSelectModel,
+  isNotNull,
   userMetadataTable,
 } from "@squib/db"
-import { Router } from "express"
 import logger from "@squib/logger"
+import { Router } from "express"
 import { autoScheduleAgent } from "./auto-scheduler"
 
 const router = Router()
@@ -39,7 +39,7 @@ router.post("/approved/:id", async (req, res) => {
 
 router.put("/status/:id", async (req, res) => {
   const { id } = req.params
-        // Scheduling action
+  // Scheduling action
   if (!id) {
     return res.status(400).json({ error: "Missing action ID" })
   }
@@ -80,7 +80,7 @@ router.get("/scheduled/:agentId", async (req, res) => {
         eq(actionsTable.agentId, agentId),
         eq(actionsTable.status, "scheduled"),
         isNotNull(actionsTable.postAt),
-        gte(actionsTable.postAt, new Date()) // Only future actions
+        gte(actionsTable.postAt, new Date()), // Only future actions
       ),
       orderBy: (actions, { asc }) => [asc(actions.postAt)],
     })
@@ -157,7 +157,8 @@ router.post("/auto-schedule", async (req, res) => {
   }
 
   const parsedDuration = Number(durationWeeks)
-  const normalizedDuration = Number.isFinite(parsedDuration) && parsedDuration > 0 ? parsedDuration : undefined
+  const normalizedDuration =
+    Number.isFinite(parsedDuration) && parsedDuration > 0 ? parsedDuration : undefined
 
   logger.info("Auto schedule route handler", {
     agentId,

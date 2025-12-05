@@ -1,6 +1,5 @@
 "use client"
 
-import { TrashIcon } from "lucide-react"
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -11,6 +10,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
+import { TrashIcon } from "lucide-react"
 
 interface DeleteAgentModalProps {
   agentName: string

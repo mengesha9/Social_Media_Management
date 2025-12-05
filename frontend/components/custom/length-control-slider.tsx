@@ -1,10 +1,9 @@
 "use client"
 
-import React from "react"
-import { UseFormReturn } from "react-hook-form"
-import { FormField, FormItem, FormLabel, FormMessage, FormControl } from "@/components/ui/form"
-import { Slider } from "@/components/ui/slider"
+import { FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form"
 import { Separator } from "@/components/ui/separator"
+import { Slider } from "@/components/ui/slider"
+import { UseFormReturn } from "react-hook-form"
 
 // Lorem ipsum text for preview
 const loremArray =
@@ -66,9 +65,7 @@ export function LengthControlSlider({
         <FormItem className="flex flex-col gap-4">
           <div>
             <FormLabel>{label}</FormLabel>
-            {description && (
-              <p className="text-muted-foreground text-sm mt-1">{description}</p>
-            )}
+            {description && <p className="text-muted-foreground mt-1 text-sm">{description}</p>}
           </div>
           <FormControl>
             <Slider
@@ -119,4 +116,3 @@ export function LengthControlSlider({
     />
   )
 }
-

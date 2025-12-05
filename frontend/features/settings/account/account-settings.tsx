@@ -1,4 +1,6 @@
 "use client"
+import { PasswordCheckItem } from "@/components/custom/password-check-item"
+import { PasswordInput } from "@/components/custom/password-input"
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -20,12 +22,10 @@ import {
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
 import { Separator } from "@/components/ui/separator"
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { Switch } from "@/components/ui/switch"
-import { PasswordCheckItem } from "@/components/custom/password-check-item"
-import { PasswordInput } from "@/components/custom/password-input"
-import { useAgentStatus, AgentStatus } from "@/context/agent-status/agent-status-provider"
-import { toast } from "@/utils/toast"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import { AgentStatus, useAgentStatus } from "@/context/agent-status/agent-status-provider"
+import { createClient } from "@/lib/supabase/client"
 import { deleteUser } from "@/mutations/user/deleteUser"
 import { updateUser } from "@/mutations/user/updateUser"
 import {
@@ -34,15 +34,12 @@ import {
   SecuritySchemaType,
 } from "@/schemas/settings/settings-page-schemas"
 import { UserInfo } from "@/types/user"
+import { toast } from "@/utils/toast"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useRouter } from "next/navigation"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { useForm } from "react-hook-form"
 import { z } from "zod"
-import { createClient } from "@/lib/supabase/client"
-import { trackFeatureUsed } from "@/lib/posthog-events"
-import { trackFeatureDiscovery } from "@/lib/posthog-product-events"
-import { useEffect } from "react"
 
 interface EmailPreferencesFormData {
   retention: boolean

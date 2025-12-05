@@ -1,5 +1,5 @@
-import z from "zod"
 import callLLM from "@squib/llm"
+import z from "zod"
 import { CharacterFileData, GenerationError } from "../client"
 
 const systemResponseSchema = z.string()
@@ -37,9 +37,9 @@ export default async function generateSystem(data: CharacterFileData) {
   // Get professional context from LinkedIn
   if (data.linkedinProfile) {
     promptData.professionalTitle = data.linkedinProfile.position
-    promptData.expertise = data.linkedinProfile.experience
-      ?.slice(0, 3)
-      .map((exp) => `${exp.title} at ${exp.company}`) || []
+    promptData.expertise =
+      data.linkedinProfile.experience?.slice(0, 3).map((exp) => `${exp.title} at ${exp.company}`) ||
+      []
   }
 
   // Determine platform based on onboarding data
@@ -53,9 +53,11 @@ export default async function generateSystem(data: CharacterFileData) {
   if (isLinkedIn) {
     platformGuidance = "6. Emphasizes professional tone without hashtags or emojis"
   } else if (isReddit) {
-    platformGuidance = "6. Uses casual, authentic Reddit style - conversational and direct without marketing speak, hashtags, or emojis"
+    platformGuidance =
+      "6. Uses casual, authentic Reddit style - conversational and direct without marketing speak, hashtags, or emojis"
   } else if (isTwitter) {
-    platformGuidance = "6. Adapts to Twitter's conversational style with personality and authenticity"
+    platformGuidance =
+      "6. Adapts to Twitter's conversational style with personality and authenticity"
   }
 
   const prompt = `Create a comprehensive system prompt for ${promptData.name}'s AI persona. This prompt will guide all AI interactions to maintain consistency with their identity and communication style.

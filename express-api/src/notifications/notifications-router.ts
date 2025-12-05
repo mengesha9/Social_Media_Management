@@ -1,9 +1,9 @@
+import logger from "@squib/logger"
 import { Router } from "express"
-import { sendAgentFirstActionEmail } from "./sendAgentFirstActionEmail"
 import { checkAndSendFirstActionNotifications } from "./checkFirstActions"
 import { checkTokenExpiration } from "./checkTokenExpiration"
+import { sendAgentFirstActionEmail } from "./sendAgentFirstActionEmail"
 import { sendReauthEmail } from "./sendReauthEmail"
-import logger from "@squib/logger"
 
 const router = Router()
 
@@ -20,7 +20,7 @@ router.post("/test-first-action", async (req, res) => {
     }
 
     const result = await sendAgentFirstActionEmail(userId, agentId, actionId)
-    
+
     return res.json(result)
   } catch (error) {
     logger.error("[notifications-router] Test first action error:", error)
@@ -35,7 +35,7 @@ router.post("/test-first-action", async (req, res) => {
 router.post("/check-first-actions", async (req, res) => {
   try {
     const result = await checkAndSendFirstActionNotifications()
-    
+
     return res.json({
       success: true,
       ...result,
@@ -52,7 +52,7 @@ router.post("/check-first-actions", async (req, res) => {
 router.post("/check-token-expiration", async (req, res) => {
   try {
     const result = await checkTokenExpiration()
-    
+
     return res.json(result)
   } catch (error) {
     logger.error("Check token expiration error:", error)
@@ -74,15 +74,8 @@ router.post("/send-reauth-email", async (req, res) => {
       })
     }
 
-    const result = await sendReauthEmail(
-      userId,
-      agentId,
-      platform,
-      type,
-      reason,
-      timeRemaining
-    )
-    
+    const result = await sendReauthEmail(userId, agentId, platform, type, reason, timeRemaining)
+
     return res.json(result)
   } catch (error) {
     logger.error("Send reauth email error:", error)

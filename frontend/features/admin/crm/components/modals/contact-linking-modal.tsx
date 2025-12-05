@@ -1,18 +1,22 @@
 "use client"
 
-import { useState, useEffect } from "react"
-import { Search, Users, Link2, X, Plus, Trash2 } from "lucide-react"
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { Input } from "@/components/ui/input"
+import { Alert, AlertDescription } from "@/components/ui/alert"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
+import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
-import { Label } from "@/components/ui/label"
-import { Separator } from "@/components/ui/separator"
-import { Alert, AlertDescription } from "@/components/ui/alert"
-import { searchAllContactTypes, type UnifiedSearchResult } from "@/fetches/crm/getCRMContacts"
 import { linkContacts, type ContactLinkRequest } from "@/fetches/crm/contactLinking"
+import { searchAllContactTypes, type UnifiedSearchResult } from "@/fetches/crm/getCRMContacts"
+import { Link2, Plus, Search, Trash2, Users, X } from "lucide-react"
+import { useEffect, useState } from "react"
 
 interface ContactLinkingModalProps {
   open: boolean
@@ -27,9 +31,11 @@ export default function ContactLinkingModal({
   onOpenChange,
   primaryContact: initialPrimaryContact,
   adminUserId,
-  onLinkCreated
+  onLinkCreated,
 }: ContactLinkingModalProps) {
-  const [primaryContact, setPrimaryContact] = useState<UnifiedSearchResult | null>(initialPrimaryContact || null)
+  const [primaryContact, setPrimaryContact] = useState<UnifiedSearchResult | null>(
+    initialPrimaryContact || null,
+  )
   const [searchTerm, setSearchTerm] = useState("")
   const [searchResults, setSearchResults] = useState<UnifiedSearchResult[]>([])
   const [selectedContacts, setSelectedContacts] = useState<UnifiedSearchResult[]>([])
@@ -64,20 +70,23 @@ export default function ContactLinkingModal({
 
     try {
       const response = await searchAllContactTypes(searchTerm, 20)
-      
+
       if (response.error) {
         setError(response.error)
         setSearchResults([])
       } else {
         // Filter out already selected contacts and primary contact
-        const filtered = (response.data || []).filter(contact => {
-          const isPrimary = primaryContact && contact.id === primaryContact.id && contact.type === primaryContact.type
-          const isSelected = selectedContacts.some(selected => 
-            selected.id === contact.id && selected.type === contact.type
+        const filtered = (response.data || []).filter((contact) => {
+          const isPrimary =
+            primaryContact &&
+            contact.id === primaryContact.id &&
+            contact.type === primaryContact.type
+          const isSelected = selectedContacts.some(
+            (selected) => selected.id === contact.id && selected.type === contact.type,
           )
           return !isPrimary && !isSelected
         })
-        
+
         setSearchResults(filtered)
       }
     } catch (error) {
@@ -101,12 +110,16 @@ export default function ContactLinkingModal({
   }
 
   const addContactToLink = (contact: UnifiedSearchResult) => {
-    setSelectedContacts(prev => [...prev, contact])
-    setSearchResults(prev => prev.filter(c => !(c.id === contact.id && c.type === contact.type)))
+    setSelectedContacts((prev) => [...prev, contact])
+    setSearchResults((prev) =>
+      prev.filter((c) => !(c.id === contact.id && c.type === contact.type)),
+    )
   }
 
   const removeContactFromLink = (contact: UnifiedSearchResult) => {
-    setSelectedContacts(prev => prev.filter(c => !(c.id === contact.id && c.type === contact.type)))
+    setSelectedContacts((prev) =>
+      prev.filter((c) => !(c.id === contact.id && c.type === contact.type)),
+    )
   }
 
   const handleCreateLinks = async () => {
@@ -125,7 +138,7 @@ export default function ContactLinkingModal({
           type: primaryContact.type,
           id: primaryContact.id,
         },
-        contactsToLink: selectedContacts.map(contact => ({
+        contactsToLink: selectedContacts.map((contact) => ({
           type: contact.type,
           id: contact.id,
         })),
@@ -139,34 +152,35 @@ export default function ContactLinkingModal({
         // Check if any links were actually created
         const linksCreated = response.data?.linksCreated || 0
         const errors = response.data?.errors || []
-        
+
         if (linksCreated > 0) {
           setSuccess(`Successfully created ${linksCreated} link(s)`)
-          
+
           // Show any partial errors
           if (errors.length > 0) {
-            setError(`Some links failed: ${errors.join(', ')}`)
+            setError(`Some links failed: ${errors.join(", ")}`)
           }
-          
+
           setSelectedContacts([])
           setNotes("")
           onLinkCreated?.()
-          
+
           // Auto-close modal after success
           setTimeout(() => {
             onOpenChange(false)
           }, 2000)
         } else if (errors.length > 0) {
           // No links created, show errors
-          setError(`Failed to create links: ${errors.join(', ')}`)
+          setError(`Failed to create links: ${errors.join(", ")}`)
         } else {
           setError("No links were created. The contacts may already be linked.")
         }
       } else {
         // Show detailed error message
-        const errorMessage = response.data?.errors && response.data.errors.length > 0 
-          ? response.data.errors.join(', ')
-          : response.message || response.error || "Failed to create links"
+        const errorMessage =
+          response.data?.errors && response.data.errors.length > 0
+            ? response.data.errors.join(", ")
+            : response.message || response.error || "Failed to create links"
         setError(errorMessage)
       }
     } catch (error) {
@@ -208,14 +222,15 @@ export default function ContactLinkingModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-h-[90vh] max-w-4xl overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Link2 className="h-5 w-5" />
             Link Contacts
           </DialogTitle>
           <DialogDescription>
-            Link contacts from different systems to see their complete journey. All links are manual and tracked for audit purposes.
+            Link contacts from different systems to see their complete journey. All links are manual
+            and tracked for audit purposes.
           </DialogDescription>
         </DialogHeader>
 
@@ -226,7 +241,7 @@ export default function ContactLinkingModal({
               <AlertDescription className="text-red-800">{error}</AlertDescription>
             </Alert>
           )}
-          
+
           {success && (
             <Alert className="border-green-200 bg-green-50">
               <AlertDescription className="text-green-800">{success}</AlertDescription>
@@ -243,33 +258,31 @@ export default function ContactLinkingModal({
             </CardHeader>
             <CardContent>
               {primaryContact ? (
-                <div className="flex items-center justify-between p-3 bg-muted rounded-lg">
+                <div className="bg-muted flex items-center justify-between rounded-lg p-3">
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 bg-primary rounded-full flex items-center justify-center text-primary-foreground font-medium">
+                    <div className="bg-primary text-primary-foreground flex h-10 w-10 items-center justify-center rounded-full font-medium">
                       {getContactDisplayName(primaryContact)[0].toUpperCase()}
                     </div>
                     <div>
                       <p className="font-medium">{getContactDisplayName(primaryContact)}</p>
-                      <p className="text-sm text-muted-foreground">{primaryContact.email}</p>
+                      <p className="text-muted-foreground text-sm">{primaryContact.email}</p>
                       {primaryContact.additionalInfo && (
-                        <p className="text-xs text-muted-foreground">{primaryContact.additionalInfo}</p>
+                        <p className="text-muted-foreground text-xs">
+                          {primaryContact.additionalInfo}
+                        </p>
                       )}
                     </div>
                     <Badge className={getContactTypeColor(primaryContact.type)}>
                       {getContactTypeLabel(primaryContact.type)}
                     </Badge>
                   </div>
-                  <Button 
-                    variant="ghost" 
-                    size="sm" 
-                    onClick={() => setPrimaryContact(null)}
-                  >
+                  <Button variant="ghost" size="sm" onClick={() => setPrimaryContact(null)}>
                     <X className="h-4 w-4" />
                   </Button>
                 </div>
               ) : (
-                <div className="text-center py-8 text-muted-foreground">
-                  <Users className="mx-auto h-12 w-12 opacity-50 mb-3" />
+                <div className="text-muted-foreground py-8 text-center">
+                  <Users className="mx-auto mb-3 h-12 w-12 opacity-50" />
                   <p>Search and select a primary contact below</p>
                 </div>
               )}
@@ -288,7 +301,7 @@ export default function ContactLinkingModal({
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="relative">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Search className="text-muted-foreground absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 transform" />
                 <Input
                   placeholder="Search by name or email..."
                   value={searchTerm}
@@ -299,29 +312,33 @@ export default function ContactLinkingModal({
 
               {/* Search Results */}
               {searching && (
-                <div className="text-center py-4 text-muted-foreground">
-                  <div className="animate-spin h-6 w-6 border-2 border-primary border-t-transparent rounded-full mx-auto mb-2" />
+                <div className="text-muted-foreground py-4 text-center">
+                  <div className="border-primary mx-auto mb-2 h-6 w-6 animate-spin rounded-full border-2 border-t-transparent" />
                   Searching...
                 </div>
               )}
 
               {!searching && searchResults.length > 0 && (
-                <div className="space-y-2 max-h-60 overflow-y-auto border rounded-lg p-2">
+                <div className="max-h-60 space-y-2 overflow-y-auto rounded-lg border p-2">
                   {searchResults.map((contact) => (
                     <div
                       key={`${contact.type}-${contact.id}`}
-                      className="flex items-center justify-between p-2 hover:bg-muted rounded cursor-pointer"
-                      onClick={() => primaryContact ? addContactToLink(contact) : selectPrimaryContact(contact)}
+                      className="hover:bg-muted flex cursor-pointer items-center justify-between rounded p-2"
+                      onClick={() =>
+                        primaryContact ? addContactToLink(contact) : selectPrimaryContact(contact)
+                      }
                     >
                       <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 bg-primary rounded-full flex items-center justify-center text-primary-foreground text-sm font-medium">
+                        <div className="bg-primary text-primary-foreground flex h-8 w-8 items-center justify-center rounded-full text-sm font-medium">
                           {getContactDisplayName(contact)[0].toUpperCase()}
                         </div>
                         <div>
-                          <p className="font-medium text-sm">{getContactDisplayName(contact)}</p>
-                          <p className="text-xs text-muted-foreground">{contact.email}</p>
+                          <p className="text-sm font-medium">{getContactDisplayName(contact)}</p>
+                          <p className="text-muted-foreground text-xs">{contact.email}</p>
                           {contact.additionalInfo && (
-                            <p className="text-xs text-muted-foreground">{contact.additionalInfo}</p>
+                            <p className="text-muted-foreground text-xs">
+                              {contact.additionalInfo}
+                            </p>
                           )}
                         </div>
                       </div>
@@ -339,7 +356,7 @@ export default function ContactLinkingModal({
               )}
 
               {!searching && searchTerm && searchResults.length === 0 && (
-                <div className="text-center py-4 text-muted-foreground">
+                <div className="text-muted-foreground py-4 text-center">
                   No contacts found matching "{searchTerm}"
                 </div>
               )}
@@ -360,17 +377,19 @@ export default function ContactLinkingModal({
                   {selectedContacts.map((contact) => (
                     <div
                       key={`${contact.type}-${contact.id}`}
-                      className="flex items-center justify-between p-3 border rounded-lg"
+                      className="flex items-center justify-between rounded-lg border p-3"
                     >
                       <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 bg-primary rounded-full flex items-center justify-center text-primary-foreground text-sm font-medium">
+                        <div className="bg-primary text-primary-foreground flex h-8 w-8 items-center justify-center rounded-full text-sm font-medium">
                           {getContactDisplayName(contact)[0].toUpperCase()}
                         </div>
                         <div>
-                          <p className="font-medium text-sm">{getContactDisplayName(contact)}</p>
-                          <p className="text-xs text-muted-foreground">{contact.email}</p>
+                          <p className="text-sm font-medium">{getContactDisplayName(contact)}</p>
+                          <p className="text-muted-foreground text-xs">{contact.email}</p>
                           {contact.additionalInfo && (
-                            <p className="text-xs text-muted-foreground">{contact.additionalInfo}</p>
+                            <p className="text-muted-foreground text-xs">
+                              {contact.additionalInfo}
+                            </p>
                           )}
                         </div>
                         <Badge className={getContactTypeColor(contact.type)}>
@@ -413,7 +432,7 @@ export default function ContactLinkingModal({
         </div>
 
         {/* Action Buttons */}
-        <div className="flex justify-end gap-3 pt-4 border-t">
+        <div className="flex justify-end gap-3 border-t pt-4">
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
@@ -424,11 +443,11 @@ export default function ContactLinkingModal({
           >
             {loading ? (
               <>
-                <div className="animate-spin h-4 w-4 border-2 border-current border-t-transparent rounded-full mr-2" />
+                <div className="mr-2 h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
                 Linking...
               </>
             ) : (
-              `Link ${selectedContacts.length} Contact${selectedContacts.length !== 1 ? 's' : ''}`
+              `Link ${selectedContacts.length} Contact${selectedContacts.length !== 1 ? "s" : ""}`
             )}
           </Button>
         </div>

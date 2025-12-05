@@ -1,6 +1,6 @@
-import type { Metadata } from "next"
 import AuthPageWrapper from "@/features/accounts/auth-page-wrapper"
 import ForgotPasswordPage from "@/features/accounts/forgot-password-page"
+import type { Metadata } from "next"
 
 export const dynamic = "force-dynamic"
 

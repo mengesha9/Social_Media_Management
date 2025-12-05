@@ -1,10 +1,185 @@
+# ==================================================
+# Root .gitignore patterns
+# ==================================================
+
+# dominic
+ssh-instruction.txt
+
+# gonna get rid of it
+*.go
+
+/.husky/
+
+# Dependencies
 node_modules/
+.pnpm-store/
+__pycache__/
+*.py[cod]
+*$py.class
+.env
+.env.development
+.env.preview
+
+# Build outputs
 dist/
-build/
+*.egg-info/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Testing
+coverage/
+.coverage
+.pytest_cache/
+
+# Local development
+*.local
+
+# for dom
+wsl.txt
+go
+*.tar.gz
+_tmp_*
+
+llm-errors
+
+# ==================================================
+# agent-api/.gitignore patterns
+# ==================================================
+
+agent-api/bin/
+agent-api/build/
+agent-api/*.exe
+agent-api/*.exe~
+agent-api/*.dll
+agent-api/*.so
+agent-api/*.dylib
+agent-api/app
+agent-api/*.test
+agent-api/*.out
+agent-api/vendor/
+agent-api/go.work
+agent-api/.env
+agent-api/.env.*
+!agent-api/.env.example
+agent-api/*.pem
+agent-api/*.key
+agent-api/firebase-credentials.json
+agent-api/service-account.json
+agent-api/.idea/
+agent-api/.vscode/
+agent-api/*.swp
+agent-api/*.swo
+agent-api/*~
+agent-api/.DS_Store
+agent-api/tmp/
+agent-api/temp/
+agent-api/*.tmp
+agent-api/*.bak
+agent-api/*.log
+agent-api/logs/
+agent-api/*.db
+agent-api/*.sqlite
+agent-api/*.sqlite3
+agent-api/postgres_data/
+agent-api/go-mod-cache/
+agent-api/go-build-cache/
+agent-api/coverage.txt
+agent-api/coverage.html
+agent-api/.air.toml
+
+# ==================================================
+# frontend/.gitignore patterns
+# ==================================================
+
+frontend/node_modules
+frontend/.pnp
+frontend/.pnp.*
+frontend/.yarn/*
+!frontend/.yarn/patches
+!frontend/.yarn/plugins
+!frontend/.yarn/releases
+!frontend/.yarn/versions
+frontend/coverage
+frontend/.next/
+frontend/out/
+frontend/build
+frontend/.DS_Store
+frontend/*.pem
+frontend/data/characters
+frontend/npm-debug.log*
+frontend/yarn-debug.log*
+frontend/yarn-error.log*
+frontend/.pnpm-debug.log*
+frontend/.env*.local
+frontend/.env
+frontend/.vercel
+frontend/*.tsbuildinfo
+frontend/next-env.d.ts
+pnpm-lock.yaml
+frontend/package-lock.json
+frontend/firebase.json
+frontend/.env.sentry-build-plugin
+frontend/.sentryclirc
+
+# ==================================================
+# packages/logger/.gitignore patterns
+# ==================================================
+
+packages/logger/saved-errors
+
+# ==================================================
+# sigma-engine/.gitignore patterns
+# ==================================================
+
+sigma-engine/node_modules/
+sigma-engine/dist/
+sigma-engine/build/
+sigma-engine/.vscode
+!sigma-engine/.vscode/tasks.js
+sigma-engine/.DS_Store
+sigma-engine/*.json
+
+# ==================================================
+# packages/llm/.gitignore patterns
+# ==================================================
+
+packages/llm/llm-errors
+packages/llm/llm-responses
+
+# ==================================================
+# supabase/.gitignore patterns
+# ==================================================
+
+supabase/.branches
+supabase/.temp
+supabase/.env.keys
+supabase/.env.local
+supabase/.env.*.local
+
+# ==================================================
+# Additional Prettier-specific ignores
+# ==================================================
+
 *.lock
 .cursor/
 .git/
 .github/
-.vscode/
 .prettierrc
 .prettierignore
+
+*.md
+supabase/migrations/meta/

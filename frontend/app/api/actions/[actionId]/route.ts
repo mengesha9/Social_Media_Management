@@ -1,12 +1,12 @@
 import { getUserInfo } from "@/fetches/user/getUserInfo"
-import { actionsTable, db, eq, agentsTable } from "@squib/db"
+import { createAdminClient } from "@/lib/supabase/admin"
+import { actionsTable, agentsTable, db, eq } from "@squib/db"
 import logger from "@squib/logger"
 import { NextRequest, NextResponse } from "next/server"
-import { createAdminClient } from "@/lib/supabase/admin"
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: Promise<{ actionId: string }> }
+  { params }: { params: Promise<{ actionId: string }> },
 ) {
   try {
     const { actionId } = await params
@@ -89,11 +89,11 @@ export async function GET(
                   }
                 }
                 return media
-              })
+              }),
             )
           }
           return variation
-        })
+        }),
       )
 
       // Ensure selectedIndex exists
@@ -121,7 +121,7 @@ export async function GET(
             }
           }
           return media
-        })
+        }),
       )
     }
 
@@ -144,7 +144,7 @@ export async function GET(
             }
           }
           return media
-        })
+        }),
       )
     }
 
@@ -171,4 +171,3 @@ export async function GET(
     return NextResponse.json({ error: "Failed to fetch action", action: null }, { status: 500 })
   }
 }
-

@@ -21,4 +21,3 @@ export type FlaggedActionRecord = {
     email: string | null
   } | null
 }
-

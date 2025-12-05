@@ -1,4 +1,4 @@
-import { agentsTable, db, eq, usersTable } from "@squib/db"
+import { db, eq, usersTable } from "@squib/db"
 import logger from "@squib/logger"
 
 export default async function getUserInfo(
@@ -25,20 +25,27 @@ export default async function getUserInfo(
     }
 
     // If onboarding is requested, find the specific onboarding record
-    if (optionalProperties.withOnboarding && 'onboarding' in user && user.onboarding && Array.isArray(user.onboarding)) {
+    if (
+      optionalProperties.withOnboarding &&
+      "onboarding" in user &&
+      user.onboarding &&
+      Array.isArray(user.onboarding)
+    ) {
       let selectedOnboarding = null
 
       // Priority 1: If agentId is provided, find onboarding for that specific agent
       if (optionalProperties.agentId) {
         selectedOnboarding = user.onboarding.find(
-          (onboarding: { agentId: string; platform: string }) => onboarding.agentId === optionalProperties.agentId,
+          (onboarding: { agentId: string; platform: string }) =>
+            onboarding.agentId === optionalProperties.agentId,
         )
       }
 
       // Priority 2: If platform is specified but no agent-specific onboarding found, filter by platform
       if (!selectedOnboarding && optionalProperties.platform) {
         selectedOnboarding = user.onboarding.find(
-          (onboarding: { agentId: string; platform: string }) => onboarding.platform === optionalProperties.platform,
+          (onboarding: { agentId: string; platform: string }) =>
+            onboarding.platform === optionalProperties.platform,
         )
       }
 

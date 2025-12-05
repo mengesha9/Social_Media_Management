@@ -1,9 +1,9 @@
-import { type PricingModelDetailsRecord } from "@flowglad/node/resources/shared"
-import { type CustomerRetrieveBillingResponse } from "@flowglad/node/resources/customers"
-import { flowgladServer } from "@/lib/flowglad"
-import { Subscription } from "@/types/flowglad"
-import { BaseAgentInfo } from "@/types/agent"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
+import { flowgladServer } from "@/lib/flowglad"
+import { BaseAgentInfo } from "@/types/agent"
+import { Subscription } from "@/types/flowglad"
+import { type CustomerRetrieveBillingResponse } from "@flowglad/node/resources/customers"
+import { type PricingModelDetailsRecord } from "@flowglad/node/resources/shared"
 
 export async function calculateTotalAgentCreationLimit(): Promise<{
   totalAgentCreationCredits: number

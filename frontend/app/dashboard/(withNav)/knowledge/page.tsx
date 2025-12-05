@@ -3,9 +3,9 @@ import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { redirect } from "next/navigation"
 
 export default async function KnowledgePage() {
-  const { data: user, error } = await getUserInfo({ 
-    withAgents: true, 
-    withCharacters: true
+  const { data: user, error } = await getUserInfo({
+    withAgents: true,
+    withCharacters: true,
   })
 
   if (error || !user) {

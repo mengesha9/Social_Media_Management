@@ -1,50 +1,51 @@
 /* eslint-disable */
 "use client"
 
-import { UserInfo, UserInfoWithOnboarding } from "@/types/user"
-import { useSearchParams } from "next/navigation"
-import { useEffect, useState, createContext, useContext, useCallback, useRef } from "react"
+import AnimatedHamburger from "@/components/custom/animated-hamburger"
+import HoverArrow from "@/components/custom/hover-arrow"
+import AnimatedLogoOutline from "@/components/interface/logo/animated-logo-outline"
+import SquibIcon from "@/components/interface/squib-icon"
+import { Button } from "@/components/ui/button"
+import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog"
+import { Drawer, DrawerContent, DrawerTitle, DrawerTrigger } from "@/components/ui/drawer"
+import { Input } from "@/components/ui/input"
+import { Progress } from "@/components/ui/progress"
+import { Separator } from "@/components/ui/separator"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import GenerationCheckClient from "@/features/agent-onboarding/curation/generation-check-client"
+import FeedbackDialogContent from "@/features/agent-onboarding/feedback/feedback-dialog-content"
+import DarkModeToggle from "@/features/navigation/dark-mode-toggle"
+import GlobalHeaderUserClient from "@/features/navigation/global-header/global-header-user-client"
 import { fetchOnboardingPostsAndOrReplies } from "@/fetches/agent/getOnboardingPostsAndOrReplies"
+import { trackOnboardingStep } from "@/lib/posthog-product-events"
+import { initializeRedditSettingsFromOnboarding } from "@/mutations/agent/settings/initializeRedditSettingsFromOnboarding"
+import startFeedbackRefinement from "@/mutations/onboarding/startFeedbackRefinement"
+import { feedbackPostSchema, fullFeedbackSchema } from "@/schemas/onboarding/feedback-schemas"
+import { UserInfo, UserInfoWithOnboarding } from "@/types/user"
+import { toast } from "@/utils/toast"
 import {
   InferSelectModel,
   onboardingTable,
   postFeedbackDisplayTable,
   ProgressData,
 } from "@squib/db"
-import { feedbackPostSchema, fullFeedbackSchema } from "@/schemas/onboarding/feedback-schemas"
-import z from "zod"
-import { Button } from "@/components/ui/button"
 import {
+  CheckCircle2Icon,
   ChevronLeftIcon,
   ChevronRightIcon,
-  UserIcon,
-  CheckCircle2Icon,
-  MessageSquare,
   Loader2Icon,
+  MessageSquare,
+  UserIcon,
 } from "lucide-react"
-import { Separator } from "@/components/ui/separator"
-import { Input } from "@/components/ui/input"
-import { Progress } from "@/components/ui/progress"
-import SquibIcon from "@/components/interface/squib-icon"
-import AnimatedLogoOutline from "@/components/interface/logo/animated-logo-outline"
 import Link from "next/link"
-import HoverArrow from "@/components/custom/hover-arrow"
-import GlobalHeaderUserClient from "@/features/navigation/global-header/global-header-user-client"
-import AnimatedHamburger from "@/components/custom/animated-hamburger"
-import { Drawer, DrawerContent, DrawerTitle, DrawerTrigger } from "@/components/ui/drawer"
-import DarkModeToggle from "@/features/navigation/dark-mode-toggle"
-import startFeedbackRefinement from "@/mutations/onboarding/startFeedbackRefinement"
-import { toast } from "@/utils/toast"
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog"
-import FeedbackDialogContent from "@/features/agent-onboarding/feedback/feedback-dialog-content"
-import { trackOnboardingStep } from "@/lib/posthog-product-events"
-import { initializeRedditSettingsFromOnboarding } from "@/mutations/agent/settings/initializeRedditSettingsFromOnboarding"
+import { useSearchParams } from "next/navigation"
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react"
+import z from "zod"
 
 interface CurationPageClientProps {
-  user: UserInfo
+  user: UserInfo<{ withAgents: true }>
   onboarding: InferSelectModel<typeof onboardingTable>
+  children: React.ReactNode
 }
 
 // Custom feedback context for build-agent
@@ -139,7 +140,7 @@ function CurationFeedbackProvider({
 
   useEffect(() => {
     if (didValuesLoad && onboarding.agentId) {
-      trackOnboardingStep('curation', 'started', onboarding.agentId)
+      trackOnboardingStep("curation", "started", onboarding.agentId)
     }
   }, [didValuesLoad, onboarding.agentId])
 
@@ -223,7 +224,11 @@ function useFeedback() {
   return context
 }
 
-export default function CurationPageClient({ user, onboarding }: CurationPageClientProps) {
+export default function CurationPageClient({
+  user,
+  onboarding,
+  children,
+}: CurationPageClientProps) {
   const [postFeedbackDisplay, setPostFeedbackDisplay] = useState<
     InferSelectModel<typeof postFeedbackDisplayTable>[] | null
   >(null)
@@ -290,11 +295,22 @@ export default function CurationPageClient({ user, onboarding }: CurationPageCli
     }, 1000)
 
     return () => clearTimeout(timer)
-  }, [onboarding?.generationStatus, user.id, onboarding?.characterId, onboarding?.platform, onboarding?.agentId, loadPostsAndReplies])
+  }, [
+    onboarding?.generationStatus,
+    user.id,
+    onboarding?.characterId,
+    onboarding?.platform,
+    onboarding?.agentId,
+    loadPostsAndReplies,
+  ])
 
   // If generation is not completed, show the generation check
   if (onboarding?.generationStatus !== "completed") {
-    return <GenerationCheckClient user={user} onboarding={onboarding!} />
+    return (
+      <GenerationCheckClient user={user} onboarding={onboarding!}>
+        {children}
+      </GenerationCheckClient>
+    )
   }
 
   // Show loading state while posts are being fetched
@@ -386,7 +402,7 @@ function CurationFeedbackUI() {
 
   const SidebarContent = () => (
     <div className="flex h-full flex-col gap-2 sm:-mt-6 md:-mt-16">
-      <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto mt-2">
+      <div className="mt-2 flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto">
         <Link
           href="/dashboard/overview"
           onClick={() => setIsDrawerOpen(false)}
@@ -512,7 +528,7 @@ function CurationRefinementLoader() {
 
   const SidebarContent = () => (
     <div className="flex h-full flex-col gap-2 sm:-mt-6 md:-mt-16">
-      <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto mt-2">
+      <div className="mt-2 flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto">
         <Link
           href="/dashboard/overview"
           onClick={() => setIsDrawerOpen(false)}
@@ -577,78 +593,79 @@ function CurationRefinementLoader() {
 
         <div className="bg-background mt-16 w-full flex-grow rounded-lg border px-4 py-3 lg:mt-0 lg:px-6 lg:py-5">
           <div className="flex h-full flex-col items-center justify-center">
-          <section className="text-center">
-            <h1 className="mb-2 text-2xl font-medium">We are currently refining your Persona</h1>
-            <p className="text-muted-foreground mb-8 text-sm">
-              This should only take a couple minutes. Your new posts are being generated based on
-              your feedback.
-            </p>
-            <div className="mx-auto flex max-w-lg flex-col gap-2">
-              {refinementProgress.length > 0 ? (
-                refinementProgress.map((section) => {
-                  const sectionProgress =
-                    section.data.reduce((acc, item) => acc + item.progress, 0) / section.data.length
-                  const isRunning = section.data.some(
-                    (item) => item.progress > 0 && item.progress < 1,
-                  )
-                  const isDone = section.data.every((item) => item.progress === 1)
+            <section className="text-center">
+              <h1 className="mb-2 text-2xl font-medium">We are currently refining your Persona</h1>
+              <p className="text-muted-foreground mb-8 text-sm">
+                This should only take a couple minutes. Your new posts are being generated based on
+                your feedback.
+              </p>
+              <div className="mx-auto flex max-w-lg flex-col gap-2">
+                {refinementProgress.length > 0 ? (
+                  refinementProgress.map((section) => {
+                    const sectionProgress =
+                      section.data.reduce((acc, item) => acc + item.progress, 0) /
+                      section.data.length
+                    const isRunning = section.data.some(
+                      (item) => item.progress > 0 && item.progress < 1,
+                    )
+                    const isDone = section.data.every((item) => item.progress === 1)
 
-                  return (
-                    <div key={section.name} className="flex flex-col gap-1">
-                      <RefinementItem
-                        progress={sectionProgress}
-                        isRunning={isRunning}
-                        isDone={isDone}
-                        text={section.label}
-                      />
-                      {/* Show sub-items if section is active */}
-                      {isRunning && (
-                        <div className="ml-8 flex flex-col gap-1">
-                          {section.data.map((item) => (
-                            <div
-                              key={item.name}
-                              className="text-muted-foreground flex items-center gap-2 text-xs"
-                            >
-                              {item.progress === 1 ? (
-                                <CheckCircle2Icon className="text-primary-foreground size-3" />
-                              ) : item.progress > 0 ? (
-                                <Loader2Icon className="size-3 animate-spin" />
-                              ) : (
-                                <div className="border-muted-foreground/30 size-3 rounded-full border" />
-                              )}
-                              <span>{item.label}</span>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  )
-                })
-              ) : (
-                // Fallback if no progress data yet
-                <>
-                  <RefinementItem
-                    progress={0.1}
-                    isRunning={true}
-                    isDone={false}
-                    text="Processing your feedback"
-                  />
-                  <RefinementItem
-                    progress={0}
-                    isRunning={false}
-                    isDone={false}
-                    text="Updating your Persona"
-                  />
-                  <RefinementItem
-                    progress={0}
-                    isRunning={false}
-                    isDone={false}
-                    text="Generating new content"
-                  />
-                </>
-              )}
-            </div>
-          </section>
+                    return (
+                      <div key={section.name} className="flex flex-col gap-1">
+                        <RefinementItem
+                          progress={sectionProgress}
+                          isRunning={isRunning}
+                          isDone={isDone}
+                          text={section.label}
+                        />
+                        {/* Show sub-items if section is active */}
+                        {isRunning && (
+                          <div className="ml-8 flex flex-col gap-1">
+                            {section.data.map((item) => (
+                              <div
+                                key={item.name}
+                                className="text-muted-foreground flex items-center gap-2 text-xs"
+                              >
+                                {item.progress === 1 ? (
+                                  <CheckCircle2Icon className="text-primary-foreground size-3" />
+                                ) : item.progress > 0 ? (
+                                  <Loader2Icon className="size-3 animate-spin" />
+                                ) : (
+                                  <div className="border-muted-foreground/30 size-3 rounded-full border" />
+                                )}
+                                <span>{item.label}</span>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    )
+                  })
+                ) : (
+                  // Fallback if no progress data yet
+                  <>
+                    <RefinementItem
+                      progress={0.1}
+                      isRunning={true}
+                      isDone={false}
+                      text="Processing your feedback"
+                    />
+                    <RefinementItem
+                      progress={0}
+                      isRunning={false}
+                      isDone={false}
+                      text="Updating your Persona"
+                    />
+                    <RefinementItem
+                      progress={0}
+                      isRunning={false}
+                      isDone={false}
+                      text="Generating new content"
+                    />
+                  </>
+                )}
+              </div>
+            </section>
           </div>
         </div>
       </div>
@@ -777,7 +794,7 @@ const FormMenuItem = ({
       className={`${isActive ? "bg-accent shadow-sm" : "hover:bg-accent cursor-pointer"} flex items-start gap-1.5 rounded-md border p-2 max-lg:px-3 lg:gap-2`}
     >
       <div
-        className={`${isActive ? "bg-muted text-primary" : "text-foreground/85"} rounded-md border p-2 lg:block hidden`}
+        className={`${isActive ? "bg-muted text-primary" : "text-foreground/85"} hidden rounded-md border p-2 lg:block`}
       >
         {icon}
       </div>
@@ -786,7 +803,9 @@ const FormMenuItem = ({
         <h4 className={`${isActive ? "text-foreground" : "text-foreground/85"} font-medium`}>
           {label}
         </h4>
-        <p className={`${isActive ? "text-muted-foreground" : "text-muted-foreground/85"} text-sm hidden sm:block`}>
+        <p
+          className={`${isActive ? "text-muted-foreground" : "text-muted-foreground/85"} hidden text-sm sm:block`}
+        >
           {description}
         </p>
       </div>
@@ -925,7 +944,9 @@ const CurationFeedbackItem = ({ post }: { post: z.infer<typeof feedbackPostSchem
       </div>
       {post.isRejected === null && (
         <div className="flex flex-col gap-1">
-          <div className={`flex items-center ${isRejecting ? 'justify-between' : 'justify-end'} gap-2`}>
+          <div
+            className={`flex items-center ${isRejecting ? "justify-between" : "justify-end"} gap-2`}
+          >
             {isRejecting && (
               <Input
                 value={feedbackValue}
@@ -954,10 +975,7 @@ const CurationFeedbackItem = ({ post }: { post: z.infer<typeof feedbackPostSchem
                   >
                     Cancel
                   </Button>
-                  <Button
-                    variant="destructive-outline"
-                    onClick={handleSubmitRejection}
-                  >
+                  <Button variant="destructive-outline" onClick={handleSubmitRejection}>
                     Reject
                   </Button>
                 </>
@@ -972,17 +990,14 @@ const CurationFeedbackItem = ({ post }: { post: z.infer<typeof feedbackPostSchem
                   >
                     Reject
                   </Button>
-                  <Button
-                    variant="outline-primary"
-                    onClick={handleApprove}
-                  >
+                  <Button variant="outline-primary" onClick={handleApprove}>
                     Approve
                   </Button>
                 </>
               )}
             </div>
           </div>
-          {error && <p className="text-destructive text-sm mt-1">{error}</p>}
+          {error && <p className="text-destructive mt-1 text-sm">{error}</p>}
         </div>
       )}
       {post.isRejected === true && (

@@ -1,4 +1,4 @@
-import { agentMetricsTable, asc, db, eq, agentsTable, type InferSelectModel } from "@squib/db"
+import { agentMetricsTable, agentsTable, asc, db, eq, type InferSelectModel } from "@squib/db"
 import { getUserInfo } from "../user/getUserInfo"
 
 export default async function getAnalyticsChartData(agentId: string) {
@@ -10,7 +10,9 @@ export default async function getAnalyticsChartData(agentId: string) {
     if (!data.agents.find((agent: InferSelectModel<typeof agentsTable>) => agent.id === agentId)) {
       return { data: [], error: "Agent not found" }
     }
-    const agent = data.agents.find((agent: InferSelectModel<typeof agentsTable>) => agent.id === agentId)
+    const agent = data.agents.find(
+      (agent: InferSelectModel<typeof agentsTable>) => agent.id === agentId,
+    )
     if (!agent) {
       return { data: [], error: "Agent not found" }
     }

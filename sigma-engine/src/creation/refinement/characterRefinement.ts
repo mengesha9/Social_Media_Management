@@ -1,17 +1,16 @@
-import { CharacterFile, CharacterFileData } from "../client"
-import { ScrapeResult } from "../twitter-fetch"
+import { db, eq, onboardingTable, ProgressData } from "@squib/db"
 import logger from "@squib/logger"
-import generateTwitterPost from "./generateTwitterPost"
-import evaluatePostAuthenticity from "./evaluatePostAuthenticity"
+import { CharacterFile, CharacterFileData } from "../client"
 import applyCharacterAdjustments from "./applyCharacterAdjustments"
+import evaluatePostAuthenticity from "./evaluatePostAuthenticity"
+import generateTwitterPost from "./generateTwitterPost"
 import {
+  DetectionReason,
+  PostEvaluation,
   RefinementConfig,
   RefinementIteration,
   RefinementResult,
-  PostEvaluation,
-  DetectionReason,
 } from "./types"
-import { db, eq, onboardingTable, ProgressData } from "@squib/db"
 
 const DEFAULT_CONFIG: RefinementConfig = {
   maxIterations: 7,

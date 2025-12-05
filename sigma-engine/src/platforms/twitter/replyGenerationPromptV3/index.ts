@@ -1,9 +1,9 @@
-import { InferSelectModel, charactersTable } from "@squib/db"
+import { charactersTable, InferSelectModel } from "@squib/db"
+import logger from "@squib/logger"
 import { FullTwitterAgent } from "../../../types/agent"
 import { getMemoryInstructions } from "./memory-instructions"
+import { getReplyPromptTemplate, TopicContext, TweetContext } from "./prompt-template"
 import { getStyleAndStructureInstructions } from "./style-and-structure"
-import { getReplyPromptTemplate, TweetContext, TopicContext } from "./prompt-template"
-import logger from "@squib/logger"
 
 /**
  * Parameters for Twitter reply generation V3

@@ -4,7 +4,15 @@ import { CREATE_NEW_CHARACTER_URL } from "@/constants/api"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { fetchWithAuthServer } from "@/lib/fetches/fetchWithAuthServer"
 import { researchFullSchema } from "@/schemas/onboarding/research-schemas"
-import { agentsTable, BusinessFile, db, eq, onboardingTable, ProgressData, InferSelectModel } from "@squib/db"
+import {
+  agentsTable,
+  BusinessFile,
+  db,
+  eq,
+  InferSelectModel,
+  onboardingTable,
+  ProgressData,
+} from "@squib/db"
 import logger from "@squib/logger"
 import { z } from "zod"
 
@@ -26,7 +34,8 @@ export async function startTrainingNewCharacter(
     if (
       user.onboarding.length > 0 &&
       user.onboarding.some(
-        (onboarding: InferSelectModel<typeof onboardingTable>) => onboarding.agentId === agentId && onboarding.generationStatus === "running"
+        (onboarding: InferSelectModel<typeof onboardingTable>) =>
+          onboarding.agentId === agentId && onboarding.generationStatus === "running",
       )
     ) {
       return { data: null, error: "You already have a character being trained" }
@@ -41,7 +50,10 @@ export async function startTrainingNewCharacter(
       .returning()
 
     const initialProgressObject: ProgressData = []
-    if (returnedAgent.client === "twitter" && (parsed.data.mainTwitterAccount || parsed.data.otherTwitterAccounts?.length > 0)) {
+    if (
+      returnedAgent.client === "twitter" &&
+      (parsed.data.mainTwitterAccount || parsed.data.otherTwitterAccounts?.length > 0)
+    ) {
       initialProgressObject.push({
         label: "Gather X data",
         name: "twitterScrape",
@@ -190,12 +202,9 @@ export async function startTrainingNewCharacter(
       }
     }
 
-    const [returnedOnboarding] = await db
-      .insert(onboardingTable)
-      .values(onboardingData)
-      .returning({
-        id: onboardingTable.id,
-      })
+    const [returnedOnboarding] = await db.insert(onboardingTable).values(onboardingData).returning({
+      id: onboardingTable.id,
+    })
 
     // now we are going to kick off the refinement job
     const createCharacterResponse = await fetchWithAuthServer(CREATE_NEW_CHARACTER_URL, {
@@ -213,7 +222,7 @@ export async function startTrainingNewCharacter(
     return { data: true, error: null }
   } catch (error) {
     const { data: userData } = await getUserInfo().catch(() => ({ data: null }))
-    
+
     logger.error("Failed to start training new character", {
       userId: userData?.id || "unknown",
       userEmail: userData?.email || "unknown",
@@ -221,9 +230,9 @@ export async function startTrainingNewCharacter(
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
       timestamp: new Date().toISOString(),
-      context: "startTrainingNewCharacter"
+      context: "startTrainingNewCharacter",
     })
-    
+
     return { data: null, error: "Failed to start training new character" }
   }
 }

@@ -32,7 +32,7 @@ export const getSubscriptionInfo = async () => {
 
     // Filter for active or trialing subscriptions
     const activeSubscriptions = allSubscriptions.data.filter(
-      sub => sub.status === "active" || sub.status === "trialing"
+      (sub) => sub.status === "active" || sub.status === "trialing",
     )
 
     const invoices = await stripe.invoices.list({
@@ -43,7 +43,7 @@ export const getSubscriptionInfo = async () => {
     const charges = await stripe.charges.list({
       customer: user.stripeCustomerId,
       limit: 10,
-    });
+    })
 
     if (activeSubscriptions.length === 0) {
       return { data: null, error: "No active subscription found." }
@@ -65,8 +65,7 @@ export const getSubscriptionInfo = async () => {
     }
   } catch {
     return {
-      error:
-        "Failed to fetch subscription info. Please try again or contact support.",
+      error: "Failed to fetch subscription info. Please try again or contact support.",
     }
   }
-} 
+}

@@ -1,48 +1,39 @@
-import { relations } from "drizzle-orm";
+import { relations } from "drizzle-orm"
 import {
-  crmContactsTable,
-  crmCompaniesTable,
   crmActivitiesTable,
-  crmSyncLogsTable,
+  crmCompaniesTable,
   crmContactLifecycleHistoryTable,
-} from "./crm-schema";
+  crmContactsTable,
+  crmSyncLogsTable,
+} from "./crm-schema"
 
 // Company relations
-export const crmCompaniesRelations = relations(
-  crmCompaniesTable,
-  ({ many }) => ({
-    contacts: many(crmContactsTable),
-    activities: many(crmActivitiesTable),
-  })
-);
+export const crmCompaniesRelations = relations(crmCompaniesTable, ({ many }) => ({
+  contacts: many(crmContactsTable),
+  activities: many(crmActivitiesTable),
+}))
 
 // Contact relations
-export const crmContactsRelations = relations(
-  crmContactsTable,
-  ({ one, many }) => ({
-    company: one(crmCompaniesTable, {
-      fields: [crmContactsTable.companyId],
-      references: [crmCompaniesTable.id],
-    }),
-    activities: many(crmActivitiesTable),
-    lifecycleHistory: many(crmContactLifecycleHistoryTable),
-  })
-);
+export const crmContactsRelations = relations(crmContactsTable, ({ one, many }) => ({
+  company: one(crmCompaniesTable, {
+    fields: [crmContactsTable.companyId],
+    references: [crmCompaniesTable.id],
+  }),
+  activities: many(crmActivitiesTable),
+  lifecycleHistory: many(crmContactLifecycleHistoryTable),
+}))
 
 // Activity relations
-export const crmActivitiesRelations = relations(
-  crmActivitiesTable,
-  ({ one }) => ({
-    contact: one(crmContactsTable, {
-      fields: [crmActivitiesTable.contactId],
-      references: [crmContactsTable.id],
-    }),
-    company: one(crmCompaniesTable, {
-      fields: [crmActivitiesTable.companyId],
-      references: [crmCompaniesTable.id],
-    }),
-  })
-);
+export const crmActivitiesRelations = relations(crmActivitiesTable, ({ one }) => ({
+  contact: one(crmContactsTable, {
+    fields: [crmActivitiesTable.contactId],
+    references: [crmContactsTable.id],
+  }),
+  company: one(crmCompaniesTable, {
+    fields: [crmActivitiesTable.companyId],
+    references: [crmCompaniesTable.id],
+  }),
+}))
 
 // Lifecycle history relations
 export const crmContactLifecycleHistoryRelations = relations(
@@ -56,10 +47,10 @@ export const crmContactLifecycleHistoryRelations = relations(
       fields: [crmContactLifecycleHistoryTable.syncLogId],
       references: [crmSyncLogsTable.id],
     }),
-  })
-);
+  }),
+)
 
 // Sync log relations
 export const crmSyncLogsRelations = relations(crmSyncLogsTable, ({ many }) => ({
   lifecycleHistoryEntries: many(crmContactLifecycleHistoryTable),
-}));
+}))

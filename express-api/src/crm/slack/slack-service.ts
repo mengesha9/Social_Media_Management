@@ -1,44 +1,44 @@
-import { MeetingData, ClaudeMeetingAnalysis } from "../prompts/basePrompt";
-import logger from "@squib/logger";
+import logger from "@squib/logger"
+import { ClaudeMeetingAnalysis, MeetingData } from "../prompts/basePrompt"
 
 export interface SlackBlock {
-  type: string;
+  type: string
   text?: {
-    type: string;
-    text: string;
-    emoji?: boolean;
-  };
+    type: string
+    text: string
+    emoji?: boolean
+  }
   fields?: Array<{
-    type: string;
-    text: string;
-  }>;
+    type: string
+    text: string
+  }>
   elements?: Array<{
-    type: string;
-    text: string;
-    url?: string;
-  }>;
+    type: string
+    text: string
+    url?: string
+  }>
 }
 
 export interface SlackMessage {
-  text: string;
-  blocks?: SlackBlock[];
-  username?: string;
-  icon_emoji?: string;
-  channel?: string;
+  text: string
+  blocks?: SlackBlock[]
+  username?: string
+  icon_emoji?: string
+  channel?: string
 }
 
 export interface SlackServiceConfig {
-  webhookUrl: string;
-  defaultChannel?: string;
-  defaultUsername?: string;
-  defaultIcon?: string;
+  webhookUrl: string
+  defaultChannel?: string
+  defaultUsername?: string
+  defaultIcon?: string
 }
 
 export interface SlackSendResult {
-  success: boolean;
-  error?: string;
-  channel?: string;
-  messageType?: string;
+  success: boolean
+  error?: string
+  channel?: string
+  messageType?: string
 }
 
 enum SlackChannel {
@@ -56,18 +56,16 @@ enum SlackMessageType {
 }
 
 export class SlackService {
-  private config: SlackServiceConfig;
+  private config: SlackServiceConfig
 
   constructor(webhookUrl?: string) {
     const configuredWebhookUrl =
-      webhookUrl ||
-      process.env.SLACK_CRM_WEBHOOK_URL ||
-      process.env.SLACK_WEBHOOK_URL;
+      webhookUrl || process.env.SLACK_CRM_WEBHOOK_URL || process.env.SLACK_WEBHOOK_URL
 
     if (!configuredWebhookUrl) {
       throw new Error(
-        "Slack webhook URL is required. Set SLACK_CRM_WEBHOOK_URL or SLACK_WEBHOOK_URL environment variable."
-      );
+        "Slack webhook URL is required. Set SLACK_CRM_WEBHOOK_URL or SLACK_WEBHOOK_URL environment variable.",
+      )
     }
 
     this.config = {
@@ -75,7 +73,7 @@ export class SlackService {
       defaultChannel: process.env.SLACK_DEFAULT_CHANNEL || "#crm-internal",
       defaultUsername: process.env.SLACK_BOT_USERNAME || "Squib CRM Bot",
       defaultIcon: process.env.SLACK_BOT_ICON || ":robot_face:",
-    };
+    }
   }
 
   // Sends a raw Slack message with formatting, applying default configuration and handling errors,
@@ -83,9 +81,9 @@ export class SlackService {
   async sendMessage(
     message: SlackMessage,
     options?: {
-      channel?: string;
-      messageType?: SlackMessageType;
-    }
+      channel?: string
+      messageType?: SlackMessageType
+    },
   ): Promise<SlackSendResult> {
     try {
       // Apply defaults
@@ -93,9 +91,8 @@ export class SlackService {
         ...message,
         username: message.username || this.config.defaultUsername,
         icon_emoji: message.icon_emoji || this.config.defaultIcon,
-        channel:
-          options?.channel || message.channel || this.config.defaultChannel,
-      };
+        channel: options?.channel || message.channel || this.config.defaultChannel,
+      }
 
       const response = await fetch(this.config.webhookUrl, {
         method: "POST",
@@ -103,37 +100,36 @@ export class SlackService {
           "Content-Type": "application/json",
         },
         body: JSON.stringify(finalMessage),
-      });
+      })
 
       if (response.ok) {
         return {
           success: true,
           channel: finalMessage.channel,
           messageType: options?.messageType,
-        };
+        }
       }
 
-      const responseText = await response.text();
-      const error = `HTTP ${response.status}: ${responseText}`;
-      logger.error("❌ Failed to send Slack message:", error);
+      const responseText = await response.text()
+      const error = `HTTP ${response.status}: ${responseText}`
+      logger.error("❌ Failed to send Slack message:", error)
 
       return {
         success: false,
         error,
         channel: finalMessage.channel,
         messageType: options?.messageType,
-      };
+      }
     } catch (error) {
-      const errorMessage =
-        error instanceof Error ? error.message : "Unknown error";
-      logger.error("❌ Error sending Slack message:", errorMessage);
+      const errorMessage = error instanceof Error ? error.message : "Unknown error"
+      logger.error("❌ Error sending Slack message:", errorMessage)
 
       return {
         success: false,
         error: errorMessage,
         channel: options?.channel,
         messageType: options?.messageType,
-      };
+      }
     }
   }
 
@@ -142,17 +138,14 @@ export class SlackService {
   async sendInternalMeetingNotification(
     meetingData: MeetingData,
     claudeAnalysis: ClaudeMeetingAnalysis | null,
-    channel?: string
+    channel?: string,
   ): Promise<SlackSendResult> {
-    const message = this.buildInternalMeetingMessage(
-      meetingData,
-      claudeAnalysis
-    );
+    const message = this.buildInternalMeetingMessage(meetingData, claudeAnalysis)
 
     return this.sendMessage(message, {
       channel: channel || `#${SlackChannel.CRM_INTERNAL}`,
       messageType: SlackMessageType.INTERNAL_MEETING,
-    });
+    })
   }
 
   // Sends sales alert notifications with priority levels and custom fields, formatting content with emojis and
@@ -161,14 +154,14 @@ export class SlackService {
     title: string,
     content: string,
     options?: {
-      channel?: string;
-      priority?: "low" | "medium" | "high";
+      channel?: string
+      priority?: "low" | "medium" | "high"
       additionalFields?: Array<{
-        title: string;
-        value: string;
-        short?: boolean;
-      }>;
-    }
+        title: string
+        value: string
+        short?: boolean
+      }>
+    },
   ): Promise<SlackSendResult> {
     const blocks: SlackBlock[] = [
       {
@@ -186,7 +179,7 @@ export class SlackService {
           text: content,
         },
       },
-    ];
+    ]
 
     // Add additional fields if provided
     if (options?.additionalFields && options.additionalFields.length > 0) {
@@ -196,18 +189,18 @@ export class SlackService {
           type: "mrkdwn",
           text: `*${field.title}:*\n${field.value}`,
         })),
-      });
+      })
     }
 
     const message: SlackMessage = {
       text: title,
       blocks,
-    };
+    }
 
     return this.sendMessage(message, {
       channel: options?.channel || `#${SlackChannel.SALES_ALERTS}`,
       messageType: SlackMessageType.SALES_ALERT,
-    });
+    })
   }
 
   // Sends system alert notifications for errors and debugging, including context data and formatted error details,
@@ -216,7 +209,7 @@ export class SlackService {
     title: string,
     error: string,
     context?: Record<string, any>,
-    channel?: string
+    channel?: string,
   ): Promise<SlackSendResult> {
     const blocks: SlackBlock[] = [
       {
@@ -234,13 +227,13 @@ export class SlackService {
           text: `*Error:* ${error}`,
         },
       },
-    ];
+    ]
 
     // Add context if provided
     if (context) {
       const contextText = Object.entries(context)
         .map(([key, value]) => `*${key}:* ${JSON.stringify(value)}`)
-        .join("\n");
+        .join("\n")
 
       blocks.push({
         type: "section",
@@ -248,30 +241,26 @@ export class SlackService {
           type: "mrkdwn",
           text: `*Context:*\n${contextText}`,
         },
-      });
+      })
     }
 
     const message: SlackMessage = {
       text: title,
       blocks,
-    };
+    }
 
     return this.sendMessage(message, {
       channel: channel || `#${SlackChannel.DEV_ALERTS}`,
       messageType: SlackMessageType.SYSTEM_ALERT,
-    });
+    })
   }
 
   // Sends test messages to verify Slack integration functionality, with customizable content and channel targeting,
   // returning verification results.
-  async sendTestMessage(
-    channel?: string,
-    customMessage?: string
-  ): Promise<SlackSendResult> {
-    const timestamp = new Date().toISOString();
+  async sendTestMessage(channel?: string, customMessage?: string): Promise<SlackSendResult> {
+    const timestamp = new Date().toISOString()
     const testMessage =
-      customMessage ||
-      `Hello from Squib CRM! This is a test message sent at ${timestamp}`;
+      customMessage || `Hello from Squib CRM! This is a test message sent at ${timestamp}`
 
     const message: SlackMessage = {
       text: testMessage,
@@ -299,22 +288,22 @@ export class SlackService {
           },
         },
       ],
-    };
+    }
 
     return this.sendMessage(message, {
       channel: channel || `#${SlackChannel.CRM_INTERNAL}`,
       messageType: SlackMessageType.TEST_MESSAGE,
-    });
+    })
   }
 
   // Builds formatted Slack message blocks for internal meeting notifications, extracting key details from meeting data
   // and Claude analysis for presentation.
   private buildInternalMeetingMessage(
     data: MeetingData,
-    claudeAnalysis: ClaudeMeetingAnalysis | null
+    claudeAnalysis: ClaudeMeetingAnalysis | null,
   ): SlackMessage {
-    const duration = Math.round(data.transcript.duration);
-    const date = new Date(data.transcript.date);
+    const duration = Math.round(data.transcript.duration)
+    const date = new Date(data.transcript.date)
 
     const blocks: SlackBlock[] = [
       {
@@ -351,13 +340,13 @@ export class SlackService {
           },
         ],
       },
-    ];
+    ]
 
     // Add participants if we have Claude analysis
     if (claudeAnalysis && claudeAnalysis.participants.length > 0) {
       const participantsList = claudeAnalysis.participants
         .map((p) => `• ${p.first_name} ${p.last_name}`)
-        .join("\n");
+        .join("\n")
 
       blocks.push({
         type: "section",
@@ -365,12 +354,10 @@ export class SlackService {
           type: "mrkdwn",
           text: `*Participants:*\n${participantsList}`,
         },
-      });
+      })
     } else {
       // Fallback to email list
-      const participantsList = data.transcript.participants
-        .slice(0, 5)
-        .join("\n• ");
+      const participantsList = data.transcript.participants.slice(0, 5).join("\n• ")
 
       blocks.push({
         type: "section",
@@ -378,7 +365,7 @@ export class SlackService {
           type: "mrkdwn",
           text: `*Participants:*\n• ${participantsList}${data.transcript.participants.length > 5 ? "\n• ..." : ""}`,
         },
-      });
+      })
     }
 
     // Add summary
@@ -389,7 +376,7 @@ export class SlackService {
           type: "mrkdwn",
           text: `*Summary:*\n${data.transcript.summary.gist.substring(0, 500)}${data.transcript.summary.gist.length > 500 ? "..." : ""}`,
         },
-      });
+      })
     }
 
     // Add key points
@@ -400,7 +387,7 @@ export class SlackService {
           type: "mrkdwn",
           text: `*Key Points:*\n${data.transcript.summary.bullet_gist.substring(0, 500)}${data.transcript.summary.bullet_gist.length > 500 ? "..." : ""}`,
         },
-      });
+      })
     }
 
     // Add transcript link
@@ -410,7 +397,7 @@ export class SlackService {
         type: "mrkdwn",
         text: `📄 <${data.transcript.transcript_url}|View Full Transcript>`,
       },
-    });
+    })
 
     // Add meeting link if available
     if (data.transcript.meeting_link) {
@@ -420,7 +407,7 @@ export class SlackService {
           type: "mrkdwn",
           text: `🔗 <${data.transcript.meeting_link}|Original Meeting Link>`,
         },
-      });
+      })
     }
 
     // Add divider
@@ -430,12 +417,12 @@ export class SlackService {
         type: "mrkdwn",
         text: "_Automatically generated from meeting integration_",
       },
-    });
+    })
 
     return {
       text: `Internal Meeting: ${data.transcript.title}`,
       blocks,
-    };
+    }
   }
 
   // Returns the current Slack service configuration excluding sensitive webhook URLs, providing visibility into service settings.
@@ -447,6 +434,6 @@ export class SlackService {
       webhookUrl: this.config.webhookUrl
         ? `${this.config.webhookUrl.substring(0, 50)}...`
         : undefined,
-    };
+    }
   }
 }

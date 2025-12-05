@@ -1,9 +1,9 @@
 "use server"
 
 import { getUserInfo } from "@/fetches/user/getUserInfo"
-import { db, eq, agentsTable } from "@squib/db"
-import { getCurrentPlan, getHasUsedTrial } from "@/lib/flowglad-helpers"
 import { flowgladServer } from "@/lib/flowglad"
+import { getCurrentPlan, getHasUsedTrial } from "@/lib/flowglad-helpers"
+import { agentsTable, db, eq } from "@squib/db"
 
 type AgentPlanType = "standard" | "premium" | "agency" | null
 
@@ -119,11 +119,7 @@ export async function checkAgentStartEligibility(agentId?: string) {
             : ""
 
         // Check if this agent belongs to this subscription
-        const agentIds = [
-          metadata?.agentId,
-          metadata?.agentId1,
-          metadata?.agentId2,
-        ].filter(Boolean)
+        const agentIds = [metadata?.agentId, metadata?.agentId1, metadata?.agentId2].filter(Boolean)
 
         if (agentIds.includes(agentId)) {
           agentSubscription = subscription
@@ -202,9 +198,7 @@ export async function checkAgentStartEligibility(agentId?: string) {
 
           // Check if this agent belongs to an agency subscription
           for (const subscription of activeSubscriptions) {
-            const subscriptionItem = subscription.subscriptionItems.find(
-              (item) => !item.expiredAt,
-            )
+            const subscriptionItem = subscription.subscriptionItems.find((item) => !item.expiredAt)
             if (!subscriptionItem) continue
 
             const plan =
@@ -240,9 +234,7 @@ export async function checkAgentStartEligibility(agentId?: string) {
 
           // Check if this agent belongs to a subscription of the same plan type
           for (const subscription of activeSubscriptions) {
-            const subscriptionItem = subscription.subscriptionItems.find(
-              (item) => !item.expiredAt,
-            )
+            const subscriptionItem = subscription.subscriptionItems.find((item) => !item.expiredAt)
             if (!subscriptionItem) continue
 
             const plan =

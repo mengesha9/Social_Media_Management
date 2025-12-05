@@ -1,9 +1,9 @@
 "use client"
 
-import React, { useState, memo } from "react"
-import { motion, AnimatePresence } from "motion/react"
 import { cn } from "@/utils/ui/utils"
+import { motion } from "motion/react"
 import Image from "next/image"
+import { memo, useState } from "react"
 
 const features = [
   {

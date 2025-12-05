@@ -92,7 +92,11 @@ export const platformConfigs: Record<PlatformType, PlatformConfig> = {
       title: "References",
       description: "Provide some references and context for your Twitter persona.",
       fields: {
-        mainTwitterAccount: { show: true, label: "If you already have content, enter your X username and your agent will use your posts as content. ( Enter X handle without '@')" },
+        mainTwitterAccount: {
+          show: true,
+          label:
+            "If you already have content, enter your X username and your agent will use your posts as content. ( Enter X handle without '@')",
+        },
         otherTwitterAccounts: { show: true, label: "Other X Accounts" },
         linkedinUrl: { show: true },
         websites: { show: true },
@@ -314,10 +318,11 @@ export const platformConfigs: Record<PlatformType, PlatformConfig> = {
         typicalPostLength: {
           show: false,
         },
-        typicalReplyLength: { 
+        typicalReplyLength: {
           show: true,
           label: "Typical Reply Length",
-          description: "Length in words for your LinkedIn replies (15-200 words, ~75-1000 characters)",
+          description:
+            "Length in words for your LinkedIn replies (15-200 words, ~75-1000 characters)",
           min: 15,
           max: 200,
           step: 5,
@@ -408,23 +413,24 @@ export const platformConfigs: Record<PlatformType, PlatformConfig> = {
       fields: {
         personalOrBrand: { show: true },
         name: { show: true },
-        shortDescription: { 
+        shortDescription: {
           show: true,
           label: "In 1-3 sentences, what are you about?",
-          placeholder: "Brief description of your interests and expertise"
+          placeholder: "Brief description of your interests and expertise",
         },
-        background: { 
+        background: {
           show: true,
           label: "What's your background?",
-          placeholder: "Share your experience, hobbies, and what makes you knowledgeable in your areas"
+          placeholder:
+            "Share your experience, hobbies, and what makes you knowledgeable in your areas",
         },
         serviceDescription: { show: false },
         location: { show: false },
-        industry: { 
+        industry: {
           show: true,
           label: "Primary Interests",
           placeholder: "Technology, Gaming, Science, etc.",
-          description: "Main topics you're interested in discussing"
+          description: "Main topics you're interested in discussing",
         },
       },
     },
@@ -432,37 +438,37 @@ export const platformConfigs: Record<PlatformType, PlatformConfig> = {
       title: "Reddit Goals",
       description: "What do you want to achieve on Reddit?",
       fields: {
-        overallGoals: { 
+        overallGoals: {
           show: true,
           label: "Community Goals",
           placeholder: "Build karma, share knowledge, engage in discussions, help others",
-          description: "What do you want to accomplish on Reddit?"
+          description: "What do you want to accomplish on Reddit?",
         },
-        audienceTarget: { 
+        audienceTarget: {
           show: true,
           label: "Target Communities",
           placeholder: "r/technology, r/programming, r/startups",
-          description: "Which subreddits do you want to be active in?"
+          description: "Which subreddits do you want to be active in?",
         },
         targetFunnel: { show: false },
-        accountGrowthGoals: { 
+        accountGrowthGoals: {
           show: true,
           label: "Karma Goals",
           placeholder: "1000 karma in 3 months, become recognized contributor",
-          description: "What karma or reputation goals do you have?"
+          description: "What karma or reputation goals do you have?",
         },
         productDescription: { show: false },
         productValueProposition: { show: false },
-        brandAwarenessFeatures: { 
+        brandAwarenessFeatures: {
           show: true,
           label: "Contribution Style",
           placeholder: "Helpful, informative, discussion-starter, resource-sharer",
-          description: "How do you want to contribute to communities?"
+          description: "How do you want to contribute to communities?",
         },
-        additionalGoals: { 
+        additionalGoals: {
           show: true,
           label: "Additional Goals",
-          description: "Any other objectives for your Reddit presence"
+          description: "Any other objectives for your Reddit presence",
         },
       },
     },
@@ -470,47 +476,47 @@ export const platformConfigs: Record<PlatformType, PlatformConfig> = {
       title: "Reddit Voice & Style",
       description: "Define your communication style on Reddit.",
       fields: {
-        phrases: { 
+        phrases: {
           show: true,
           label: "Common Phrases",
           placeholder: "IMHO, TL;DR, This is the way",
-          description: "Reddit phrases or expressions you use"
+          description: "Reddit phrases or expressions you use",
         },
-        humorScale: { 
+        humorScale: {
           show: true,
           label: "Humor Level",
-          description: "How much humor in your comments? (0 = serious, 100 = very humorous)"
+          description: "How much humor in your comments? (0 = serious, 100 = very humorous)",
         },
-        sarcasmScale: { 
+        sarcasmScale: {
           show: true,
           label: "Sarcasm Level",
-          description: "How sarcastic are you? (0 = never, 100 = frequently)"
+          description: "How sarcastic are you? (0 = never, 100 = frequently)",
         },
         imaginationScale: { show: false },
-        optimismScale: { 
+        optimismScale: {
           show: true,
           label: "Positivity",
-          description: "How positive are your contributions? (0 = critical, 100 = very positive)"
+          description: "How positive are your contributions? (0 = critical, 100 = very positive)",
         },
-        empathyScale: { 
+        empathyScale: {
           show: true,
           label: "Helpfulness",
-          description: "How helpful and supportive are you? (0 = blunt, 100 = very supportive)"
+          description: "How helpful and supportive are you? (0 = blunt, 100 = very supportive)",
         },
-        humilityScale: { 
+        humilityScale: {
           show: true,
           label: "Humility",
-          description: "How humble are you? (0 = confident, 100 = very modest)"
+          description: "How humble are you? (0 = confident, 100 = very modest)",
         },
-        languageFormalityScale: { 
+        languageFormalityScale: {
           show: true,
           label: "Formality",
-          description: "How formal is your language? (0 = very casual, 100 = formal)"
+          description: "How formal is your language? (0 = very casual, 100 = formal)",
         },
-        languageConcisionScale: { 
+        languageConcisionScale: {
           show: true,
           label: "Comment Length",
-          description: "How concise are you? (0 = detailed, 100 = brief)"
+          description: "How concise are you? (0 = detailed, 100 = brief)",
         },
         languageComplexityScale: { show: false },
         languageEmojiScale: { show: false },
@@ -524,16 +530,16 @@ export const platformConfigs: Record<PlatformType, PlatformConfig> = {
         },
         typicalReplyLength: {
           show: true,
-          label: "Typical Reply Length", 
+          label: "Typical Reply Length",
           description: "Length in words for replies (5-50 words)",
           min: 5,
           max: 50,
           step: 5,
         },
-        additionalVoiceInfo: { 
+        additionalVoiceInfo: {
           show: true,
           label: "Additional Style Notes",
-          description: "Any other aspects of how you communicate on Reddit"
+          description: "Any other aspects of how you communicate on Reddit",
         },
       },
     },
@@ -544,21 +550,21 @@ export const platformConfigs: Record<PlatformType, PlatformConfig> = {
         mainTwitterAccount: { show: false },
         otherTwitterAccounts: { show: false },
         linkedinUrl: { show: false },
-        websites: { 
+        websites: {
           show: true,
           label: "Relevant Websites",
           placeholder: "Blogs, portfolios, or resources you reference",
-          description: "Websites that inform your expertise"
+          description: "Websites that inform your expertise",
         },
-        referenceFiles: { 
+        referenceFiles: {
           show: true,
           label: "Reference Documents",
-          description: "Upload documents that represent your knowledge or interests"
+          description: "Upload documents that represent your knowledge or interests",
         },
-        additionalReferencesInfo: { 
+        additionalReferencesInfo: {
           show: true,
           label: "Additional Context",
-          description: "Any other information to shape your Reddit persona"
+          description: "Any other information to shape your Reddit persona",
         },
       },
     },

@@ -1,5 +1,7 @@
 "use client"
 
+import LinkedInIcon from "@/components/interface/brand-icons/linkedin-icon"
+import { Button } from "@/components/ui/button"
 import {
   Dialog,
   DialogContent,
@@ -7,9 +9,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { Button } from "@/components/ui/button"
-import LinkedInIcon from "@/components/interface/brand-icons/linkedin-icon"
-import { ExternalLinkIcon, CheckCircleIcon } from "lucide-react"
+import { CheckCircleIcon, ExternalLinkIcon } from "lucide-react"
 import { useRouter } from "next/navigation"
 
 interface LinkedInReauthenticationModalProps {

@@ -1,12 +1,9 @@
-import { randomBytes } from "crypto"
 import {
   InferSelectModel,
   actionsTable,
   agentsTable,
   and,
-  asc,
   db,
-  desc,
   eq,
   ilike,
   inArray,
@@ -19,8 +16,9 @@ import {
   type SQL,
 } from "@squib/db"
 import logger from "@squib/logger"
-import { escape } from "html-escaper"
+import { randomBytes } from "crypto"
 import dotenv from "dotenv"
+import { escape } from "html-escaper"
 
 dotenv.config()
 
@@ -37,10 +35,7 @@ export type CreateReviewLinkInput = {
   notes?: string
 }
 
-type ExistingActionRecord = Pick<
-  InferSelectModel<typeof actionsTable>,
-  "id" | "agentId" | "status"
->
+type ExistingActionRecord = Pick<InferSelectModel<typeof actionsTable>, "id" | "agentId" | "status">
 
 const REVIEW_TOKEN_BYTES = 24
 
@@ -70,7 +65,9 @@ async function assertActionsBelongToAgent(
   if (actions.length !== uniqueActionIds.length) {
     const foundIds = new Set(actions.map((action) => action.id))
     const missingIds = uniqueActionIds.filter((id) => !foundIds.has(id))
-    throw new Error(`Some actions are invalid or do not belong to the agent: ${missingIds.join(",")}`)
+    throw new Error(
+      `Some actions are invalid or do not belong to the agent: ${missingIds.join(",")}`,
+    )
   }
 
   return actions
@@ -159,8 +156,14 @@ export async function listReviewLinksForAgent(
   const conditions: (SQL<unknown> | undefined)[] = [eq(reviewLinksTable.agentId, agentId)]
 
   if (status && status !== "all") {
-    if (reviewLinkStatusEnum.enumValues.includes(status as (typeof reviewLinkStatusEnum.enumValues)[number])) {
-      conditions.push(eq(reviewLinksTable.status, status as (typeof reviewLinkStatusEnum.enumValues)[number]))
+    if (
+      reviewLinkStatusEnum.enumValues.includes(
+        status as (typeof reviewLinkStatusEnum.enumValues)[number],
+      )
+    ) {
+      conditions.push(
+        eq(reviewLinksTable.status, status as (typeof reviewLinkStatusEnum.enumValues)[number]),
+      )
     }
   }
 
@@ -509,11 +512,7 @@ export async function sendReviewInviteEmail({
       db.query.agentsTable.findFirst({
         where: eq(agentsTable.id, agentId),
       }),
-      db
-        .select()
-        .from(actionsTable)
-        .where(inArray(actionsTable.id, actionIds))
-        .limit(5),
+      db.select().from(actionsTable).where(inArray(actionsTable.id, actionIds)).limit(5),
     ])
 
     const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://heysquib.com"
@@ -597,7 +596,7 @@ export async function sendReviewInviteEmail({
         ],
         from: {
           email: fromEmail,
-          name: agent?.name ? `${agent.name} via Squib` : fromName ?? "Squib Reviews",
+          name: agent?.name ? `${agent.name} via Squib` : (fromName ?? "Squib Reviews"),
         },
         content: [
           {
@@ -638,4 +637,3 @@ export async function sendReviewInviteEmail({
     return { success: false, error: "Failed to send review invite" }
   }
 }
-

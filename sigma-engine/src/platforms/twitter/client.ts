@@ -1,28 +1,28 @@
-import logger from "@squib/logger"
-import { PlatformClient } from "../PlatformClient"
 import {
   actionsTable,
   agentsTable,
   db,
   eq,
+  imageUploadsTable,
   InferSelectModel,
+  oauthTokensTable,
   TwitterActionData,
   TwitterAgentSettings,
   TwitterCredentialsOAuth,
   TwitterPostContent,
-  imageUploadsTable,
   TwitterPostData,
 } from "@squib/db"
+import logger from "@squib/logger"
+import { TwitterOAuthClient } from "@squib/twitter-oauth"
 import { FullTwitterAgent } from "../../types/agent"
+import { AgentProxyConfig } from "../../utils/getAgentProxy"
+import { getSupabase } from "../../utils/getSupabase"
+import { stripKnowledgeMarkers } from "../../utils/knowledge"
+import { PlatformClient } from "../PlatformClient"
 import { TwitterFetchClient } from "./fetch"
+import { TwitterFollowScheduler } from "./follow-scheduler"
 import { TwitterInteractionClient } from "./interaction"
 import { TwitterPostClient } from "./post"
-import { TwitterFollowScheduler } from "./follow-scheduler"
-import { AgentProxyConfig } from "../../utils/getAgentProxy"
-import { TwitterOAuthClient } from "@squib/twitter-oauth"
-import { stripKnowledgeMarkers } from "../../utils/knowledge"
-import { oauthTokensTable } from "@squib/db"
-import { getSupabase } from "../../utils/getSupabase"
 
 export class TwitterClient extends PlatformClient {
   private rateLimitWindow: Map<string, number> = new Map()
@@ -250,79 +250,87 @@ export class TwitterClient extends PlatformClient {
     const initialAuthFailure = this.isActualAuthFailure(failureError)
 
     logger.error("OAuth error detected - attempting refresh before marking for re-auth", {
-      context: 'TwitterClient.handleOAuthFailure',
+      context: "TwitterClient.handleOAuthFailure",
       agentId: this.agentData.id,
       userId: this.agentData.userId,
       credentialsId: this.agentData.credentials.id,
       error: failureError.message,
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
     })
-    
+
     // FIRST: Try to refresh the token if we have a refresh token
     if (this.credentials.oauthData.refreshToken && !initialAuthFailure) {
       try {
         logger.info("🔄 Attempting token refresh before clearing tokens...", {
           agentId: this.agentData.id,
-          hasRefreshToken: !!this.credentials.oauthData.refreshToken
+          hasRefreshToken: !!this.credentials.oauthData.refreshToken,
         })
-        
+
         await this.oauthClient.refreshAccessTokenInternal()
-        
+
         // If refresh succeeds, DON'T clear tokens - just log and return
         logger.info("✅ Token refresh successful - tokens preserved, agent can continue", {
           agentId: this.agentData.id,
-          timestamp: new Date().toISOString()
+          timestamp: new Date().toISOString(),
         })
         return // ✅ KEEP TOKENS - refresh worked, no need for re-auth
-        
       } catch (refreshError) {
         logger.error("❌ Token refresh failed during handleOAuthFailure", {
           agentId: this.agentData.id,
           originalError: failureError.message,
           refreshError: refreshError instanceof Error ? refreshError.message : String(refreshError),
-          timestamp: new Date().toISOString()
+          timestamp: new Date().toISOString(),
         })
-        
+
         // Only NOW check if it's truly an auth failure requiring re-auth
         const refreshAuthFailure = this.isActualAuthFailure(refreshError)
         if (!refreshAuthFailure) {
-          logger.warn("⚠️ Refresh failed but not due to auth - preserving tokens, agent may recover", {
-            agentId: this.agentData.id,
-            refreshError: refreshError instanceof Error ? refreshError.message : String(refreshError)
-          })
+          logger.warn(
+            "⚠️ Refresh failed but not due to auth - preserving tokens, agent may recover",
+            {
+              agentId: this.agentData.id,
+              refreshError:
+                refreshError instanceof Error ? refreshError.message : String(refreshError),
+            },
+          )
           return // ✅ KEEP TOKENS - might be temporary issue
         }
-        
-        // If refresh failed due to actual auth issues, proceed to clear tokens
-        logger.error("🚨 Confirmed auth failure after refresh attempt - proceeding to clear tokens", {
-          agentId: this.agentData.id,
-          refreshError: refreshError instanceof Error ? refreshError.message : String(refreshError)
-        })
 
-        failureError = refreshError instanceof Error ? refreshError : new Error(String(refreshError))
+        // If refresh failed due to actual auth issues, proceed to clear tokens
+        logger.error(
+          "🚨 Confirmed auth failure after refresh attempt - proceeding to clear tokens",
+          {
+            agentId: this.agentData.id,
+            refreshError:
+              refreshError instanceof Error ? refreshError.message : String(refreshError),
+          },
+        )
+
+        failureError =
+          refreshError instanceof Error ? refreshError : new Error(String(refreshError))
       }
     } else {
       if (!this.credentials.oauthData.refreshToken) {
         logger.warn("⚠️ No refresh token available - cannot attempt refresh", {
-          agentId: this.agentData.id
+          agentId: this.agentData.id,
         })
       } else if (initialAuthFailure) {
         logger.info("Detected definitive auth failure - skipping additional refresh attempt", {
-          agentId: this.agentData.id
+          agentId: this.agentData.id,
         })
       }
     }
-    
+
     // ONLY NOW clear tokens and mark for re-auth (after refresh attempt failed)
     try {
       logger.error("🚨 Confirmed OAuth failure - marking agent for re-authentication", {
-        context: 'TwitterClient.handleOAuthFailure',
+        context: "TwitterClient.handleOAuthFailure",
         agentId: this.agentData.id,
-        error: failureError.message
+        error: failureError.message,
       })
 
       // Stop the entire runtime to prevent further failed requests
-      if (this.runtime && typeof this.runtime.stop === 'function') {
+      if (this.runtime && typeof this.runtime.stop === "function") {
         await this.runtime.stop()
       } else {
         await this.stop()
@@ -386,17 +394,16 @@ export class TwitterClient extends PlatformClient {
             this.agentData.id,
             "twitter",
             "reauth_needed",
-            failureError.message
+            failureError.message,
           )
         } catch (emailError) {
           logger.error("Failed to send reauth notification email:", emailError)
         }
       } else {
         logger.warn("Cannot send reauth notification email: agent has no userId", {
-          agentId: this.agentData.id
+          agentId: this.agentData.id,
         })
       }
-
     } catch (dbError) {
       logger.error("❌ Failed to handle OAuth failure:", dbError)
     }
@@ -406,9 +413,9 @@ export class TwitterClient extends PlatformClient {
    * Determines if an error is an actual authentication failure requiring re-auth
    */
   private isActualAuthFailure(error: any): boolean {
-    const errorMessage = (error?.message || '').toLowerCase()
-    const errorDescription = (error?.error_description || error?.description || '').toLowerCase()
-    const errorCode = (error?.error || '').toLowerCase()
+    const errorMessage = (error?.message || "").toLowerCase()
+    const errorDescription = (error?.error_description || error?.description || "").toLowerCase()
+    const errorCode = (error?.error || "").toLowerCase()
     const status = typeof error?.status === "number" ? error.status : undefined
     const code = typeof error?.code === "string" ? error.code.toLowerCase() : undefined
     const combinedMessage = `${errorMessage} ${errorDescription} ${errorCode} ${code}`.trim()
@@ -422,31 +429,37 @@ export class TwitterClient extends PlatformClient {
     })
 
     const patterns = [
-      'invalid_token',
-      'token_expired', 
-      'invalid_grant',
-      'invalid_client',
-      'token_revoked',
-      'authorization_revoked',
-      'invalid_request',
-      'invalid oauth request parameters',
-      'oauth validation failed'
+      "invalid_token",
+      "token_expired",
+      "invalid_grant",
+      "invalid_client",
+      "token_revoked",
+      "authorization_revoked",
+      "invalid_request",
+      "invalid oauth request parameters",
+      "oauth validation failed",
     ]
 
-    const matched = patterns.some(pattern => combinedMessage.includes(pattern))
+    const matched = patterns.some((pattern) => combinedMessage.includes(pattern))
 
     if (matched) {
       return true
     }
 
     // Treat invalid_request responses from Twitter token refresh as auth failures
-    if (status === 400 && (errorCode === 'invalid_request' || errorMessage.includes('invalid oauth request parameters'))) {
-      logger.warn("TwitterClient.isActualAuthFailure forcing reauth due to status 400 invalid_request", {
-        status,
-        errorCode,
-        errorMessage,
-        errorDescription,
-      })
+    if (
+      status === 400 &&
+      (errorCode === "invalid_request" || errorMessage.includes("invalid oauth request parameters"))
+    ) {
+      logger.warn(
+        "TwitterClient.isActualAuthFailure forcing reauth due to status 400 invalid_request",
+        {
+          status,
+          errorCode,
+          errorMessage,
+          errorDescription,
+        },
+      )
       return true
     }
 
@@ -528,10 +541,7 @@ export class TwitterClient extends PlatformClient {
     )
 
     // Create follow scheduler now that OAuth client is ready
-    this.followScheduler = new TwitterFollowScheduler(
-      this.agentData,
-      this.oauthClient
-    )
+    this.followScheduler = new TwitterFollowScheduler(this.agentData, this.oauthClient)
 
     if (!this.isAuthenticated) {
       const authenticated = await this.authenticate()
@@ -816,7 +826,12 @@ export class TwitterClient extends PlatformClient {
     actionId?: string,
     generateAIImages: boolean = false,
     aiImageCount: number = 1,
-    aiImageModel: "dall-e-3" | "gpt-image-1" | "flux-pro" | "flux-dev" | "flux-schnell" = "dall-e-3",
+    aiImageModel:
+      | "dall-e-3"
+      | "gpt-image-1"
+      | "flux-pro"
+      | "flux-dev"
+      | "flux-schnell" = "dall-e-3",
     customImagePrompt: string = "",
     knowledgeGroundingEnabled?: boolean,
     knowledgeGroundingMode: "loose" | "strict" = "loose",

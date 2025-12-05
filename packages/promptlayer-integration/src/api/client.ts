@@ -1,14 +1,30 @@
 import { logger } from "@squib/logger"
 
 export class PromptLayerClient {
-  constructor(private baseUrl: string, private apiKey: string) {}
+  constructor(
+    private baseUrl: string,
+    private apiKey: string,
+  ) {}
 
-  async trackPrompt(requestId: number, prompt_name: string, prompt_input_variables: any, version?: number, label?: string) {
+  async trackPrompt(
+    requestId: number,
+    prompt_name: string,
+    prompt_input_variables: any,
+    version?: number,
+    label?: string,
+  ) {
     try {
       const res = await fetch(`${this.baseUrl}/rest/track-prompt`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ api_key: this.apiKey, prompt_name, prompt_input_variables, request_id: requestId, version, label }),
+        body: JSON.stringify({
+          api_key: this.apiKey,
+          prompt_name,
+          prompt_input_variables,
+          request_id: requestId,
+          version,
+          label,
+        }),
       })
       if (!res.ok) {
         const text = await res.text().catch(() => "")
@@ -51,7 +67,11 @@ export class PromptLayerClient {
     }
   }
 
-  async getTemplateByLabel(identifier: string, label: string, input_variables?: Record<string, any>) {
+  async getTemplateByLabel(
+    identifier: string,
+    label: string,
+    input_variables?: Record<string, any>,
+  ) {
     try {
       const res = await fetch(`https://api.promptlayer.com/prompt-templates/${identifier}`, {
         method: "POST",
@@ -70,5 +90,3 @@ export class PromptLayerClient {
     }
   }
 }
-
-

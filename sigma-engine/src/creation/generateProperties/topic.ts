@@ -1,7 +1,7 @@
-import z from "zod"
 import callLLM from "@squib/llm"
-import { CharacterFileData, GenerationError } from "../client"
+import z from "zod"
 import { LinkedInPost } from "../../platforms/linkedin/types"
+import { CharacterFileData, GenerationError } from "../client"
 
 const topicResponseSchema = z.array(z.string())
 

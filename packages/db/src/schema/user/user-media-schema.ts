@@ -1,6 +1,6 @@
-import { pgTable, uuid, text, timestamp, integer } from "drizzle-orm/pg-core"
-import { usersTable } from "./user-schema"
 import { relations } from "drizzle-orm"
+import { integer, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core"
+import { usersTable } from "./user-schema"
 
 export const userMediaTable = pgTable("user_media", {
   id: uuid("id").primaryKey().notNull().defaultRandom(),

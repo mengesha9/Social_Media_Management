@@ -16,10 +16,10 @@ import {
   emailSchema,
 } from "@/context/accounts/forgot-password-provider"
 
+import { toast } from "@/utils/toast"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useContext } from "react"
 import { useForm } from "react-hook-form"
-import { toast } from "@/utils/toast"
 
 export default function EmailRequest() {
   const { email, isLoading, error, setError, requestPasswordReset } =

@@ -1,5 +1,4 @@
-import { InferSelectModel } from "@squib/db"
-import { charactersTable } from "@squib/db"
+import { charactersTable, InferSelectModel } from "@squib/db"
 import callLLM from "@squib/llm"
 import { logger } from "@squib/logger"
 import { ANTHROPIC_KEY } from "../../../index"

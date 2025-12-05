@@ -1,24 +1,25 @@
+import { relations } from "drizzle-orm"
 import {
+  boolean,
+  index,
+  integer,
+  jsonb,
+  pgEnum,
   pgSchema,
+  real,
   text,
   timestamp,
-  uuid,
-  jsonb,
-  vector,
-  real,
-  index,
   unique,
-  boolean,
-  integer,
+  uuid,
+  vector,
 } from "drizzle-orm/pg-core"
-import { usersTable } from "../user/user-schema"
-import { charactersTable } from "../character/character-schema"
 import { actionsTable } from "../actions/action-schema"
-import { relations } from "drizzle-orm"
-import { AgentUserLog, CredentialsError } from "./sigma-types"
-import { agentClientEnum, agentUserLogsLevelEnum, agentStatusEnum } from "../shared/enums-schema"
-import { imageUploadsTable } from "../images/images-schema"
+import { charactersTable } from "../character/character-schema"
 import { documentUploadsTable } from "../documents/documents-schema"
+import { imageUploadsTable } from "../images/images-schema"
+import { agentClientEnum, agentStatusEnum, agentUserLogsLevelEnum } from "../shared/enums-schema"
+import { usersTable } from "../user/user-schema"
+import { AgentUserLog, CredentialsError } from "./sigma-types"
 
 export const agentSchema = pgSchema("agents")
 
@@ -230,7 +231,11 @@ export type RedditAgentSettings = {
 
 export type AgentSettings = TwitterAgentSettings | LinkedinAgentSettings | RedditAgentSettings
 
-export type AgentCredentials = TwitterCredentials | TwitterCredentialsOAuth | LinkedInCredentials | RedditCredentialsOAuth
+export type AgentCredentials =
+  | TwitterCredentials
+  | TwitterCredentialsOAuth
+  | LinkedInCredentials
+  | RedditCredentialsOAuth
 
 export type CadenceDayPreference = {
   day: string
@@ -286,6 +291,8 @@ export type MemoryAction =
 
 export type MemoryStatus = "pending" | "approved" | "rejected" | "executed"
 
+export const agentTypeEnum = pgEnum("agent_type", ["engagement_only", "full_access"])
+
 export type MemoryFeedback = {
   score: number // -1 to 1, negative for poor feedback, positive for good
   reason?: string
@@ -305,6 +312,7 @@ export const agentsTable = agentSchema.table("agents", {
   characterId: uuid("character_id").references(() => charactersTable.id, {
     onDelete: "cascade",
   }),
+  type: agentTypeEnum("type").notNull().default("engagement_only"),
   client: agentClientEnum("client").notNull(),
   status: agentStatusEnum("status").notNull().default("stopped"),
   statusReason: text("status_reason"), // Reason for status change (e.g., "Stopped due to plan downgrade")
@@ -384,9 +392,7 @@ export const oauthTokensTable = agentSchema.table(
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at").defaultNow().notNull(),
   },
-  (t) => [
-    index("oauth_tokens_credentials_created_at_idx").on(t.credentialsId, t.createdAt),
-  ],
+  (t) => [index("oauth_tokens_credentials_created_at_idx").on(t.credentialsId, t.createdAt)],
 )
 
 // Latest token selection semantics:

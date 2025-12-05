@@ -1,14 +1,14 @@
 "use client"
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react"
-import { useSearchParams, useRouter } from "next/navigation"
-import createNewAgent from "@/mutations/agent/createNewAgent"
-import { toast } from "@/utils/toast"
-import { trackAgentCreated } from "@/lib/posthog-events"
 import AnimatedLogoOutline from "@/components/interface/logo/animated-logo-outline"
-import { useBilling } from "@flowglad/react"
+import { trackAgentCreated } from "@/lib/posthog-events"
+import createNewAgent from "@/mutations/agent/createNewAgent"
 import { adjustSubscriptionMetadata } from "@/mutations/flowglad/adjustSubscription"
-import { SubscriptionAdjustment, Subscription } from "@/types/flowglad"
+import { Subscription, SubscriptionAdjustment } from "@/types/flowglad"
+import { toast } from "@/utils/toast"
+import { useBilling } from "@flowglad/react"
+import { useRouter, useSearchParams } from "next/navigation"
+import { useEffect, useLayoutEffect, useRef, useState } from "react"
 
 export default function PostCheckoutHandler() {
   console.log("PostCheckoutHandler agents-page")
@@ -101,7 +101,10 @@ export default function PostCheckoutHandler() {
           try {
             // Create the agent
             console.log("about to create agent in post-checkout-handler (agents-page)")
-            const { data, error } = await createNewAgent(createAgentType, engagementOnly)
+            const { data, error } = await createNewAgent(
+              createAgentType,
+              engagementOnly ? "engagement_only" : "full_access",
+            )
 
             if (error || !data) {
               toast({

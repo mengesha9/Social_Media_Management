@@ -1,63 +1,49 @@
-import React, { useState } from "react"
+import { EditableTextWithSelection } from "@/components/custom/editable-text-with-selection"
+import HoverArrow from "@/components/custom/hover-arrow"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
+import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
+import { useAgentAnalytics } from "@/features/NEW_analytics/analytics-provider"
+import { UserMedia } from "@/fetches/user/getUserMedia"
+import { generateVariations } from "@/mutations/agent/generateVariations"
+import { rewriteText } from "@/mutations/agent/rewriteText"
+import { updateActionContent } from "@/mutations/agent/updateActionContent"
+import { updateActionMedia } from "@/mutations/agent/updateActionMedia"
+import { processTextContent } from "@/utils/text"
+import { toast } from "@/utils/toast"
+import {
+  actionsTable,
+  InferSelectModel,
+  KnowledgeCitation,
+  LinkedInAction,
+  LinkedInCredentials,
+  PostVariation,
+  Tweet,
+  TwitterAction,
+} from "@squib/db"
 import { format, formatDistanceToNow } from "date-fns"
 import {
-  ChevronLeftIcon,
-  ChevronRightIcon,
-  ChevronDownIcon,
-  UserIcon,
+  BookOpenIcon,
   ExternalLinkIcon,
+  HeartIcon,
+  ImagePlusIcon,
+  LayoutGrid,
+  Loader2,
   MessagesSquareIcon,
   RepeatIcon,
-  HeartIcon,
-  UsersIcon,
   Sparkles,
-  Loader2,
-  ImagePlusIcon,
-  BookOpenIcon,
-  LayoutGrid,
+  UserIcon,
+  UsersIcon,
 } from "lucide-react"
 import Link from "next/link"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
-import { Button } from "@/components/ui/button"
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import {
-  InferSelectModel,
-  actionsTable,
-  TwitterCredentials,
-  LinkedInCredentials,
-  TwitterAction,
-  LinkedInAction,
-  Tweet,
-  PostVariation,
-  KnowledgeCitation,
-} from "@squib/db"
-import HoverArrow from "@/components/custom/hover-arrow"
-import { EditableTextWithSelection } from "@/components/custom/editable-text-with-selection"
-import { updateActionContent } from "@/mutations/agent/updateActionContent"
-import { rewriteText } from "@/mutations/agent/rewriteText"
-import { useAgentAnalytics } from "@/features/NEW_analytics/analytics-provider"
-import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
-import { EditableText } from "@/components/custom/editable-text"
-import { generateVariations } from "@/mutations/agent/generateVariations"
-import { toast } from "@/utils/toast"
-import { updateActionMedia } from "@/mutations/agent/updateActionMedia"
+import React, { useState } from "react"
 import ImagePreviewGrid from "./image-preview-grid"
 import MediaLibraryPopover from "./media-library-popover"
-import { UserMedia } from "@/fetches/user/getUserMedia"
-import { processTextContent } from "@/utils/text"
-import { Badge } from "@/components/ui/badge"
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { ShareReviewLinkDialog } from "./share-review-link-dialog"
 import { ToneComparisonModal } from "./tone-comparison-modal"
-import { CompactToneDisplay } from "@/components/custom/tone-attributes-display"
 
 const getActionMessage = (action: InferSelectModel<typeof actionsTable>) => {
   const actionMessage = {
@@ -112,7 +98,11 @@ export default function FeedItemContentWithVariationsLinkedIn({
 }) {
   const { agentData, setActions } = useAgentAnalytics()
   const { agentStatus } = useAgentStatus()
-  const [createdAt, setCreatedAt] = useState(action.createdAt && !isNaN(new Date(action.createdAt).getTime()) ? new Date(action.createdAt) : new Date())
+  const [createdAt, setCreatedAt] = useState(
+    action.createdAt && !isNaN(new Date(action.createdAt).getTime())
+      ? new Date(action.createdAt)
+      : new Date(),
+  )
 
   // Get the current variations from action data
   const actionData = action.data as any
@@ -248,7 +238,11 @@ export default function FeedItemContentWithVariationsLinkedIn({
   // Update images when variation changes
   React.useEffect(() => {
     const currentVariation = localVariations[selectedIndex]
-    if (currentVariation && currentVariation.imageData && Array.isArray(currentVariation.imageData)) {
+    if (
+      currentVariation &&
+      currentVariation.imageData &&
+      Array.isArray(currentVariation.imageData)
+    ) {
       setUploadedImageUrls(
         currentVariation.imageData.map((media: any) => ({
           id: media.id,
@@ -405,7 +399,7 @@ export default function FeedItemContentWithVariationsLinkedIn({
           newVariations[selectedIndex] = {
             ...newVariations[selectedIndex],
             imageData: (newVariations[selectedIndex].imageData || []).filter(
-              (img: any) => img.id !== imageId
+              (img: any) => img.id !== imageId,
             ),
           }
         }
@@ -420,17 +414,17 @@ export default function FeedItemContentWithVariationsLinkedIn({
           const currentAction = newActions[index]
           const updatedData = { ...currentAction.data } as any
           updatedData.imageData = updatedImages
-          
+
           // Also update variations in the action data
           if (updatedData.variations && updatedData.variations[selectedIndex]) {
             updatedData.variations[selectedIndex] = {
               ...updatedData.variations[selectedIndex],
               imageData: (updatedData.variations[selectedIndex].imageData || []).filter(
-                (img: any) => img.id !== imageId
+                (img: any) => img.id !== imageId,
               ),
             }
           }
-          
+
           newActions[index] = {
             ...currentAction,
             data: updatedData,
@@ -462,9 +456,14 @@ export default function FeedItemContentWithVariationsLinkedIn({
     fullText: string,
     startIndex: number,
     endIndex: number,
-    customPrompt?: string
+    customPrompt?: string,
   ) => {
-    const { data, error } = await rewriteText(selectedText, fullText, "post for LinkedIn", customPrompt)
+    const { data, error } = await rewriteText(
+      selectedText,
+      fullText,
+      "post for LinkedIn",
+      customPrompt,
+    )
     if (error || !data) {
       throw new Error((error as string) || "Failed to rewrite text")
     }
@@ -473,7 +472,11 @@ export default function FeedItemContentWithVariationsLinkedIn({
 
   React.useEffect(() => {
     const interval = setInterval(() => {
-      setCreatedAt(action.createdAt && !isNaN(new Date(action.createdAt).getTime()) ? new Date(action.createdAt) : new Date())
+      setCreatedAt(
+        action.createdAt && !isNaN(new Date(action.createdAt).getTime())
+          ? new Date(action.createdAt)
+          : new Date(),
+      )
     }, 30000)
     return () => clearInterval(interval)
   }, [action.createdAt])
@@ -490,7 +493,7 @@ export default function FeedItemContentWithVariationsLinkedIn({
 
       const hasAIImages = actionData.imageData && actionData.imageData.length > 0
       const imageCount = hasAIImages ? actionData.imageData.length : 0
-      
+
       const result = await generateVariations(
         agentData.id,
         displayContent,
@@ -498,7 +501,7 @@ export default function FeedItemContentWithVariationsLinkedIn({
         action.id,
         hasAIImages, // Only generate images if original post has images
         imageCount || 1, // Use same count as original, or 1 if generating new
-        "dall-e-3", 
+        "dall-e-3",
         "", // No custom prompt for variations - will analyze each variation's content
       )
 
@@ -566,11 +569,12 @@ export default function FeedItemContentWithVariationsLinkedIn({
   }
 
   const handleVariationNavigation = async (direction: "prev" | "next" | number) => {
-    const newIndex = typeof direction === "number"
-      ? direction
-      : direction === "prev"
-        ? Math.max(0, selectedIndex - 1)
-        : Math.min(localVariations.length - 1, selectedIndex + 1)
+    const newIndex =
+      typeof direction === "number"
+        ? direction
+        : direction === "prev"
+          ? Math.max(0, selectedIndex - 1)
+          : Math.min(localVariations.length - 1, selectedIndex + 1)
 
     if (newIndex === selectedIndex) return // No change needed
 
@@ -740,12 +744,12 @@ export default function FeedItemContentWithVariationsLinkedIn({
                   className="flex-1"
                 >
                   <div className="flex items-center gap-2">
-                    <TabsList className="h-auto bg-muted/50 p-1 flex-wrap">
+                    <TabsList className="bg-muted/50 h-auto flex-wrap p-1">
                       {localVariations.map((variation, index) => (
                         <TabsTrigger
                           key={index}
                           value={index.toString()}
-                          className="gap-1.5 px-2.5 py-1.5 text-xs data-[state=active]:bg-background data-[state=active]:shadow-sm"
+                          className="data-[state=active]:bg-background gap-1.5 px-2.5 py-1.5 text-xs data-[state=active]:shadow-sm"
                         >
                           {variation.tone?.label === "original" ? (
                             <span className="font-medium">Original</span>
@@ -756,21 +760,21 @@ export default function FeedItemContentWithVariationsLinkedIn({
                                   variation.tone.label === "professional"
                                     ? "bg-blue-500"
                                     : variation.tone.label === "conversational"
-                                    ? "bg-green-500"
-                                    : variation.tone.label === "inspirational"
-                                    ? "bg-purple-500"
-                                    : variation.tone.label === "educational"
-                                    ? "bg-yellow-600"
-                                    : variation.tone.label === "playful"
-                                    ? "bg-pink-500"
-                                    : variation.tone.label === "philosophical"
-                                    ? "bg-indigo-500"
-                                    : variation.tone.label === "tactical"
-                                    ? "bg-orange-500"
-                                    : "bg-gray-500"
+                                      ? "bg-green-500"
+                                      : variation.tone.label === "inspirational"
+                                        ? "bg-purple-500"
+                                        : variation.tone.label === "educational"
+                                          ? "bg-yellow-600"
+                                          : variation.tone.label === "playful"
+                                            ? "bg-pink-500"
+                                            : variation.tone.label === "philosophical"
+                                              ? "bg-indigo-500"
+                                              : variation.tone.label === "tactical"
+                                                ? "bg-orange-500"
+                                                : "bg-gray-500"
                                 }`}
                               />
-                              <span className="capitalize font-medium">{variation.tone.label}</span>
+                              <span className="font-medium capitalize">{variation.tone.label}</span>
                             </>
                           ) : variation.style ? (
                             <span className="capitalize">{variation.style}</span>
@@ -787,7 +791,7 @@ export default function FeedItemContentWithVariationsLinkedIn({
                       trigger={
                         <Button variant="outline" size="sm" className="h-8 gap-1.5 px-3">
                           <LayoutGrid className="h-3.5 w-3.5" />
-                          <span className="text-xs font-medium hidden sm:inline">Compare All</span>
+                          <span className="hidden text-xs font-medium sm:inline">Compare All</span>
                         </Button>
                       }
                     />
@@ -797,12 +801,14 @@ export default function FeedItemContentWithVariationsLinkedIn({
 
               {/* Tone description for selected variant */}
               {localVariations[selectedIndex]?.tone?.description && (
-                <div className="text-xs text-muted-foreground border-l-2 border-primary/30 pl-3 py-1">
-                  <span className="font-medium">{localVariations[selectedIndex].tone.description}</span>
+                <div className="text-muted-foreground border-primary/30 border-l-2 py-1 pl-3 text-xs">
+                  <span className="font-medium">
+                    {localVariations[selectedIndex].tone.description}
+                  </span>
                   {localVariations[selectedIndex].tone.attributes && (
                     <span className="ml-2">
-                      • Formality: {localVariations[selectedIndex].tone.attributes.formality}
-                      • Emotion: {localVariations[selectedIndex].tone.attributes.emotion}
+                      • Formality: {localVariations[selectedIndex].tone.attributes.formality}•
+                      Emotion: {localVariations[selectedIndex].tone.attributes.emotion}
                     </span>
                   )}
                 </div>
@@ -832,18 +838,18 @@ export default function FeedItemContentWithVariationsLinkedIn({
                             variation.tone.label === "professional"
                               ? "bg-blue-500"
                               : variation.tone.label === "conversational"
-                              ? "bg-green-500"
-                              : variation.tone.label === "inspirational"
-                              ? "bg-purple-500"
-                              : variation.tone.label === "educational"
-                              ? "bg-yellow-600"
-                              : variation.tone.label === "playful"
-                              ? "bg-pink-500"
-                              : variation.tone.label === "philosophical"
-                              ? "bg-indigo-500"
-                              : variation.tone.label === "tactical"
-                              ? "bg-orange-500"
-                              : "bg-gray-500"
+                                ? "bg-green-500"
+                                : variation.tone.label === "inspirational"
+                                  ? "bg-purple-500"
+                                  : variation.tone.label === "educational"
+                                    ? "bg-yellow-600"
+                                    : variation.tone.label === "playful"
+                                      ? "bg-pink-500"
+                                      : variation.tone.label === "philosophical"
+                                        ? "bg-indigo-500"
+                                        : variation.tone.label === "tactical"
+                                          ? "bg-orange-500"
+                                          : "bg-gray-500"
                           }`}
                         />
                         <span className="capitalize">{variation.tone.label}</span>
@@ -863,7 +869,7 @@ export default function FeedItemContentWithVariationsLinkedIn({
                 selectedIndex={selectedIndex}
                 onSelect={(index) => handleVariationNavigation(index)}
                 trigger={
-                  <Button variant="outline" size="sm" className="w-full h-8 gap-1.5">
+                  <Button variant="outline" size="sm" className="h-8 w-full gap-1.5">
                     <LayoutGrid className="h-3.5 w-3.5" />
                     <span className="text-xs font-medium">Compare All Variations</span>
                   </Button>
@@ -872,8 +878,10 @@ export default function FeedItemContentWithVariationsLinkedIn({
 
               {/* Tone description on mobile */}
               {localVariations[selectedIndex]?.tone?.description && (
-                <div className="text-xs text-muted-foreground bg-muted/30 rounded p-2">
-                  <span className="font-medium">{localVariations[selectedIndex].tone.description}</span>
+                <div className="text-muted-foreground bg-muted/30 rounded p-2 text-xs">
+                  <span className="font-medium">
+                    {localVariations[selectedIndex].tone.description}
+                  </span>
                 </div>
               )}
             </div>
@@ -1015,7 +1023,9 @@ export default function FeedItemContentWithVariationsLinkedIn({
             )}
           {/* Display images - both uploaded and stored */}
           <ImagePreviewGrid
-            images={action.status === "approved" || action.status === "flagged" ? [] : uploadedImages}
+            images={
+              action.status === "approved" || action.status === "flagged" ? [] : uploadedImages
+            }
             imageUrls={
               action.status === "approved" || action.status === "flagged"
                 ? actionData.imageData || []
@@ -1270,7 +1280,11 @@ export default function FeedItemContentWithVariationsLinkedIn({
           <div className="bg-background-secondary flex flex-col gap-4 rounded-md border p-3">
             {agentData.credentials?.data && (
               <a
-                href={(action.data as LinkedInAction & { type: "reply" }).post?.postId ? `https://www.linkedin.com/feed/update/urn:li:activity:${(action.data as LinkedInAction & { type: "reply" }).post.postId}` : `https://www.linkedin.com/feed/`}
+                href={
+                  (action.data as LinkedInAction & { type: "reply" }).post?.postId
+                    ? `https://www.linkedin.com/feed/update/urn:li:activity:${(action.data as LinkedInAction & { type: "reply" }).post.postId}`
+                    : `https://www.linkedin.com/feed/`
+                }
                 target="_blank"
                 className="group/arrow flex w-fit items-center gap-2 text-sm"
               >
@@ -1354,7 +1368,9 @@ export default function FeedItemContentWithVariationsLinkedIn({
             />
             {/* Display images - both uploaded and stored */}
             <ImagePreviewGrid
-              images={action.status === "approved" || action.status === "flagged" ? [] : uploadedImages}
+              images={
+                action.status === "approved" || action.status === "flagged" ? [] : uploadedImages
+              }
               imageUrls={
                 action.status === "approved" || action.status === "flagged"
                   ? actionData.imageData || []
@@ -1472,31 +1488,36 @@ function KnowledgeCitationBadges({ citations }: { citations: KnowledgeCitation[]
       <PopoverTrigger asChild>
         <Badge
           variant="outline"
-          className="flex items-center gap-1 px-2 py-1 text-[10px] uppercase tracking-[0.08em]"
+          className="flex items-center gap-1 px-2 py-1 text-[10px] tracking-[0.08em] uppercase"
         >
           <BookOpenIcon className="h-4 w-4" />
           Sources ×{uniqueCitations.length}
         </Badge>
       </PopoverTrigger>
       <PopoverContent className="w-72 p-4 pb-3">
-        <div className="text-[10px] uppercase tracking-[0.08em] text-muted-foreground">
+        <div className="text-muted-foreground text-[10px] tracking-[0.08em] uppercase">
           Source details
         </div>
-        <div className="mt-2 max-h-56 overflow-y-auto pr-2 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:rounded-full [&::-webkit-scrollbar-track]:bg-muted/40 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-muted-foreground/60 [&::-webkit-scrollbar-thumb:hover]:bg-muted-foreground/80">
-          <ul className="space-y-3 text-xs text-muted-foreground">
+        <div className="[&::-webkit-scrollbar-track]:bg-muted/40 [&::-webkit-scrollbar-thumb]:bg-muted-foreground/60 [&::-webkit-scrollbar-thumb:hover]:bg-muted-foreground/80 mt-2 max-h-56 overflow-y-auto pr-2 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-track]:rounded-full">
+          <ul className="text-muted-foreground space-y-3 text-xs">
             {uniqueCitations.map((citation) => {
               const key = `${citation.marker}-${citation.sourceName || "source"}`
               const snippet = citation.snippet?.trim()
 
               return (
                 <li key={key} className="space-y-1 leading-snug">
-                  <span className="font-medium text-foreground">
-                    {citation.sourceName || citation.sourceSlug || citation.documentId || citation.marker}
+                  <span className="text-foreground font-medium">
+                    {citation.sourceName ||
+                      citation.sourceSlug ||
+                      citation.documentId ||
+                      citation.marker}
                   </span>
                   {snippet ? (
-                    <span className="block whitespace-pre-wrap text-muted-foreground/80">{snippet}</span>
+                    <span className="text-muted-foreground/80 block whitespace-pre-wrap">
+                      {snippet}
+                    </span>
                   ) : (
-                    <span className="block text-muted-foreground/60">No excerpt available.</span>
+                    <span className="text-muted-foreground/60 block">No excerpt available.</span>
                   )}
                 </li>
               )

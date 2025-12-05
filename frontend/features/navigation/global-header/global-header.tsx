@@ -3,7 +3,6 @@ import DarkModeToggle from "../dark-mode-toggle"
 import GlobalHeaderUser from "./global-header-user"
 import GlobalHeaderWrapper from "./global-header-wrapper"
 
-
 export default function GlobalHeader() {
   return (
     <GlobalHeaderWrapper>
@@ -17,6 +16,6 @@ export default function GlobalHeader() {
 
 export const GlobalHeaderUserSkeleton = () => {
   return (
-    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-muted animate-pulse" />
+    <div className="bg-muted flex h-10 w-10 animate-pulse items-center justify-center rounded-full" />
   )
 }

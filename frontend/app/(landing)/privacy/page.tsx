@@ -2,7 +2,7 @@
 
 import { motion } from "motion/react"
 import Link from "next/link"
-import React, { useState, useEffect } from "react"
+import React, { useEffect, useState } from "react"
 
 const content: {
   id: number
@@ -20,18 +20,16 @@ const content: {
     header: "Introduction",
     content: (
       <>
-        HeySquib, Inc. (&quot;HeySquib,&quot; &quot;we,&quot; &quot;us,&quot; or
-        &quot;our&quot;) values the privacy of its users and is committed to
-        protecting the information we collect. This Privacy Policy outlines the
-        types of information we gather, how we use it, the circumstances under
-        which we may share it, and the rights of users regarding their personal
-        data. By using HeySquib&apos;s services, you consent to the data
-        practices described in this policy. Our service is strictly intended for
-        users located within the United States, and we do not allow
-        international users to access or utilize our platform. We reserve the
-        right to modify this Privacy Policy at any time, and any changes will be
-        communicated via email notification. Continued use of our services
-        following any updates constitutes acceptance of the revised policy.
+        HeySquib, Inc. (&quot;HeySquib,&quot; &quot;we,&quot; &quot;us,&quot; or &quot;our&quot;)
+        values the privacy of its users and is committed to protecting the information we collect.
+        This Privacy Policy outlines the types of information we gather, how we use it, the
+        circumstances under which we may share it, and the rights of users regarding their personal
+        data. By using HeySquib&apos;s services, you consent to the data practices described in this
+        policy. Our service is strictly intended for users located within the United States, and we
+        do not allow international users to access or utilize our platform. We reserve the right to
+        modify this Privacy Policy at any time, and any changes will be communicated via email
+        notification. Continued use of our services following any updates constitutes acceptance of
+        the revised policy.
       </>
     ),
   },
@@ -43,12 +41,11 @@ const content: {
     header: "Eligibility",
     content: (
       <>
-        The Service is only available to individuals who are 18 years of age or
-        older. If you are under 18, you may not use the Service or provide any
-        information to us. Age restrictions ensure compliance with legal
-        requirements and industry best practices. If we become aware that a
-        minor has provided personal data, we will take immediate steps to delete
-        such information to protect their privacy.
+        The Service is only available to individuals who are 18 years of age or older. If you are
+        under 18, you may not use the Service or provide any information to us. Age restrictions
+        ensure compliance with legal requirements and industry best practices. If we become aware
+        that a minor has provided personal data, we will take immediate steps to delete such
+        information to protect their privacy.
       </>
     ),
   },
@@ -68,14 +65,12 @@ const content: {
     header: "Information You Provide",
     content: (
       <>
-        When you create an account or interact with our Service, we collect
-        information such as your name, email address, phone number (if
-        provided), billing information processed via Stripe, and any other
-        contact details you choose to share. This data enables us to provide you
-        with access to the Service, process transactions, and communicate with
-        you effectively. Additionally, we may collect any content you provide,
-        including communications and feedback, to enhance your user experience
-        and improve our offerings.
+        When you create an account or interact with our Service, we collect information such as your
+        name, email address, phone number (if provided), billing information processed via Stripe,
+        and any other contact details you choose to share. This data enables us to provide you with
+        access to the Service, process transactions, and communicate with you effectively.
+        Additionally, we may collect any content you provide, including communications and feedback,
+        to enhance your user experience and improve our offerings.
       </>
     ),
   },
@@ -87,8 +82,10 @@ const content: {
     header: "Information Accessed Through Client Authorizations",
     content: (
       <>
-        With explicit written consent from our clients, our service accesses social media accounts to:
-        <br /><br />
+        With explicit written consent from our clients, our service accesses social media accounts
+        to:
+        <br />
+        <br />
         • Schedule and publish posts on behalf of clients
         <br />
         • View post performance metrics
@@ -96,8 +93,12 @@ const content: {
         • Manage client account settings as authorized
         <br />
         • Access only the minimum data necessary for content management
-        <br /><br />
-        We do not use any social media data for AI training, model development, or any purpose beyond providing our content management services. All social media content remains the property of the respective platforms and users. We access this data solely to perform the services our clients have explicitly authorized.
+        <br />
+        <br />
+        We do not use any social media data for AI training, model development, or any purpose
+        beyond providing our content management services. All social media content remains the
+        property of the respective platforms and users. We access this data solely to perform the
+        services our clients have explicitly authorized.
       </>
     ),
   },
@@ -109,15 +110,13 @@ const content: {
     header: "Information We Collect Automatically",
     content: (
       <>
-        We automatically collect certain information about your usage of the
-        Service, including pages viewed, features used, time spent on the
-        platform, and interaction patterns. Additionally, we gather
-        device-related data such as IP address, browser type and version,
-        operating system, device identifiers, and mobile network information. We
-        also use Google Analytics to track usage patterns, traffic sources, user
-        behavior metrics, and geographic locations based on IP addresses. This
-        information helps us improve the Service and tailor our offerings to
-        better meet user needs.
+        We automatically collect certain information about your usage of the Service, including
+        pages viewed, features used, time spent on the platform, and interaction patterns.
+        Additionally, we gather device-related data such as IP address, browser type and version,
+        operating system, device identifiers, and mobile network information. We also use Google
+        Analytics to track usage patterns, traffic sources, user behavior metrics, and geographic
+        locations based on IP addresses. This information helps us improve the Service and tailor
+        our offerings to better meet user needs.
       </>
     ),
   },
@@ -129,11 +128,10 @@ const content: {
     header: "Cookies and Tracking Technologies",
     content: (
       <>
-        We use cookies and similar tracking technologies to maintain your
-        session, remember your preferences, analyze usage patterns, and improve
-        our Service. These technologies help enhance your experience by enabling
-        personalized interactions and seamless navigation. While you can control
-        your cookie settings through your browser, disabling them may limit some
+        We use cookies and similar tracking technologies to maintain your session, remember your
+        preferences, analyze usage patterns, and improve our Service. These technologies help
+        enhance your experience by enabling personalized interactions and seamless navigation. While
+        you can control your cookie settings through your browser, disabling them may limit some
         features and impact Service functionality.
       </>
     ),
@@ -147,7 +145,8 @@ const content: {
     content: (
       <>
         We use the information collected to:
-        <br /><br />
+        <br />
+        <br />
         • Provide and maintain the Service
         <br />
         • Process transactions through Stripe
@@ -161,8 +160,10 @@ const content: {
         • Detect fraud and comply with legal obligations
         <br />
         • Manage client social media accounts as explicitly authorized
-        <br /><br />
-        We do not use social media data for surveillance, intelligence gathering, monitoring sensitive events, or profiling users based on sensitive information.
+        <br />
+        <br />
+        We do not use social media data for surveillance, intelligence gathering, monitoring
+        sensitive events, or profiling users based on sensitive information.
       </>
     ),
   },
@@ -182,11 +183,10 @@ const content: {
     header: "Service Providers",
     content: (
       <>
-        We may share information with third-party service providers, including
-        Stripe for payment processing, Google Analytics for usage analysis, and
-        cloud service providers for hosting. These partnerships allow us to
-        maintain and improve our Service. Each service provider adheres to strict security and privacy
-        standards.
+        We may share information with third-party service providers, including Stripe for payment
+        processing, Google Analytics for usage analysis, and cloud service providers for hosting.
+        These partnerships allow us to maintain and improve our Service. Each service provider
+        adheres to strict security and privacy standards.
       </>
     ),
   },
@@ -198,7 +198,11 @@ const content: {
     header: "Platform Compliance",
     content: (
       <>
-        We comply with X&apos;s Developer Agreement and Policy. We do not claim ownership of any X Content. We do not sell, redistribute, or share X API access or X Content with third parties beyond what is necessary to provide our services. Clients requiring agency-scale or government-related services must subscribe to appropriate Enterprise-level access tiers as required by X.
+        We comply with X&apos;s Developer Agreement and Policy. We do not claim ownership of any X
+        Content. We do not sell, redistribute, or share X API access or X Content with third parties
+        beyond what is necessary to provide our services. Clients requiring agency-scale or
+        government-related services must subscribe to appropriate Enterprise-level access tiers as
+        required by X.
       </>
     ),
   },
@@ -210,11 +214,10 @@ const content: {
     header: "Other Sharing",
     content: (
       <>
-        We may share information in response to legal requests, to protect our
-        rights or property, and during corporate transactions such as mergers or
-        acquisitions. Additionally, information may be shared with your explicit
-        consent when necessary for service delivery or compliance with
-        regulatory requirements.
+        We may share information in response to legal requests, to protect our rights or property,
+        and during corporate transactions such as mergers or acquisitions. Additionally, information
+        may be shared with your explicit consent when necessary for service delivery or compliance
+        with regulatory requirements.
       </>
     ),
   },
@@ -226,11 +229,10 @@ const content: {
     header: "Data Security",
     content: (
       <>
-        We implement industry-standard security measures to protect your
-        information against unauthorized access, alteration, disclosure, or
-        destruction. However, no method of transmission over the internet is
-        100% secure. Users are
-        encouraged to use strong passwords and practice safe browsing habits.
+        We implement industry-standard security measures to protect your information against
+        unauthorized access, alteration, disclosure, or destruction. However, no method of
+        transmission over the internet is 100% secure. Users are encouraged to use strong passwords
+        and practice safe browsing habits.
       </>
     ),
   },
@@ -242,10 +244,12 @@ const content: {
     header: "Data Retention",
     content: (
       <>
-        We retain your information for as long as necessary to provide the
-        Service and comply with legal obligations. For any social media content accessed through our Service, we will delete or modify such content within 24 hours of being notified that it has been deleted, modified, or made private on the original platform. When you delete your account,
-        we remove your personal data from active databases, though some
-        information may remain in backups for legal compliance.
+        We retain your information for as long as necessary to provide the Service and comply with
+        legal obligations. For any social media content accessed through our Service, we will delete
+        or modify such content within 24 hours of being notified that it has been deleted, modified,
+        or made private on the original platform. When you delete your account, we remove your
+        personal data from active databases, though some information may remain in backups for legal
+        compliance.
       </>
     ),
   },
@@ -266,17 +270,16 @@ const content: {
     content: (
       <>
         You have the right to:
-        <br /><br />
-        • Access your account information
         <br />
-        • Request a data export by emailing{" "}
+        <br />
+        • Access your account information
+        <br />• Request a data export by emailing{" "}
         <span className="text-primary font-medium">info@heysquib.com</span>
         <br />
         • Request account deletion
         <br />
         • Opt out of promotional communications
-        <br />
-        • Revoke social media account authorizations at any time
+        <br />• Revoke social media account authorizations at any time
       </>
     ),
   },
@@ -288,7 +291,8 @@ const content: {
     header: "Response Time",
     content: (
       <>
-        We typically respond to user requests within 14 business days. For requests related to social media content deletion, we will comply within 24 hours as required.
+        We typically respond to user requests within 14 business days. For requests related to
+        social media content deletion, we will comply within 24 hours as required.
       </>
     ),
   },
@@ -301,9 +305,8 @@ const content: {
     content: (
       <>
         You may request complete account deletion by contacting{" "}
-        <span className="text-primary font-medium">info@heysquib.com</span>.
-        This process ensures that your personal data and any cached social media content is removed from active
-        systems.
+        <span className="text-primary font-medium">info@heysquib.com</span>. This process ensures
+        that your personal data and any cached social media content is removed from active systems.
       </>
     ),
   },
@@ -315,11 +318,10 @@ const content: {
     header: "Changes to this Privacy Policy",
     content: (
       <>
-        We may update this Privacy Policy periodically to reflect changes in
-        legal requirements or business practices. If material changes occur, we
-        will notify you by posting the updated Policy on our website and
-        updating the &quot;Last Updated&quot; date. Continued use of the Service
-        after changes take effect constitutes acceptance of the revised Policy.
+        We may update this Privacy Policy periodically to reflect changes in legal requirements or
+        business practices. If material changes occur, we will notify you by posting the updated
+        Policy on our website and updating the &quot;Last Updated&quot; date. Continued use of the
+        Service after changes take effect constitutes acceptance of the revised Policy.
       </>
     ),
   },
@@ -331,10 +333,10 @@ const content: {
     header: "U.S. Privacy Rights",
     content: (
       <>
-        As a U.S.-based service, we comply with applicable federal and state
-        privacy laws. California residents may have additional rights under the
-        CCPA. These rights include access to personal data, deletion requests,
-        and the ability to opt out of certain data-sharing practices.
+        As a U.S.-based service, we comply with applicable federal and state privacy laws.
+        California residents may have additional rights under the CCPA. These rights include access
+        to personal data, deletion requests, and the ability to opt out of certain data-sharing
+        practices.
       </>
     ),
   },
@@ -380,8 +382,7 @@ const PrivacyPage = () => {
 
           // Special case for introduction section (first section)
           if (item.sectionId === 0 && item.subSectionId === 0) {
-            const scrollTop =
-              window.scrollY || document.documentElement.scrollTop
+            const scrollTop = window.scrollY || document.documentElement.scrollTop
             // If we're at the top of the page or close to it
             if (scrollTop < 200) {
               return { section, isVisible: true, top: 0 }
@@ -428,9 +429,7 @@ const PrivacyPage = () => {
     <div className="mx-auto flex w-full max-w-screen-xl flex-col gap-6 px-4 pt-16 pb-20 lg:pt-24">
       <div className="flex flex-col gap-3">
         <h1 className="text-foreground text-3xl font-medium">Privacy Policy</h1>
-        <p className="text-muted-foreground text-sm">
-          Last updated: March 20, 2025
-        </p>
+        <p className="text-muted-foreground text-sm">Last updated: March 20, 2025</p>
         <p className="text-muted-foreground text-sm">Version 1.0.0</p>
       </div>
       <div className="flex flex-row gap-8">
@@ -453,9 +452,7 @@ const PrivacyPage = () => {
                     >
                       <Link
                         href={`#section-${section}`}
-                        onClick={() =>
-                          handleScroll(item.sectionId, item.subSectionId)
-                        }
+                        onClick={() => handleScroll(item.sectionId, item.subSectionId)}
                       >
                         {item.header}
                       </Link>
@@ -469,12 +466,11 @@ const PrivacyPage = () => {
         <div className="flex w-full flex-col gap-4 lg:flex-1">
           <div className="flex flex-col gap-2">
             <p className="text-foreground-secondary text-sm">
-              THE SERVICES ARE NOT A PRODUCT OR SERVICE OF LINKEDIN, TWITTER/X,
-              FACEBOOK, INSTAGRAM, OR ANY OTHER SOCIAL MEDIA PLATFORM. NONE OF
-              THESE PLATFORMS ENDORSE THE USE OF, NOR DO THEY HAVE ANY
-              AFFILIATION WITH, HEYSQUIB OR ITS SERVICES. WE COMPLY WITH X&apos;S
-              DEVELOPER AGREEMENT AND POLICY. USERS MUST ENSURE THEIR USE OF OUR
-              SERVICES COMPLIES WITH ALL PLATFORM TERMS OF SERVICE.
+              THE SERVICES ARE NOT A PRODUCT OR SERVICE OF LINKEDIN, TWITTER/X, FACEBOOK, INSTAGRAM,
+              OR ANY OTHER SOCIAL MEDIA PLATFORM. NONE OF THESE PLATFORMS ENDORSE THE USE OF, NOR DO
+              THEY HAVE ANY AFFILIATION WITH, HEYSQUIB OR ITS SERVICES. WE COMPLY WITH X&apos;S
+              DEVELOPER AGREEMENT AND POLICY. USERS MUST ENSURE THEIR USE OF OUR SERVICES COMPLIES
+              WITH ALL PLATFORM TERMS OF SERVICE.
             </p>
           </div>
           {content.map((item, index) => {
@@ -487,10 +483,7 @@ const PrivacyPage = () => {
                   item.type === "section" && index > 0 ? "mt-3" : ""
                 }`}
               >
-                <div
-                  id={`section-${section}`}
-                  className="absolute -top-64 left-0"
-                />
+                <div id={`section-${section}`} className="absolute -top-64 left-0" />
                 <div id={`section-content-${section}`} className="h-fit w-fit">
                   <h2
                     className={`text-foreground relative font-medium ${
@@ -502,47 +495,29 @@ const PrivacyPage = () => {
                       initial={{ opacity: 0 }}
                       animate={{
                         opacity: highlightedSection === section ? [0.2, 0] : 0,
-                        width:
-                          highlightedSection === section
-                            ? ["100%", "0%"]
-                            : "0%",
+                        width: highlightedSection === section ? ["100%", "0%"] : "0%",
                       }}
                       transition={{ duration: 0.5, delay: 1.5 }}
                     />
-                    {item.type === "section" &&
-                      item.sectionId > 0 &&
-                      `${item.sectionId}. `}
-                    {item.type === "sub-section" &&
-                      `${item.sectionId}.${item.subSectionId} `}
+                    {item.type === "section" && item.sectionId > 0 && `${item.sectionId}. `}
+                    {item.type === "sub-section" && `${item.sectionId}.${item.subSectionId} `}
                     {item.header}
                   </h2>
                 </div>
-                <p className="text-foreground-secondary text-sm md:text-base">
-                  {item.content}
-                </p>
+                <p className="text-foreground-secondary text-sm md:text-base">{item.content}</p>
               </div>
             )
           })}
           <div className="border-border bg-background mt-8 flex flex-col gap-2 rounded-lg border p-4 shadow-sm">
-            <h2 className="text-foreground relative text-lg font-medium">
-              Contact Us
-            </h2>
+            <h2 className="text-foreground relative text-lg font-medium">Contact Us</h2>
             <p className="text-foreground-secondary text-sm md:text-base">
-              For privacy-related questions or to exercise your rights, you can
-              reach us at{" "}
-              <span className="text-primary font-medium">
-                info@heysquib.com
-              </span>
-              . Please include &quot;Privacy Policy&quot; in your subject line
-              for faster processing.
+              For privacy-related questions or to exercise your rights, you can reach us at{" "}
+              <span className="text-primary font-medium">info@heysquib.com</span>. Please include
+              &quot;Privacy Policy&quot; in your subject line for faster processing.
             </p>
             <div className="mt-4 flex flex-col gap-1">
-              <p className="text-foreground text-sm font-medium md:text-base">
-                HeySquib, Inc.
-              </p>
-              <p className="text-primary text-sm font-medium md:text-base">
-                info@heysquib.com
-              </p>
+              <p className="text-foreground text-sm font-medium md:text-base">HeySquib, Inc.</p>
+              <p className="text-primary text-sm font-medium md:text-base">info@heysquib.com</p>
             </div>
           </div>
         </div>

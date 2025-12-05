@@ -1,18 +1,22 @@
 "use client"
+import { AgentStatus } from "@/context/agent-status/agent-status-provider"
+import { fetchCalendarEntries } from "@/fetches/calendar"
+import { createClient } from "@/lib/supabase/client"
+import { ActionInfo, AgentErrorInfo, AgentInfo } from "@/types/agent"
 import { UserInfo } from "@/types/user"
-import {
-  actionsTable,
-  agentMetricsTable,
-  charactersTable,
-  imageUploadsTable,
-  documentUploadsTable,
-  InferSelectModel,
-} from "@squib/db"
+import { toast } from "@/utils/toast"
 import type { Action } from "@squib/db"
 import {
+  agentMetricsTable,
+  charactersTable,
+  documentUploadsTable,
+  imageUploadsTable,
+  InferSelectModel,
+} from "@squib/db"
+import {
+  createContext,
   Dispatch,
   SetStateAction,
-  createContext,
   useCallback,
   useContext,
   useEffect,
@@ -25,11 +29,6 @@ import {
   RealtimeErrorPayload,
   RealtimePayload,
 } from "./utils"
-import { createClient } from "@/lib/supabase/client"
-import { toast } from "@/utils/toast"
-import { ActionInfo, AgentErrorInfo, AgentInfo } from "@/types/agent"
-import { AgentStatus } from "@/context/agent-status/agent-status-provider"
-import { fetchCalendarEntries } from "@/fetches/calendar"
 
 export type ImageUpload = InferSelectModel<typeof imageUploadsTable> & {
   signedUrl?: string
@@ -153,17 +152,16 @@ const agentAnalyticsContext = createContext({
   isReviewLoading: false,
   refreshReviewLinks: async () => {},
   reviewFilters: { status: "all", search: "" } as ReviewFilters,
-  setReviewFilters: (
-    filters: ReviewFilters | ((prev: ReviewFilters) => ReviewFilters),
-  ) => {},
+  setReviewFilters: (filters: ReviewFilters | ((prev: ReviewFilters) => ReviewFilters)) => {},
   reviewPagination: { page: 0, limit: REVIEW_PAGE_SIZE, total: 0 } as ReviewPaginationState,
   setReviewPage: (page: number) => {},
   // Calendar-specific data and functions
   calendarData: {} as CalendarData,
-  setCalendarData: (
-    updater: CalendarData | ((prev: CalendarData) => CalendarData),
+  setCalendarData: (updater: CalendarData | ((prev: CalendarData) => CalendarData)) => {},
+  fetchScheduledActions: async (
+    silent?: boolean,
+    filters?: { platform?: string; types?: string[]; statuses?: string[] },
   ) => {},
-  fetchScheduledActions: async (silent?: boolean, filters?: { platform?: string; types?: string[]; statuses?: string[] }) => {},
   fetchPendingActions: async (page?: number, append?: boolean) =>
     Promise.resolve({ actions: [] as ActionInfo[], hasNextPage: false, totalCount: 0 }),
   loadMorePendingActions: async () => {},
@@ -291,7 +289,9 @@ export default function AnalyticsProvider({
     approvalRate: undefined,
     pendingCount: undefined,
   })
-  const getPlatformActionTypes = (client: string): ("post" | "reply" | "like" | "repost" | "quote" | "comment" | "upvote" | "downvote")[] => {
+  const getPlatformActionTypes = (
+    client: string,
+  ): ("post" | "reply" | "like" | "repost" | "quote" | "comment" | "upvote" | "downvote")[] => {
     switch (client) {
       case "twitter":
         return ["post", "reply", "like", "repost", "quote"]
@@ -383,10 +383,13 @@ export default function AnalyticsProvider({
           params.set("search", reviewFilters.search)
         }
 
-        const response = await fetch(`/api/review/agent/${agentData.id}/links?${params.toString()}`, {
-          method: "GET",
-          cache: "no-store",
-        })
+        const response = await fetch(
+          `/api/review/agent/${agentData.id}/links?${params.toString()}`,
+          {
+            method: "GET",
+            cache: "no-store",
+          },
+        )
         const data = (await response.json()) as {
           success: boolean
           reviewLinks?: AgentReviewLinkSummary[]
@@ -406,7 +409,7 @@ export default function AnalyticsProvider({
           const nextTotal =
             typeof data.totalCount === "number"
               ? data.totalCount
-              : data.reviewLinks?.length ?? prev.total ?? 0
+              : (data.reviewLinks?.length ?? prev.total ?? 0)
 
           if (prev.page === nextPage && prev.total === nextTotal) {
             return prev
@@ -421,8 +424,7 @@ export default function AnalyticsProvider({
       } catch (error) {
         toast({
           title: "Unable to load client feedback",
-          description:
-            error instanceof Error ? error.message : "Please try again later.",
+          description: error instanceof Error ? error.message : "Please try again later.",
           variant: "destructive",
         })
       } finally {
@@ -431,33 +433,25 @@ export default function AnalyticsProvider({
         }
       }
     },
-    [
-      agentData.id,
-      reviewFilters.search,
-      reviewFilters.status,
-      reviewPagination.page,
-    ],
+    [agentData.id, reviewFilters.search, reviewFilters.status, reviewPagination.page],
   )
 
   const refreshReviewLinks = useCallback(async () => {
     await loadReviewLinks({ silent: true })
   }, [loadReviewLinks])
 
-  const setReviewFilters = useCallback<Dispatch<SetStateAction<ReviewFilters>>>(
-    (updater) => {
-      setReviewFiltersState((prev) => {
-        const next = typeof updater === "function" ? updater(prev) : updater
-        if (next.status !== prev.status || next.search !== prev.search) {
-          setReviewPagination((pagination) => ({
-            ...pagination,
-            page: 0,
-          }))
-        }
-        return next
-      })
-    },
-    [],
-  )
+  const setReviewFilters = useCallback<Dispatch<SetStateAction<ReviewFilters>>>((updater) => {
+    setReviewFiltersState((prev) => {
+      const next = typeof updater === "function" ? updater(prev) : updater
+      if (next.status !== prev.status || next.search !== prev.search) {
+        setReviewPagination((pagination) => ({
+          ...pagination,
+          page: 0,
+        }))
+      }
+      return next
+    })
+  }, [])
 
   const setReviewPage = useCallback((pageNumber: number) => {
     setReviewPagination((prev) => {
@@ -541,7 +535,7 @@ export default function AnalyticsProvider({
           return
         }
         needsSignedUrls.forEach((img, index) => {
-          (img as ImageUpload).signedUrl = data[index].signedUrl
+          ;(img as ImageUpload).signedUrl = data[index].signedUrl
         })
         setAgentData((prev) => ({
           ...prev,
@@ -552,157 +546,163 @@ export default function AnalyticsProvider({
     fetchImages()
   }, [agentData.images.length])
 
-  const handleRealtimeUpdate = useCallback((payload: RealtimePayload) => {
-    setActions((prev) => {
-      const prevCopy = [...prev]
+  const handleRealtimeUpdate = useCallback(
+    (payload: RealtimePayload) => {
+      setActions((prev) => {
+        const prevCopy = [...prev]
+        const parsedPayload = parseSupabasePayload(payload)
+        const normalizedPayload = {
+          ...parsedPayload,
+          flaggedAt: parsedPayload.flaggedAt ? new Date(parsedPayload.flaggedAt) : null,
+        }
+
+        // Validate LinkedIn action data structure for real-time updates
+        if (parsedPayload.client === "linkedin" && parsedPayload.data) {
+          const actionData = parsedPayload.data as any
+
+          // Ensure required fields exist
+          if (!actionData.type && parsedPayload.type) {
+            console.warn("[Analytics] LinkedIn real-time update missing data.type, recovering", {
+              actionId: parsedPayload.id,
+              actionType: parsedPayload.type,
+            })
+            actionData.type = parsedPayload.type
+          }
+
+          if (!actionData.client) {
+            actionData.client = "linkedin"
+          }
+
+          if (!actionData.content || typeof actionData.content !== "object") {
+            actionData.content = {
+              type: "text",
+              text: actionData?.text || "[Content unavailable]",
+            }
+          }
+
+          if (!Array.isArray(actionData.variations)) {
+            actionData.variations = []
+          }
+
+          if (typeof actionData.selectedIndex !== "number") {
+            actionData.selectedIndex = 0
+          }
+
+          parsedPayload.data = actionData
+        }
+
+        const index = prevCopy.findIndex((action) => action.id === payload.new.id)
+
+        if (index !== -1) {
+          // Check if the updated action still matches our current filters
+          let shouldKeep = true
+
+          if (filters.actionType.length > 0) {
+            if (!filters.actionType.includes(normalizedPayload.type)) {
+              shouldKeep = false
+            }
+          }
+          if (filters.approvalState.length > 0) {
+            if (!filters.approvalState.includes(normalizedPayload.status)) {
+              shouldKeep = false
+            }
+          }
+          if (filters.startDate && normalizedPayload.createdAt < filters.startDate) {
+            shouldKeep = false
+          }
+          if (filters.endDate && normalizedPayload.createdAt > filters.endDate) {
+            shouldKeep = false
+          }
+
+          if (shouldKeep) {
+            // Merge the update with existing data to preserve any fields not in the update
+            prevCopy[index] = {
+              ...prevCopy[index],
+              ...normalizedPayload,
+            }
+          } else {
+            prevCopy.splice(index, 1)
+          }
+        }
+
+        return prevCopy
+      })
+    },
+    [filters],
+  )
+
+  const handleRealtimeInsert = useCallback(
+    (payload: RealtimePayload) => {
       const parsedPayload = parseSupabasePayload(payload)
+
+      // Validate LinkedIn action data structure for real-time inserts
+      if (parsedPayload.client === "linkedin" && parsedPayload.data) {
+        const actionData = parsedPayload.data as any
+
+        // Ensure required fields exist
+        if (!actionData.type && parsedPayload.type) {
+          console.warn("[Analytics] LinkedIn real-time action missing data.type, recovering", {
+            actionId: parsedPayload.id,
+            actionType: parsedPayload.type,
+          })
+          actionData.type = parsedPayload.type
+        }
+
+        if (!actionData.client) {
+          actionData.client = "linkedin"
+        }
+
+        if (!actionData.content || typeof actionData.content !== "object") {
+          actionData.content = {
+            type: "text",
+            text: actionData?.text || "[Content unavailable]",
+          }
+        }
+
+        if (!Array.isArray(actionData.variations)) {
+          actionData.variations = []
+        }
+
+        if (typeof actionData.selectedIndex !== "number") {
+          actionData.selectedIndex = 0
+        }
+
+        parsedPayload.data = actionData
+      }
+
       const normalizedPayload = {
         ...parsedPayload,
         flaggedAt: parsedPayload.flaggedAt ? new Date(parsedPayload.flaggedAt) : null,
       }
-      
-      // Validate LinkedIn action data structure for real-time updates
-      if (parsedPayload.client === "linkedin" && parsedPayload.data) {
-        const actionData = parsedPayload.data as any
-        
-        // Ensure required fields exist
-        if (!actionData.type && parsedPayload.type) {
-          console.warn('[Analytics] LinkedIn real-time update missing data.type, recovering', {
-            actionId: parsedPayload.id,
-            actionType: parsedPayload.type
-          })
-          actionData.type = parsedPayload.type
-        }
-        
-        if (!actionData.client) {
-          actionData.client = "linkedin"
-        }
-        
-        if (!actionData.content || typeof actionData.content !== 'object') {
-          actionData.content = {
-            type: "text",
-            text: actionData?.text || "[Content unavailable]"
-          }
-        }
-        
-        if (!Array.isArray(actionData.variations)) {
-          actionData.variations = []
-        }
-        
-        if (typeof actionData.selectedIndex !== 'number') {
-          actionData.selectedIndex = 0
-        }
-        
-        parsedPayload.data = actionData
-      }
-      
-      const index = prevCopy.findIndex((action) => action.id === payload.new.id)
 
-      if (index !== -1) {
-        // Check if the updated action still matches our current filters
-        let shouldKeep = true
-        
-        if (filters.actionType.length > 0) {
-          if (!filters.actionType.includes(normalizedPayload.type)) {
-            shouldKeep = false
-          }
-        }
-        if (filters.approvalState.length > 0) {
-          if (!filters.approvalState.includes(normalizedPayload.status)) {
-            shouldKeep = false
-          }
-        }
-        if (filters.startDate && normalizedPayload.createdAt < filters.startDate) {
-          shouldKeep = false
-        }
-        if (filters.endDate && normalizedPayload.createdAt > filters.endDate) {
-          shouldKeep = false
-        }
-
-        if (shouldKeep) {
-          // Merge the update with existing data to preserve any fields not in the update
-          prevCopy[index] = {
-            ...prevCopy[index],
-            ...normalizedPayload,
-          }
-        } else {
-          prevCopy.splice(index, 1)
+      // check if it fits our current filters
+      if (filters.actionType.length > 0) {
+        if (!filters.actionType.includes(normalizedPayload.type)) {
+          return
         }
       }
-
-      return prevCopy
-    })
-  }, [filters])
-
-  const handleRealtimeInsert = useCallback((payload: RealtimePayload) => {
-    const parsedPayload = parseSupabasePayload(payload)
-
-    // Validate LinkedIn action data structure for real-time inserts
-    if (parsedPayload.client === "linkedin" && parsedPayload.data) {
-      const actionData = parsedPayload.data as any
-      
-      // Ensure required fields exist
-      if (!actionData.type && parsedPayload.type) {
-        console.warn('[Analytics] LinkedIn real-time action missing data.type, recovering', {
-          actionId: parsedPayload.id,
-          actionType: parsedPayload.type
-        })
-        actionData.type = parsedPayload.type
-      }
-      
-      if (!actionData.client) {
-        actionData.client = "linkedin"
-      }
-      
-      if (!actionData.content || typeof actionData.content !== 'object') {
-        actionData.content = {
-          type: "text",
-          text: actionData?.text || "[Content unavailable]"
+      if (filters.approvalState.length > 0) {
+        if (!filters.approvalState.includes(normalizedPayload.status)) {
+          return
         }
       }
-      
-      if (!Array.isArray(actionData.variations)) {
-        actionData.variations = []
-      }
-      
-      if (typeof actionData.selectedIndex !== 'number') {
-        actionData.selectedIndex = 0
-      }
-      
-      parsedPayload.data = actionData
-    }
-
-    const normalizedPayload = {
-      ...parsedPayload,
-      flaggedAt: parsedPayload.flaggedAt ? new Date(parsedPayload.flaggedAt) : null,
-    }
-
-    // check if it fits our current filters
-    if (filters.actionType.length > 0) {
-      if (!filters.actionType.includes(normalizedPayload.type)) {
+      if (filters.startDate && normalizedPayload.createdAt < filters.startDate) {
         return
       }
-    }
-    if (filters.approvalState.length > 0) {
-      if (!filters.approvalState.includes(normalizedPayload.status)) {
+      if (filters.endDate && normalizedPayload.createdAt > filters.endDate) {
         return
       }
-    }
-    if (filters.startDate && normalizedPayload.createdAt < filters.startDate) {
-      return
-    }
-    if (filters.endDate && normalizedPayload.createdAt > filters.endDate) {
-      return
-    }
 
-    setActions((prev) => {
-      const newActions = [{ ...normalizedPayload, isNew: true }, ...prev]
-      if (newActions.length > 100) {
-        return newActions.slice(0, 100)
-      }
-      return newActions
-    })
-  }, [filters])
+      setActions((prev) => {
+        const newActions = [{ ...normalizedPayload, isNew: true }, ...prev]
+        if (newActions.length > 100) {
+          return newActions.slice(0, 100)
+        }
+        return newActions
+      })
+    },
+    [filters],
+  )
 
   const handleRealtimeErrorUpdate = useCallback((payload: RealtimeErrorPayload) => {
     const parsedPayload = parseSupabaseErrorPayload(payload)
@@ -716,29 +716,32 @@ export default function AnalyticsProvider({
     })
   }, [])
 
-  const handleRealtimeErrorInsert = useCallback((payload: RealtimeErrorPayload) => {
-    const parsedPayload = parseSupabaseErrorPayload(payload)
+  const handleRealtimeErrorInsert = useCallback(
+    (payload: RealtimeErrorPayload) => {
+      const parsedPayload = parseSupabaseErrorPayload(payload)
 
-    // check if it fits our current filters
-    if (errorFilters.level.length === 0) {
-      return
-    }
-    if (!errorFilters.level.includes(parsedPayload.level)) {
-      return
-    }
-    if (errorFilters.startDate && parsedPayload.createdAt < errorFilters.startDate) {
-      return
-    }
-    if (errorFilters.endDate && parsedPayload.createdAt > errorFilters.endDate) {
-      return
-    }
+      // check if it fits our current filters
+      if (errorFilters.level.length === 0) {
+        return
+      }
+      if (!errorFilters.level.includes(parsedPayload.level)) {
+        return
+      }
+      if (errorFilters.startDate && parsedPayload.createdAt < errorFilters.startDate) {
+        return
+      }
+      if (errorFilters.endDate && parsedPayload.createdAt > errorFilters.endDate) {
+        return
+      }
 
-    setErrors((prev) => {
-      const prevCopy = [...prev]
-      prevCopy.push(parsedPayload)
-      return prevCopy
-    })
-  }, [errorFilters])
+      setErrors((prev) => {
+        const prevCopy = [...prev]
+        prevCopy.push(parsedPayload)
+        return prevCopy
+      })
+    },
+    [errorFilters],
+  )
 
   // separate schema listeners - public & agents
   useEffect(() => {
@@ -809,7 +812,7 @@ export default function AnalyticsProvider({
     filterChangeRef.current = true
   }, [filters])
 
-    // for when filters change
+  // for when filters change
   useEffect(() => {
     const fetchActions = async () => {
       try {
@@ -829,13 +832,14 @@ export default function AnalyticsProvider({
         if (filters.actionType.length > 0) {
           url.searchParams.set("actionType", filters.actionType.join(","))
         } else {
-          const allPlatformTypes = agentInfo.client === "twitter" 
-            ? ["post", "reply", "like", "repost", "quote"]
-            : agentInfo.client === "linkedin"
-            ? ["post", "reply", "comment", "like", "repost", "quote"]
-            : agentInfo.client === "reddit"
-            ? ["post", "comment", "upvote", "downvote"]
-            : ["post", "reply", "like", "repost", "quote", "comment", "upvote", "downvote"]
+          const allPlatformTypes =
+            agentInfo.client === "twitter"
+              ? ["post", "reply", "like", "repost", "quote"]
+              : agentInfo.client === "linkedin"
+                ? ["post", "reply", "comment", "like", "repost", "quote"]
+                : agentInfo.client === "reddit"
+                  ? ["post", "comment", "upvote", "downvote"]
+                  : ["post", "reply", "like", "repost", "quote", "comment", "upvote", "downvote"]
           url.searchParams.set("actionType", allPlatformTypes.join(","))
         }
         if (filters.approvalState.length > 0) {
@@ -877,7 +881,7 @@ export default function AnalyticsProvider({
         if (error || !data) {
           throw new Error("Failed to fetch actions")
         }
-    const fixedData = data.actions.map((data: ActionInfo) => ({
+        const fixedData = data.actions.map((data: ActionInfo) => ({
           ...data,
           postAt: data.postAt
             ? typeof data.postAt === "string"
@@ -903,8 +907,12 @@ export default function AnalyticsProvider({
         setActions(fixedData)
         setIsLoading(false)
       } catch (error: any) {
-      // if abort error, do nothing
-        if (typeof window !== 'undefined' && error instanceof DOMException && error.name === "AbortError") {
+        // if abort error, do nothing
+        if (
+          typeof window !== "undefined" &&
+          error instanceof DOMException &&
+          error.name === "AbortError"
+        ) {
           return
         }
         // Also check for abort error without DOMException (for SSR)
@@ -942,13 +950,14 @@ export default function AnalyticsProvider({
           if (filters.actionType.length > 0) {
             url.searchParams.set("actionType", filters.actionType.join(","))
           } else {
-            const allPlatformTypes = agentInfo.client === "twitter" 
-              ? ["post", "reply", "like", "repost", "quote"]
-              : agentInfo.client === "linkedin"
-              ? ["post", "reply", "comment", "like", "repost", "quote"]
-              : agentInfo.client === "reddit"
-              ? ["post", "comment", "upvote", "downvote"]
-              : ["post", "reply", "like", "repost", "quote", "comment", "upvote", "downvote"]
+            const allPlatformTypes =
+              agentInfo.client === "twitter"
+                ? ["post", "reply", "like", "repost", "quote"]
+                : agentInfo.client === "linkedin"
+                  ? ["post", "reply", "comment", "like", "repost", "quote"]
+                  : agentInfo.client === "reddit"
+                    ? ["post", "comment", "upvote", "downvote"]
+                    : ["post", "reply", "like", "repost", "quote", "comment", "upvote", "downvote"]
             url.searchParams.set("actionType", allPlatformTypes.join(","))
           }
           if (filters.approvalState.length > 0) {
@@ -1071,7 +1080,11 @@ export default function AnalyticsProvider({
         })
         setIsErrorLoading(false)
       } catch (error: any) {
-        if (typeof window !== 'undefined' && error instanceof DOMException && error.name === "AbortError") {
+        if (
+          typeof window !== "undefined" &&
+          error instanceof DOMException &&
+          error.name === "AbortError"
+        ) {
           return
         }
         // Also check for abort error without DOMException (for SSR)
@@ -1090,74 +1103,77 @@ export default function AnalyticsProvider({
   }, [errorFilters])
 
   // Calendar-specific functions
-  const fetchScheduledActions = useCallback(async (
-    silent: boolean = false,
-    filters?: { platform?: string; types?: string[]; statuses?: string[] }
-  ) => {
-    if (!agentData.id) {
-      return
-    }
-
-    if (calendarFetchAbortRef.current) {
-      calendarFetchAbortRef.current.abort()
-    }
-    const controller = new AbortController()
-    calendarFetchAbortRef.current = controller
-
-    try {
-      // Only show loading state if not silent
-      if (!silent) {
-        setCalendarData((prev) => ({ ...prev, isCalendarLoading: true }))
-      }
-
-      const startDate = new Date()
-      startDate.setDate(startDate.getDate() - 7)
-      const endDate = new Date()
-      endDate.setDate(endDate.getDate() + 56)
-
-      // Use filters if provided, otherwise use defaults
-      const statuses = filters?.statuses ?? ["pending", "scheduled", "approved"]
-      const platform = filters?.platform ?? agentData.client ?? undefined
-      const types = filters?.types
-
-      // Fetch actions with postAt timestamps - these can be "pending" (auto-scheduled awaiting approval),
-      // "scheduled" (approved), or "approved". All should appear in the calendar view.
-      const { actions } = await fetchCalendarEntries(
-        {
-          agentId: agentData.id,
-          statuses, // Include pending (auto-scheduled), scheduled (approved), and approved actions by default
-          startDate,
-          endDate,
-          platform,
-          types,
-          limit: 500,
-        },
-        { signal: controller.signal },
-      )
-
-      setCalendarData((prev) => ({
-        ...prev,
-        scheduledActions: actions,
-        isCalendarLoading: false,
-      }))
-    } catch (error: any) {
-      if (controller.signal.aborted) {
+  const fetchScheduledActions = useCallback(
+    async (
+      silent: boolean = false,
+      filters?: { platform?: string; types?: string[]; statuses?: string[] },
+    ) => {
+      if (!agentData.id) {
         return
       }
-      // Set loading to false first
-      setCalendarData((prev) => ({ ...prev, isCalendarLoading: false }))
-      
-      // Delay error toast to ensure loading state is updated in UI first
-      // This prevents showing error while loading indicators are still visible
-      setTimeout(() => {
-        toast({
-          title: "Failed to load scheduled actions",
-          description: "Please refresh the page and try again",
-          variant: "destructive",
-        })
-      }, 100)
-    }
-  }, [agentData.client, agentData.id])
+
+      if (calendarFetchAbortRef.current) {
+        calendarFetchAbortRef.current.abort()
+      }
+      const controller = new AbortController()
+      calendarFetchAbortRef.current = controller
+
+      try {
+        // Only show loading state if not silent
+        if (!silent) {
+          setCalendarData((prev) => ({ ...prev, isCalendarLoading: true }))
+        }
+
+        const startDate = new Date()
+        startDate.setDate(startDate.getDate() - 7)
+        const endDate = new Date()
+        endDate.setDate(endDate.getDate() + 56)
+
+        // Use filters if provided, otherwise use defaults
+        const statuses = filters?.statuses ?? ["pending", "scheduled", "approved"]
+        const platform = filters?.platform ?? agentData.client ?? undefined
+        const types = filters?.types
+
+        // Fetch actions with postAt timestamps - these can be "pending" (auto-scheduled awaiting approval),
+        // "scheduled" (approved), or "approved". All should appear in the calendar view.
+        const { actions } = await fetchCalendarEntries(
+          {
+            agentId: agentData.id,
+            statuses, // Include pending (auto-scheduled), scheduled (approved), and approved actions by default
+            startDate,
+            endDate,
+            platform,
+            types,
+            limit: 500,
+          },
+          { signal: controller.signal },
+        )
+
+        setCalendarData((prev) => ({
+          ...prev,
+          scheduledActions: actions,
+          isCalendarLoading: false,
+        }))
+      } catch (error: any) {
+        if (controller.signal.aborted) {
+          return
+        }
+        // Set loading to false first
+        setCalendarData((prev) => ({ ...prev, isCalendarLoading: false }))
+
+        // Delay error toast to ensure loading state is updated in UI first
+        // This prevents showing error while loading indicators are still visible
+        setTimeout(() => {
+          toast({
+            title: "Failed to load scheduled actions",
+            description: "Please refresh the page and try again",
+            variant: "destructive",
+          })
+        }, 100)
+      }
+    },
+    [agentData.client, agentData.id],
+  )
 
   const fetchPendingActions = useCallback(
     async (page: number = 0, append: boolean = false) => {
@@ -1280,7 +1296,7 @@ export default function AnalyticsProvider({
       if (!res.ok) {
         throw new Error("Failed to fetch agent status")
       }
-      const { status, error } = await res.json() as {
+      const { status, error } = (await res.json()) as {
         status: AgentStatus[]
         error: string | null
       }
@@ -1303,7 +1319,11 @@ export default function AnalyticsProvider({
   }, [agentData.id, user.id])
 
   const updateActionStatus = useCallback(
-    (actionId: string, newStatus: "scheduled" | "rejected" | "pending" | "flagged", postAt?: Date) => {
+    (
+      actionId: string,
+      newStatus: "scheduled" | "rejected" | "pending" | "flagged",
+      postAt?: Date,
+    ) => {
       if (newStatus === "scheduled" && postAt) {
         // Move from pending to scheduled
         setCalendarData((prev) => {
@@ -1330,17 +1350,20 @@ export default function AnalyticsProvider({
           // Only add to pendingActions if it meets the filter criteria
           // Must be pending status, have no postAt (agent-generated, not auto-scheduled), and be a post type
           // Engagement actions (reply, comment, like, etc.) should not appear in "Actions to Schedule"
-          const shouldAddToPending = updatedAction.status === "pending" && !updatedAction.postAt && updatedAction.type === "post"
+          const shouldAddToPending =
+            updatedAction.status === "pending" &&
+            !updatedAction.postAt &&
+            updatedAction.type === "post"
 
           return {
             ...prev,
             scheduledActions: prev.scheduledActions.filter((a) => a.id !== actionId),
             // Only add if it meets the "Actions to Schedule" criteria
-            pendingActions: shouldAddToPending 
-              ? [updatedAction, ...prev.pendingActions.filter(a => a.id !== actionId)]
-              : prev.pendingActions.filter(a => a.id !== actionId),
-            totalPendingCount: shouldAddToPending 
-              ? prev.totalPendingCount + 1 
+            pendingActions: shouldAddToPending
+              ? [updatedAction, ...prev.pendingActions.filter((a) => a.id !== actionId)]
+              : prev.pendingActions.filter((a) => a.id !== actionId),
+            totalPendingCount: shouldAddToPending
+              ? prev.totalPendingCount + 1
               : Math.max(0, prev.totalPendingCount - 1),
           }
         })
@@ -1374,17 +1397,12 @@ export default function AnalyticsProvider({
     if (agentData.client) {
       const platformTypes = getPlatformActionTypes(agentData.client)
       setFilters((prev) => {
-        const hasInvalidTypes = prev.actionType.some(
-          (type) => !platformTypes.includes(type)
-        )
+        const hasInvalidTypes = prev.actionType.some((type) => !platformTypes.includes(type))
         if (hasInvalidTypes) {
-          const validTypes = prev.actionType.filter((type) =>
-            platformTypes.includes(type)
-          )
+          const validTypes = prev.actionType.filter((type) => platformTypes.includes(type))
           return {
             ...prev,
-            actionType:
-              validTypes.length > 0 ? validTypes : platformTypes,
+            actionType: validTypes.length > 0 ? validTypes : platformTypes,
           }
         }
         return prev

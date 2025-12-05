@@ -1,13 +1,14 @@
-"use client";
+"use client"
 
-import { useEffect, useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { toast } from "@/utils/toast";
-import { Loader2, UserPlus, X } from "lucide-react";
-import { formatDistanceToNow } from "date-fns";
-import { UserSelector } from "./user-selector";
-import { createClient } from "@/lib/supabase/client";
+import { Button } from "@/components/ui/button"
+import { Card } from "@/components/ui/card"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
 import {
   Table,
   TableBody,
@@ -15,123 +16,127 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/table";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+} from "@/components/ui/table"
+import { createClient } from "@/lib/supabase/client"
+import { toast } from "@/utils/toast"
+import { formatDistanceToNow } from "date-fns"
+import { Loader2, UserPlus, X } from "lucide-react"
+import { useEffect, useState } from "react"
+import { UserSelector } from "./user-selector"
 
 interface PendingAssignment {
-  id: string;
-  meetingId: string;
-  candidateEmails: string[];
-  createdAt: string;
+  id: string
+  meetingId: string
+  candidateEmails: string[]
+  createdAt: string
   meeting: {
-    meetingTitle: string;
-    date: string;
-    duration: number;
-  };
+    meetingTitle: string
+    date: string
+    duration: number
+  }
 }
 
 export function PendingAssignmentsTable() {
-  const [assignments, setAssignments] = useState<PendingAssignment[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [assigningId, setAssigningId] = useState<string | null>(null);
-  const [dismissingId, setDismissingId] = useState<string | null>(null);
-  const [selectedAssignment, setSelectedAssignment] = useState<PendingAssignment | null>(null);
-  const [showUserSelector, setShowUserSelector] = useState(false);
-  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+  const [assignments, setAssignments] = useState<PendingAssignment[]>([])
+  const [loading, setLoading] = useState(true)
+  const [assigningId, setAssigningId] = useState<string | null>(null)
+  const [dismissingId, setDismissingId] = useState<string | null>(null)
+  const [selectedAssignment, setSelectedAssignment] = useState<PendingAssignment | null>(null)
+  const [showUserSelector, setShowUserSelector] = useState(false)
+  const [currentUserId, setCurrentUserId] = useState<string | null>(null)
 
   useEffect(() => {
-    fetchCurrentUser();
-    fetchPendingAssignments();
-  }, []);
+    fetchCurrentUser()
+    fetchPendingAssignments()
+  }, [])
 
   const fetchCurrentUser = async () => {
     try {
-      const supabase = createClient();
-      const { data: { user } } = await supabase.auth.getUser();
+      const supabase = createClient()
+      const {
+        data: { user },
+      } = await supabase.auth.getUser()
       if (user) {
-        setCurrentUserId(user.id);
+        setCurrentUserId(user.id)
       }
     } catch (error) {
-      console.error("Failed to get current user:", error);
+      console.error("Failed to get current user:", error)
     }
-  };
+  }
 
   const fetchPendingAssignments = async () => {
     try {
-      const response = await fetch("/api/admin/crm/meeting-assignments/pending");
-      const data = await response.json();
+      const response = await fetch("/api/admin/crm/meeting-assignments/pending")
+      const data = await response.json()
       if (data.success) {
-        setAssignments(data.data);
+        setAssignments(data.data)
       }
     } catch (error) {
       toast({
         title: "Error",
         description: "Failed to fetch pending assignments",
         variant: "destructive",
-      });
+      })
     } finally {
-      setLoading(false);
+      setLoading(false)
     }
-  };
+  }
 
-  const handleAssign = async (assignmentId: string, targets: Array<{ id: string; type: 'user' | 'contact' }>) => {
+  const handleAssign = async (
+    assignmentId: string,
+    targets: Array<{ id: string; type: "user" | "contact" }>,
+  ) => {
     if (!currentUserId) {
       toast({
         title: "Error",
         description: "User not authenticated",
         variant: "destructive",
-      });
-      return;
+      })
+      return
     }
 
-    setAssigningId(assignmentId);
+    setAssigningId(assignmentId)
     try {
       const requestBody: any = {
         assignmentId,
         assignedBy: currentUserId,
-      };
+      }
 
       // If multiple targets, use the new format, otherwise use legacy format for backward compatibility
       if (targets.length > 1) {
-        requestBody.targets = targets;
+        requestBody.targets = targets
       } else if (targets.length === 1) {
-        requestBody.targetId = targets[0].id;
-        requestBody.targetType = targets[0].type;
+        requestBody.targetId = targets[0].id
+        requestBody.targetType = targets[0].type
       }
 
       const response = await fetch("/api/admin/crm/meeting-assignments/assign", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(requestBody),
-      });
+      })
 
-      const data = await response.json();
+      const data = await response.json()
       if (data.success) {
-        const participantCount = targets.length;
+        const participantCount = targets.length
         toast({
           title: "Success",
-          description: `Meeting assigned to ${participantCount} participant${participantCount !== 1 ? 's' : ''} successfully`,
+          description: `Meeting assigned to ${participantCount} participant${participantCount !== 1 ? "s" : ""} successfully`,
           variant: "success",
-        });
-        fetchPendingAssignments();
-        setShowUserSelector(false);
+        })
+        fetchPendingAssignments()
+        setShowUserSelector(false)
       }
     } catch (error) {
       toast({
         title: "Error",
         description: "Failed to assign meeting",
         variant: "destructive",
-      });
+      })
     } finally {
-      setAssigningId(null);
+      setAssigningId(null)
     }
-  };
+  }
 
   const handleDismiss = async (assignmentId: string) => {
     if (!currentUserId) {
@@ -139,11 +144,11 @@ export function PendingAssignmentsTable() {
         title: "Error",
         description: "User not authenticated",
         variant: "destructive",
-      });
-      return;
+      })
+      return
     }
 
-    setDismissingId(assignmentId);
+    setDismissingId(assignmentId)
     try {
       const response = await fetch("/api/admin/crm/meeting-assignments/dismiss", {
         method: "POST",
@@ -153,27 +158,27 @@ export function PendingAssignmentsTable() {
           reviewedBy: currentUserId,
           notes: "No matching user found",
         }),
-      });
+      })
 
-      const data = await response.json();
+      const data = await response.json()
       if (data.success) {
         toast({
           title: "Success",
           description: "Assignment dismissed",
           variant: "success",
-        });
-        fetchPendingAssignments();
+        })
+        fetchPendingAssignments()
       }
     } catch (error) {
       toast({
         title: "Error",
         description: "Failed to dismiss assignment",
         variant: "destructive",
-      });
+      })
     } finally {
-      setDismissingId(null);
+      setDismissingId(null)
     }
-  };
+  }
 
   if (loading) {
     return (
@@ -182,17 +187,15 @@ export function PendingAssignmentsTable() {
           <Loader2 className="h-8 w-8 animate-spin" />
         </div>
       </Card>
-    );
+    )
   }
 
   if (assignments.length === 0) {
     return (
       <Card className="p-8">
-        <p className="text-center text-muted-foreground">
-          No pending assignments to review
-        </p>
+        <p className="text-muted-foreground text-center">No pending assignments to review</p>
       </Card>
-    );
+    )
   }
 
   return (

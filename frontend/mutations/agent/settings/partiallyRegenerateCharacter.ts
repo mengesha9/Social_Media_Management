@@ -3,7 +3,7 @@
 import { UPDATE_CHARACTER_URL } from "@/constants/api"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { fetchWithAuthServer } from "@/lib/fetches/fetchWithAuthServer"
-import { db, eq, onboardingTable, InferSelectModel } from "@squib/db"
+import { db, eq, InferSelectModel, onboardingTable } from "@squib/db"
 
 /**
  * Partial Character Regeneration Types
@@ -32,7 +32,7 @@ export type PartialUpdateField = "basicInformation" | "goals" | "voiceAndTone" |
  */
 export async function partiallyRegenerateCharacter(
   agentId: string,
-  changedFields: PartialUpdateField[]
+  changedFields: PartialUpdateField[],
 ) {
   try {
     console.log("[PARTIAL_REGEN] Starting partial regeneration for agent:", agentId)
@@ -46,7 +46,7 @@ export async function partiallyRegenerateCharacter(
 
     // Find the onboarding record for this agent
     const onboarding = user.onboarding.find(
-      (o: InferSelectModel<typeof onboardingTable>) => o.agentId === agentId
+      (o: InferSelectModel<typeof onboardingTable>) => o.agentId === agentId,
     )
 
     if (!onboarding) {
@@ -58,7 +58,7 @@ export async function partiallyRegenerateCharacter(
       "[PARTIAL_REGEN] Found onboarding record:",
       onboarding.id,
       "Current status:",
-      onboarding.generationStatus
+      onboarding.generationStatus,
     )
 
     // Check if generation is already running

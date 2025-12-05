@@ -1,5 +1,3 @@
-import React from "react"
-
 export default function AnimatedHamburger({
   isOpen,
   className,
@@ -28,9 +26,7 @@ export default function AnimatedHamburger({
       <path
         {...pathProps}
         className={`${baseTransition} ${
-          isOpen
-            ? `rotate-45 ${durationOpen}`
-            : `-translate-y-1.75 ${durationClosed}` // Translate up from center
+          isOpen ? `rotate-45 ${durationOpen}` : `-translate-y-1.75 ${durationClosed}` // Translate up from center
         }`}
       />
       {/* Middle line: Fades out when open */}
@@ -47,9 +43,7 @@ export default function AnimatedHamburger({
       <path
         {...pathProps}
         className={`${baseTransition} ${
-          isOpen
-            ? `-rotate-45 ${durationOpen} `
-            : `translate-y-1.75 ${durationClosed}` // Translate down from center
+          isOpen ? `-rotate-45 ${durationOpen} ` : `translate-y-1.75 ${durationClosed}` // Translate down from center
         }`}
       />
     </svg>

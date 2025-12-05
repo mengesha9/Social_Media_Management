@@ -1,17 +1,21 @@
 "use client"
-import { useForm } from "react-hook-form"
-import { researchGoalsSchema } from "@/schemas/onboarding/research-schemas"
-import { zodResolver } from "@hookform/resolvers/zod"
+import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
 import {
   Form,
-  FormLabel,
-  FormItem,
-  FormField,
   FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
   FormMessage,
 } from "@/components/ui/form"
-import { z } from "zod"
 import { Separator } from "@/components/ui/separator"
+import TextareaWithLimit from "@/components/ui/textarea-with-limit"
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
+import { researchGoalsSchema } from "@/schemas/onboarding/research-schemas"
+import researchGoalsCheckboxItems from "@/types/onboarding-goal-object"
+import { LightBulbIcon } from "@heroicons/react/24/outline"
+import { zodResolver } from "@hookform/resolvers/zod"
 import {
   ChartBarIcon,
   ChartLineIcon,
@@ -19,13 +23,9 @@ import {
   ChevronRightIcon,
   ShoppingBagIcon,
 } from "lucide-react"
-import TextareaWithLimit from "@/components/ui/textarea-with-limit"
+import { useForm } from "react-hook-form"
+import { z } from "zod"
 import { useResearch } from "../research-provider"
-import { Checkbox } from "@/components/ui/checkbox"
-import { LightBulbIcon } from "@heroicons/react/24/outline"
-import { Button } from "@/components/ui/button"
-import researchGoalsCheckboxItems from "@/types/onboarding-goal-object"
-import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from "@/components/ui/tooltip"
 
 export default function GoalsResearch({
   defaultValues,

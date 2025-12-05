@@ -1,9 +1,9 @@
-import { BasePrompt, MeetingData } from "./basePrompt";
+import { BasePrompt, MeetingData } from "./basePrompt"
 
 export class GeneralPrompt extends BasePrompt {
   buildPrompt(data: MeetingData): string {
-    const emails = this.extractEmailsFromMeetingData(data);
-    const rawTranscript = this.formatRawTranscript(data);
+    const emails = this.extractEmailsFromMeetingData(data)
+    const rawTranscript = this.formatRawTranscript(data)
 
     return `You are an AI assistant that analyzes meeting transcripts to identify participants and classify meeting stages.
 
@@ -176,6 +176,6 @@ ANALYSIS APPROACH:
 
 IMPORTANT: Base your classification on the actual content and purpose of the meeting, not just the title.
 
-${this.getResponseFormat()}`;
+${this.getResponseFormat()}`
   }
 }

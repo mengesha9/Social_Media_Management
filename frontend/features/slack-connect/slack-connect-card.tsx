@@ -1,12 +1,11 @@
 "use client"
 
-import { SlackConnectButton } from "@/features/slack-connect/SlackConnectButton"
-import React from "react"
-import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover"
 import { Button } from "@/components/ui/button"
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
+import { SlackConnectButton } from "@/features/slack-connect/SlackConnectButton"
 import { X } from "lucide-react"
-import { useState } from "react"
 import { useRouter } from "next/navigation"
+import { useState } from "react"
 
 interface SlackConnectCardProps {
   userId: string
@@ -35,8 +34,7 @@ export default function SlackConnectCard({ userId }: SlackConnectCardProps) {
         setIsVisible(false)
         router.refresh()
       }
-    } catch (error) {
-    }
+    } catch (error) {}
   }
 
   if (!isVisible) {
@@ -58,9 +56,9 @@ export default function SlackConnectCard({ userId }: SlackConnectCardProps) {
             <X className="h-4 w-4" />
           </Button>
         </PopoverTrigger>
-        <PopoverContent 
-          align="end" 
-          sideOffset={8} 
+        <PopoverContent
+          align="end"
+          sideOffset={8}
           className="w-48 p-2"
           onOpenAutoFocus={(e) => {
             try {
@@ -69,7 +67,9 @@ export default function SlackConnectCard({ userId }: SlackConnectCardProps) {
                 e.preventDefault()
                 return
               }
-              const firstFocusable = target.querySelector('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')
+              const firstFocusable = target.querySelector(
+                'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
+              )
               if (!firstFocusable) {
                 e.preventDefault()
               }

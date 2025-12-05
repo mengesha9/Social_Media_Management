@@ -1,7 +1,7 @@
+import logger from "@squib/logger"
 import { Router } from "express"
 import { SlackInvitationService } from "./slack-invitation-service"
 import { invitationSchema } from "./types/slack-invitation"
-import logger from "@squib/logger"
 
 const router = Router()
 
@@ -19,8 +19,8 @@ router.post("/invite", async (req, res) => {
   logger.info("Slack Connect invitation request received", {
     requestId,
     ip: req.ip,
-    userAgent: req.get('User-Agent'),
-    contentType: req.get('Content-Type'),
+    userAgent: req.get("User-Agent"),
+    contentType: req.get("Content-Type"),
     bodyKeys: Object.keys(req.body || {}),
   })
 
@@ -166,6 +166,5 @@ router.get("/user-status/:userId", async (req, res) => {
     })
   }
 })
-
 
 export default router

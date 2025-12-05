@@ -1,6 +1,5 @@
-import { db, eq, agentsTable, credentialsTable, oauthTokensTable, desc, and, gte, lte, isNotNull } from "@squib/db"
+import { agentsTable, db, desc, isNotNull, oauthTokensTable } from "@squib/db"
 import { sendReauthEmail } from "./sendReauthEmail"
-import logger from "@squib/logger"
 
 /**
  * Check for tokens that are expiring soon (within 24 hours) or already expired
@@ -8,7 +7,6 @@ import logger from "@squib/logger"
  */
 export async function checkTokenExpiration() {
   try {
-
     const now = new Date()
     const graceWindow = 24 * 60 * 60 * 1000
     const expirationThreshold = new Date(now.getTime() + graceWindow)
@@ -29,9 +27,13 @@ export async function checkTokenExpiration() {
       },
     })
 
-    const agentsWithCredentials = agents.filter(agent => {
+    const agentsWithCredentials = agents.filter((agent) => {
       return !!(agent as any).credentials && !!agent.credentialsId
-    }) as Array<typeof agents[0] & { credentials: { oauthTokens: Array<{ expiresAt: Date | null; refreshToken: string | null }> } }>
+    }) as Array<
+      (typeof agents)[0] & {
+        credentials: { oauthTokens: Array<{ expiresAt: Date | null; refreshToken: string | null }> }
+      }
+    >
 
     let expiringSoonCount = 0
     let expiredCount = 0
@@ -39,7 +41,11 @@ export async function checkTokenExpiration() {
 
     for (const agent of agentsWithCredentials) {
       try {
-        if (!agent.credentials || !agent.credentials.oauthTokens || agent.credentials.oauthTokens.length === 0) {
+        if (
+          !agent.credentials ||
+          !agent.credentials.oauthTokens ||
+          agent.credentials.oauthTokens.length === 0
+        ) {
           continue
         }
 
@@ -70,7 +76,7 @@ export async function checkTokenExpiration() {
             agent.id,
             platform,
             "reauth_needed",
-            reason
+            reason,
           )
 
           if (result.success) {
@@ -78,15 +84,14 @@ export async function checkTokenExpiration() {
           } else {
             errors++
           }
-        }
-        else if (isExpiringSoon && hasRefreshToken) {
+        } else if (isExpiringSoon && hasRefreshToken) {
           const platform = agent.client as "twitter" | "linkedin" | "reddit" | "instagram"
           const timeRemainingMs = expiresAt.getTime() - now.getTime()
           const hoursRemaining = Math.floor(timeRemainingMs / (1000 * 60 * 60))
-          const timeRemaining = hoursRemaining > 0 
-            ? `${hoursRemaining} ${hoursRemaining === 1 ? 'hour' : 'hours'}`
-            : "less than an hour"
-
+          const timeRemaining =
+            hoursRemaining > 0
+              ? `${hoursRemaining} ${hoursRemaining === 1 ? "hour" : "hours"}`
+              : "less than an hour"
 
           const result = await sendReauthEmail(
             agent.userId!,
@@ -94,7 +99,7 @@ export async function checkTokenExpiration() {
             platform,
             "expiring_soon",
             undefined,
-            timeRemaining
+            timeRemaining,
           )
 
           if (result.success) {
@@ -122,4 +127,3 @@ export async function checkTokenExpiration() {
     }
   }
 }
-

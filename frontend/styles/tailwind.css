@@ -239,9 +239,7 @@
   --radius: 0.625rem;
 
   --background: oklch(1 0 0); /* white */
-  --background-secondary: oklch(
-    0.99 0.0066 286.28
-  ); /* #FAFAFF for landing page */
+  --background-secondary: oklch(0.99 0.0066 286.28); /* #FAFAFF for landing page */
   --background-elevated: oklch(1 0 0); /* on light mode, same as background */
   --foreground: oklch(0.13 0.028 261.692); /* gray 950 */
   --foreground-secondary: oklch(0.278 0.033 256.848); /* gray 800 */
@@ -294,9 +292,7 @@
 
   /* Dark Mode ( Courtesy of Claude 3.7 Sonnet ) */
   --background: oklch(0.17 0 0); /* very dark, almost black */
-  --background-secondary: oklch(
-    0.185 0 0
-  ); /* slightly purple-tinted dark background */
+  --background-secondary: oklch(0.185 0 0); /* slightly purple-tinted dark background */
   --background-elevated: oklch(0.2 0 0); /* slightly elevated dark surface */
   --foreground: oklch(0.95 0.01 261.692); /* very light gray */
   --foreground-secondary: oklch(0.85 0.02 256.848); /* light gray */

@@ -3,10 +3,9 @@
 import { PRICE_IDS } from "@/constants/stripe"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { getPrivateEnv } from "@/utils/getPrivateEnv"
+import logger from "@squib/logger"
 import { headers } from "next/headers"
 import Stripe from "stripe"
-import { db, eq, usersTable } from "@squib/db"
-import logger from "@squib/logger"
 
 export const createTrialCheckout = async (
   planType: "standard" | "pro" = "pro",
@@ -30,7 +29,7 @@ export const createTrialCheckout = async (
   if (user.hasUsedTrial) {
     return { error: "You have already used your free trial" }
   }
-  
+
   // Check if trial is available for this user
   if (!user.trialAvailability) {
     return { error: "Trial not available. Please proceed with standard checkout." }
@@ -50,7 +49,7 @@ export const createTrialCheckout = async (
 
   try {
     // Create success URL based on whether there's a pending agent type
-    const successUrl = pendingAgentType 
+    const successUrl = pendingAgentType
       ? `${APP_URL}/dashboard/overview?trial=success&createAgent=${pendingAgentType}`
       : `${APP_URL}/dashboard/overview?trial=success`
 
@@ -99,9 +98,9 @@ export const createTrialCheckout = async (
       pendingAgentType,
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
     })
-    
+
     return { error: "Failed to create checkout session" }
   }
 }

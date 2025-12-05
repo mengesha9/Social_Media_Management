@@ -3,13 +3,13 @@
 import { createClient } from "@/lib/supabase/server"
 import { signUpSchema } from "@/schemas/accounts/sign-up-schema"
 import { getPrivateEnv } from "@/utils/getPrivateEnv"
-import { sendRegisterMessage } from "@/utils/slack/sendRegisterMessage"
-import { sendWelcomeEmail } from "@/utils/sendWelcomeEmail"
 import { sendVerificationEmailOnSignup } from "@/utils/sendVerificationEmailOnSignup"
+import { sendWelcomeEmail } from "@/utils/sendWelcomeEmail"
+import { sendRegisterMessage } from "@/utils/slack/sendRegisterMessage"
+import { db, userMetadataTable } from "@squib/db"
 import logger from "@squib/logger"
 import Stripe from "stripe"
 import { z } from "zod"
-import { db, userMetadataTable } from "@squib/db"
 
 type RegistrationData = z.infer<typeof signUpSchema>
 
@@ -88,7 +88,7 @@ export default async function register(
       logger.error("User not created - no user data returned")
       throw new Error("User not created")
     }
-    
+
     logger.info("User created successfully", { userId: response.data.user.id })
 
     if (process.env.NODE_ENV === "production") {
@@ -103,7 +103,10 @@ export default async function register(
     })
 
     if (locationData) {
-      logger.info("Inserting user metadata", { country: locationData.country, city: locationData.city })
+      logger.info("Inserting user metadata", {
+        country: locationData.country,
+        city: locationData.city,
+      })
       await db.insert(userMetadataTable).values({
         userId: response.data.user.id,
         timezone: locationData.timezone,
@@ -128,20 +131,27 @@ export default async function register(
     logger.info("Registration completed successfully", { email: userData.email })
     return { data: true, error: null }
   } catch (error) {
-    logger.error("Registration failed with error", { error: error instanceof Error ? error.message : String(error) })
+    logger.error("Registration failed with error", {
+      error: error instanceof Error ? error.message : String(error),
+    })
     if (customer) {
       logger.info("Cleaning up Stripe customer", { customerId: customer.id })
       // cleanup
       try {
         await stripe.customers.del(customer.id)
       } catch (cleanupError) {
-        logger.error("Failed to cleanup Stripe customer", { error: cleanupError instanceof Error ? cleanupError.message : String(cleanupError) })
+        logger.error("Failed to cleanup Stripe customer", {
+          error: cleanupError instanceof Error ? cleanupError.message : String(cleanupError),
+        })
       }
     }
     if (error instanceof Error) {
       // Provide a user-friendly error message for common issues
-      if (error.message.includes('Expired API Key') || error.message.includes('api_key_expired')) {
-        return { data: null, error: "Registration temporarily unavailable. Please contact support." }
+      if (error.message.includes("Expired API Key") || error.message.includes("api_key_expired")) {
+        return {
+          data: null,
+          error: "Registration temporarily unavailable. Please contact support.",
+        }
       }
       return { data: null, error: error.message }
     }

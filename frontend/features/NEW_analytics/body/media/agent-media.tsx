@@ -1,29 +1,5 @@
 "use client"
-import React, { useState, useEffect } from "react"
-import { useAgentAnalytics } from "../../analytics-provider"
-import { ImageIcon, VideoIcon, FilterIcon, XIcon, ExternalLinkIcon, Trash2Icon } from "lucide-react"
-import { Button } from "@/components/ui/button"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
-import { Badge } from "@/components/ui/badge"
-import { cn } from "@/utils/ui/utils"
-import VideoPlayer from "../timeline/feed/video-player"
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
-import { formatDistanceToNow } from "date-fns"
-import { Loader2Icon } from "lucide-react"
 import AnimatedLogoOutline from "@/components/interface/logo/animated-logo-outline"
-import { toast } from "@/utils/toast"
-import { updateActionMedia } from "@/mutations/agent/updateActionMedia"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -34,6 +10,31 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
+import { updateActionMedia } from "@/mutations/agent/updateActionMedia"
+import { toast } from "@/utils/toast"
+import { formatDistanceToNow } from "date-fns"
+import {
+  ExternalLinkIcon,
+  FilterIcon,
+  ImageIcon,
+  Loader2Icon,
+  Trash2Icon,
+  VideoIcon,
+  XIcon,
+} from "lucide-react"
+import { useEffect, useState } from "react"
+import { useAgentAnalytics } from "../../analytics-provider"
+import VideoPlayer from "../timeline/feed/video-player"
 
 type MediaItem = {
   id: string
@@ -103,7 +104,6 @@ export default function AgentMedia() {
     }
   }
 
-
   const handleDeleteMedia = async () => {
     if (!selectedMedia) return
 
@@ -124,15 +124,13 @@ export default function AgentMedia() {
       const mediaKey = mediaType === "video" ? "videoData" : "imageData"
       const currentMedia = actionData[mediaKey] || []
 
-      const updatedMedia = currentMedia.filter(
-        (item: any) => item.id !== selectedMedia.id
-      )
+      const updatedMedia = currentMedia.filter((item: any) => item.id !== selectedMedia.id)
 
       if (selectedMedia.variationIndex !== undefined && actionData.variations) {
         const variation = actionData.variations[selectedMedia.variationIndex]
         if (variation && variation.imageData) {
           const updatedVariationImages = variation.imageData.filter(
-            (item: any) => item.id !== selectedMedia.id
+            (item: any) => item.id !== selectedMedia.id,
           )
           variation.imageData = updatedVariationImages
           actionData.variations[selectedMedia.variationIndex] = variation
@@ -144,7 +142,7 @@ export default function AgentMedia() {
       const { error: updateError } = await updateActionMedia(
         selectedMedia.actionId,
         updatedMedia,
-        mediaType
+        mediaType,
       )
 
       if (updateError) {
@@ -213,9 +211,9 @@ export default function AgentMedia() {
 
   return (
     <div className="flex flex-col gap-4 p-4">
-      <div className="flex flex-wrap items-center gap-4 rounded-lg border bg-background-secondary p-4">
+      <div className="bg-background-secondary flex flex-wrap items-center gap-4 rounded-lg border p-4">
         <div className="flex items-center gap-2">
-          <FilterIcon className="size-4 text-muted-foreground" />
+          <FilterIcon className="text-muted-foreground size-4" />
           <span className="text-sm font-medium">Filters</span>
         </div>
 
@@ -256,9 +254,7 @@ export default function AgentMedia() {
           </SelectContent>
         </Select>
 
-        {(statusFilter !== "all" ||
-          typeFilter !== "all" ||
-          actionTypeFilter !== "all") && (
+        {(statusFilter !== "all" || typeFilter !== "all" || actionTypeFilter !== "all") && (
           <Button
             variant="ghost"
             size="sm"
@@ -275,7 +271,7 @@ export default function AgentMedia() {
         )}
       </div>
 
-      <div className="flex items-center gap-4 text-sm text-muted-foreground">
+      <div className="text-muted-foreground flex items-center gap-4 text-sm">
         <span>
           {media.length} {media.length === 1 ? "item" : "items"}
         </span>
@@ -293,15 +289,13 @@ export default function AgentMedia() {
 
       {media.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-4 py-12 text-center">
-          <div className="rounded-full bg-muted p-4">
-            <ImageIcon className="size-8 text-muted-foreground" />
+          <div className="bg-muted rounded-full p-4">
+            <ImageIcon className="text-muted-foreground size-8" />
           </div>
           <div>
             <p className="font-medium">No media found</p>
-            <p className="text-sm text-muted-foreground">
-              {statusFilter !== "all" ||
-              typeFilter !== "all" ||
-              actionTypeFilter !== "all"
+            <p className="text-muted-foreground text-sm">
+              {statusFilter !== "all" || typeFilter !== "all" || actionTypeFilter !== "all"
                 ? "Try adjusting your filters"
                 : "Upload media to see it here"}
             </p>
@@ -312,16 +306,13 @@ export default function AgentMedia() {
           {media.map((item) => (
             <div
               key={item.id}
-              className="group relative cursor-pointer overflow-hidden rounded-lg border bg-background-secondary transition-all hover:border-primary"
+              className="group bg-background-secondary hover:border-primary relative cursor-pointer overflow-hidden rounded-lg border transition-all"
               onClick={() => setSelectedMedia(item)}
             >
               <div className="relative aspect-square">
                 {item.isVideo ? (
-                  <div className="absolute inset-0 flex items-center justify-center bg-muted">
-                    <VideoPlayer
-                      src={item.url}
-                      className="h-full w-full object-cover"
-                    />
+                  <div className="bg-muted absolute inset-0 flex items-center justify-center">
+                    <VideoPlayer src={item.url} className="h-full w-full object-cover" />
                   </div>
                 ) : (
                   <img
@@ -332,16 +323,14 @@ export default function AgentMedia() {
                   />
                 )}
                 <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 transition-opacity group-hover:opacity-100">
-                  <div className="absolute bottom-2 left-2 right-2 flex flex-col gap-1 text-white">
+                  <div className="absolute right-2 bottom-2 left-2 flex flex-col gap-1 text-white">
                     <div className="flex items-center gap-1">
                       {item.isVideo ? (
                         <VideoIcon className="size-3" />
                       ) : (
                         <ImageIcon className="size-3" />
                       )}
-                      <span className="text-xs">
-                        {getActionTypeLabel(item.actionType)}
-                      </span>
+                      <span className="text-xs">{getActionTypeLabel(item.actionType)}</span>
                     </div>
                     <Badge
                       variant={getStatusBadgeVariant(item.actionStatus)}
@@ -371,7 +360,7 @@ export default function AgentMedia() {
           </DialogHeader>
           {selectedMedia && (
             <div className="flex flex-col gap-4">
-              <div className="relative aspect-video w-full overflow-hidden rounded-lg border bg-muted">
+              <div className="bg-muted relative aspect-video w-full overflow-hidden rounded-lg border">
                 {selectedMedia.isVideo ? (
                   <VideoPlayer src={selectedMedia.url} className="h-full w-full" />
                 ) : (
@@ -383,7 +372,7 @@ export default function AgentMedia() {
                 )}
               </div>
 
-              <div className="flex flex-col gap-3 rounded-lg border bg-background-secondary p-4">
+              <div className="bg-background-secondary flex flex-col gap-3 rounded-lg border p-4">
                 <div className="flex items-start justify-between">
                   <div className="flex flex-col gap-1">
                     <div className="flex items-center gap-2 text-sm">
@@ -399,19 +388,16 @@ export default function AgentMedia() {
                     </div>
                     <div className="flex items-center gap-2 text-sm">
                       <span className="font-medium">Status:</span>
-                      <Badge
-                        variant={getStatusBadgeVariant(selectedMedia.actionStatus)}
-                      >
+                      <Badge variant={getStatusBadgeVariant(selectedMedia.actionStatus)}>
                         {selectedMedia.actionStatus}
                       </Badge>
                     </div>
                     <div className="flex items-center gap-2 text-sm">
                       <span className="font-medium">Created:</span>
                       <span className="text-muted-foreground">
-                        {formatDistanceToNow(
-                          new Date(selectedMedia.createdAt),
-                          { addSuffix: true }
-                        )}
+                        {formatDistanceToNow(new Date(selectedMedia.createdAt), {
+                          addSuffix: true,
+                        })}
                       </span>
                     </div>
                   </div>
@@ -450,10 +436,8 @@ export default function AgentMedia() {
                 </div>
 
                 {selectedMedia.actionContent && (
-                  <div className="mt-2 rounded border bg-background p-3">
-                    <p className="text-xs font-medium text-muted-foreground">
-                      Associated Content:
-                    </p>
+                  <div className="bg-background mt-2 rounded border p-3">
+                    <p className="text-muted-foreground text-xs font-medium">Associated Content:</p>
                     <p className="mt-1 text-sm">{selectedMedia.actionContent}</p>
                   </div>
                 )}
@@ -470,7 +454,7 @@ export default function AgentMedia() {
             <AlertDialogDescription>
               This will remove the media from the action. This action cannot be undone.
               {selectedMedia?.actionStatus === "approved" && (
-                <span className="mt-2 block text-destructive">
+                <span className="text-destructive mt-2 block">
                   Note: Approved actions cannot be modified.
                 </span>
               )}
@@ -498,4 +482,3 @@ export default function AgentMedia() {
     </div>
   )
 }
-

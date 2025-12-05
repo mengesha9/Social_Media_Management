@@ -1,6 +1,16 @@
-import { db, eq, and, usersTable, agentsTable, actionsTable, lte, gte, isNull, notInArray, retentionEmailsTable } from "@squib/db"
-import dotenv from "dotenv"
+import {
+  actionsTable,
+  agentsTable,
+  and,
+  db,
+  eq,
+  gte,
+  lte,
+  retentionEmailsTable,
+  usersTable,
+} from "@squib/db"
 import logger from "@squib/logger"
+import dotenv from "dotenv"
 import { escape } from "html-escaper"
 import { formatFirstName } from "../utils/format-name"
 
@@ -31,13 +41,15 @@ async function sendPostApprovalReminderEmail(userId: string) {
       where: and(
         eq(retentionEmailsTable.userId, userId),
         eq(retentionEmailsTable.emailType, "post_approval_reminder_5_days"),
-        gte(retentionEmailsTable.sentAt, sevenDaysAgo)
+        gte(retentionEmailsTable.sentAt, sevenDaysAgo),
       ),
-      orderBy: (emails, { desc }) => [desc(emails.sentAt)]
+      orderBy: (emails, { desc }) => [desc(emails.sentAt)],
     })
 
     if (recentEmail) {
-      logger.info(`[sendPostApprovalReminderEmail] Skipping user ${userId} - email sent recently on ${recentEmail.sentAt}`)
+      logger.info(
+        `[sendPostApprovalReminderEmail] Skipping user ${userId} - email sent recently on ${recentEmail.sentAt}`,
+      )
       return { success: true, message: "Email sent recently", agentCount: 0 }
     }
 
@@ -50,11 +62,13 @@ async function sendPostApprovalReminderEmail(userId: string) {
       logger.error("[sendPostApprovalReminderEmail] User not found")
       return { success: false, error: "User not found" }
     }
-    
+
     // Check email preferences
-    const emailPrefs = user.emailPreferences as any || { retention: true }
+    const emailPrefs = (user.emailPreferences as any) || { retention: true }
     if (!emailPrefs.retention) {
-      logger.info(`[sendPostApprovalReminderEmail] Skipping user ${userId} - opted out of retention emails`)
+      logger.info(
+        `[sendPostApprovalReminderEmail] Skipping user ${userId} - opted out of retention emails`,
+      )
       return { success: true, message: "User opted out of retention emails", agentCount: 0 }
     }
 
@@ -62,18 +76,18 @@ async function sendPostApprovalReminderEmail(userId: string) {
     const fiveDaysAgo = new Date()
     fiveDaysAgo.setDate(fiveDaysAgo.getDate() - 5)
 
-    const activeAgents = await db.query.agentsTable.findMany({
+    const activeAgents = (await db.query.agentsTable.findMany({
       where: and(
         eq(agentsTable.userId, userId),
         eq(agentsTable.status, "running"),
-        lte(agentsTable.createdAt, fiveDaysAgo)
+        lte(agentsTable.createdAt, fiveDaysAgo),
       ),
       with: {
         actions: {
           where: eq(actionsTable.status, "pending"),
-        }
-      }
-    }) as any[]
+        },
+      },
+    })) as any[]
 
     // Filter to agents that have pending posts but no approved posts
     const eligibleAgents = []
@@ -82,14 +96,14 @@ async function sendPostApprovalReminderEmail(userId: string) {
         where: and(
           eq(actionsTable.agentId, agent.id),
           eq(actionsTable.status, "approved"),
-          eq(actionsTable.type, "post")
-        )
+          eq(actionsTable.type, "post"),
+        ),
       })
 
       if (!approvedPosts && agent.actions.length > 0) {
         eligibleAgents.push({
           ...agent,
-          pendingPostsCount: agent.actions.length
+          pendingPostsCount: agent.actions.length,
         })
       }
     }
@@ -102,7 +116,7 @@ async function sendPostApprovalReminderEmail(userId: string) {
     let emailsSentForThisUser = 0
     for (const agent of eligibleAgents) {
       const daysSinceStarted = Math.floor(
-        (new Date().getTime() - new Date(agent.createdAt).getTime()) / (1000 * 60 * 60 * 24)
+        (new Date().getTime() - new Date(agent.createdAt).getTime()) / (1000 * 60 * 60 * 24),
       )
 
       const emailData: PostApprovalReminderData & { agentId: string } = {
@@ -150,7 +164,7 @@ async function sendPostApprovalReminderEmail(userId: string) {
           userId: user.id,
           emailType: "post_approval_reminder_5_days",
           success: false,
-          error: response.statusText
+          error: response.statusText,
         })
         continue
       }
@@ -159,10 +173,12 @@ async function sendPostApprovalReminderEmail(userId: string) {
       await db.insert(retentionEmailsTable).values({
         userId: user.id,
         emailType: "post_approval_reminder_5_days",
-        success: true
+        success: true,
       })
 
-      logger.info(`[sendPostApprovalReminderEmail] Sent reminder email for agent ${agent.name} to ${user.email}`)
+      logger.info(
+        `[sendPostApprovalReminderEmail] Sent reminder email for agent ${agent.name} to ${user.email}`,
+      )
       emailsSentForThisUser++
     }
 
@@ -243,7 +259,7 @@ function getPostApprovalReminderEmailHtml(data: PostApprovalReminderData): strin
       </div>
       
       <div style="text-align: center; margin: 30px 0;">
-        <a href="${appUrl}/dashboard/agents/${data.agentId || data.agentName.toLowerCase().replace(/\s+/g, '-')}/analytics" 
+        <a href="${appUrl}/dashboard/agents/${data.agentId || data.agentName.toLowerCase().replace(/\s+/g, "-")}/analytics" 
            style="background-color: #8b5cf6; color: white; padding: 16px 32px; text-decoration: none; border-radius: 6px; display: inline-block; font-weight: bold; font-size: 16px;">
           Review Posts Now
         </a>
@@ -316,22 +332,24 @@ function getPostApprovalReminderEmailHtml(data: PostApprovalReminderData): strin
 
 export async function checkAndSendPostApprovalReminders() {
   try {
-    logger.info("[checkAndSendPostApprovalReminders] Starting check for users needing post approval reminders")
+    logger.info(
+      "[checkAndSendPostApprovalReminders] Starting check for users needing post approval reminders",
+    )
 
     // Get all users who have active agents
     const usersWithActiveAgents = await db.query.usersTable.findMany({
       with: {
         agents: {
           where: eq(agentsTable.status, "running"),
-        }
-      }
+        },
+      },
     })
 
     let totalEmailsSent = 0
     let totalUsersProcessed = 0
 
     for (const user of usersWithActiveAgents) {
-      if ('agents' in user && user.agents && Array.isArray(user.agents) && user.agents.length > 0) {
+      if ("agents" in user && user.agents && Array.isArray(user.agents) && user.agents.length > 0) {
         totalUsersProcessed++
         const result = await sendPostApprovalReminderEmail(user.id)
         if (result.success && result.agentCount && result.agentCount > 0) {
@@ -340,18 +358,20 @@ export async function checkAndSendPostApprovalReminders() {
       }
     }
 
-    logger.info(`[checkAndSendPostApprovalReminders] Completed. Processed ${totalUsersProcessed} users, sent ${totalEmailsSent} reminder emails`)
-    
+    logger.info(
+      `[checkAndSendPostApprovalReminders] Completed. Processed ${totalUsersProcessed} users, sent ${totalEmailsSent} reminder emails`,
+    )
+
     return {
       success: true,
       usersProcessed: totalUsersProcessed,
-      emailsSent: totalEmailsSent
+      emailsSent: totalEmailsSent,
     }
   } catch (error) {
     logger.error("[checkAndSendPostApprovalReminders] Error:", error)
     return {
       success: false,
-      error: "Failed to check and send post approval reminders"
+      error: "Failed to check and send post approval reminders",
     }
   }
 }

@@ -1,12 +1,8 @@
 import Anthropic from "@anthropic-ai/sdk"
-import {
-  MeetingData,
-  ClaudeMeetingAnalysis,
-  BasePrompt,
-} from "../prompts/basePrompt"
-import { GeneralPrompt } from "../prompts/generalPrompt"
-import { DemoPrompt } from "../prompts/demoPrompt"
 import logger from "@squib/logger"
+import { BasePrompt, ClaudeMeetingAnalysis, MeetingData } from "../prompts/basePrompt"
+import { DemoPrompt } from "../prompts/demoPrompt"
+import { GeneralPrompt } from "../prompts/generalPrompt"
 
 class ClaudeService {
   private client: Anthropic
@@ -36,9 +32,7 @@ class ClaudeService {
 
   // Analyzes meeting data using Claude AI to extract participant information,
   // meeting classification, and task recommendations, returning structured analysis results.
-  async analyzeMeeting(
-    meetingData: MeetingData
-  ): Promise<ClaudeMeetingAnalysis | null> {
+  async analyzeMeeting(meetingData: MeetingData): Promise<ClaudeMeetingAnalysis | null> {
     try {
       // Get the appropriate prompt based on meeting type
       const promptBuilder = ClaudeService.getPrompt(meetingData)

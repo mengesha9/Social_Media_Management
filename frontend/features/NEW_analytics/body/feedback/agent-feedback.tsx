@@ -1,31 +1,37 @@
 "use client"
 
-import { FormEvent, useEffect, useMemo, useState } from "react"
-import { format, formatDistanceToNow } from "date-fns"
-import { useAgentAnalytics, type AgentReviewLinkSummary } from "../../analytics-provider"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Skeleton } from "@/components/ui/skeleton"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
-import { toast } from "@/utils/toast"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
+import { Skeleton } from "@/components/ui/skeleton"
+import { Textarea } from "@/components/ui/textarea"
 import {
   getActionMediaReferences,
   getActionTitleFromData,
   getPrimaryActionText,
 } from "@/lib/review/action-utils"
-import {
-  ChevronLeftIcon,
-  ChevronRightIcon,
-  ClipboardIcon,
-  MailIcon,
-  PhoneIcon,
-} from "lucide-react"
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { Textarea } from "@/components/ui/textarea"
-import { fetchWithAuthClient } from "@/lib/fetches/fetchWithAuthClient"
-import { AGENT_ACTION_APPROVE_URL, AGENT_ACTION_REJECT_URL } from "@/constants/api"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { trpc } from "@/lib/trpc/react"
+import { toast } from "@/utils/toast"
+import { format, formatDistanceToNow } from "date-fns"
+import { ChevronLeftIcon, ChevronRightIcon, ClipboardIcon, MailIcon, PhoneIcon } from "lucide-react"
+import { FormEvent, useEffect, useMemo, useState } from "react"
+import { useAgentAnalytics, type AgentReviewLinkSummary } from "../../analytics-provider"
 
 export default function AgentFeedback() {
   const {
@@ -56,8 +62,9 @@ export default function AgentFeedback() {
     const pendingActions = reviewLinks.reduce(
       (acc, link) =>
         acc +
-        link.actions.filter((action) => action.status === "pending" || action.status === "scheduled")
-          .length,
+        link.actions.filter(
+          (action) => action.status === "pending" || action.status === "scheduled",
+        ).length,
       0,
     )
 
@@ -167,19 +174,12 @@ export default function AgentFeedback() {
   }
 
   const totalLinks = reviewPagination.total
-  const pageStart =
-    totalLinks === 0 ? 0 : reviewPagination.page * reviewPagination.limit + 1
-  const pageEnd =
-    totalLinks === 0
-      ? 0
-      : Math.min(pageStart + reviewLinks.length - 1, totalLinks)
+  const pageStart = totalLinks === 0 ? 0 : reviewPagination.page * reviewPagination.limit + 1
+  const pageEnd = totalLinks === 0 ? 0 : Math.min(pageStart + reviewLinks.length - 1, totalLinks)
   const totalPages =
-    reviewPagination.limit > 0
-      ? Math.max(1, Math.ceil(totalLinks / reviewPagination.limit))
-      : 1
+    reviewPagination.limit > 0 ? Math.max(1, Math.ceil(totalLinks / reviewPagination.limit)) : 1
   const canPrev = reviewPagination.page > 0
-  const canNext =
-    (reviewPagination.page + 1) * reviewPagination.limit < totalLinks
+  const canNext = (reviewPagination.page + 1) * reviewPagination.limit < totalLinks
   const statusOptions: Array<{ label: string; value: string }> = [
     { label: "All statuses", value: "all" },
     { label: "Active", value: "active" },
@@ -200,11 +200,11 @@ export default function AgentFeedback() {
 
   return (
     <div className="flex flex-col gap-6 p-4">
-      <header className="flex flex-col gap-4 rounded-lg border border-border bg-background/80 p-4 shadow-sm">
-        <h2 className="text-xl font-semibold text-foreground">
+      <header className="border-border bg-background/80 flex flex-col gap-4 rounded-lg border p-4 shadow-sm">
+        <h2 className="text-foreground text-xl font-semibold">
           Client feedback for {agentData?.name ?? "your agent"}
         </h2>
-        <p className="text-sm text-muted-foreground">
+        <p className="text-muted-foreground text-sm">
           Track approvals, comments, and requests for revisions shared through review links.
         </p>
       </header>
@@ -220,10 +220,10 @@ export default function AgentFeedback() {
         />
       </section>
 
-      <section className="grid gap-4 rounded-lg border border-border/80 bg-background/80 p-4 shadow-sm">
+      <section className="border-border/80 bg-background/80 grid gap-4 rounded-lg border p-4 shadow-sm">
         <div className="grid gap-4 md:grid-cols-4">
           <div className="grid gap-1">
-            <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+            <span className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
               Status
             </span>
             <Select value={reviewFilters.status} onValueChange={handleStatusChange}>
@@ -240,11 +240,8 @@ export default function AgentFeedback() {
             </Select>
           </div>
 
-          <form
-            onSubmit={handleSearchSubmit}
-            className="grid gap-1 md:col-span-2"
-          >
-            <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+          <form onSubmit={handleSearchSubmit} className="grid gap-1 md:col-span-2">
+            <span className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
               Search
             </span>
             <div className="flex flex-col gap-2 sm:flex-row">
@@ -276,13 +273,13 @@ export default function AgentFeedback() {
         <EmptyFeedbackState />
       ) : (
         <section className="grid gap-6">
-          <div className="flex items-center justify-between rounded-lg border border-border/70 bg-background/80 p-3 text-sm text-muted-foreground">
+          <div className="border-border/70 bg-background/80 text-muted-foreground flex items-center justify-between rounded-lg border p-3 text-sm">
             {totalLinks === 0 ? (
               <span>No review links found for the current filters.</span>
             ) : (
               <span>
-                Showing {pageStart}-{pageEnd} of {totalLinks} review links • {summary.totalLinksOnPage} on this
-                page
+                Showing {pageStart}-{pageEnd} of {totalLinks} review links •{" "}
+                {summary.totalLinksOnPage} on this page
               </span>
             )}
             <div className="flex items-center gap-2">
@@ -296,7 +293,7 @@ export default function AgentFeedback() {
                 <ChevronLeftIcon className="size-4" />
                 Prev
               </Button>
-              <span className="text-xs font-medium text-foreground">
+              <span className="text-foreground text-xs font-medium">
                 Page {reviewPagination.page + 1} / {totalPages}
               </span>
               <Button
@@ -316,16 +313,16 @@ export default function AgentFeedback() {
             <Card key={link.id} className="border-border/80 bg-background/80 shadow-sm">
               <CardHeader className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
                 <div className="grid gap-2">
-                  <CardTitle className="flex flex-wrap items-center gap-3 text-foreground">
+                  <CardTitle className="text-foreground flex flex-wrap items-center gap-3">
                     <span>Share link</span>
                     <Badge variant={badgeVariantByStatus(link.status)} className="capitalize">
                       {link.status}
                     </Badge>
-                    <span className="text-xs text-muted-foreground">
+                    <span className="text-muted-foreground text-xs">
                       {format(new Date(link.createdAt), "MMM d, yyyy • h:mm a")}
                     </span>
                   </CardTitle>
-                  <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
+                  <div className="text-muted-foreground flex flex-wrap items-center gap-3 text-sm">
                     <span>
                       {link.feedbackCount} message{link.feedbackCount === 1 ? "" : "s"}
                     </span>
@@ -334,7 +331,8 @@ export default function AgentFeedback() {
                     </span>
                     {link.lastViewedAt && (
                       <span>
-                        Viewed {formatDistanceToNow(new Date(link.lastViewedAt), { addSuffix: true })}
+                        Viewed{" "}
+                        {formatDistanceToNow(new Date(link.lastViewedAt), { addSuffix: true })}
                       </span>
                     )}
                     {link.expiresAt && (
@@ -343,9 +341,7 @@ export default function AgentFeedback() {
                       </span>
                     )}
                   </div>
-                  {link.notes && (
-                    <p className="text-sm text-muted-foreground">{link.notes}</p>
-                  )}
+                  {link.notes && <p className="text-muted-foreground text-sm">{link.notes}</p>}
                 </div>
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
                   <Button
@@ -371,7 +367,7 @@ export default function AgentFeedback() {
                 </div>
               </CardHeader>
               <CardContent className="grid gap-6">
-                <div className="flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
+                <div className="text-muted-foreground flex flex-wrap items-center gap-4 text-sm">
                   {link.recipientEmail && (
                     <span className="inline-flex items-center gap-2">
                       <MailIcon className="size-4" />
@@ -385,7 +381,7 @@ export default function AgentFeedback() {
                     </span>
                   )}
                   <span className="inline-flex items-center gap-2">
-                    Views: <strong className="font-medium text-foreground">{link.viewCount}</strong>
+                    Views: <strong className="text-foreground font-medium">{link.viewCount}</strong>
                   </span>
                 </div>
 
@@ -414,11 +410,11 @@ function SummaryCard({
 }) {
   return (
     <Card
-      className={`border-border/80 bg-background/80 shadow-sm ${tone === "warning" ? "ring-1 ring-warning-border" : ""}`}
+      className={`border-border/80 bg-background/80 shadow-sm ${tone === "warning" ? "ring-warning-border ring-1" : ""}`}
     >
       <CardContent className="flex flex-col gap-1 p-4">
-        <span className="text-sm text-muted-foreground">{label}</span>
-        <span className="text-2xl font-semibold text-foreground">{value}</span>
+        <span className="text-muted-foreground text-sm">{label}</span>
+        <span className="text-foreground text-2xl font-semibold">{value}</span>
       </CardContent>
     </Card>
   )
@@ -428,8 +424,8 @@ function EmptyFeedbackState() {
   return (
     <Card className="border-border/80 bg-background/80 shadow-sm">
       <CardContent className="flex flex-col gap-3 p-8 text-center">
-        <h3 className="text-lg font-semibold text-foreground">No client feedback yet</h3>
-        <p className="text-sm text-muted-foreground">
+        <h3 className="text-foreground text-lg font-semibold">No client feedback yet</h3>
+        <p className="text-muted-foreground text-sm">
           Share a review link from the approval dialog to collect comments, approvals, and revision
           requests without asking clients to log into Squib.
         </p>
@@ -462,7 +458,7 @@ function FeedbackGroups({
     <div className="grid gap-6">
       {generalFeedback.length > 0 && (
         <div className="grid gap-3">
-          <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+          <h3 className="text-muted-foreground text-sm font-semibold tracking-wide uppercase">
             General feedback
           </h3>
           <div className="grid gap-3">
@@ -484,12 +480,12 @@ function FeedbackGroups({
           return (
             <div
               key={action.reviewLinkActionId}
-              className="rounded-lg border border-border/70 bg-muted/30 p-4"
+              className="border-border/70 bg-muted/30 rounded-lg border p-4"
             >
-              <div className="flex flex-col gap-2 border-b border-border/60 pb-3 text-sm text-muted-foreground md:flex-row md:items-start md:justify-between">
+              <div className="border-border/60 text-muted-foreground flex flex-col gap-2 border-b pb-3 text-sm md:flex-row md:items-start md:justify-between">
                 <div className="flex flex-col gap-1">
-                  <span className="text-base font-semibold text-foreground">{title}</span>
-                  <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+                  <span className="text-foreground text-base font-semibold">{title}</span>
+                  <div className="text-muted-foreground flex flex-wrap items-center gap-3 text-xs">
                     {action.status && (
                       <Badge variant={badgeVariantByStatus(action.status)} className="capitalize">
                         {action.status}
@@ -502,7 +498,8 @@ function FeedbackGroups({
                     )}
                     {action.updatedAt && (
                       <span>
-                        Updated {formatDistanceToNow(new Date(action.updatedAt), { addSuffix: true })}
+                        Updated{" "}
+                        {formatDistanceToNow(new Date(action.updatedAt), { addSuffix: true })}
                       </span>
                     )}
                   </div>
@@ -516,8 +513,8 @@ function FeedbackGroups({
               </div>
 
               <div className="grid gap-3 pt-3">
-                <div className="rounded-md border border-border/60 bg-background/70 p-3 text-sm text-foreground">
-                  <p className="whitespace-pre-wrap leading-relaxed">{actionText}</p>
+                <div className="border-border/60 bg-background/70 text-foreground rounded-md border p-3 text-sm">
+                  <p className="leading-relaxed whitespace-pre-wrap">{actionText}</p>
                 </div>
 
                 {media.length > 0 && (
@@ -528,7 +525,7 @@ function FeedbackGroups({
                         href={item.url}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center rounded-md border border-border bg-muted/40 px-3 py-1 text-xs text-foreground transition-colors hover:bg-muted"
+                        className="border-border bg-muted/40 text-foreground hover:bg-muted inline-flex items-center rounded-md border px-3 py-1 text-xs transition-colors"
                       >
                         {item.url}
                       </a>
@@ -543,9 +540,7 @@ function FeedbackGroups({
                     ))}
                   </div>
                 ) : (
-                  <p className="text-sm text-muted-foreground">
-                    No comments on this draft yet.
-                  </p>
+                  <p className="text-muted-foreground text-sm">No comments on this draft yet.</p>
                 )}
               </div>
             </div>
@@ -571,6 +566,9 @@ function FeedbackActionControls({
   const [isRejectDialogOpen, setIsRejectDialogOpen] = useState(false)
   const [rejectReason, setRejectReason] = useState("")
 
+  const approveMutation = trpc.actions.approve.useMutation()
+  const rejectMutation = trpc.actions.reject.useMutation()
+
   const actionable = action.status === "pending" || action.status === "scheduled"
   if (!actionable) {
     return null
@@ -586,15 +584,10 @@ function FeedbackActionControls({
   const handleApprove = async () => {
     setIsSubmitting(true)
     try {
-      const response = await fetchWithAuthClient(AGENT_ACTION_APPROVE_URL(action.actionId), {
-        method: "POST",
-        body: JSON.stringify({ time: "instant" }),
+      await approveMutation.mutateAsync({
+        id: action.actionId,
+        time: "instant",
       })
-
-      if (!response.ok) {
-        const errorText = await response.text().catch(() => "Failed to approve action")
-        throw new Error(errorText || "Failed to approve action")
-      }
 
       toast({
         title: "Action approved",
@@ -617,17 +610,10 @@ function FeedbackActionControls({
   const handleReject = async () => {
     setIsSubmitting(true)
     try {
-      const response = await fetchWithAuthClient(AGENT_ACTION_REJECT_URL(action.actionId), {
-        method: "POST",
-        body: JSON.stringify({
-          rejectionReason: rejectReason.trim() || undefined,
-        }),
+      await rejectMutation.mutateAsync({
+        id: action.actionId,
+        rejectionReason: rejectReason.trim() || undefined,
       })
-
-      if (!response.ok) {
-        const errorText = await response.text().catch(() => "Failed to reject action")
-        throw new Error(errorText || "Failed to reject action")
-      }
 
       toast({
         title: "Changes requested",
@@ -698,7 +684,7 @@ function FeedbackActionControls({
 
 function FeedbackCard({ feedback }: { feedback: AgentReviewLinkSummary["feedback"][number] }) {
   return (
-    <div className="rounded-md border border-border/70 bg-background/70 p-3 text-sm text-foreground">
+    <div className="border-border/70 bg-background/70 text-foreground rounded-md border p-3 text-sm">
       <div className="flex flex-wrap items-center gap-2">
         <Badge variant={badgeVariantForFeedback(feedback.feedbackType)} className="capitalize">
           {feedback.feedbackType === "comment"
@@ -707,14 +693,16 @@ function FeedbackCard({ feedback }: { feedback: AgentReviewLinkSummary["feedback
               ? "Approved"
               : "Changes requested"}
         </Badge>
-        <span className="text-xs text-muted-foreground">
+        <span className="text-muted-foreground text-xs">
           {format(new Date(feedback.submittedAt), "MMM d, yyyy • h:mm a")}
         </span>
       </div>
       {feedback.comment && (
-        <p className="mt-2 whitespace-pre-wrap leading-relaxed text-foreground">{feedback.comment}</p>
+        <p className="text-foreground mt-2 leading-relaxed whitespace-pre-wrap">
+          {feedback.comment}
+        </p>
       )}
-      <div className="mt-3 flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
+      <div className="text-muted-foreground mt-3 flex flex-wrap items-center gap-4 text-xs">
         {feedback.authorName && <span>{feedback.authorName}</span>}
         {feedback.authorEmail && (
           <span className="inline-flex items-center gap-1">
@@ -761,4 +749,3 @@ function badgeVariantForFeedback(
       return "destructive"
   }
 }
-

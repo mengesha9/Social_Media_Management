@@ -1,6 +1,6 @@
-import { UserInfoWithOnboarding } from "../../types"
-import dotenv from "dotenv"
 import logger from "@squib/logger"
+import dotenv from "dotenv"
+import { UserInfoWithOnboarding } from "../../types"
 import { formatFirstName } from "../../utils/format-name"
 
 dotenv.config()
@@ -11,7 +11,7 @@ interface EmailResponse {
 }
 
 export default async function sendEmailOnCompletion(
-  user: UserInfoWithOnboarding
+  user: UserInfoWithOnboarding,
 ): Promise<EmailResponse> {
   const apiKey = process.env.SENDGRID_API_KEY
 
@@ -109,7 +109,7 @@ export default async function sendEmailOnCompletion(
       const errorBody = await response.text()
       logger.error(
         `[sendEmailOnCompletion] Failed to send email: ${response.status} ${response.statusText}`,
-        errorBody
+        errorBody,
       )
       return {
         success: false,

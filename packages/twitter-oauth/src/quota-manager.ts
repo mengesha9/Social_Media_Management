@@ -1,4 +1,4 @@
-import { db, quotaUsageTable, eq } from '@squib/db'
+import { db, eq, quotaUsageTable } from "@squib/db"
 
 export interface QuotaLimits {
   monthlyReads: number
@@ -33,7 +33,7 @@ export class TwitterQuotaManager {
       monthlyWrites: 50000,
       maxTweetsPerInterval: 200,
       intervalMinutes: 15,
-      ...limits
+      ...limits,
     }
 
     this.usage = this.initializeUsage()
@@ -46,13 +46,13 @@ export class TwitterQuotaManager {
       monthlyWrites: 0,
       intervalTweets: 0,
       intervalStartTime: now,
-      monthStartTime: new Date(now.getFullYear(), now.getMonth(), 1)
+      monthStartTime: new Date(now.getFullYear(), now.getMonth(), 1),
     }
   }
 
   private resetIfNeeded(): void {
     const now = new Date()
-    
+
     // Reset monthly counters if we're in a new month
     const currentMonth = new Date(now.getFullYear(), now.getMonth(), 1)
     if (currentMonth > this.usage.monthStartTime) {
@@ -69,32 +69,31 @@ export class TwitterQuotaManager {
     }
   }
 
-  async checkQuota(operation: 'read' | 'write'): Promise<{ allowed: boolean; reason?: string }> {
+  async checkQuota(operation: "read" | "write"): Promise<{ allowed: boolean; reason?: string }> {
     this.resetIfNeeded()
 
-    if (operation === 'read') {
+    if (operation === "read") {
       if (this.usage.monthlyReads >= this.limits.monthlyReads) {
-        return { 
-          allowed: false, 
-          reason: `Monthly read limit exceeded (${this.limits.monthlyReads})` 
+        return {
+          allowed: false,
+          reason: `Monthly read limit exceeded (${this.limits.monthlyReads})`,
         }
       }
-    } else if (operation === 'write') {
+    } else if (operation === "write") {
       if (this.usage.monthlyWrites >= this.limits.monthlyWrites) {
-        return { 
-          allowed: false, 
-          reason: `Monthly write limit exceeded (${this.limits.monthlyWrites})` 
+        return {
+          allowed: false,
+          reason: `Monthly write limit exceeded (${this.limits.monthlyWrites})`,
         }
       }
 
       if (this.usage.intervalTweets >= this.limits.maxTweetsPerInterval) {
         const nextResetTime = new Date(
-          this.usage.intervalStartTime.getTime() + 
-          this.limits.intervalMinutes * 60 * 1000
+          this.usage.intervalStartTime.getTime() + this.limits.intervalMinutes * 60 * 1000,
         )
-        return { 
-          allowed: false, 
-          reason: `Rate limit exceeded. Resets at ${nextResetTime.toISOString()}` 
+        return {
+          allowed: false,
+          reason: `Rate limit exceeded. Resets at ${nextResetTime.toISOString()}`,
         }
       }
     }
@@ -102,12 +101,12 @@ export class TwitterQuotaManager {
     return { allowed: true }
   }
 
-  async incrementQuota(operation: 'read' | 'write', count: number = 1): Promise<void> {
+  async incrementQuota(operation: "read" | "write", count: number = 1): Promise<void> {
     this.resetIfNeeded()
 
-    if (operation === 'read') {
+    if (operation === "read") {
       this.usage.monthlyReads += count
-    } else if (operation === 'write') {
+    } else if (operation === "write") {
       this.usage.monthlyWrites += count
       this.usage.intervalTweets += count
     }
@@ -120,7 +119,7 @@ export class TwitterQuotaManager {
     this.resetIfNeeded()
     return {
       ...this.usage,
-      limits: this.limits
+      limits: this.limits,
     }
   }
 
@@ -132,12 +131,11 @@ export class TwitterQuotaManager {
     timeUntilMonthReset: number
   } {
     this.resetIfNeeded()
-    
+
     const now = new Date()
     const nextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1)
     const nextInterval = new Date(
-      this.usage.intervalStartTime.getTime() + 
-      this.limits.intervalMinutes * 60 * 1000
+      this.usage.intervalStartTime.getTime() + this.limits.intervalMinutes * 60 * 1000,
     )
 
     return {
@@ -145,7 +143,7 @@ export class TwitterQuotaManager {
       monthlyWrites: Math.max(0, this.limits.monthlyWrites - this.usage.monthlyWrites),
       intervalTweets: Math.max(0, this.limits.maxTweetsPerInterval - this.usage.intervalTweets),
       timeUntilIntervalReset: Math.max(0, nextInterval.getTime() - now.getTime()),
-      timeUntilMonthReset: nextMonth.getTime() - now.getTime()
+      timeUntilMonthReset: nextMonth.getTime() - now.getTime(),
     }
   }
 
@@ -214,9 +212,9 @@ export class TwitterQuotaManager {
 
   parseRateLimitHeaders(headers: Headers): TwitterRateLimitInfo | null {
     try {
-      const remaining = headers.get('x-rate-limit-remaining')
-      const limit = headers.get('x-rate-limit-limit')
-      const reset = headers.get('x-rate-limit-reset')
+      const remaining = headers.get("x-rate-limit-remaining")
+      const limit = headers.get("x-rate-limit-limit")
+      const reset = headers.get("x-rate-limit-reset")
 
       if (!remaining || !limit || !reset) {
         return null
@@ -225,10 +223,10 @@ export class TwitterQuotaManager {
       return {
         remaining: parseInt(remaining, 10),
         limit: parseInt(limit, 10),
-        reset: new Date(parseInt(reset, 10) * 1000) // Convert Unix timestamp to Date
+        reset: new Date(parseInt(reset, 10) * 1000), // Convert Unix timestamp to Date
       }
     } catch (error) {
-      console.error('Failed to parse rate limit headers:', error)
+      console.error("Failed to parse rate limit headers:", error)
       return null
     }
   }
@@ -237,30 +235,30 @@ export class TwitterQuotaManager {
     // Update our internal limits based on what Twitter reports
     // This helps us stay more accurate to Twitter's actual limits
     const now = new Date()
-    
+
     // If the reset time is in the future and we have fewer remaining requests
     // than our internal counter suggests, adjust our usage
     if (rateLimitInfo.reset > now) {
       const timeUntilReset = rateLimitInfo.reset.getTime() - now.getTime()
       const minutesUntilReset = Math.ceil(timeUntilReset / (1000 * 60))
-      
+
       // Update interval limits if this appears to be a 15-minute window
       if (minutesUntilReset <= 15) {
         const expectedRemaining = this.limits.maxTweetsPerInterval - this.usage.intervalTweets
-        
+
         // If Twitter reports fewer remaining than we expect, sync our usage
         if (rateLimitInfo.remaining < expectedRemaining) {
           const actualUsed = rateLimitInfo.limit - rateLimitInfo.remaining
           this.usage.intervalTweets = actualUsed
-          this.usage.intervalStartTime = new Date(rateLimitInfo.reset.getTime() - (15 * 60 * 1000))
-          
+          this.usage.intervalStartTime = new Date(rateLimitInfo.reset.getTime() - 15 * 60 * 1000)
+
           // Rate limit sync info (debug only)
-          if (process.env.NODE_ENV === 'development' && process.env.OAUTH_DEBUG === 'true') {
-            console.log('🔄 Synced quota usage with Twitter rate limits:', {
+          if (process.env.NODE_ENV === "development" && process.env.OAUTH_DEBUG === "true") {
+            console.log("🔄 Synced quota usage with Twitter rate limits:", {
               twitterRemaining: rateLimitInfo.remaining,
               twitterLimit: rateLimitInfo.limit,
               ourUsage: this.usage.intervalTweets,
-              resetTime: rateLimitInfo.reset.toISOString()
+              resetTime: rateLimitInfo.reset.toISOString(),
             })
           }
         }

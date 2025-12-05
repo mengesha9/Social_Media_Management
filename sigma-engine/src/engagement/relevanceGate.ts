@@ -1,5 +1,5 @@
-import logger from "@squib/logger"
 import { LinkedinAgentSettings, TwitterAgentSettings } from "@squib/db"
+import logger from "@squib/logger"
 import { FullAgent } from "../types/agent"
 
 type Stance = "support" | "avoid" | "neutral"
@@ -94,7 +94,10 @@ export function buildRelevanceProfileFromAgent(
 
   const platform = options.platformOverride ?? agent.client ?? "unknown"
   const characterName =
-    (character?.name || agent.name || options.accountHandles?.linkedin || options.accountHandles?.twitter) ??
+    (character?.name ||
+      agent.name ||
+      options.accountHandles?.linkedin ||
+      options.accountHandles?.twitter) ??
     undefined
 
   const rawSettings = (agent.settings?.settings ?? {}) as
@@ -109,11 +112,7 @@ export function buildRelevanceProfileFromAgent(
     if (!normalizedName) return
 
     const expandedKeywords = Array.from(
-      new Set(
-        keywords
-          .flatMap((kw) => expandKeyword(kw))
-          .filter((kw) => kw.length > 1),
-      ),
+      new Set(keywords.flatMap((kw) => expandKeyword(kw)).filter((kw) => kw.length > 1)),
     )
 
     if (expandedKeywords.length === 0) {
@@ -158,7 +157,8 @@ export function buildRelevanceProfileFromAgent(
   })
 
   engagementPreferences.themeOverrides?.forEach((override) => {
-    const keywords = override.keywords && override.keywords.length > 0 ? override.keywords : [override.name]
+    const keywords =
+      override.keywords && override.keywords.length > 0 ? override.keywords : [override.name]
     pushTheme(override.name, keywords, override.stance ?? "support", override.weight ?? 1.0)
   })
 
@@ -192,10 +192,7 @@ export function buildRelevanceProfileFromAgent(
     ])
     pushTheme(
       `${options.accountHandles.linkedin.replace(/^@/, "")} mentions`,
-      [
-        options.accountHandles.linkedin,
-        options.accountHandles.linkedin.replace(/^@/, ""),
-      ],
+      [options.accountHandles.linkedin, options.accountHandles.linkedin.replace(/^@/, "")],
       "support",
       1.3,
     )
@@ -214,7 +211,9 @@ export function buildRelevanceProfileFromAgent(
 
   const computedMinKeywordHits =
     engagementPreferences.minKeywordHits ??
-    (totalKeywordPool.size > 4 ? DEFAULT_MIN_KEYWORD_HITS : Math.min(DEFAULT_MIN_KEYWORD_HITS, totalKeywordPool.size || 1))
+    (totalKeywordPool.size > 4
+      ? DEFAULT_MIN_KEYWORD_HITS
+      : Math.min(DEFAULT_MIN_KEYWORD_HITS, totalKeywordPool.size || 1))
 
   return {
     themes: dedupedThemes,
@@ -284,7 +283,9 @@ export function evaluateCandidateRelevance({
 
   profile.themes.forEach((theme) => {
     if (theme.stance === "avoid") {
-      const avoidHit = theme.keywords.some((keyword) => containsTerm(normalizedText, tokens, keyword))
+      const avoidHit = theme.keywords.some((keyword) =>
+        containsTerm(normalizedText, tokens, keyword),
+      )
       if (avoidHit) {
         matchedThemesSet.add(theme.name)
         matchedKeywordsSet.add(`avoid:${theme.name}`)
@@ -363,9 +364,7 @@ function extractDailyTopics(dailyTopics: unknown): string[] {
   return Array.isArray(topics) ? topics.filter((topic) => typeof topic === "string") : []
 }
 
-function extractDailyEngagementRules(
-  rules: unknown,
-): Array<{ topic: string; guideline: string }> {
+function extractDailyEngagementRules(rules: unknown): Array<{ topic: string; guideline: string }> {
   if (!Array.isArray(rules)) return []
   return rules
     .map((rule) => {
@@ -450,7 +449,8 @@ function deduplicateThemes(themes: PersonaRelevanceTheme[]): PersonaRelevanceThe
     const existing = seen.get(key)!
     const mergedKeywords = Array.from(new Set([...existing.keywords, ...theme.keywords]))
     const mergedWeight = Math.max(existing.weight, theme.weight)
-    const mergedStance = existing.stance === "avoid" || theme.stance === "avoid" ? "avoid" : existing.stance
+    const mergedStance =
+      existing.stance === "avoid" || theme.stance === "avoid" ? "avoid" : existing.stance
 
     seen.set(key, {
       name: existing.name,
@@ -493,4 +493,3 @@ function containsTerm(text: string, tokens: Set<string>, term: string): boolean 
 
   return tokens.has(normalizedTerm)
 }
-

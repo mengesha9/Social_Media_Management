@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState, useCallback } from "react"
 import { InferSelectModel, actionsTable } from "@squib/db"
+import { useCallback, useEffect, useRef, useState } from "react"
 
 export function useKeyboardNavigation(
   actions: InferSelectModel<typeof actionsTable>[],
   onApprove: (action: InferSelectModel<typeof actionsTable>) => void,
-  onReject: (action: InferSelectModel<typeof actionsTable>) => void
+  onReject: (action: InferSelectModel<typeof actionsTable>) => void,
 ) {
   const [focusedIndex, setFocusedIndex] = useState<number | null>(null)
   const itemRefs = useRef<Map<string, HTMLDivElement>>(new Map())
@@ -19,25 +19,28 @@ export function useKeyboardNavigation(
   }, [])
 
   // Focus on an item by index
-  const focusItem = useCallback((index: number) => {
-    if (index >= 0 && index < actions.length) {
-      const action = actions[index]
-      const element = itemRefs.current.get(action.id)
-      // Ensure element exists and is still connected to the DOM
-      if (element && element.isConnected && document.contains(element)) {
-        try {
-          element.focus()
-          setFocusedIndex(index)
-          element.scrollIntoView({
-            behavior: "smooth",
-            block: "center"
-          })
-        } catch (error) {
-          console.debug("Failed to focus element:", error)
+  const focusItem = useCallback(
+    (index: number) => {
+      if (index >= 0 && index < actions.length) {
+        const action = actions[index]
+        const element = itemRefs.current.get(action.id)
+        // Ensure element exists and is still connected to the DOM
+        if (element && element.isConnected && document.contains(element)) {
+          try {
+            element.focus()
+            setFocusedIndex(index)
+            element.scrollIntoView({
+              behavior: "smooth",
+              block: "center",
+            })
+          } catch (error) {
+            console.debug("Failed to focus element:", error)
+          }
         }
       }
-    }
-  }, [actions])
+    },
+    [actions],
+  )
 
   // Move focus to next item
   const focusNext = useCallback(() => {
@@ -88,7 +91,7 @@ export function useKeyboardNavigation(
       }
 
       const currentAction = actions[focusedIndex]
-      
+
       // Only allow approve/reject for pending actions
       if (currentAction.status !== "pending") {
         return
@@ -151,6 +154,6 @@ export function useKeyboardNavigation(
   return {
     focusedIndex,
     registerItemRef,
-    focusItem
+    focusItem,
   }
 }

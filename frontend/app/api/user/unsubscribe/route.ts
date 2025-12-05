@@ -1,6 +1,6 @@
-import { NextResponse } from "next/server"
-import { db, eq, and, usersTable } from "@squib/db"
+import { and, db, eq, usersTable } from "@squib/db"
 import logger from "@squib/logger"
+import { NextResponse } from "next/server"
 
 export async function POST(request: Request) {
   try {
@@ -12,10 +12,7 @@ export async function POST(request: Request) {
 
     // Find user by userId and email (both must match for security)
     const user = await db.query.usersTable.findFirst({
-      where: and(
-        eq(usersTable.id, userId),
-        eq(usersTable.email, email)
-      )
+      where: and(eq(usersTable.id, userId), eq(usersTable.email, email)),
     })
 
     if (!user) {
@@ -23,18 +20,20 @@ export async function POST(request: Request) {
     }
 
     // Update user email preferences
-    await db.update(usersTable)
-      .set({ 
-        emailPreferences: preferences
+    await db
+      .update(usersTable)
+      .set({
+        emailPreferences: preferences,
       })
       .where(eq(usersTable.id, user.id))
 
     return NextResponse.json({ success: true })
   } catch (error) {
-    logger.error("Error processing unsubscribe request", { error, endpoint: "/api/user/unsubscribe", method: "POST" })
-    return NextResponse.json(
-      { error: "Failed to process unsubscribe request" },
-      { status: 500 }
-    )
+    logger.error("Error processing unsubscribe request", {
+      error,
+      endpoint: "/api/user/unsubscribe",
+      method: "POST",
+    })
+    return NextResponse.json({ error: "Failed to process unsubscribe request" }, { status: 500 })
   }
 }

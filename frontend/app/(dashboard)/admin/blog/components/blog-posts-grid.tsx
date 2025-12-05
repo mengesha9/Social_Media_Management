@@ -1,17 +1,15 @@
 "use client"
 
-import { useState, useMemo } from "react"
-import Link from "next/link"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
-import { Search, Eye, Edit3, Calendar, Tag } from "lucide-react"
 import { getAllBlogPosts } from "@/fetches/blog/blog-fetches"
+import { Calendar, Edit3, Eye, Search, Tag } from "lucide-react"
+import Link from "next/link"
+import { useMemo, useState } from "react"
 
-type BlogPostListItem = NonNullable<
-  Awaited<ReturnType<typeof getAllBlogPosts>>["data"]
->[0]
+type BlogPostListItem = NonNullable<Awaited<ReturnType<typeof getAllBlogPosts>>["data"]>[0]
 
 function BlogPostCard({ post }: { post: BlogPostListItem }) {
   return (
@@ -22,20 +20,12 @@ function BlogPostCard({ post }: { post: BlogPostListItem }) {
             {/* Title and Status */}
             <div className="flex items-start gap-3">
               <div className="flex-1">
-                <h3 className="text-foreground line-clamp-2 text-lg font-semibold">
-                  {post.title}
-                </h3>
-                <p className="text-muted-foreground mt-1 text-sm">
-                  /{post.slug}
-                </p>
+                <h3 className="text-foreground line-clamp-2 text-lg font-semibold">{post.title}</h3>
+                <p className="text-muted-foreground mt-1 text-sm">/{post.slug}</p>
               </div>
               <Badge
                 variant={post.isPublished ? "default" : "outline"}
-                className={
-                  post.isPublished
-                    ? "border-green-200 bg-green-100 text-green-800"
-                    : ""
-                }
+                className={post.isPublished ? "border-green-200 bg-green-100 text-green-800" : ""}
               >
                 {post.isPublished ? "Published" : "Draft"}
               </Badge>
@@ -43,9 +33,7 @@ function BlogPostCard({ post }: { post: BlogPostListItem }) {
 
             {/* Excerpt */}
             {post.excerpt && (
-              <p className="text-muted-foreground line-clamp-2 text-sm">
-                {post.excerpt}
-              </p>
+              <p className="text-muted-foreground line-clamp-2 text-sm">{post.excerpt}</p>
             )}
 
             {/* Meta Information */}
@@ -114,7 +102,7 @@ export function BlogPostsGrid({ posts }: { posts: BlogPostListItem[] }) {
         post.excerpt?.toLowerCase().includes(query) ||
         post.content.toLowerCase().includes(query) ||
         post.category?.toLowerCase().includes(query) ||
-        post.tags?.toLowerCase().includes(query)
+        post.tags?.toLowerCase().includes(query),
     )
   }, [posts, searchQuery])
 
@@ -202,10 +190,7 @@ export function BlogPostsGrid({ posts }: { posts: BlogPostListItem[] }) {
             <h3 className="mb-2 text-lg font-semibold">No posts found</h3>
             <p className="text-muted-foreground">
               Try adjusting your search terms or{" "}
-              <button
-                onClick={() => setSearchQuery("")}
-                className="text-primary hover:underline"
-              >
+              <button onClick={() => setSearchQuery("")} className="text-primary hover:underline">
                 clear the search
               </button>
             </p>

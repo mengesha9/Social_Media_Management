@@ -1,13 +1,12 @@
-import { type InferSelectModel } from "@squib/db";
-import { crmContactsTable, crmCompaniesTable } from "@squib/db";
-import type { CRMContact } from "@/types/crm";
+import type { CRMContact } from "@/types/crm"
+import { crmCompaniesTable, crmContactsTable, type InferSelectModel } from "@squib/db"
 
 type DatabaseContact = InferSelectModel<typeof crmContactsTable> & {
-  company?: InferSelectModel<typeof crmCompaniesTable> | null;
-};
+  company?: InferSelectModel<typeof crmCompaniesTable> | null
+}
 
 export function transformContactsForClient(contacts: DatabaseContact[]): CRMContact[] {
-  return contacts.map(contact => ({
+  return contacts.map((contact) => ({
     ...contact,
     firstConversionDate: contact.firstConversionDate?.toISOString() || null,
     closeDate: contact.closeDate?.toISOString() || null,
@@ -16,26 +15,26 @@ export function transformContactsForClient(contacts: DatabaseContact[]): CRMCont
     lastSyncedAt: contact.lastSyncedAt?.toISOString() || null,
     createdAt: contact.createdAt.toISOString(),
     updatedAt: contact.updatedAt.toISOString(),
-  })) as CRMContact[];
+  })) as CRMContact[]
 }
 
 /**
  * Standard error handling for CRM fetch operations
  */
 export function handleCRMError(error: unknown, operation: string): string {
-  console.error(`Error ${operation}:`, error);
-  
+  console.error(`Error ${operation}:`, error)
+
   if (error === null || error === undefined) {
-    return `Failed to ${operation}: Unknown error occurred`;
+    return `Failed to ${operation}: Unknown error occurred`
   }
-  
+
   if (error instanceof Error) {
-    return error.message;
+    return error.message
   }
-  
-  if (typeof error === 'string') {
-    return error;
+
+  if (typeof error === "string") {
+    return error
   }
-  
-  return `Failed to ${operation}: Unexpected error`;
-} 
+
+  return `Failed to ${operation}: Unexpected error`
+}

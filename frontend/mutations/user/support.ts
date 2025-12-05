@@ -93,6 +93,5 @@ async function sendSlackSupportMessage(message: string, supportType: string) {
         body: JSON.stringify(fallback),
       })
     }
-  } catch (err) {
-  }
+  } catch (err) {}
 }

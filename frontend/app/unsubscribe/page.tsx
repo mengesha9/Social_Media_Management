@@ -3,7 +3,7 @@ import { Suspense } from "react"
 
 export default function Page() {
   return (
-    <div className="min-h-screen flex items-center justify-center bg-black">
+    <div className="flex min-h-screen items-center justify-center bg-black">
       <Suspense fallback={<UnsubscribeLoadingState />}>
         <UnsubscribePage />
       </Suspense>
@@ -14,11 +14,11 @@ export default function Page() {
 function UnsubscribeLoadingState() {
   return (
     <div className="w-full max-w-md px-4">
-      <div className="bg-zinc-900 border border-zinc-800 p-8 rounded-xl">
+      <div className="rounded-xl border border-zinc-800 bg-zinc-900 p-8">
         <div className="animate-pulse">
-          <div className="h-8 bg-zinc-800 rounded w-3/4 mb-4"></div>
-          <div className="h-4 bg-zinc-800 rounded w-full mb-2"></div>
-          <div className="h-4 bg-zinc-800 rounded w-5/6"></div>
+          <div className="mb-4 h-8 w-3/4 rounded bg-zinc-800"></div>
+          <div className="mb-2 h-4 w-full rounded bg-zinc-800"></div>
+          <div className="h-4 w-5/6 rounded bg-zinc-800"></div>
         </div>
       </div>
     </div>

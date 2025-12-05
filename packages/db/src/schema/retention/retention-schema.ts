@@ -1,4 +1,4 @@
-import { pgTable, text, uuid, timestamp, boolean } from "drizzle-orm/pg-core"
+import { boolean, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core"
 import { usersTable } from "../user/user-schema"
 
 export const retentionEmailsTable = pgTable("retention_emails", {

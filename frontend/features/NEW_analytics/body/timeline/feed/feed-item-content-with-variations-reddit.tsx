@@ -1,5 +1,7 @@
-import React, { useState } from "react"
-import { ChevronDownIcon, UserIcon, ArrowUpIcon, ArrowDownIcon, Sparkles, Loader2 } from "lucide-react"
+import { EditableText } from "@/components/custom/editable-text"
+import { EditableTextWithSelection } from "@/components/custom/editable-text-with-selection"
+import HoverArrow from "@/components/custom/hover-arrow"
+import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -8,21 +10,30 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
-import { InferSelectModel, actionsTable, type RedditCredentialsOAuth, PostVariation } from "@squib/db"
-import HoverArrow from "@/components/custom/hover-arrow"
-import { useAgentAnalytics } from "@/features/NEW_analytics/analytics-provider"
 import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
-import { EditableText } from "@/components/custom/editable-text"
-import { EditableTextWithSelection } from "@/components/custom/editable-text-with-selection"
+import { useAgentAnalytics } from "@/features/NEW_analytics/analytics-provider"
 import { generateVariations } from "@/mutations/agent/generateVariations"
-import { toast } from "@/utils/toast"
-import { updateActionContent } from "@/mutations/agent/updateActionContent"
 import { rewriteText } from "@/mutations/agent/rewriteText"
+import { updateActionContent } from "@/mutations/agent/updateActionContent"
 import { updateRedditPostTitle } from "@/mutations/agent/updateRedditPostTitle"
+import { toast } from "@/utils/toast"
+import {
+  InferSelectModel,
+  PostVariation,
+  actionsTable,
+  type RedditCredentialsOAuth,
+} from "@squib/db"
+import {
+  ArrowDownIcon,
+  ArrowUpIcon,
+  ChevronDownIcon,
+  Loader2,
+  Sparkles,
+  UserIcon,
+} from "lucide-react"
+import React, { useState } from "react"
 import { ShareReviewLinkDialog } from "./share-review-link-dialog"
-
 
 export default function FeedItemContentWithVariationsReddit({
   agentName,
@@ -39,17 +50,17 @@ export default function FeedItemContentWithVariationsReddit({
 }) {
   const { agentData, setActions } = useAgentAnalytics()
   const { agentStatus } = useAgentStatus()
-  
+
   // Get the current variations from action data
   const actionData = action.data as any
   const currentVariations = actionData.variations || []
   const currentSelectedIndex = actionData.selectedIndex ?? 0
-  
+
   // Initialize local state
   const [selectedIndex, setSelectedIndex] = useState<number>(currentSelectedIndex)
   const [localVariations, setLocalVariations] = useState<PostVariation[]>(currentVariations)
   const [isGenerating, setIsGenerating] = useState(false)
-  
+
   // Check if agent is running
   const currentAgentStatus = agentStatus?.find((status) => status.id === action.agentId)
   const isAgentRunning = currentAgentStatus?.status === "running"
@@ -58,7 +69,7 @@ export default function FeedItemContentWithVariationsReddit({
   // For pending actions, always prefer the passed content prop which contains the extracted content
   const displayContent = localVariations[selectedIndex]?.content || content || ""
   const hasVariations = localVariations.length > 1 // More than just the original
-  
+
   // Variations are not supported for Reddit
   const shouldShowVariations = false
   const renderShareButton = () =>
@@ -78,13 +89,14 @@ export default function FeedItemContentWithVariationsReddit({
     fullText: string,
     startIndex: number,
     endIndex: number,
-    customPrompt?: string
+    customPrompt?: string,
   ) => {
-    const contextType = (action.type as string) === "post"
-      ? "post for Reddit"
-      : (action.type as string) === "comment"
-      ? "comment for Reddit"
-      : "post for Reddit"
+    const contextType =
+      (action.type as string) === "post"
+        ? "post for Reddit"
+        : (action.type as string) === "comment"
+          ? "comment for Reddit"
+          : "post for Reddit"
 
     const { data, error } = await rewriteText(selectedText, fullText, contextType, customPrompt)
     if (error || !data) {
@@ -96,25 +108,25 @@ export default function FeedItemContentWithVariationsReddit({
 
   const handleGenerateVariations = async () => {
     if (isGenerating) return
-    
+
     setIsGenerating(true)
     try {
       toast({
         title: "Generating variations...",
         description: "Your agent is generating 4 alternative versions.",
       })
-      
+
       const actionType = (action.type as string) === "comment" ? "reply" : action.type
       const result = await generateVariations(
         agentData.id,
         content,
-        actionType as "post" | "reply" | "quote"
+        actionType as "post" | "reply" | "quote",
       )
-      
+
       if (result.error) {
         throw new Error(result.error)
       }
-      
+
       // The API successfully returned variations
       if (result.data && result.data.length > 0) {
         // Create the new variations array with original at index 0
@@ -122,7 +134,7 @@ export default function FeedItemContentWithVariationsReddit({
           {
             content: content,
             thought: "Original version",
-            isOriginal: true
+            isOriginal: true,
           },
           ...result.data.map((v: any) => ({
             content: v.post || v.reply || v.content || "",
@@ -130,14 +142,14 @@ export default function FeedItemContentWithVariationsReddit({
             style: v.style,
             objectives: v.objectives,
             lengthType: v.lengthType,
-            tone: v.tone
-          }))
+            tone: v.tone,
+          })),
         ]
-        
+
         // Update local state immediately
         setLocalVariations(newVariations)
         setSelectedIndex(0) // Reset to original
-        
+
         // Update the action data with new variations
         setActions((prev) => {
           const newActions = [...prev]
@@ -147,7 +159,7 @@ export default function FeedItemContentWithVariationsReddit({
             const updatedData = { ...currentAction.data } as any
             updatedData.variations = newVariations
             updatedData.selectedIndex = 0
-            
+
             newActions[index] = {
               ...currentAction,
               data: updatedData,
@@ -155,7 +167,7 @@ export default function FeedItemContentWithVariationsReddit({
           }
           return newActions
         })
-        
+
         toast({
           title: "✨ Variations generated!",
           description: `Created ${result.data.length} alternative versions. Use the dropdown to select one.`,
@@ -177,7 +189,7 @@ export default function FeedItemContentWithVariationsReddit({
   // Format the Reddit-specific data
   const redditData = actionData as any // Use any to support both old and new structures
   const subreddit = redditData.subreddit || "unknown"
-  
+
   // Extract post data based on action type (support both old and new structures)
   let postTitle = ""
   let postUrl = ""
@@ -185,7 +197,7 @@ export default function FeedItemContentWithVariationsReddit({
   // Always prefer the passed content prop first (which contains extracted content from parent component)
   // Then fallback to data in the action itself
   let actualContent = content || ""
-  
+
   if (redditData.type === "comment") {
     // New structure
     if (redditData.parentPost) {
@@ -269,7 +281,11 @@ export default function FeedItemContentWithVariationsReddit({
             className="max-h-[70vh] w-[420px] overflow-y-auto antialiased sm:w-[480px]"
           >
             <DropdownMenuLabel className="px-3 py-2 font-medium">
-              {action.type === "post" ? "Post" : (action.type as string) === "comment" ? "Comment" : "Action"}{" "}
+              {action.type === "post"
+                ? "Post"
+                : (action.type as string) === "comment"
+                  ? "Comment"
+                  : "Action"}{" "}
               Variations
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
@@ -282,7 +298,9 @@ export default function FeedItemContentWithVariationsReddit({
                   const { error } = await updateActionContent(
                     action.id,
                     variation.content,
-                    (action.type as string) === "comment" ? "reply" : (action.type as "post" | "reply" | "quote"),
+                    (action.type as string) === "comment"
+                      ? "reply"
+                      : (action.type as "post" | "reply" | "quote"),
                     index,
                     true,
                   )
@@ -390,314 +408,319 @@ export default function FeedItemContentWithVariationsReddit({
     return (
       <>
         {action.type === "post" ? (
-        // Post layout
-        <div className="bg-background-secondary flex flex-col gap-4 rounded-md border p-3">
-          <div className="flex items-center gap-2">
-            <div className="bg-muted text-muted-foreground flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold">
-              <UserIcon className="size-4" />
-            </div>
-            <div className="flex flex-col">
-              <span className="text-sm font-medium">r/{subreddit}</span>
-              {(agentData.credentials?.data as RedditCredentialsOAuth)?.username && (
-                <span className="text-muted-foreground text-xs">
-                  u/{(agentData.credentials?.data as RedditCredentialsOAuth).username}
-                </span>
-              )}
-            </div>
-          </div>
-          
-          {action.type === "post" && (
-            <EditableText
-              value={redditData.title || ""}
-              placeholder="Click to edit title..."
-              onSave={async (newTitle) => {
-                const { data, error } = await updateRedditPostTitle(action.id, newTitle)
-                if (error || !data) {
-                  toast({
-                    title: "Error",
-                    description: error || "Failed to update title",
-                    variant: "destructive",
-                  })
-                  throw new Error(error || "Failed to update title")
-                }
-
-                // Update local state to reflect the changes
-                setActions((prev) => {
-                  const newActions = [...prev]
-                  const index = newActions.findIndex((a) => a.id === action.id)
-                  if (index !== -1) {
-                    const currentAction = newActions[index]
-                    const updatedData = { ...currentAction.data } as any
-                    updatedData.title = newTitle
-                    newActions[index] = {
-                      ...currentAction,
-                      data: updatedData,
-                    }
-                  }
-                  return newActions
-                })
-
-                toast({
-                  title: "Title updated",
-                  description: "The post title has been updated successfully.",
-                })
-              }}
-              className="font-semibold text-base"
-              disabled={action.status === "approved"}
-            />
-          )}
-          
-          {/* Show link URL for link posts */}
-          {redditData.postType === "link" && postUrl && (
-            <a
-              href={postUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-primary hover:underline text-sm break-all"
-            >
-              {postUrl}
-            </a>
-          )}
-          
-          {/* Only show editable content for text/self posts or if there's actual content */}
-          {(redditData.postType !== "link" || (displayContent || actualContent)) && (
-          <EditableTextWithSelection
-            key={`${action.id}-${selectedIndex}-${(displayContent || actualContent).substring(0, 50)}-${(displayContent || actualContent).length}`}
-            value={displayContent || actualContent}
-            actionId={action.id}
-            editable={action.status !== "approved" && redditData.postType !== "link"}
-            onRewriteSelection={handleRewriteSelection}
-            placeholder={redditData.postType === "link" ? "Link posts don't have body text" : "Click to edit..."}
-            onSave={async (newValue) => {
-              const { data, error } = await updateActionContent(
-                action.id,
-                newValue,
-                action.type as "post" | "reply" | "quote",
-                selectedIndex
-              )
-              if (error || !data) {
-                toast({
-                  title: "Error",
-                  description: error || "Failed to update content",
-                  variant: "destructive",
-                })
-                throw new Error(error || "Failed to update content")
-              }
-
-              // Update local state to reflect the changes
-              setActions((prev) => {
-                const newActions = [...prev]
-                const index = newActions.findIndex((a) => a.id === action.id)
-                if (index !== -1) {
-                  const currentAction = newActions[index]
-                  const updatedData = { ...currentAction.data } as any
-
-                  // Update the variation content
-                  if (updatedData.variations && updatedData.variations[selectedIndex]) {
-                    updatedData.variations[selectedIndex].content = newValue
-                  }
-
-                  // Update the main content if it's the original
-                  if (selectedIndex === 0) {
-                    updatedData.content = newValue
-                  }
-
-                  newActions[index] = {
-                    ...currentAction,
-                    data: updatedData,
-                  }
-                }
-                return newActions
-              })
-
-              toast({
-                title: "Content updated",
-                description: selectedIndex === 0
-                  ? `The original ${action.type} content has been updated successfully.` 
-                  : `Variation ${selectedIndex + 1} has been updated successfully.`,
-              })
-            }}
-            className="w-full text-sm break-words whitespace-pre-wrap"
-            disabled={action.status === "approved" || redditData.postType === "link"}
-          />
-          )}
-          
-          {/* View on Reddit link for non-link posts or approved posts */}
-          {postUrl && redditData.postType !== "link" && (
-            <a
-              href={postUrl}
-              target="_blank"
-              className="text-muted-foreground hover:text-foreground group/arrow ml-auto flex items-center gap-1 text-xs"
-            >
-              View on Reddit
-              <HoverArrow overrideGroupName />
-            </a>
-          )}
-        </div>
-      ) : (action.type as string) === "comment" ? (
-        // Comment layout - shows what we're replying to (post or comment), then our comment
-        <div className="flex flex-col gap-2">
-          {/* What we're replying to - could be a post or a comment */}
+          // Post layout
           <div className="bg-background-secondary flex flex-col gap-4 rounded-md border p-3">
             <div className="flex items-center gap-2">
               <div className="bg-muted text-muted-foreground flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold">
                 <UserIcon className="size-4" />
               </div>
-              <span className="text-sm">r/{subreddit}</span>
+              <div className="flex flex-col">
+                <span className="text-sm font-medium">r/{subreddit}</span>
+                {(agentData.credentials?.data as RedditCredentialsOAuth)?.username && (
+                  <span className="text-muted-foreground text-xs">
+                    u/{(agentData.credentials?.data as RedditCredentialsOAuth).username}
+                  </span>
+                )}
+              </div>
             </div>
 
-            {/* If parentPost.selftext exists, we're replying to a comment, show the comment text */}
-            {redditData.parentPost?.selftext ? (
-              <div className="flex flex-col gap-1">
-                <span className="text-muted-foreground text-xs">
-                  Replying to comment by u/{redditData.parentPost.author || 'unknown'}
-                </span>
-                <p className="text-sm whitespace-pre-wrap">{redditData.parentPost.selftext}</p>
-                {postUrl && (
-                  <a
-                    href={postUrl}
-                    target="_blank"
-                    className="text-muted-foreground hover:text-foreground group/arrow flex items-center gap-1 text-xs"
-                  >
-                    View comment thread
-                    <HoverArrow overrideGroupName />
-                  </a>
-                )}
-              </div>
-            ) : postTitle ? (
-              /* Otherwise we're replying to a post, show the post title */
-              <div className="flex flex-col gap-1">
-                <h4 className="font-medium text-sm">{postTitle}</h4>
-                {postUrl && (
-                  <a
-                    href={postUrl}
-                    target="_blank"
-                    className="text-muted-foreground hover:text-foreground group/arrow flex items-center gap-1 text-xs"
-                  >
-                    View original post
-                    <HoverArrow overrideGroupName />
-                  </a>
-                )}
-              </div>
-            ) : null}
-          </div>
+            {action.type === "post" && (
+              <EditableText
+                value={redditData.title || ""}
+                placeholder="Click to edit title..."
+                onSave={async (newTitle) => {
+                  const { data, error } = await updateRedditPostTitle(action.id, newTitle)
+                  if (error || !data) {
+                    toast({
+                      title: "Error",
+                      description: error || "Failed to update title",
+                      variant: "destructive",
+                    })
+                    throw new Error(error || "Failed to update title")
+                  }
 
-          {/* "And commented" text */}
-          <span className="text-muted-foreground text-xs">And commented</span>
-          
-          <div className="bg-background-secondary flex flex-col gap-4 rounded-md border p-3">
-            {(agentData.credentials?.data as RedditCredentialsOAuth)?.username && (
-              <div className="flex items-center gap-2">
-                <div className="bg-muted text-muted-foreground flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold">
-                  <UserIcon className="size-4" />
-                </div>
-                <span className="text-sm">
-                  u/{(agentData.credentials?.data as RedditCredentialsOAuth).username}
-                </span>
-              </div>
+                  // Update local state to reflect the changes
+                  setActions((prev) => {
+                    const newActions = [...prev]
+                    const index = newActions.findIndex((a) => a.id === action.id)
+                    if (index !== -1) {
+                      const currentAction = newActions[index]
+                      const updatedData = { ...currentAction.data } as any
+                      updatedData.title = newTitle
+                      newActions[index] = {
+                        ...currentAction,
+                        data: updatedData,
+                      }
+                    }
+                    return newActions
+                  })
+
+                  toast({
+                    title: "Title updated",
+                    description: "The post title has been updated successfully.",
+                  })
+                }}
+                className="text-base font-semibold"
+                disabled={action.status === "approved"}
+              />
             )}
 
-            <EditableTextWithSelection
-              key={`${action.id}-${selectedIndex}-${(displayContent || actualContent).substring(0, 50)}-${(displayContent || actualContent).length}`}
-              value={displayContent || actualContent}
-              actionId={action.id}
-              editable={action.status !== "approved"}
-              onRewriteSelection={handleRewriteSelection}
-              onSave={async (newValue) => {
-                const { data, error } = await updateActionContent(
-                  action.id,
-                  newValue,
-                  "reply", // Comments are treated as replies in the system
-                  selectedIndex
-                )
-                if (error || !data) {
-                  toast({
-                    title: "Error",
-                    description: error || "Failed to update content",
-                    variant: "destructive",
-                  })
-                  throw new Error(error || "Failed to update content")
+            {/* Show link URL for link posts */}
+            {redditData.postType === "link" && postUrl && (
+              <a
+                href={postUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-primary text-sm break-all hover:underline"
+              >
+                {postUrl}
+              </a>
+            )}
+
+            {/* Only show editable content for text/self posts or if there's actual content */}
+            {(redditData.postType !== "link" || displayContent || actualContent) && (
+              <EditableTextWithSelection
+                key={`${action.id}-${selectedIndex}-${(displayContent || actualContent).substring(0, 50)}-${(displayContent || actualContent).length}`}
+                value={displayContent || actualContent}
+                actionId={action.id}
+                editable={action.status !== "approved" && redditData.postType !== "link"}
+                onRewriteSelection={handleRewriteSelection}
+                placeholder={
+                  redditData.postType === "link"
+                    ? "Link posts don't have body text"
+                    : "Click to edit..."
                 }
-
-                // Update local state to reflect the changes
-                setActions((prev) => {
-                  const newActions = [...prev]
-                  const index = newActions.findIndex((a) => a.id === action.id)
-                  if (index !== -1) {
-                    const currentAction = newActions[index]
-                    const updatedData = { ...currentAction.data } as any
-
-                    // Update the variation content
-                    if (updatedData.variations && updatedData.variations[selectedIndex]) {
-                      updatedData.variations[selectedIndex].content = newValue
-                    }
-
-                    // Update the main content if it's the original
-                    if (selectedIndex === 0) {
-                      updatedData.content = newValue
-                    }
-
-                    newActions[index] = {
-                      ...currentAction,
-                      data: updatedData,
-                    }
+                onSave={async (newValue) => {
+                  const { data, error } = await updateActionContent(
+                    action.id,
+                    newValue,
+                    action.type as "post" | "reply" | "quote",
+                    selectedIndex,
+                  )
+                  if (error || !data) {
+                    toast({
+                      title: "Error",
+                      description: error || "Failed to update content",
+                      variant: "destructive",
+                    })
+                    throw new Error(error || "Failed to update content")
                   }
-                  return newActions
-                })
 
-                toast({
-                  title: "Content updated",
-                  description:
-                    selectedIndex === 0
-                      ? `The original comment has been updated successfully.`
-                      : `Variation ${selectedIndex + 1} has been updated successfully.`,
-                })
-              }}
-              className="w-full text-sm break-words whitespace-pre-wrap"
-              disabled={action.status === "approved"}
-            />
-            
-            {postUrl && (
+                  // Update local state to reflect the changes
+                  setActions((prev) => {
+                    const newActions = [...prev]
+                    const index = newActions.findIndex((a) => a.id === action.id)
+                    if (index !== -1) {
+                      const currentAction = newActions[index]
+                      const updatedData = { ...currentAction.data } as any
+
+                      // Update the variation content
+                      if (updatedData.variations && updatedData.variations[selectedIndex]) {
+                        updatedData.variations[selectedIndex].content = newValue
+                      }
+
+                      // Update the main content if it's the original
+                      if (selectedIndex === 0) {
+                        updatedData.content = newValue
+                      }
+
+                      newActions[index] = {
+                        ...currentAction,
+                        data: updatedData,
+                      }
+                    }
+                    return newActions
+                  })
+
+                  toast({
+                    title: "Content updated",
+                    description:
+                      selectedIndex === 0
+                        ? `The original ${action.type} content has been updated successfully.`
+                        : `Variation ${selectedIndex + 1} has been updated successfully.`,
+                  })
+                }}
+                className="w-full text-sm break-words whitespace-pre-wrap"
+                disabled={action.status === "approved" || redditData.postType === "link"}
+              />
+            )}
+
+            {/* View on Reddit link for non-link posts or approved posts */}
+            {postUrl && redditData.postType !== "link" && (
               <a
                 href={postUrl}
                 target="_blank"
                 className="text-muted-foreground hover:text-foreground group/arrow ml-auto flex items-center gap-1 text-xs"
               >
-                View comment on Reddit
+                View on Reddit
                 <HoverArrow overrideGroupName />
               </a>
             )}
           </div>
-        </div>
-      ) : (
-        // Upvote/Downvote layout
-        <div className="bg-background-secondary flex flex-col gap-4 rounded-md border p-3">
-          <div className="flex items-center gap-2">
-            {(action.type as string) === "upvote" ? (
-              <ArrowUpIcon className="text-orange-500 size-5" />
-            ) : (
-              <ArrowDownIcon className="text-blue-500 size-5" />
-            )}
-            <span className="text-sm">r/{subreddit}</span>
-          </div>
-          
-          {postTitle && (
-            <div className="flex flex-col gap-1">
-              <h4 className="font-medium text-sm">{postTitle}</h4>
+        ) : (action.type as string) === "comment" ? (
+          // Comment layout - shows what we're replying to (post or comment), then our comment
+          <div className="flex flex-col gap-2">
+            {/* What we're replying to - could be a post or a comment */}
+            <div className="bg-background-secondary flex flex-col gap-4 rounded-md border p-3">
+              <div className="flex items-center gap-2">
+                <div className="bg-muted text-muted-foreground flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold">
+                  <UserIcon className="size-4" />
+                </div>
+                <span className="text-sm">r/{subreddit}</span>
+              </div>
+
+              {/* If parentPost.selftext exists, we're replying to a comment, show the comment text */}
+              {redditData.parentPost?.selftext ? (
+                <div className="flex flex-col gap-1">
+                  <span className="text-muted-foreground text-xs">
+                    Replying to comment by u/{redditData.parentPost.author || "unknown"}
+                  </span>
+                  <p className="text-sm whitespace-pre-wrap">{redditData.parentPost.selftext}</p>
+                  {postUrl && (
+                    <a
+                      href={postUrl}
+                      target="_blank"
+                      className="text-muted-foreground hover:text-foreground group/arrow flex items-center gap-1 text-xs"
+                    >
+                      View comment thread
+                      <HoverArrow overrideGroupName />
+                    </a>
+                  )}
+                </div>
+              ) : postTitle ? (
+                /* Otherwise we're replying to a post, show the post title */
+                <div className="flex flex-col gap-1">
+                  <h4 className="text-sm font-medium">{postTitle}</h4>
+                  {postUrl && (
+                    <a
+                      href={postUrl}
+                      target="_blank"
+                      className="text-muted-foreground hover:text-foreground group/arrow flex items-center gap-1 text-xs"
+                    >
+                      View original post
+                      <HoverArrow overrideGroupName />
+                    </a>
+                  )}
+                </div>
+              ) : null}
+            </div>
+
+            {/* "And commented" text */}
+            <span className="text-muted-foreground text-xs">And commented</span>
+
+            <div className="bg-background-secondary flex flex-col gap-4 rounded-md border p-3">
+              {(agentData.credentials?.data as RedditCredentialsOAuth)?.username && (
+                <div className="flex items-center gap-2">
+                  <div className="bg-muted text-muted-foreground flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold">
+                    <UserIcon className="size-4" />
+                  </div>
+                  <span className="text-sm">
+                    u/{(agentData.credentials?.data as RedditCredentialsOAuth).username}
+                  </span>
+                </div>
+              )}
+
+              <EditableTextWithSelection
+                key={`${action.id}-${selectedIndex}-${(displayContent || actualContent).substring(0, 50)}-${(displayContent || actualContent).length}`}
+                value={displayContent || actualContent}
+                actionId={action.id}
+                editable={action.status !== "approved"}
+                onRewriteSelection={handleRewriteSelection}
+                onSave={async (newValue) => {
+                  const { data, error } = await updateActionContent(
+                    action.id,
+                    newValue,
+                    "reply", // Comments are treated as replies in the system
+                    selectedIndex,
+                  )
+                  if (error || !data) {
+                    toast({
+                      title: "Error",
+                      description: error || "Failed to update content",
+                      variant: "destructive",
+                    })
+                    throw new Error(error || "Failed to update content")
+                  }
+
+                  // Update local state to reflect the changes
+                  setActions((prev) => {
+                    const newActions = [...prev]
+                    const index = newActions.findIndex((a) => a.id === action.id)
+                    if (index !== -1) {
+                      const currentAction = newActions[index]
+                      const updatedData = { ...currentAction.data } as any
+
+                      // Update the variation content
+                      if (updatedData.variations && updatedData.variations[selectedIndex]) {
+                        updatedData.variations[selectedIndex].content = newValue
+                      }
+
+                      // Update the main content if it's the original
+                      if (selectedIndex === 0) {
+                        updatedData.content = newValue
+                      }
+
+                      newActions[index] = {
+                        ...currentAction,
+                        data: updatedData,
+                      }
+                    }
+                    return newActions
+                  })
+
+                  toast({
+                    title: "Content updated",
+                    description:
+                      selectedIndex === 0
+                        ? `The original comment has been updated successfully.`
+                        : `Variation ${selectedIndex + 1} has been updated successfully.`,
+                  })
+                }}
+                className="w-full text-sm break-words whitespace-pre-wrap"
+                disabled={action.status === "approved"}
+              />
+
               {postUrl && (
                 <a
                   href={postUrl}
                   target="_blank"
-                  className="text-muted-foreground hover:text-foreground group/arrow flex items-center gap-1 text-xs"
+                  className="text-muted-foreground hover:text-foreground group/arrow ml-auto flex items-center gap-1 text-xs"
                 >
-                  View on Reddit
+                  View comment on Reddit
                   <HoverArrow overrideGroupName />
                 </a>
               )}
             </div>
-          )}
-        </div>
-      )}
+          </div>
+        ) : (
+          // Upvote/Downvote layout
+          <div className="bg-background-secondary flex flex-col gap-4 rounded-md border p-3">
+            <div className="flex items-center gap-2">
+              {(action.type as string) === "upvote" ? (
+                <ArrowUpIcon className="size-5 text-orange-500" />
+              ) : (
+                <ArrowDownIcon className="size-5 text-blue-500" />
+              )}
+              <span className="text-sm">r/{subreddit}</span>
+            </div>
+
+            {postTitle && (
+              <div className="flex flex-col gap-1">
+                <h4 className="text-sm font-medium">{postTitle}</h4>
+                {postUrl && (
+                  <a
+                    href={postUrl}
+                    target="_blank"
+                    className="text-muted-foreground hover:text-foreground group/arrow flex items-center gap-1 text-xs"
+                  >
+                    View on Reddit
+                    <HoverArrow overrideGroupName />
+                  </a>
+                )}
+              </div>
+            )}
+          </div>
+        )}
       </>
     )
   }

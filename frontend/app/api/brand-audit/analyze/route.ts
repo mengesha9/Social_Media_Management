@@ -9,7 +9,7 @@ export async function POST(req: NextRequest) {
     if (!platform || !profileUrl) {
       return NextResponse.json(
         { success: false, error: "Platform and profileUrl are required" },
-        { status: 400 }
+        { status: 400 },
       )
     }
 
@@ -17,25 +17,26 @@ export async function POST(req: NextRequest) {
     if (!["linkedin", "twitter"].includes(platform)) {
       return NextResponse.json(
         { success: false, error: "Platform must be either 'linkedin' or 'twitter'" },
-        { status: 400 }
+        { status: 400 },
       )
     }
 
     // Validate URL matches platform
-    const isLinkedInUrl = profileUrl.toLowerCase().includes('linkedin.com')
-    const isTwitterUrl = profileUrl.toLowerCase().includes('twitter.com') || profileUrl.toLowerCase().includes('x.com')
-    
-    if (platform === 'linkedin' && !isLinkedInUrl) {
+    const isLinkedInUrl = profileUrl.toLowerCase().includes("linkedin.com")
+    const isTwitterUrl =
+      profileUrl.toLowerCase().includes("twitter.com") || profileUrl.toLowerCase().includes("x.com")
+
+    if (platform === "linkedin" && !isLinkedInUrl) {
       return NextResponse.json(
         { success: false, error: "Please provide a LinkedIn profile URL for LinkedIn analysis" },
-        { status: 400 }
+        { status: 400 },
       )
     }
-    
-    if (platform === 'twitter' && !isTwitterUrl) {
+
+    if (platform === "twitter" && !isTwitterUrl) {
       return NextResponse.json(
         { success: false, error: "Please provide a Twitter/X profile URL for Twitter analysis" },
-        { status: 400 }
+        { status: 400 },
       )
     }
 
@@ -55,7 +56,7 @@ export async function POST(req: NextRequest) {
     if (!response.ok) {
       const contentType = response.headers.get("content-type")
       let error
-      
+
       if (contentType && contentType.includes("application/json")) {
         try {
           error = await response.json()
@@ -70,27 +71,25 @@ export async function POST(req: NextRequest) {
           url: response.url,
           preview: text.substring(0, 200),
         })
-        error = { 
-          error: response.status === 404 
-            ? "Brand audit service not found. Please check server configuration." 
-            : "Failed to start brand audit. Please try again later." 
+        error = {
+          error:
+            response.status === 404
+              ? "Brand audit service not found. Please check server configuration."
+              : "Failed to start brand audit. Please try again later.",
         }
       }
-      
+
       return NextResponse.json(
         { success: false, error: error.error || "Failed to start brand audit" },
-        { status: response.status }
+        { status: response.status },
       )
     }
 
     const data = await response.json()
-    
+
     return NextResponse.json(data)
   } catch (error) {
     console.error("Error starting brand audit:", error)
-    return NextResponse.json(
-      { success: false, error: "Internal server error" },
-      { status: 500 }
-    )
+    return NextResponse.json({ success: false, error: "Internal server error" }, { status: 500 })
   }
 }

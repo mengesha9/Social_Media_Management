@@ -1,12 +1,4 @@
-import {
-  integer,
-  jsonb,
-  pgTable,
-  text,
-  timestamp,
-  unique,
-  index,
-} from "drizzle-orm/pg-core"
+import { index, integer, jsonb, pgTable, text, timestamp, unique } from "drizzle-orm/pg-core"
 
 type TweetMedia = {
   thumbnailUrl?: string
@@ -39,5 +31,5 @@ export const tweetDumpTable = pgTable(
   (table) => ({
     idAuthorUnique: unique().on(table.id, table.authorId),
     authorIdIdx: index("tweet_dump_author_id_idx").on(table.authorId),
-  })
+  }),
 )

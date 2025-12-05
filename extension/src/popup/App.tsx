@@ -36,8 +36,7 @@ function App() {
       if (tabs[0]?.url) {
         const url = tabs[0].url
         const isTwitter = url.includes("twitter.com") || url.includes("x.com")
-        const isHeysquib =
-          url.includes("heysquib.com") || url.includes("localhost:3001")
+        const isHeysquib = url.includes("heysquib.com") || url.includes("localhost:3001")
 
         setIsOnTwitter(isTwitter)
         setIsOnHeysquib(isHeysquib)
@@ -68,18 +67,13 @@ function App() {
         target: { tabId: tab.id! },
         func: () => {
           // Try various methods to get username
-          const usernameFromUrl =
-            window.location.pathname.match(/^\/([^\/]+)/)?.[1]
-          const profileLink = document.querySelector(
-            '[data-testid="AppTabBar_Profile_Link"]'
-          )
+          const usernameFromUrl = window.location.pathname.match(/^\/([^\/]+)/)?.[1]
+          const profileLink = document.querySelector('[data-testid="AppTabBar_Profile_Link"]')
           const profileHref = profileLink?.getAttribute("href")
           const usernameFromProfile = profileHref?.replace("/", "")
 
           // Check if we're on a profile page
-          const profileName = document.querySelector(
-            '[data-testid="UserName"]'
-          )?.textContent
+          const profileName = document.querySelector('[data-testid="UserName"]')?.textContent
 
           return usernameFromProfile || usernameFromUrl || profileName || null
         },
@@ -97,9 +91,7 @@ function App() {
     const response = await chrome.runtime.sendMessage({ action: "getCookies" })
     if (response?.success && response.cookies) {
       const cookieNames = response.cookies.map((c: any) => c.name)
-      const hasAuthCookies = REQUIRED_COOKIES.some((name) =>
-        cookieNames.includes(name)
-      )
+      const hasAuthCookies = REQUIRED_COOKIES.some((name) => cookieNames.includes(name))
       setIsLoggedIn(hasAuthCookies)
     }
   }
@@ -128,26 +120,25 @@ function App() {
 
     if (response?.success && response.cookies) {
       // Map ALL cookies to match TwitterAuthClient format, not just filtered ones
-      const allCookies = response.cookies
-        .map((cookie: any) => {
-          // Ensure domain has dot prefix for subdomain matching (like TwitterAuthClient does)
-          let domain = cookie.domain
-          if (domain === "twitter.com") {
-            domain = ".twitter.com"
-          } else if (domain === "x.com") {
-            domain = ".x.com"
-          }
-          
-          return {
-            key: cookie.name,
-            value: cookie.value,
-            domain: domain,
-            path: cookie.path || "/",
-            secure: cookie.secure,
-            httpOnly: cookie.httpOnly,
-            sameSite: cookie.sameSite,
-          }
-        })
+      const allCookies = response.cookies.map((cookie: any) => {
+        // Ensure domain has dot prefix for subdomain matching (like TwitterAuthClient does)
+        let domain = cookie.domain
+        if (domain === "twitter.com") {
+          domain = ".twitter.com"
+        } else if (domain === "x.com") {
+          domain = ".x.com"
+        }
+
+        return {
+          key: cookie.name,
+          value: cookie.value,
+          domain: domain,
+          path: cookie.path || "/",
+          secure: cookie.secure,
+          httpOnly: cookie.httpOnly,
+          sameSite: cookie.sameSite,
+        }
+      })
 
       await chrome.runtime.sendMessage({
         action: "storeCookies",
@@ -202,10 +193,7 @@ function App() {
             <>
               <div className="accounts-ready">
                 <p className="success-message">
-                  ✓{" "}
-                  {accounts.length === 1
-                    ? "Account ready"
-                    : `${accounts.length} accounts ready`}
+                  ✓ {accounts.length === 1 ? "Account ready" : `${accounts.length} accounts ready`}
                 </p>
               </div>
 

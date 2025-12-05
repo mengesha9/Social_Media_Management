@@ -1,11 +1,11 @@
 "use client"
 
 import { Button, buttonVariants } from "@/components/ui/button"
+import { trackSignOut } from "@/lib/posthog-events"
 import { createClient } from "@/lib/supabase/client"
 import { VariantProps } from "class-variance-authority"
 import { LogOutIcon } from "lucide-react"
 import { useState } from "react"
-import { trackSignOut } from "@/lib/posthog-events"
 
 export default function SignoutButton({
   variant = "outline",
@@ -25,12 +25,7 @@ export default function SignoutButton({
     setIsLoading(false)
   }
   return (
-    <Button
-      loading={isLoading}
-      onClick={handleSignOut}
-      variant={variant}
-      className={className}
-    >
+    <Button loading={isLoading} onClick={handleSignOut} variant={variant} className={className}>
       Sign out <LogOutIcon />
     </Button>
   )

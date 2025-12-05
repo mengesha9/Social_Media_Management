@@ -1,13 +1,13 @@
-import logger from "@squib/logger"
-import { MemoryAdapter } from "../../../memory/MemoryAdapter"
-import { FullLinkedinAgent } from "../../../types/agent"
 import callLLM from "@squib/llm"
+import logger from "@squib/logger"
 import { ANTHROPIC_KEY } from "../../../index"
 import {
   KnowledgeBaseAdapter,
-  KnowledgeSnippet,
   KnowledgeRetrievalMode,
+  KnowledgeSnippet,
 } from "../../../knowledge/KnowledgeBaseAdapter"
+import { MemoryAdapter } from "../../../memory/MemoryAdapter"
+import { FullLinkedinAgent } from "../../../types/agent"
 
 interface MemoryInstructionOptions {
   knowledgeSnippets?: KnowledgeSnippet[]
@@ -38,19 +38,19 @@ export async function getMemoryInstructions(
       selectedTopic && selectedAdjective
         ? `LinkedIn post about ${selectedTopic} with a ${selectedAdjective} tone`
         : selectedTopic
-        ? `LinkedIn post about ${selectedTopic}`
-        : selectedAdjective
-        ? `LinkedIn post with a ${selectedAdjective} tone`
-        : undefined
+          ? `LinkedIn post about ${selectedTopic}`
+          : selectedAdjective
+            ? `LinkedIn post with a ${selectedAdjective} tone`
+            : undefined
 
     const docQuery =
       selectedTopic && selectedAdjective
         ? `${selectedTopic} ${selectedAdjective} professional insights`
         : selectedTopic
-        ? `${selectedTopic} professional insights`
-        : selectedAdjective
-        ? `${selectedAdjective} LinkedIn insights`
-        : "general professional insights"
+          ? `${selectedTopic} professional insights`
+          : selectedAdjective
+            ? `${selectedAdjective} LinkedIn insights`
+            : "general professional insights"
 
     logger.info(`[LinkedIn V3] Post Query: "${topicQuery || "none"}"`)
     logger.info(`[LinkedIn V3] Document Query: "${docQuery}"`)
@@ -164,10 +164,12 @@ ${fiveRecentPosts.memories.map((memory) => memory.content).join("\n")}
         const feedbackReason = memory.feedback?.reason
           ? memory.feedback.reason.toUpperCase()
           : "AVOID THIS PATTERN"
-        const keywords = Array.isArray(memory.feedback?.keywords) && memory.feedback.keywords.length > 0
-          ? ` KEYWORDS: ${memory.feedback.keywords.map((kw) => kw.toUpperCase()).join(", ")}`
-          : ""
-        let sanitizedContent = typeof memory.content === "string" ? memory.content : JSON.stringify(memory.content)
+        const keywords =
+          Array.isArray(memory.feedback?.keywords) && memory.feedback.keywords.length > 0
+            ? ` KEYWORDS: ${memory.feedback.keywords.map((kw) => kw.toUpperCase()).join(", ")}`
+            : ""
+        let sanitizedContent =
+          typeof memory.content === "string" ? memory.content : JSON.stringify(memory.content)
         sanitizedContent = sanitizedContent.replace(/\s+/g, " ").trim()
         if (sanitizedContent.length > 220) {
           sanitizedContent = `${sanitizedContent.slice(0, 217)}...`
@@ -268,16 +270,16 @@ ${memorySections.join("\n\n")}`
         },
       })
 
-      const summarisedRelevant = typeof consolidatedMemory === "string"
-        ? consolidatedMemory.trim()
-        : "RELEVANT:\n- KEEP: NONE"
+      const summarisedRelevant =
+        typeof consolidatedMemory === "string"
+          ? consolidatedMemory.trim()
+          : "RELEVANT:\n- KEEP: NONE"
 
       logger.info(`✅ CONSOLIDATED (RELEVANT): "${summarisedRelevant}"`)
       logger.info("=".repeat(80))
 
-      const avoidBlock = hardConstraintLines.length > 0
-        ? hardConstraintLines.join("\n")
-        : "- HARD AVOID: NONE"
+      const avoidBlock =
+        hardConstraintLines.length > 0 ? hardConstraintLines.join("\n") : "- HARD AVOID: NONE"
 
       let relevantBlock = summarisedRelevant
       if (!relevantBlock.startsWith("RELEVANT:")) {
@@ -296,9 +298,8 @@ ${memorySections.join("\n\n")}`
       return finalInstructions
     } catch (error) {
       logger.error("Failed to consolidate memory with LLM:", error)
-      const avoidBlock = hardConstraintLines.length > 0
-        ? hardConstraintLines.join("\n")
-        : "- HARD AVOID: NONE"
+      const avoidBlock =
+        hardConstraintLines.length > 0 ? hardConstraintLines.join("\n") : "- HARD AVOID: NONE"
       let fallback = `AVOID:\n${avoidBlock}\n\nRELEVANT:\n- KEEP: NONE`
       if (hasKnowledgeDirective) {
         fallback += `\n\nWhen using factual statements, remember to cite [KB#] markers from the approved knowledge.`
@@ -307,9 +308,8 @@ ${memorySections.join("\n\n")}`
     }
   }
 
-  const avoidBlock = hardConstraintLines.length > 0
-    ? hardConstraintLines.join("\n")
-    : "- HARD AVOID: NONE"
+  const avoidBlock =
+    hardConstraintLines.length > 0 ? hardConstraintLines.join("\n") : "- HARD AVOID: NONE"
   let defaultGuidance = `AVOID:\n${avoidBlock}\n\nRELEVANT:\n- KEEP: NONE`
   if (hasKnowledgeDirective) {
     defaultGuidance += `\n\nWhen using factual statements, remember to cite [KB#] markers from the approved knowledge.`

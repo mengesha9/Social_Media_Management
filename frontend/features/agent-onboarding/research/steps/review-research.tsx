@@ -1,6 +1,11 @@
-import React, { useState } from "react"
-import { useResearch } from "../research-provider"
+import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
+import { trackOnboardingStep } from "@/lib/posthog-product-events"
+import { startTrainingNewCharacter } from "@/mutations/agent/startTrainingNewCharacter"
+import { researchFullSchema } from "@/schemas/onboarding/research-schemas"
+import researchGoalsCheckboxItems from "@/types/onboarding-goal-object"
+import { clearAgentResearchData } from "@/utils/local-storage"
+import { toast } from "@/utils/toast"
 import {
   BriefcaseIcon,
   Building2Icon,
@@ -12,17 +17,12 @@ import {
   TagIcon,
   UserIcon,
 } from "lucide-react"
-import researchGoalsCheckboxItems from "@/types/onboarding-goal-object"
-import { Button } from "@/components/ui/button"
-import { startTrainingNewCharacter } from "@/mutations/agent/startTrainingNewCharacter"
-import { researchFullSchema } from "@/schemas/onboarding/research-schemas"
-import { z } from "zod"
-import { toast } from "@/utils/toast"
-import ReviewModal from "./review-modal"
 import { useRouter } from "next/navigation"
+import { useState } from "react"
+import { z } from "zod"
 import { getPlatformConfig } from "../../configuration/platform-config"
-import { clearAgentResearchData } from "@/utils/local-storage"
-import { trackOnboardingStep } from "@/lib/posthog-product-events"
+import { useResearch } from "../research-provider"
+import ReviewModal from "./review-modal"
 
 export default function ReviewResearch() {
   const [isTrainingLoading, setIsTrainingLoading] = useState(false)
@@ -49,7 +49,7 @@ export default function ReviewResearch() {
       clearResearchData()
       clearAgentResearchData(agentId)
       // Track research step completion
-      trackOnboardingStep('research', 'completed', agentId)
+      trackOnboardingStep("research", "completed", agentId)
       router.push(`/build-agent/${agentId}/curation`)
     } catch (error) {
       toast({
@@ -464,7 +464,7 @@ export default function ReviewResearch() {
             )}
           </div>
         </div>
-        
+
         {/* Reddit Communities Section */}
         {platform === "reddit" && (
           <div className="h-fit rounded-lg border p-4">
@@ -473,11 +473,13 @@ export default function ReviewResearch() {
               {/* Target Subreddits */}
               {fullFormData.targetSubreddits && fullFormData.targetSubreddits.length > 0 && (
                 <div className="flex flex-col gap-1">
-                  <span className="text-muted-foreground text-sm font-medium">Target Subreddits</span>
+                  <span className="text-muted-foreground text-sm font-medium">
+                    Target Subreddits
+                  </span>
                   <div className="flex flex-wrap gap-1">
                     {fullFormData.targetSubreddits.map((subreddit: string, index: number) => (
-                      <span 
-                        key={`${subreddit}-${index}`} 
+                      <span
+                        key={`${subreddit}-${index}`}
                         className="text-muted-foreground bg-muted rounded px-2 py-0.5 text-sm"
                       >
                         r/{subreddit}
@@ -486,7 +488,7 @@ export default function ReviewResearch() {
                   </div>
                 </div>
               )}
-              
+
               {/* Discovery Settings */}
               <Separator />
               <div className="flex flex-col gap-1">
@@ -494,36 +496,50 @@ export default function ReviewResearch() {
                   Sort by: <span className="font-medium">{fullFormData.sortBy || "hot"}</span>
                 </span>
                 <span className="text-muted-foreground text-sm">
-                  Avoid NSFW: <span className="font-medium">{fullFormData.avoidNSFW ? "Yes" : "No"}</span>
+                  Avoid NSFW:{" "}
+                  <span className="font-medium">{fullFormData.avoidNSFW ? "Yes" : "No"}</span>
                 </span>
                 <span className="text-muted-foreground text-sm">
-                  Engagement Level: <span className="font-medium capitalize">{fullFormData.engagementLevel || "medium"}</span>
+                  Engagement Level:{" "}
+                  <span className="font-medium capitalize">
+                    {fullFormData.engagementLevel || "medium"}
+                  </span>
                 </span>
               </div>
-              
+
               {/* Community Settings */}
               <Separator />
               <div className="flex flex-col gap-1">
                 <span className="text-muted-foreground text-sm">
-                  Posts: <span className="font-medium capitalize">{fullFormData.postsMode || "auto"}</span>
+                  Posts:{" "}
+                  <span className="font-medium capitalize">{fullFormData.postsMode || "auto"}</span>
                   {fullFormData.postsMode !== "off" && (
                     <span className="font-medium"> ({fullFormData.postsMaxPerWeek || 7}/week)</span>
                   )}
                 </span>
                 <span className="text-muted-foreground text-sm">
-                  Comments: <span className="font-medium capitalize">{fullFormData.commentsMode || "auto"}</span>
+                  Comments:{" "}
+                  <span className="font-medium capitalize">
+                    {fullFormData.commentsMode || "auto"}
+                  </span>
                   {fullFormData.commentsMode !== "off" && (
-                    <span className="font-medium"> ({fullFormData.commentsMaxPerWeek || 21}/week)</span>
+                    <span className="font-medium">
+                      {" "}
+                      ({fullFormData.commentsMaxPerWeek || 21}/week)
+                    </span>
                   )}
                 </span>
                 <span className="text-muted-foreground text-sm">
-                  Upvotes: <span className="font-medium">{(fullFormData as any).upvotesEnabled !== false ? "Enabled" : "Disabled"}</span>
+                  Upvotes:{" "}
+                  <span className="font-medium">
+                    {(fullFormData as any).upvotesEnabled !== false ? "Enabled" : "Disabled"}
+                  </span>
                 </span>
               </div>
             </div>
           </div>
         )}
-        
+
         <div className="h-fit rounded-lg border p-4">
           <h3 className="text-lg font-medium">Context & References</h3>
           <div className="mt-1 flex flex-col gap-2">

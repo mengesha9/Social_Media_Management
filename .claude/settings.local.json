@@ -69,8 +69,6 @@
     ],
     "deny": [],
     "defaultMode": "acceptEdits",
-    "additionalDirectories": [
-      "/Users/mattgacek/Desktop"
-    ]
+    "additionalDirectories": ["/Users/mattgacek/Desktop"]
   }
 }

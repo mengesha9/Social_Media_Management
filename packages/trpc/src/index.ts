@@ -1,2 +1,2 @@
-export { router, publicProcedure, protectedProcedure, adminProcedure } from "./router.js";
-export type { TRPCContext, Context } from "./context.js";
+export type { Context, TRPCContext } from "./context"
+export { adminProcedure, protectedProcedure, publicProcedure, router } from "./router"

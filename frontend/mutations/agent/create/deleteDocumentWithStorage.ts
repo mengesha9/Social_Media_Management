@@ -1,7 +1,7 @@
 "use server"
 
 import { createClient } from "@/lib/supabase/server"
-import { documentUploadsTable, memoriesTable, db, eq, and, arrayContains } from "@squib/db"
+import { and, arrayContains, db, documentUploadsTable, eq, memoriesTable } from "@squib/db"
 
 export async function deleteDocumentWithStorage(documentId: string) {
   try {
@@ -15,7 +15,7 @@ export async function deleteDocumentWithStorage(documentId: string) {
     }
 
     const supabase = await createClient()
-    
+
     // Delete files from storage
     const filesToDelete = [document.path]
     if (document.parsedPath) {
@@ -32,8 +32,8 @@ export async function deleteDocumentWithStorage(documentId: string) {
 
     // Delete associated memories before deleting the document
     // Generate the source tag that would have been used for this document
-    const sourceTag = `source:${document.name.toLowerCase().replace(/\s+/g, '_')}`
-    
+    const sourceTag = `source:${document.name.toLowerCase().replace(/\s+/g, "_")}`
+
     try {
       // Delete memories that have the source tag for this document
       const deletedMemories = await db
@@ -43,11 +43,10 @@ export async function deleteDocumentWithStorage(documentId: string) {
             eq(memoriesTable.agentId, document.agentId!),
             eq(memoriesTable.action, "knowledge"),
             eq(memoriesTable.platform, "document"),
-            arrayContains(memoriesTable.tags, [sourceTag])
-          )
+            arrayContains(memoriesTable.tags, [sourceTag]),
+          ),
         )
         .returning({ id: memoriesTable.id })
-
     } catch (memoryError) {
       // Continue with document deletion even if memory cleanup fails
     }

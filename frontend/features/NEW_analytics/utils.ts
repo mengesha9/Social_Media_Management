@@ -65,9 +65,7 @@ export const parseSupabasePayload = (payload: RealtimePayload) => {
     agentId: payload.new.agent_id,
     status: payload.new.status,
     rejectionReason: payload.new.rejection_reason || null,
-    postAt: payload.new.post_at
-      ? new Date(payload.new.post_at + "Z")
-      : null,
+    postAt: payload.new.post_at ? new Date(payload.new.post_at + "Z") : null,
     flaggedBy: payload.new.flagged_by,
     flagReason: payload.new.flag_reason || null,
     flaggedAt: payload.new.flagged_at ? new Date(payload.new.flagged_at + "Z") : null,

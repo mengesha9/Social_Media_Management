@@ -7,11 +7,7 @@ function Skeleton({
 }: React.HTMLAttributes<HTMLDivElement> & { mode?: "light" | "dark" }) {
   return (
     <div
-      className={cn(
-        "rounded-md",
-        mode === "dark" ? "bg-muted-less" : "bg-muted",
-        className
-      )}
+      className={cn("rounded-md", mode === "dark" ? "bg-muted-less" : "bg-muted", className)}
       {...props}
     />
   )

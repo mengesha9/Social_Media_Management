@@ -8,23 +8,20 @@ import logger from "@squib/logger"
  * @param trialAvailability - Whether the user should have trial availability
  * @returns Success status and updated user data
  */
-export async function updateUserTrialAvailability(
-  userId: string,
-  trialAvailability: boolean
-) {
+export async function updateUserTrialAvailability(userId: string, trialAvailability: boolean) {
   try {
     logger.info(`[Admin] Updating trial availability for user ${userId} to ${trialAvailability}`)
-    
+
     // Get current user state
     const currentUser = await db.query.usersTable.findFirst({
       where: eq(usersTable.id, userId),
     })
-    
+
     if (!currentUser) {
       logger.error(`[Admin] User ${userId} not found`)
       return { success: false, error: "User not found" }
     }
-    
+
     // Update trial availability
     const [updatedUser] = await db
       .update(usersTable)
@@ -37,19 +34,19 @@ export async function updateUserTrialAvailability(
         trialAvailability: usersTable.trialAvailability,
         hasUsedTrial: usersTable.hasUsedTrial,
       })
-    
+
     if (!updatedUser) {
       logger.error(`[Admin] Failed to update user ${userId}`)
       return { success: false, error: "Failed to update user" }
     }
-    
+
     logger.info(`[Admin] Successfully updated user ${userId}:`, {
       email: updatedUser.email,
       plan: updatedUser.plan,
       trialAvailability: updatedUser.trialAvailability,
       hasUsedTrial: updatedUser.hasUsedTrial,
     })
-    
+
     return { success: true, data: updatedUser }
   } catch (error) {
     logger.error(`[Admin] Error updating trial availability for user ${userId}:`, error)
@@ -60,24 +57,26 @@ export async function updateUserTrialAvailability(
 /**
  * Admin utility to grant promotional access to a user
  * Sets them to a plan without using their trial
- * @param userId - The user's ID  
+ * @param userId - The user's ID
  * @param plan - The plan to grant ("standard" | "pro")
  * @param durationDays - How many days of access to grant (optional)
  */
 export async function grantPromotionalAccess(
   userId: string,
   plan: "standard" | "pro",
-  durationDays?: number
+  durationDays?: number,
 ) {
   try {
-    logger.info(`[Admin] Granting ${plan} promotional access to user ${userId} for ${durationDays || 'unlimited'} days`)
-    
+    logger.info(
+      `[Admin] Granting ${plan} promotional access to user ${userId} for ${durationDays || "unlimited"} days`,
+    )
+
     const updateData: any = {
       plan,
       trialAvailability: false, // Disable trial since we're giving them promotional access
       billingInterval: "monthly",
     }
-    
+
     // Set appropriate limits based on plan
     if (plan === "standard") {
       updateData.agentLimit = 3
@@ -86,14 +85,14 @@ export async function grantPromotionalAccess(
       updateData.agentLimit = 10
       updateData.concurrentAgentLimit = 1
     }
-    
+
     // If duration is specified, set an end date
     if (durationDays) {
       const endDate = new Date()
       endDate.setDate(endDate.getDate() + durationDays)
       updateData.trialEndsAt = endDate // Reuse trial end date for promotional period
     }
-    
+
     const [updatedUser] = await db
       .update(usersTable)
       .set(updateData)
@@ -107,14 +106,14 @@ export async function grantPromotionalAccess(
         concurrentAgentLimit: usersTable.concurrentAgentLimit,
         trialEndsAt: usersTable.trialEndsAt,
       })
-    
+
     if (!updatedUser) {
       logger.error(`[Admin] Failed to grant promotional access to user ${userId}`)
       return { success: false, error: "Failed to update user" }
     }
-    
+
     logger.info(`[Admin] Successfully granted promotional access to user ${userId}:`, updatedUser)
-    
+
     return { success: true, data: updatedUser }
   } catch (error) {
     logger.error(`[Admin] Error granting promotional access to user ${userId}:`, error)
@@ -130,7 +129,7 @@ export async function grantPromotionalAccess(
 export async function endPromotionalAccess(userId: string) {
   try {
     logger.info(`[Admin] Ending promotional access for user ${userId}`)
-    
+
     const [updatedUser] = await db
       .update(usersTable)
       .set({
@@ -147,14 +146,14 @@ export async function endPromotionalAccess(userId: string) {
         plan: usersTable.plan,
         trialAvailability: usersTable.trialAvailability,
       })
-    
+
     if (!updatedUser) {
       logger.error(`[Admin] Failed to end promotional access for user ${userId}`)
       return { success: false, error: "Failed to update user" }
     }
-    
+
     logger.info(`[Admin] Successfully ended promotional access for user ${userId}:`, updatedUser)
-    
+
     return { success: true, data: updatedUser }
   } catch (error) {
     logger.error(`[Admin] Error ending promotional access for user ${userId}:`, error)

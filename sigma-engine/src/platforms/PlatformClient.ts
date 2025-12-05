@@ -1,4 +1,4 @@
- interface PlatformCredentials {
+interface PlatformCredentials {
   [key: string]: any
 }
 

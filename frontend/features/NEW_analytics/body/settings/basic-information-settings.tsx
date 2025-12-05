@@ -1,24 +1,15 @@
 "use client"
-import React, { useEffect, useState } from "react"
-import { useAgentAnalytics } from "../../analytics-provider"
-import { useForm } from "react-hook-form"
-import { researchBasicInformationSchema } from "@/schemas/onboarding/research-schemas"
-import { zodResolver } from "@hookform/resolvers/zod"
-import { z } from "zod"
+import { Button } from "@/components/ui/button"
 import {
   Form,
+  FormControl,
+  FormDescription,
   FormField,
   FormItem,
   FormLabel,
-  FormControl,
   FormMessage,
-  FormDescription,
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
-import { Button } from "@/components/ui/button"
-import updateBasicInformation from "@/mutations/agent/settings/updateBasicInformation"
-import { toast } from "@/utils/toast"
-import TextareaWithLimit from "@/components/ui/textarea-with-limit"
 import {
   Select,
   SelectContent,
@@ -26,9 +17,18 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { Building2Icon, UserIcon } from "lucide-react"
-import { InferSelectModel, onboardingTable } from "@squib/db"
+import TextareaWithLimit from "@/components/ui/textarea-with-limit"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
+import updateBasicInformation from "@/mutations/agent/settings/updateBasicInformation"
+import { researchBasicInformationSchema } from "@/schemas/onboarding/research-schemas"
+import { toast } from "@/utils/toast"
+import { zodResolver } from "@hookform/resolvers/zod"
+import { InferSelectModel, onboardingTable } from "@squib/db"
+import { Building2Icon, UserIcon } from "lucide-react"
+import { useEffect, useState } from "react"
+import { useForm } from "react-hook-form"
+import { z } from "zod"
+import { useAgentAnalytics } from "../../analytics-provider"
 
 type OnboardingData = InferSelectModel<typeof onboardingTable>
 
@@ -234,8 +234,8 @@ export const BasicInformationSettings = () => {
                               {isPersonal ? "you" : "your business"}.
                             </p>
                             <p className="text-xs">
-                              Keep it clear and focused - this helps your agent understand its
-                              core identity and purpose.
+                              Keep it clear and focused - this helps your agent understand its core
+                              identity and purpose.
                             </p>
                           </div>
                         </TooltipContent>
@@ -314,9 +314,8 @@ export const BasicInformationSettings = () => {
                             </p>
                             <p className="text-xs">
                               This helps your agent understand what{" "}
-                              {isPersonal ? "you" : "your business"} can offer to others and
-                              how to position {isPersonal ? "yourself" : "your business"} in
-                              conversations.
+                              {isPersonal ? "you" : "your business"} can offer to others and how to
+                              position {isPersonal ? "yourself" : "your business"} in conversations.
                             </p>
                           </div>
                         </TooltipContent>

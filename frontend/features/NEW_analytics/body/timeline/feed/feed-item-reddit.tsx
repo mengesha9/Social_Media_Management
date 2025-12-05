@@ -1,16 +1,10 @@
 import { useAgentAnalytics } from "@/features/NEW_analytics/analytics-provider"
-import {
-  actionsTable,
-  InferSelectModel,
-  type RedditActionData,
-  PostVariation,
-} from "@squib/db"
+import { actionsTable, InferSelectModel, PostVariation, type RedditActionData } from "@squib/db"
 import { motion } from "framer-motion"
+import FeedItemContentWithVariationsReddit from "./feed-item-content-with-variations-reddit"
 import FeedItemFooter from "./feed-item-footer"
 import { FeedItemHeader, FeedItemRejected, FeedItemScheduled } from "./feed-item-parts"
-import FeedItemContentWithVariationsReddit from "./feed-item-content-with-variations-reddit"
 import { FeedItemRedditFailed } from "./feed-item-reddit-failed"
-
 
 const getApprovedContent = (
   action: InferSelectModel<typeof actionsTable> & { data: RedditActionData },
@@ -21,7 +15,7 @@ const getApprovedContent = (
   }
 
   const actionData = action.data as any
-  
+
   // Extract content based on type and structure (support both old and new formats)
   let originalContent = ""
   if (actionData.type === "comment") {
@@ -53,7 +47,6 @@ const getApprovedContent = (
   return originalContent
 }
 
-
 interface FeedItemRedditProps {
   action: InferSelectModel<typeof actionsTable> & { data: RedditActionData; isNew?: boolean }
   isFocused?: boolean
@@ -76,40 +69,25 @@ export default function FeedItemReddit({
   const { agentData } = useAgentAnalytics()
 
   if (action.status === "rejected")
-    return (
-      <FeedItemRejected
-        rejectionReason={action.rejectionReason}
-      />
-    )
-  if (action.status === "scheduled")
-    return (
-      <FeedItemScheduled
-        action={action}
-      />
-    )
-  if (action.status === "failed")
-    return (
-      <FeedItemRedditFailed
-        action={action}
-      />
-    )
+    return <FeedItemRejected rejectionReason={action.rejectionReason} />
+  if (action.status === "scheduled") return <FeedItemScheduled action={action} />
+  if (action.status === "failed") return <FeedItemRedditFailed action={action} />
 
   // Extract content from various possible locations (support old and new structures)
   const extractContent = () => {
     const data = action.data as any
-    
+
     // Logging to debug content issues
 
-    
     if (data.type === "comment") {
       const raw = (data.content ?? data.responseContent) as any
       const content = typeof raw === "string" ? raw : raw?.text || ""
-      console.log('[Reddit] Comment content:', {
+      console.log("[Reddit] Comment content:", {
         actionId: action.id,
         hasContent: !!data.content,
         hasResponseContent: !!data.responseContent,
         contentLength: content.length,
-        extractedContent: content
+        extractedContent: content,
       })
       return content
     } else if (data.type === "post") {
@@ -123,7 +101,7 @@ export default function FeedItemReddit({
     <motion.div
       layout
       ref={(el) => registerRef?.(action.id, el)}
-      className={`relative flex flex-col gap-3 md:gap-4 ${isFocused ? "ring-2 ring-ring ring-offset-2" : ""}`}
+      className={`relative flex flex-col gap-3 md:gap-4 ${isFocused ? "ring-ring ring-2 ring-offset-2" : ""}`}
     >
       <div className="flex items-start justify-between gap-2">
         <FeedItemHeader agentName={agentData.name} action={action} />
@@ -131,9 +109,7 @@ export default function FeedItemReddit({
           agentName={agentData.name}
           action={action}
           content={
-            action.status === "approved"
-              ? getApprovedContent(action as any)
-              : extractContent()
+            action.status === "approved" ? getApprovedContent(action as any) : extractContent()
           }
           renderVariationsOnly={true}
         />
@@ -142,9 +118,7 @@ export default function FeedItemReddit({
         agentName={agentData.name}
         action={action}
         content={
-          action.status === "approved"
-            ? getApprovedContent(action as any)
-            : extractContent()
+          action.status === "approved" ? getApprovedContent(action as any) : extractContent()
         }
         renderContentOnly={true}
       />

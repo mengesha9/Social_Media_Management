@@ -1,20 +1,20 @@
 "use client"
 
-import { useAgentStatus, AgentStatus } from "@/context/agent-status/agent-status-provider"
+import { StatDisplay } from "@/components/ui/stat-display"
+import { AgentStatus, useAgentStatus } from "@/context/agent-status/agent-status-provider"
 import { ActionInfo } from "@/types/agent"
 import { UserInfo } from "@/types/user"
-import { CheckCircleIcon, ZapIcon, UsersIcon } from "lucide-react"
-import { StatDisplay } from "@/components/ui/stat-display"
-import { AgentProfileCard } from "./components/agent-profile-card"
-import { RecentActionsCard } from "./components/recent-actions-card"
-import { CalendarViewCard } from "./components/calendar-view-card"
+import { CheckCircleIcon, UsersIcon, ZapIcon } from "lucide-react"
+import { useCallback, useEffect, useMemo, useState } from "react"
 import { ActiveAgentsCard } from "./components/active-agents-card"
+import { AgentProfileCard } from "./components/agent-profile-card"
+import { CalendarViewCard } from "./components/calendar-view-card"
 import { OnboardingStepsCard } from "./components/onboarding-steps-card"
-import { useState, useCallback, useMemo, useEffect } from "react"
-import { 
-  AgentProfileCardSkeleton, 
-  RecentActionsCardSkeleton, 
-  CalendarViewCardSkeleton
+import { RecentActionsCard } from "./components/recent-actions-card"
+import {
+  AgentProfileCardSkeleton,
+  CalendarViewCardSkeleton,
+  RecentActionsCardSkeleton,
 } from "./components/skeleton-cards"
 
 interface OverviewDataViewInnerProps {
@@ -26,7 +26,18 @@ interface OverviewDataViewInnerProps {
     title: string
     startTime: Date
     endTime: Date
-    type: "post" | "reply" | "quote" | "repost" | "like" | "comment" | "upvote" | "downvote" | "sync" | "report" | "task"
+    type:
+      | "post"
+      | "reply"
+      | "quote"
+      | "repost"
+      | "like"
+      | "comment"
+      | "upvote"
+      | "downvote"
+      | "sync"
+      | "report"
+      | "task"
     agentId?: string
     platform?: "twitter" | "instagram" | "linkedin" | "reddit"
   }>
@@ -46,17 +57,15 @@ export const OverviewDataViewClient = ({
   children,
 }: OverviewDataViewInnerProps) => {
   const { agentStatus, handleStartAgent, handleStopAgent } = useAgentStatus()
-  
+
   // FIXED: Combined state to prevent race conditions
   const [agentNavigation, setAgentNavigation] = useState<AgentNavigationState>({
     currentIndex: 0,
-    currentAgentId: null
+    currentAgentId: null,
   })
-  
+
   // Check if we're in the initial loading state
   const isInitialLoading = agentStatus === null
-  
-
 
   // Sort agents by status hierarchy: running → stopped → draft
   const sortedAgents = useMemo(() => {
@@ -98,7 +107,7 @@ export const OverviewDataViewClient = ({
     if (allAgents.length > 0 && agentNavigation.currentAgentId === null) {
       setAgentNavigation({
         currentIndex: 0,
-        currentAgentId: allAgents[0].id
+        currentAgentId: allAgents[0].id,
       })
     }
   }, [allAgents, agentNavigation.currentAgentId])
@@ -106,11 +115,11 @@ export const OverviewDataViewClient = ({
   // FIXED: Sync currentAgentIndex with currentAgentId when array changes (atomic updates)
   useEffect(() => {
     if (agentNavigation.currentAgentId && allAgents.length > 0) {
-      const newIndex = allAgents.findIndex(agent => agent.id === agentNavigation.currentAgentId)
+      const newIndex = allAgents.findIndex((agent) => agent.id === agentNavigation.currentAgentId)
       if (newIndex !== -1 && newIndex !== agentNavigation.currentIndex) {
-        setAgentNavigation(prev => ({
+        setAgentNavigation((prev) => ({
           ...prev,
-          currentIndex: newIndex
+          currentIndex: newIndex,
         }))
       }
     }
@@ -121,7 +130,8 @@ export const OverviewDataViewClient = ({
     (action) => action.status === "approved",
   ).length
   const totalActions = recentActions.thisPeriod.length
-  const runningAgentsCount = agentStatus?.filter((agent: AgentStatus) => agent.status === "running").length || 0
+  const runningAgentsCount =
+    agentStatus?.filter((agent: AgentStatus) => agent.status === "running").length || 0
 
   // Get current agent from all agents (including drafts)
   const currentAgent = allAgents[agentNavigation.currentIndex]
@@ -140,11 +150,11 @@ export const OverviewDataViewClient = ({
   const handlePreviousAgent = useCallback(() => {
     const newIndex = Math.max(0, agentNavigation.currentIndex - 1)
     const newAgent = allAgents[newIndex]
-    
+
     if (newAgent) {
       setAgentNavigation({
         currentIndex: newIndex,
-        currentAgentId: newAgent.id
+        currentAgentId: newAgent.id,
       })
     }
   }, [agentNavigation.currentIndex, allAgents])
@@ -152,17 +162,14 @@ export const OverviewDataViewClient = ({
   const handleNextAgent = useCallback(() => {
     const newIndex = Math.min(allAgents.length - 1, agentNavigation.currentIndex + 1)
     const newAgent = allAgents[newIndex]
-    
+
     if (newAgent) {
       setAgentNavigation({
         currentIndex: newIndex,
-        currentAgentId: newAgent.id
+        currentAgentId: newAgent.id,
       })
     }
   }, [agentNavigation.currentIndex, allAgents])
-
-
-
 
   return (
     <div className="space-y-4">
@@ -172,35 +179,35 @@ export const OverviewDataViewClient = ({
             <>
               {!currentAgent ? (
                 // No agents - show full onboarding component
-                <OnboardingStepsCard 
-                  agent={currentAgent} 
+                <OnboardingStepsCard
+                  agent={currentAgent}
                   onStartAgent={undefined}
                   emailVerified={user.emailVerified}
                   compact={false}
                   agentStatus={currentAgentStatus}
                   userPlan={user.plan}
+                  user={user}
                 />
               ) : (
                 // Has agent but not deployed - show compact version with build button
                 <div className="relative">
                   {/* Complete onboarding message and Agent Limit Button */}
                   <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                    <span className="text-xs text-muted-foreground">
+                    <span className="text-muted-foreground text-xs">
                       Complete onboarding to deploy your agent
                     </span>
-                    <div className="flex justify-end">
-                      {children && children}
-                    </div>
+                    <div className="flex justify-end">{children && children}</div>
                   </div>
                   {/* Onboarding Steps */}
                   <div className="w-full">
-                    <OnboardingStepsCard 
-                      agent={currentAgent} 
+                    <OnboardingStepsCard
+                      agent={currentAgent}
                       onStartAgent={() => handleStartAgent(currentAgent.id)}
                       emailVerified={user.emailVerified}
                       compact={true}
                       agentStatus={currentAgentStatus}
                       userPlan={user.plan}
+                      user={user}
                     />
                   </div>
                 </div>
@@ -217,7 +224,11 @@ export const OverviewDataViewClient = ({
 
                   {/* Stats Section - Desktop */}
                   <div className="hidden items-center gap-6 md:flex">
-                    <StatDisplay icon={UsersIcon} label={totalAgents === 1 ? "Agent" : "Agents"} value={totalAgents} />
+                    <StatDisplay
+                      icon={UsersIcon}
+                      label={totalAgents === 1 ? "Agent" : "Agents"}
+                      value={totalAgents}
+                    />
 
                     <StatDisplay icon={CheckCircleIcon} label="Approved" value={approvedActions} />
 
@@ -228,7 +239,11 @@ export const OverviewDataViewClient = ({
 
               {/* Stats Section - Mobile */}
               <div className="flex items-center justify-around gap-2 border-b pb-2 md:hidden">
-                <StatDisplay icon={UsersIcon} label={totalAgents === 1 ? "Agent" : "Agents"} value={totalAgents} />
+                <StatDisplay
+                  icon={UsersIcon}
+                  label={totalAgents === 1 ? "Agent" : "Agents"}
+                  value={totalAgents}
+                />
 
                 <StatDisplay icon={CheckCircleIcon} label="Approved" value={approvedActions} />
 
@@ -273,8 +288,7 @@ export const OverviewDataViewClient = ({
               />
             </div>
           ) : (
-            <div className="text-center text-muted-foreground">
-            </div>
+            <div className="text-muted-foreground text-center"></div>
           )}
         </div>
       </div>

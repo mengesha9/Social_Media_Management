@@ -1,24 +1,18 @@
-import logger from "@squib/logger"
 import {
-  db,
-  eq,
-  leadsTable,
-  leadEnrichmentJobsTable,
-  charactersTable,
-  agentsTable,
-  memoriesTable,
   actionsTable,
   and,
+  charactersTable,
+  db,
+  eq,
+  leadEnrichmentJobsTable,
+  leadsTable,
+  memoriesTable,
 } from "@squib/db"
-import { TwitterScrapingFetchClient, ScrapeResult } from "./twitter-fetch"
-import { CharacterFile } from "./client"
-import generateTopics from "./generateProperties/topic"
-import generateBio from "./generateProperties/bio"
-import generateStyle from "./generateProperties/style"
-import generateSystem from "./generateProperties/system"
 import callLLM from "@squib/llm"
+import logger from "@squib/logger"
 import { z } from "zod"
 import { MemoryAdapter } from "../memory/MemoryAdapter"
+import { ScrapeResult, TwitterScrapingFetchClient } from "./twitter-fetch"
 
 // Lighter version of CharacterFile for leads
 export type LeadCharacterFile = {
@@ -56,8 +50,12 @@ type ProgressData = {
 
 // Conversation starter generation schema
 const conversationStarterSchema = z.object({
-  starters: z.array(z.string()).describe("Natural conversation starters based on the lead's interests and recent activity"),
-  insights: z.array(z.string()).describe("Key insights about the lead that could inform conversations")
+  starters: z
+    .array(z.string())
+    .describe("Natural conversation starters based on the lead's interests and recent activity"),
+  insights: z
+    .array(z.string())
+    .describe("Key insights about the lead that could inform conversations"),
 })
 
 export class LeadEnrichmentService {
@@ -72,7 +70,7 @@ export class LeadEnrichmentService {
   async enrichLead(
     twitterUsername: string,
     agentId: string,
-    leadSource: "like" | "reply" | "quote" | "mention" | "timeline" = "timeline"
+    leadSource: "like" | "reply" | "quote" | "mention" | "timeline" = "timeline",
   ): Promise<LeadEnrichmentResult> {
     let leadId: string
     let jobId: string
@@ -84,8 +82,8 @@ export class LeadEnrichmentService {
       const existingLead = await db.query.leadsTable.findFirst({
         where: and(
           eq(leadsTable.agentId, agentId),
-          eq(leadsTable.twitterUsername, twitterUsername)
-        )
+          eq(leadsTable.twitterUsername, twitterUsername),
+        ),
       })
 
       if (existingLead) {
@@ -150,7 +148,7 @@ export class LeadEnrichmentService {
         true,
         async (progress) => {
           await this.updateJobProgress(jobId, "scraping", progress)
-        }
+        },
       )
 
       if (!scrapingResults || !scrapingResults.tweets || scrapingResults.tweets.length === 0) {
@@ -177,24 +175,24 @@ export class LeadEnrichmentService {
               replies: firstTweet.replyCount,
               views: firstTweet.viewCount,
               timestamp: firstTweet.postedAt,
-            }
-          }
+            },
+          },
         })
         .where(eq(leadsTable.id, leadId))
 
       await this.updateJobProgress(jobId, "analyzing", 1)
       await this.updateJobProgress(jobId, "generating", 0.1)
 
-      // 8. Generate authentic lead character file  
+      // 8. Generate authentic lead character file
       const leadCharacter = await this.generateLeadCharacter([scrapingResults], twitterUsername)
-      
+
       await this.updateJobProgress(jobId, "generating", 0.8)
       await this.updateJobProgress(jobId, "starters", 0.1)
 
       // 9. Generate authentic conversation starters
       const conversationData = await this.generateConversationStarters(
         leadCharacter,
-        scrapingResults
+        scrapingResults,
       )
 
       leadCharacter.conversationStarters = conversationData.starters
@@ -281,7 +279,6 @@ export class LeadEnrichmentService {
         characterId: characterRow.id,
         enrichmentData,
       }
-
     } catch (error) {
       logger.error(`[LeadEnrichmentService] Failed to enrich lead @${twitterUsername}:`, error)
 
@@ -320,7 +317,7 @@ export class LeadEnrichmentService {
 
   private async generateLeadCharacter(
     scrapingResults: ScrapeResult[],
-    username: string
+    username: string,
   ): Promise<LeadCharacterFile> {
     const firstResult = scrapingResults[0]
     if (!firstResult) {
@@ -353,18 +350,36 @@ export class LeadEnrichmentService {
   }> {
     const recentTweets = scrapingResult.tweets
       .slice(0, 20)
-      .map(t => t.fullText)
+      .map((t) => t.fullText)
       .join("\n")
 
     const bio = scrapingResult.bio || ""
 
     const profileExtractionSchema = z.object({
-      actualBio: z.string().describe("Their actual bio/description as stated, not a generic interpretation"),
-      actualInterests: z.array(z.string()).describe("Specific topics they actually discuss - can be ANY industry (e.g., 'sustainable fashion', 'indie music production', 'urban gardening', 'financial planning')"),
-      communicationStyle: z.array(z.string()).describe("How they actually write (e.g., 'uses industry jargon', 'casual abbreviations', 'emoji heavy', 'formal tone', 'storytelling approach')"),
-      conversationalTones: z.array(z.string()).describe("Their speaking patterns (e.g., 'direct and concise', 'passionate about their field', 'skeptical of trends', 'optimistic', 'analytical')"),
-      keyProjects: z.array(z.string()).describe("Specific projects, companies, initiatives, or work they mention - ANY industry"),
-      personalityTraits: z.array(z.string()).describe("Personality traits evident from their content")
+      actualBio: z
+        .string()
+        .describe("Their actual bio/description as stated, not a generic interpretation"),
+      actualInterests: z
+        .array(z.string())
+        .describe(
+          "Specific topics they actually discuss - can be ANY industry (e.g., 'sustainable fashion', 'indie music production', 'urban gardening', 'financial planning')",
+        ),
+      communicationStyle: z
+        .array(z.string())
+        .describe(
+          "How they actually write (e.g., 'uses industry jargon', 'casual abbreviations', 'emoji heavy', 'formal tone', 'storytelling approach')",
+        ),
+      conversationalTones: z
+        .array(z.string())
+        .describe(
+          "Their speaking patterns (e.g., 'direct and concise', 'passionate about their field', 'skeptical of trends', 'optimistic', 'analytical')",
+        ),
+      keyProjects: z
+        .array(z.string())
+        .describe("Specific projects, companies, initiatives, or work they mention - ANY industry"),
+      personalityTraits: z
+        .array(z.string())
+        .describe("Personality traits evident from their content"),
     })
 
     const prompt = `Analyze this real person's Twitter profile and extract AUTHENTIC details (not generic interpretations):
@@ -401,14 +416,14 @@ Be specific and authentic - capture their actual interests regardless of industr
           communicationStyle: ["Conversational", "Professional"],
           conversationalTones: ["Direct", "Informative"],
           keyProjects: [],
-          personalityTraits: ["Engaged", "Thoughtful"]
+          personalityTraits: ["Engaged", "Thoughtful"],
         }
       }
 
       logger.info(`[LeadEnrichment] Extracted authentic profile for @${scrapingResult.username}:`, {
         bio: response.actualBio.substring(0, 100),
         interestCount: response.actualInterests.length,
-        projectCount: response.keyProjects.length
+        projectCount: response.keyProjects.length,
       })
 
       return response
@@ -420,7 +435,7 @@ Be specific and authentic - capture their actual interests regardless of industr
         communicationStyle: ["Casual"],
         conversationalTones: ["Direct"],
         keyProjects: [],
-        personalityTraits: ["Professional"]
+        personalityTraits: ["Professional"],
       }
     }
   }
@@ -434,25 +449,26 @@ Be specific and authentic - capture their actual interests regardless of industr
       keyProjects: string[]
       personalityTraits: string[]
     },
-    scrapingResult: ScrapeResult
+    scrapingResult: ScrapeResult,
   ): string {
     // Create a natural summary from the authentic profile data
-    const interests = profileAnalysis.actualInterests.slice(0, 3).join(', ')
-    const projects = profileAnalysis.keyProjects.length > 0 
-      ? ` Currently involved with ${profileAnalysis.keyProjects.slice(0, 2).join(' and ')}.`
-      : ''
-    const style = profileAnalysis.personalityTraits.slice(0, 2).join(' and ').toLowerCase()
-    
+    const interests = profileAnalysis.actualInterests.slice(0, 3).join(", ")
+    const projects =
+      profileAnalysis.keyProjects.length > 0
+        ? ` Currently involved with ${profileAnalysis.keyProjects.slice(0, 2).join(" and ")}.`
+        : ""
+    const style = profileAnalysis.personalityTraits.slice(0, 2).join(" and ").toLowerCase()
+
     return `${profileAnalysis.actualBio} Passionate about ${interests}.${projects} Known for being ${style} in their communications.`
   }
 
   private async generateConversationStarters(
     character: LeadCharacterFile,
-    scrapingResults: ScrapeResult
+    scrapingResults: ScrapeResult,
   ): Promise<{ starters: string[]; insights: string[] }> {
     const recentTweets = scrapingResults.tweets
       .slice(0, 15)
-      .map(t => `"${t.fullText}" (${t.likeCount || 0} likes, ${t.retweetCount || 0} retweets)`)
+      .map((t) => `"${t.fullText}" (${t.likeCount || 0} likes, ${t.retweetCount || 0} retweets)`)
       .join("\n")
 
     const bio = scrapingResults.bio || ""
@@ -519,10 +535,11 @@ Be authentic and specific - avoid generic tech industry conversation starters.`
     if (tweets.length === 0) return 0
 
     const totalEngagement = tweets.reduce(
-      (sum, tweet) => sum + (tweet.likeCount || 0) + (tweet.retweetCount || 0) + (tweet.replyCount || 0),
-      0
+      (sum, tweet) =>
+        sum + (tweet.likeCount || 0) + (tweet.retweetCount || 0) + (tweet.replyCount || 0),
+      0,
     )
-    
+
     // Since we don't have follower count in DatabaseTweet, return raw engagement
     return totalEngagement / tweets.length
   }
@@ -531,21 +548,21 @@ Be authentic and specific - avoid generic tech industry conversation starters.`
     jobId: string,
     stepName: string,
     progress: number,
-    error?: string
+    error?: string,
   ): Promise<void> {
     try {
       const job = await db.query.leadEnrichmentJobsTable.findFirst({
-        where: eq(leadEnrichmentJobsTable.id, jobId)
+        where: eq(leadEnrichmentJobsTable.id, jobId),
       })
 
       if (!job || !job.progressData) return
 
-      const updatedProgress = (job.progressData as ProgressData).map(step => {
+      const updatedProgress = (job.progressData as ProgressData).map((step) => {
         if (step.name === stepName) {
           return {
             ...step,
             progress: Math.min(1, Math.max(0, progress)),
-            ...(error && { error })
+            ...(error && { error }),
           }
         }
         return step
@@ -558,7 +575,6 @@ Be authentic and specific - avoid generic tech industry conversation starters.`
           updatedAt: new Date(),
         })
         .where(eq(leadEnrichmentJobsTable.id, jobId))
-
     } catch (error) {
       logger.error(`[LeadEnrichmentService] Failed to update progress:`, error)
     }
@@ -585,21 +601,20 @@ Be authentic and specific - avoid generic tech industry conversation starters.`
   }
 
   // Extract leads from agent's action history
-  async extractLeadsFromActions(agentId: string): Promise<{
-    username: string;
-    userId: string;
-    source: "like" | "reply" | "quote";
-    lastInteraction: Date;
-    profileData: any;
-  }[]> {
+  async extractLeadsFromActions(agentId: string): Promise<
+    {
+      username: string
+      userId: string
+      source: "like" | "reply" | "quote"
+      lastInteraction: Date
+      profileData: any
+    }[]
+  > {
     // Query both memories AND actions for interactions with target users
     const [memoryInteractions, actionInteractions] = await Promise.all([
       // Check memories table
       db.query.memoriesTable.findMany({
-        where: and(
-          eq(memoriesTable.agentId, agentId),
-          eq(memoriesTable.platform, "twitter"),
-        ),
+        where: and(eq(memoriesTable.agentId, agentId), eq(memoriesTable.platform, "twitter")),
         orderBy: (table, { desc }) => [desc(table.createdAt)],
         limit: 500,
       }),
@@ -612,7 +627,7 @@ Be authentic and specific - avoid generic tech industry conversation starters.`
     ])
 
     const userMap = new Map()
-    
+
     // Process memory interactions
     for (const memory of memoryInteractions) {
       if (!memory.targetUserId || !memory.content) continue
@@ -627,15 +642,15 @@ Be authentic and specific - avoid generic tech industry conversation starters.`
       if (!userMap.has(userId)) {
         // Map memory actions to valid lead source values
         const sourceMap: Record<string, "like" | "reply" | "quote" | "mention" | "timeline"> = {
-          "like": "like",
-          "reply": "reply", 
-          "quote": "quote",
-          "fetch": "timeline", // Map fetch action to timeline
-          "mention": "mention"
+          like: "like",
+          reply: "reply",
+          quote: "quote",
+          fetch: "timeline", // Map fetch action to timeline
+          mention: "mention",
         }
-        
+
         const leadSource = sourceMap[memory.action] || "timeline"
-        
+
         userMap.set(userId, {
           username,
           userId,
@@ -643,30 +658,30 @@ Be authentic and specific - avoid generic tech industry conversation starters.`
           lastInteraction: memory.createdAt,
           profileData: {
             content: memory.content,
-          }
+          },
         })
       }
     }
 
     // Process action interactions (quotes, replies, likes)
     for (const action of actionInteractions) {
-      if (!action.data || typeof action.data !== 'object') continue
+      if (!action.data || typeof action.data !== "object") continue
 
       const actionData = action.data as any
-      
+
       // Handle different action types
       let username: string | null = null
       let userId: string | null = null
-      
-      if (action.type === 'quote' && actionData.quote) {
+
+      if (action.type === "quote" && actionData.quote) {
         // Extract from quoted tweet
         username = actionData.quote.username
         userId = actionData.quote.userId || actionData.quote.authorId
-      } else if (action.type === 'reply' && actionData.tweet) {
+      } else if (action.type === "reply" && actionData.tweet) {
         // Extract from reply target
         username = actionData.tweet.username
         userId = actionData.tweet.userId || actionData.tweet.authorId
-      } else if (action.type === 'like' && actionData.tweet) {
+      } else if (action.type === "like" && actionData.tweet) {
         // Extract from liked tweet
         username = actionData.tweet.username
         userId = actionData.tweet.userId || actionData.tweet.authorId
@@ -674,36 +689,40 @@ Be authentic and specific - avoid generic tech industry conversation starters.`
 
       if (username && userId && !userMap.has(userId)) {
         userMap.set(userId, {
-          username: username.replace('@', ''), // Remove @ if present
+          username: username.replace("@", ""), // Remove @ if present
           userId,
           source: action.type as "like" | "reply" | "quote",
           lastInteraction: action.createdAt,
           profileData: {
             actionData: actionData,
             actionType: action.type,
-          }
+          },
         })
       }
     }
 
-    logger.info(`[LEADS] Extracted ${userMap.size} unique leads from ${memoryInteractions.length} memories and ${actionInteractions.length} actions for agent ${agentId}`)
-    
+    logger.info(
+      `[LEADS] Extracted ${userMap.size} unique leads from ${memoryInteractions.length} memories and ${actionInteractions.length} actions for agent ${agentId}`,
+    )
+
     return Array.from(userMap.values())
   }
 
   // Create searchable memories from lead's tweets
   private async createTweetMemories(
-    scrapingResults: ScrapeResult, 
-    agentId: string, 
-    leadId: string, 
-    username: string
+    scrapingResults: ScrapeResult,
+    agentId: string,
+    leadId: string,
+    username: string,
   ): Promise<void> {
-    logger.info(`[LeadEnrichmentService] Creating ${scrapingResults.tweets.length} tweet memories for @${username}`)
+    logger.info(
+      `[LeadEnrichmentService] Creating ${scrapingResults.tweets.length} tweet memories for @${username}`,
+    )
 
     // Process tweets in batches to avoid overwhelming the system
     const batchSize = 10
     const tweets = scrapingResults.tweets
-    
+
     for (let i = 0; i < tweets.length; i += batchSize) {
       const batch = tweets.slice(i, i + batchSize)
       const batchPromises = batch.map(async (tweet) => {
@@ -711,25 +730,24 @@ Be authentic and specific - avoid generic tech industry conversation starters.`
           // Sanitize tweet content for embedding API
           const sanitizedTweet = this.sanitizeTweetContent(tweet.fullText)
           if (!sanitizedTweet.trim() || sanitizedTweet === "Tweet content could not be processed") {
-            logger.warn(`[LeadEnrichmentService] Skipping problematic tweet ${tweet.id}: "${tweet.fullText?.substring(0, 100)}..."`)
+            logger.warn(
+              `[LeadEnrichmentService] Skipping problematic tweet ${tweet.id}: "${tweet.fullText?.substring(0, 100)}..."`,
+            )
             return
           }
 
           // Create rich content for embedding including engagement metrics
           const content = `@${username}: ${sanitizedTweet}
 [${tweet.likeCount || 0} likes, ${tweet.retweetCount || 0} retweets, ${tweet.replyCount || 0} replies]
-Posted: ${tweet.postedAt ? new Date(tweet.postedAt).toLocaleDateString() : 'Unknown'}`
+Posted: ${tweet.postedAt ? new Date(tweet.postedAt).toLocaleDateString() : "Unknown"}`
 
           // Log content that will be sent to embedding API for debugging
-          logger.debug(`[LeadEnrichmentService] Processing tweet ${tweet.id}: "${sanitizedTweet.substring(0, 50)}..."`)
+          logger.debug(
+            `[LeadEnrichmentService] Processing tweet ${tweet.id}: "${sanitizedTweet.substring(0, 50)}..."`,
+          )
 
           // Create tags for categorization
-          const tags = [
-            "lead_tweet",
-            `lead_${leadId}`,
-            `@${username}`,
-            "twitter"
-          ]
+          const tags = ["lead_tweet", `lead_${leadId}`, `@${username}`, "twitter"]
 
           await this.memoryAdapter.createMemory({
             agentId,
@@ -747,15 +765,18 @@ Posted: ${tweet.postedAt ? new Date(tweet.postedAt).toLocaleDateString() : 'Unkn
             tags,
           })
         } catch (error) {
-          logger.error(`[LeadEnrichmentService] Failed to create memory for tweet ${tweet.id}:`, error)
+          logger.error(
+            `[LeadEnrichmentService] Failed to create memory for tweet ${tweet.id}:`,
+            error,
+          )
         }
       })
 
       await Promise.all(batchPromises)
-      
+
       // Small delay between batches to be gentle on the system
       if (i + batchSize < tweets.length) {
-        await new Promise(resolve => setTimeout(resolve, 100))
+        await new Promise((resolve) => setTimeout(resolve, 100))
       }
     }
 
@@ -771,13 +792,13 @@ Posted: ${tweet.postedAt ? new Date(tweet.postedAt).toLocaleDateString() : 'Unkn
 
     const cleaned = tweetText
       // Basic cleanup
-      .replace(/\s+/g, ' ')
+      .replace(/\s+/g, " ")
       .trim()
       // Remove control characters that could cause issues
-      .replace(/[\x00-\x1F\x7F-\x9F]/g, '')
-      // The embedding service will handle URL/mention replacement and token limits
-      // So we just need basic sanitization here
-    
+      .replace(/[\x00-\x1F\x7F-\x9F]/g, "")
+    // The embedding service will handle URL/mention replacement and token limits
+    // So we just need basic sanitization here
+
     // Return cleaned text or fallback
     return cleaned || "Tweet content could not be processed"
   }

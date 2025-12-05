@@ -32,35 +32,35 @@ export const renewUserPlan = async () => {
 
     // Find subscription that's either active, trialing, or set to cancel at period end
     const subscription = allSubscriptions.data.find(
-      sub => (sub.status === "active" || sub.status === "trialing") || 
-             (sub.cancel_at_period_end && sub.status !== "incomplete" && sub.status !== "incomplete_expired")
+      (sub) =>
+        sub.status === "active" ||
+        sub.status === "trialing" ||
+        (sub.cancel_at_period_end &&
+          sub.status !== "incomplete" &&
+          sub.status !== "incomplete_expired"),
     )
 
     if (!subscription) {
       return { error: "No subscription found to renew." }
     }
 
-    const renewedSubscription = await stripe.subscriptions.update(
-      subscription.id,
-      {
-        cancel_at_period_end: false,
-      }
-    )
+    const renewedSubscription = await stripe.subscriptions.update(subscription.id, {
+      cancel_at_period_end: false,
+    })
 
     // Return only serializable data
-    return { 
+    return {
       data: {
         id: renewedSubscription.id,
         status: renewedSubscription.status,
         cancelAtPeriodEnd: renewedSubscription.cancel_at_period_end,
         currentPeriodEnd: renewedSubscription.current_period_end,
-      }, 
-      error: null 
+      },
+      error: null,
     }
   } catch (error) {
     return {
-      error:
-        "Failed to renew subscription. Please try again or contact support.",
+      error: "Failed to renew subscription. Please try again or contact support.",
     }
   }
 }

@@ -93,4 +93,4 @@ const decryptPassword = (password: string) => {
   }
 }
 
-export { encryptToken, decryptToken, encryptPassword, decryptPassword }
+export { decryptPassword, decryptToken, encryptPassword, encryptToken }

@@ -1,7 +1,7 @@
-import { getUserInfo } from "@/fetches/user/getUserInfo"
-import CredentialsSettings from "./credentials-settings"
 import { Separator } from "@/components/ui/separator"
+import { getUserInfo } from "@/fetches/user/getUserInfo"
 import ClearPlatforms from "./clear-platforms"
+import CredentialsSettings from "./credentials-settings"
 
 export default async function PlatformsSettingsWrapper() {
   const { data, error } = await getUserInfo({ withCredentials: true, withAgents: true })

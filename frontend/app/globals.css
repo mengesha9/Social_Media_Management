@@ -45,7 +45,8 @@ input:-webkit-autofill ~ button {
 } */
 
 /* Hide scrollbars while maintaining scroll functionality */
-html, body {
+html,
+body {
   scrollbar-width: none; /* Firefox */
   -ms-overflow-style: none; /* Internet Explorer 10+ */
   /* overflow-x: hidden; */
@@ -62,9 +63,11 @@ body::-webkit-scrollbar,
 }
 
 /* Hide scrollbar for IE, Edge and Firefox */
-html, body, * {
-  -ms-overflow-style: none !important;  /* IE and Edge */
-  scrollbar-width: none !important;  /* Firefox */
+html,
+body,
+* {
+  -ms-overflow-style: none !important; /* IE and Edge */
+  scrollbar-width: none !important; /* Firefox */
 }
 
 /* Ensure smooth scrolling */

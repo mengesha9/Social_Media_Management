@@ -1,19 +1,17 @@
-import React, { useEffect } from "react"
-import { UseFormReturn } from "react-hook-form"
+import FilePreview from "@/components/custom/file-preview"
+import { FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form"
+import deleteOnboardingFile from "@/mutations/onboarding/deleteOnboardingFile"
 import {
   ACCEPTED_FILE_TYPES,
   MAX_FILE_COUNT,
   MAX_FILE_SIZE,
   researchReferencesSchema,
 } from "@/schemas/onboarding/research-schemas"
-import { z } from "zod"
 import { toast } from "@/utils/toast"
 import { FileRejection, useDropzone } from "react-dropzone"
-import { FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form"
-import FilePreview from "@/components/custom/file-preview"
+import { UseFormReturn } from "react-hook-form"
+import { z } from "zod"
 import { useResearch } from "../research-provider"
-import deleteOnboardingFile from "@/mutations/onboarding/deleteOnboardingFile"
-import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from "@/components/ui/tooltip"
 
 interface ResearchFileUploadProps {
   form: UseFormReturn<z.infer<typeof researchReferencesSchema>>
@@ -97,7 +95,7 @@ export default function ResearchFileUpload({ form }: ResearchFileUploadProps) {
       })
     }
     const errorCountSum = Object.values(errorCounts).reduce((acc, curr) => acc + curr, 0)
-    
+
     // Handle duplicates separately with a warning toast
     if (errorCounts["duplicates"] > 0) {
       toast({
@@ -105,12 +103,13 @@ export default function ResearchFileUpload({ form }: ResearchFileUploadProps) {
         variant: "warning",
         description: (
           <span className="text-xs">
-            {errorCounts["duplicates"]} file{errorCounts["duplicates"] === 1 ? " was" : "s were"} already uploaded and {errorCounts["duplicates"] === 1 ? "has" : "have"} been skipped.
+            {errorCounts["duplicates"]} file{errorCounts["duplicates"] === 1 ? " was" : "s were"}{" "}
+            already uploaded and {errorCounts["duplicates"] === 1 ? "has" : "have"} been skipped.
           </span>
         ),
       })
     }
-    
+
     // Handle other errors with destructive toast (excluding duplicates)
     const otherErrorCount = errorCountSum - errorCounts["duplicates"]
     if (otherErrorCount > 0) {
@@ -187,7 +186,7 @@ export default function ResearchFileUpload({ form }: ResearchFileUploadProps) {
         name="referenceFiles"
         render={() => (
           <FormItem>
-            <FormLabel className="flex items-start md:min-h-[2rem] sm:min-h-[2rem]">
+            <FormLabel className="flex items-start sm:min-h-[2rem] md:min-h-[2rem]">
               Upload any files that you want your Persona to know about.
             </FormLabel>
             <FormControl>

@@ -1,6 +1,8 @@
 "use client"
 
-import React, { useState, useEffect, useCallback } from "react"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import {
   Table,
   TableBody,
@@ -9,23 +11,9 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip"
-import {
-  ChevronLeft,
-  ChevronRight,
-  Loader2,
-  Info,
-  User,
-  Mail,
-} from "lucide-react"
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
+import { ChevronLeft, ChevronRight, Info, Loader2, Mail, User } from "lucide-react"
+import { useCallback, useEffect, useState } from "react"
 
 interface Customer {
   id: string
@@ -52,7 +40,17 @@ interface CustomerSegmentProps {
   title: string
   description: string
   tooltip: string
-  segment: "active" | "churned" | "paused" | "historical" | "lost" | "free" | "pro" | "trial" | "standard" | "running"
+  segment:
+    | "active"
+    | "churned"
+    | "paused"
+    | "historical"
+    | "lost"
+    | "free"
+    | "pro"
+    | "trial"
+    | "standard"
+    | "running"
   badgeColor: string
   statusLabel: string
   additionalColumns?: AdditionalColumn[]
@@ -105,9 +103,9 @@ export function CustomerSegment({
   const totalPages = Math.ceil(total / limit)
 
   return (
-    <Card className="w-full min-h-[400px] sm:min-h-[450px] lg:h-[500px] flex flex-col">
-      <CardHeader className="pb-4 flex-shrink-0">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+    <Card className="flex min-h-[400px] w-full flex-col sm:min-h-[450px] lg:h-[500px]">
+      <CardHeader className="flex-shrink-0 pb-4">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div className="space-y-1">
             <CardTitle className="text-base sm:text-lg">{title}</CardTitle>
             <CardDescription className="text-xs sm:text-sm">{description}</CardDescription>
@@ -126,26 +124,26 @@ export function CustomerSegment({
           </TooltipProvider>
         </div>
       </CardHeader>
-      <CardContent className="flex-1 flex flex-col min-h-0">
-        <div className="flex flex-col h-full space-y-4">
-          <div className="flex items-center justify-between flex-shrink-0">
-            <p className="text-sm text-muted-foreground">
-              {total} {total === 1 ? 'user' : 'users'} total
+      <CardContent className="flex min-h-0 flex-1 flex-col">
+        <div className="flex h-full flex-col space-y-4">
+          <div className="flex flex-shrink-0 items-center justify-between">
+            <p className="text-muted-foreground text-sm">
+              {total} {total === 1 ? "user" : "users"} total
             </p>
           </div>
 
-          <div className="rounded-md border relative overflow-hidden flex-1 min-h-0">
+          <div className="relative min-h-0 flex-1 overflow-hidden rounded-md border">
             {loading && (
-              <div className="absolute inset-0 bg-background/80 backdrop-blur-sm z-10 flex items-center justify-center">
+              <div className="bg-background/80 absolute inset-0 z-10 flex items-center justify-center backdrop-blur-sm">
                 <Loader2 className="h-6 w-6 animate-spin" />
               </div>
             )}
-            <div className="overflow-auto h-full">
+            <div className="h-full overflow-auto">
               <Table>
-                <TableHeader className="sticky top-0 bg-background">
+                <TableHeader className="bg-background sticky top-0">
                   <TableRow>
                     <TableHead className="text-xs sm:text-sm">Name</TableHead>
-                    <TableHead className="text-xs sm:text-sm hidden sm:table-cell">Email</TableHead>
+                    <TableHead className="hidden text-xs sm:table-cell sm:text-sm">Email</TableHead>
                     {additionalColumns.map((column) => (
                       <TableHead key={column.key} className="text-xs sm:text-sm">
                         {column.label}
@@ -157,7 +155,10 @@ export function CustomerSegment({
                 <TableBody>
                   {customers.length === 0 && !loading ? (
                     <TableRow>
-                      <TableCell colSpan={3 + additionalColumns.length} className="text-center py-8 text-muted-foreground">
+                      <TableCell
+                        colSpan={3 + additionalColumns.length}
+                        className="text-muted-foreground py-8 text-center"
+                      >
                         No customers found
                       </TableCell>
                     </TableRow>
@@ -165,38 +166,47 @@ export function CustomerSegment({
                     customers.map((customer) => (
                       <TableRow key={customer.id}>
                         <TableCell className="font-medium">
-                          <div className="flex flex-col sm:flex-row sm:items-center gap-1">
+                          <div className="flex flex-col gap-1 sm:flex-row sm:items-center">
                             <div className="flex items-center gap-1 sm:gap-2">
-                              <User className="h-3 w-3 text-muted-foreground shrink-0" />
-                              <span className="text-xs sm:text-sm truncate max-w-[100px] sm:max-w-[120px]">{customer.displayName}</span>
+                              <User className="text-muted-foreground h-3 w-3 shrink-0" />
+                              <span className="max-w-[100px] truncate text-xs sm:max-w-[120px] sm:text-sm">
+                                {customer.displayName}
+                              </span>
                             </div>
                             <div className="flex items-center gap-1 sm:hidden">
-                              <Mail className="h-3 w-3 text-muted-foreground shrink-0" />
-                              <span className="text-xs truncate max-w-[150px]">{customer.email}</span>
+                              <Mail className="text-muted-foreground h-3 w-3 shrink-0" />
+                              <span className="max-w-[150px] truncate text-xs">
+                                {customer.email}
+                              </span>
                             </div>
                           </div>
                         </TableCell>
                         <TableCell className="hidden sm:table-cell">
                           <div className="flex items-center gap-2">
-                            <Mail className="h-3 w-3 text-muted-foreground shrink-0" />
-                            <span className="text-xs truncate max-w-[150px] lg:max-w-[200px]">{customer.email}</span>
+                            <Mail className="text-muted-foreground h-3 w-3 shrink-0" />
+                            <span className="max-w-[150px] truncate text-xs lg:max-w-[200px]">
+                              {customer.email}
+                            </span>
                           </div>
                         </TableCell>
                         {additionalColumns.map((column) => (
                           <TableCell key={column.key}>
                             <span className="text-xs sm:text-sm">
-                              {customer[column.accessor] || '-'}
+                              {customer[column.accessor] || "-"}
                             </span>
                           </TableCell>
                         ))}
                         <TableCell>
                           {segment === "active" && customer.plan ? (
-                            <Badge 
+                            <Badge
                               variant={
-                                customer.plan === "pro" ? "default" :
-                                customer.plan === "standard" ? "default" :
-                                customer.plan === "trial" ? "outline" :
-                                "secondary"
+                                customer.plan === "pro"
+                                  ? "default"
+                                  : customer.plan === "standard"
+                                    ? "default"
+                                    : customer.plan === "trial"
+                                      ? "outline"
+                                      : "secondary"
                               }
                               className="text-xs capitalize"
                             >
@@ -225,11 +235,11 @@ export function CustomerSegment({
                               Paused
                             </Badge>
                           ) : segment === "lost" ? (
-                            <Badge variant="outline" className="text-xs bg-gray-100 text-gray-800">
+                            <Badge variant="outline" className="bg-gray-100 text-xs text-gray-800">
                               Lost
                             </Badge>
                           ) : segment === "standard" ? (
-                            <Badge variant="outline" className="text-xs bg-gray-100 text-gray-800">
+                            <Badge variant="outline" className="bg-gray-100 text-xs text-gray-800">
                               Standard
                             </Badge>
                           ) : segment === "running" ? (
@@ -237,19 +247,27 @@ export function CustomerSegment({
                               Running
                             </Badge>
                           ) : (
-                            <Badge 
+                            <Badge
                               variant={
-                                customer.status === "paused" ? "secondary" :
-                                customer.status === "churned" ? "destructive" :
-                                customer.plan === "pro" || customer.plan === "agency" || customer.plan === "standard" ? "default" :
-                                customer.plan === "trial" ? "outline" :
-                                "secondary"
+                                customer.status === "paused"
+                                  ? "secondary"
+                                  : customer.status === "churned"
+                                    ? "destructive"
+                                    : customer.plan === "pro" ||
+                                        customer.plan === "agency" ||
+                                        customer.plan === "standard"
+                                      ? "default"
+                                      : customer.plan === "trial"
+                                        ? "outline"
+                                        : "secondary"
                               }
                               className="text-xs capitalize"
                             >
-                              {customer.status === "paused" ? "Paused" :
-                               customer.status === "churned" ? "Churned" :
-                               customer.plan || "Free"}
+                              {customer.status === "paused"
+                                ? "Paused"
+                                : customer.status === "churned"
+                                  ? "Churned"
+                                  : customer.plan || "Free"}
                             </Badge>
                           )}
                         </TableCell>
@@ -262,8 +280,8 @@ export function CustomerSegment({
           </div>
 
           {totalPages > 1 && (
-            <div className="flex items-center justify-between flex-shrink-0">
-              <div className="text-xs text-muted-foreground">
+            <div className="flex flex-shrink-0 items-center justify-between">
+              <div className="text-muted-foreground text-xs">
                 Page {page} of {totalPages}
               </div>
               <div className="flex gap-1">

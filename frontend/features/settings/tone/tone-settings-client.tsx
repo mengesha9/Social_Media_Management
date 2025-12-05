@@ -1,12 +1,12 @@
 "use client"
 
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Sparkles, TrendingUp, Settings2, ArrowLeft } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { ArrowLeft, Settings2, Sparkles, TrendingUp } from "lucide-react"
 import Link from "next/link"
-import TonePresetsSettings from "./tone-presets-settings"
 import ToneAnalyticsDashboard from "./tone-analytics-dashboard"
 import ToneAutoLearningSettings from "./tone-auto-learning-settings"
+import TonePresetsSettings from "./tone-presets-settings"
 
 export default function ToneSettingsClient({
   agentId,
@@ -16,7 +16,7 @@ export default function ToneSettingsClient({
   agentName: string
 }) {
   return (
-    <div className="container mx-auto max-w-6xl py-8 px-4">
+    <div className="container mx-auto max-w-6xl px-4 py-8">
       <div className="mb-8">
         <Link href={`/dashboard/agents/${agentId}/analytics`}>
           <Button variant="ghost" size="sm" className="mb-4 gap-2">
@@ -24,9 +24,10 @@ export default function ToneSettingsClient({
             Back to Agent
           </Button>
         </Link>
-        <h1 className="text-3xl font-bold mb-2">Tone Variants</h1>
+        <h1 className="mb-2 text-3xl font-bold">Tone Variants</h1>
         <p className="text-muted-foreground">
-          Manage tone profiles and track performance for <span className="font-medium">{agentName}</span>
+          Manage tone profiles and track performance for{" "}
+          <span className="font-medium">{agentName}</span>
         </p>
       </div>
 
@@ -61,5 +62,3 @@ export default function ToneSettingsClient({
     </div>
   )
 }
-
-

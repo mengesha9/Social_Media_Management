@@ -1,8 +1,7 @@
-import { CharacterFile, CharacterFileData } from "../client"
-import { InferSelectModel, charactersTable } from "@squib/db"
 import callLLM from "@squib/llm"
 import logger from "@squib/logger"
 import z from "zod"
+import { CharacterFile, CharacterFileData } from "../client"
 
 const postSchema = z.object({
   post: z.string(),
@@ -14,19 +13,21 @@ const postSchema = z.object({
  */
 export default async function generateTwitterPost(
   characterFile: CharacterFile,
-  characterData: CharacterFileData
+  characterData: CharacterFileData,
 ): Promise<string> {
   try {
     // Select random topic and adjective
-    const selectedTopic = characterFile.topics?.[Math.floor(Math.random() * characterFile.topics.length)]
-    const selectedAdjective = characterFile.adjectives?.[Math.floor(Math.random() * characterFile.adjectives.length)]
+    const selectedTopic =
+      characterFile.topics?.[Math.floor(Math.random() * characterFile.topics.length)]
+    const selectedAdjective =
+      characterFile.adjectives?.[Math.floor(Math.random() * characterFile.adjectives.length)]
 
     // Build the prompt similar to the actual Twitter post generation
     const prompt = buildPostGenerationPrompt(
       characterFile,
       characterData.onboarding.name,
       selectedTopic,
-      selectedAdjective
+      selectedAdjective,
     )
 
     // Generate post using LLM
@@ -57,7 +58,7 @@ export default async function generateTwitterPost(
           maxTokens: 1000,
           temperature: 0.8,
           zodSchema: postSchema,
-        }
+        },
       )
 
       if (retryResponse && retryResponse.post && retryResponse.post.length <= 280) {
@@ -66,7 +67,6 @@ export default async function generateTwitterPost(
     }
 
     return generatedPost
-
   } catch (error) {
     logger.error("[generateTwitterPost] Error generating post:", error)
     throw error
@@ -77,7 +77,7 @@ function buildPostGenerationPrompt(
   characterFile: CharacterFile,
   characterName: string,
   selectedTopic: string | undefined,
-  selectedAdjective: string | undefined
+  selectedAdjective: string | undefined,
 ): string {
   const bioText = characterFile.bio.join(" ")
   const loreText = characterFile.lore.join(" ")

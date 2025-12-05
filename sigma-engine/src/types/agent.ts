@@ -1,18 +1,18 @@
 import {
   agentSettingsTable,
+  agentsTable,
   charactersTable,
   credentialsTable,
   InferSelectModel,
   LinkedinAgentSettings,
   LinkedInCredentials,
-  TwitterAgentSettings,
-  TwitterCredentials,
   RedditAgentSettings,
   RedditCredentialsOAuth,
-  usersTable,
+  TwitterAgentSettings,
+  TwitterCredentials,
   userMetadataTable,
+  usersTable,
 } from "@squib/db"
-import { agentsTable } from "@squib/db"
 
 export type FullAgent = InferSelectModel<typeof agentsTable> & {
   credentials: InferSelectModel<typeof credentialsTable>

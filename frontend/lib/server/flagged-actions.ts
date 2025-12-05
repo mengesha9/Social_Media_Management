@@ -1,7 +1,7 @@
-import { db, actionsTable, agentsTable, usersTable, eq } from "@squib/db"
-import { alias } from "drizzle-orm/pg-core"
-import { and, desc, inArray, count } from "drizzle-orm"
 import { FlaggedActionRecord } from "@/types/flagged-action"
+import { actionsTable, agentsTable, db, eq, usersTable } from "@squib/db"
+import { and, count, desc, inArray } from "drizzle-orm"
+import { alias } from "drizzle-orm/pg-core"
 
 export type FlaggedActionsQuery = {
   page?: number
@@ -75,7 +75,17 @@ export async function getFlaggedActions({
     value ? new Date(value).toISOString() : null
 
   const actions: FlaggedActionRecord[] = rows.map(
-    ({ action, agentName, agentClient, ownerId, ownerName, ownerEmail, flaggedById, flaggedByName, flaggedByEmail }) => ({
+    ({
+      action,
+      agentName,
+      agentClient,
+      ownerId,
+      ownerName,
+      ownerEmail,
+      flaggedById,
+      flaggedByName,
+      flaggedByEmail,
+    }) => ({
       id: action.id,
       agentId: action.agentId,
       agentName,
@@ -111,4 +121,3 @@ export async function getFlaggedActions({
     pageSize: safePageSize,
   }
 }
-

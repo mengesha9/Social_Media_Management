@@ -1,46 +1,45 @@
-import { NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/supabase/server"
+import { NextResponse } from "next/server"
 
 export async function GET() {
   try {
     // Get session for authentication
-    const supabase = await createClient();
-    const { data: { session } } = await supabase.auth.getSession();
-    
+    const supabase = await createClient()
+    const {
+      data: { session },
+    } = await supabase.auth.getSession()
+
     if (!session) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
     }
 
-    const agentApiUrl = process.env.NEXT_PUBLIC_GO_API_URL;
+    const agentApiUrl = process.env.NEXT_PUBLIC_GO_API_URL
     if (!agentApiUrl) {
-      return NextResponse.json({ error: "Server configuration error" }, { status: 500 });
+      return NextResponse.json({ error: "Server configuration error" }, { status: 500 })
     }
 
-    console.log("Fetching assignment stats via route.ts in /crm/meeting-assignments/stats");
-    const response = await fetch(
-      `${agentApiUrl}/crm/meeting-assignments/stats`,
-      {
-        method: 'GET',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${session.access_token}`,
-        },
-      }
-    );
+    console.log("Fetching assignment stats via route.ts in /crm/meeting-assignments/stats")
+    const response = await fetch(`${agentApiUrl}/crm/meeting-assignments/stats`, {
+      method: "GET",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${session.access_token}`,
+      },
+    })
 
     // Try to parse as JSON, but handle non-JSON responses
     let data
-    const contentType = response.headers.get('content-type')
-    if (contentType && contentType.includes('application/json')) {
+    const contentType = response.headers.get("content-type")
+    if (contentType && contentType.includes("application/json")) {
       data = await response.json()
     } else {
       // If not JSON, read as text and wrap in an error object
       const text = await response.text()
-      console.error('Non-JSON response from agent-api:', text)
-      data = { 
-        success: false, 
-        error: 'Invalid response from server', 
-        details: text 
+      console.error("Non-JSON response from agent-api:", text)
+      data = {
+        success: false,
+        error: "Invalid response from server",
+        details: text,
       }
     }
 
@@ -48,12 +47,12 @@ export async function GET() {
       return NextResponse.json(data, { status: response.status })
     }
 
-    return NextResponse.json(data);
+    return NextResponse.json(data)
   } catch (error) {
-    console.error("Error fetching assignment stats:", error);
+    console.error("Error fetching assignment stats:", error)
     return NextResponse.json(
       { success: false, error: "Failed to fetch assignment stats" },
-      { status: 500 }
-    );
+      { status: 500 },
+    )
   }
 }

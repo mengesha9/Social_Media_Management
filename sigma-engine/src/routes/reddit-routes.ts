@@ -1,8 +1,8 @@
-import { Router, Request, Response } from "express"
-import logger from "@squib/logger"
+import { charactersTable, db, eq, onboardingTable } from "@squib/db"
 import callLLM from "@squib/llm"
+import logger from "@squib/logger"
+import { Request, Response, Router } from "express"
 import { z } from "zod"
-import { db, eq, onboardingTable, charactersTable } from "@squib/db"
 
 const router = Router()
 
@@ -39,8 +39,10 @@ router.post("/generate-subreddit-suggestions", async (req: Request, res: Respons
     }
 
     // Build context from available data
-    const bioText = characterData?.bio 
-      ? (Array.isArray(characterData.bio) ? characterData.bio.join(" ") : characterData.bio)
+    const bioText = characterData?.bio
+      ? Array.isArray(characterData.bio)
+        ? characterData.bio.join(" ")
+        : characterData.bio
       : ""
     const topicsText = characterData?.topics?.join(", ") || ""
     const knowledgeText = characterData?.knowledge?.join(", ") || ""
@@ -91,8 +93,15 @@ Return ONLY the subreddit names as a JSON array.`
 
     if (!response || !response.subreddits || response.subreddits.length === 0) {
       logger.warn("Failed to generate subreddit suggestions", { agentId })
-      return res.status(200).json({ 
-        subreddits: ["AskReddit", "technology", "programming", "entrepreneur", "business", "productivity"] 
+      return res.status(200).json({
+        subreddits: [
+          "AskReddit",
+          "technology",
+          "programming",
+          "entrepreneur",
+          "business",
+          "productivity",
+        ],
       })
     }
 
@@ -126,50 +135,56 @@ router.post("/generate-post-title", async (req: Request, res: Response) => {
     // Fetch article to extract title and description
     let articleTitle = ""
     let articleDescription = ""
-    
+
     try {
       const articleResponse = await fetch(url, {
         signal: AbortSignal.timeout(10000), // Increased timeout to 10 seconds
         headers: {
-          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-          'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
-          'Accept-Language': 'en-US,en;q=0.9',
-          'Accept-Encoding': 'gzip, deflate, br',
-          'Cache-Control': 'no-cache',
-          'Pragma': 'no-cache',
+          "User-Agent":
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+          Accept:
+            "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
+          "Accept-Language": "en-US,en;q=0.9",
+          "Accept-Encoding": "gzip, deflate, br",
+          "Cache-Control": "no-cache",
+          Pragma: "no-cache",
         },
       })
-      
+
       if (articleResponse.ok) {
         const html = await articleResponse.text()
-        
+
         logger.debug("Successfully fetched article HTML", {
           url,
           htmlLength: html.length,
           statusCode: articleResponse.status,
         })
-        
+
         // Extract title from HTML (try multiple methods)
         // Method 1: Standard <title> tag
         let titleMatch = html.match(/<title[^>]*>([^<]+)<\/title>/i)
         if (titleMatch) {
-          articleTitle = titleMatch[1].replace(/\s+/g, ' ').trim()
+          articleTitle = titleMatch[1].replace(/\s+/g, " ").trim()
         }
-        
+
         // Method 2: og:title meta tag (often cleaner)
         if (!articleTitle) {
-          const ogTitleMatch = html.match(/<meta\s+(?:property|name)=["']og:title["']\s+content=["']([^"']+)["']/i)
+          const ogTitleMatch = html.match(
+            /<meta\s+(?:property|name)=["']og:title["']\s+content=["']([^"']+)["']/i,
+          )
           if (ogTitleMatch) {
-            articleTitle = ogTitleMatch[1].replace(/\s+/g, ' ').trim()
+            articleTitle = ogTitleMatch[1].replace(/\s+/g, " ").trim()
           }
         }
-        
+
         // Try to extract meta description for context
-        const descMatch = html.match(/<meta\s+(?:name|property)=["'](?:description|og:description)["']\s+content=["']([^"']+)["']/i)
+        const descMatch = html.match(
+          /<meta\s+(?:name|property)=["'](?:description|og:description)["']\s+content=["']([^"']+)["']/i,
+        )
         if (descMatch) {
-          articleDescription = descMatch[1].replace(/\s+/g, ' ').trim()
+          articleDescription = descMatch[1].replace(/\s+/g, " ").trim()
         }
-        
+
         logger.info("Extracted article metadata", {
           url,
           hasTitle: !!articleTitle,
@@ -193,16 +208,16 @@ router.post("/generate-post-title", async (req: Request, res: Response) => {
 
     // Fallback if no title extracted
     if (!articleTitle) {
-      return res.status(200).json({ 
-        title: "Interesting article worth checking out" 
+      return res.status(200).json({
+        title: "Interesting article worth checking out",
       })
     }
 
     // Clean up article title for context
     let cleanTitle = articleTitle.trim()
-    cleanTitle = cleanTitle.replace(/\s*[-|]\s*([A-Z][a-zA-Z\s]+)$/g, '')
-    cleanTitle = cleanTitle.replace(/^(Article|Post|Blog):\s*/i, '')
-    cleanTitle = cleanTitle.replace(/\s+/g, ' ').trim()
+    cleanTitle = cleanTitle.replace(/\s*[-|]\s*([A-Z][a-zA-Z\s]+)$/g, "")
+    cleanTitle = cleanTitle.replace(/^(Article|Post|Blog):\s*/i, "")
+    cleanTitle = cleanTitle.replace(/\s+/g, " ").trim()
 
     // Generate personable Reddit title using LLM
     const prompt = `Create a casual, personable Reddit post title for r/${subreddit}.
@@ -230,7 +245,7 @@ Generate ONE natural, conversational title that sounds like you're sharing somet
     const titleSchema = z.object({
       title: z.string().min(10).max(200),
     })
-    
+
     const response = await callLLM<z.infer<typeof titleSchema>>(prompt, {
       provider: "anthropic",
       modelSize: "small",

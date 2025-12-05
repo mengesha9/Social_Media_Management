@@ -1,8 +1,8 @@
 "use client"
 
-import * as React from "react"
 import { Button } from "@/components/ui/button"
 import { toast } from "@/utils/toast"
+import * as React from "react"
 
 type FollowSettings = {
   agentId: string
@@ -12,7 +12,12 @@ type FollowSettings = {
   dailyUnfollowLimit: number
   minDelaySeconds: number
   maxDelaySeconds: number
-  unfollowPolicy: "unfollow_all_after_grace" | "keep_mutual_engagers" | "non_reciprocators_only" | "retain_whitelist_only" | string
+  unfollowPolicy:
+    | "unfollow_all_after_grace"
+    | "keep_mutual_engagers"
+    | "non_reciprocators_only"
+    | "retain_whitelist_only"
+    | string
   gracePeriodDays: number
   minRelevanceScore: number
   pauseOnRateLimit: boolean
@@ -77,11 +82,13 @@ export default function FollowSettingsPanel({ agentId, initial, onSave }: Props)
   }
 
   return (
-    <form onSubmit={handleSave} className="grid gap-4 p-4 border rounded-md">
+    <form onSubmit={handleSave} className="grid gap-4 rounded-md border p-4">
       <div className="flex items-center justify-between">
         <div>
           <div className="font-medium">Follow feature</div>
-          <div className="text-sm text-muted-foreground">Enable automated follow/unfollow for this agent</div>
+          <div className="text-muted-foreground text-sm">
+            Enable automated follow/unfollow for this agent
+          </div>
         </div>
         <label className="inline-flex items-center gap-2">
           <input
@@ -93,11 +100,11 @@ export default function FollowSettingsPanel({ agentId, initial, onSave }: Props)
         </label>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         <div>
           <label className="text-sm">Policy</label>
           <select
-            className="w-full h-9 border border-input rounded-md px-2"
+            className="border-input h-9 w-full rounded-md border px-2"
             value={form.unfollowPolicy}
             onChange={(e) => set("unfollowPolicy", e.target.value)}
           >
@@ -110,7 +117,7 @@ export default function FollowSettingsPanel({ agentId, initial, onSave }: Props)
         <div>
           <label className="text-sm">Mode</label>
           <select
-            className="w-full h-9 border border-input rounded-md px-2"
+            className="border-input h-9 w-full rounded-md border px-2"
             value={form.mode}
             onChange={(e) => set("mode", e.target.value as any)}
           >
@@ -121,32 +128,32 @@ export default function FollowSettingsPanel({ agentId, initial, onSave }: Props)
         </div>
       </div>
 
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <div>
           <label className="text-sm">Daily follow limit</label>
           <input
             type="number"
-            className="w-full h-9 border border-input rounded-md px-2"
+            className="border-input h-9 w-full rounded-md border px-2"
             value={form.dailyFollowLimit}
             onChange={(e) => set("dailyFollowLimit", Number(e.target.value || 0))}
             min={0}
           />
         </div>
         <div>
-            <label className="text-sm">Daily unfollow limit</label>
-            <input
-              type="number"
-              className="w-full h-9 border border-input rounded-md px-2"
-              value={form.dailyUnfollowLimit}
-              onChange={(e) => set("dailyUnfollowLimit", Number(e.target.value || 0))}
-              min={0}
-            />
+          <label className="text-sm">Daily unfollow limit</label>
+          <input
+            type="number"
+            className="border-input h-9 w-full rounded-md border px-2"
+            value={form.dailyUnfollowLimit}
+            onChange={(e) => set("dailyUnfollowLimit", Number(e.target.value || 0))}
+            min={0}
+          />
         </div>
         <div>
           <label className="text-sm">Min delay (s)</label>
           <input
             type="number"
-            className="w-full h-9 border border-input rounded-md px-2"
+            className="border-input h-9 w-full rounded-md border px-2"
             value={form.minDelaySeconds}
             onChange={(e) => set("minDelaySeconds", Number(e.target.value || 0))}
             min={0}
@@ -156,7 +163,7 @@ export default function FollowSettingsPanel({ agentId, initial, onSave }: Props)
           <label className="text-sm">Max delay (s)</label>
           <input
             type="number"
-            className="w-full h-9 border border-input rounded-md px-2"
+            className="border-input h-9 w-full rounded-md border px-2"
             value={form.maxDelaySeconds}
             onChange={(e) => set("maxDelaySeconds", Number(e.target.value || 0))}
             min={0}
@@ -164,12 +171,12 @@ export default function FollowSettingsPanel({ agentId, initial, onSave }: Props)
         </div>
       </div>
 
-      <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
         <div>
           <label className="text-sm">Grace period (days)</label>
           <input
             type="number"
-            className="w-full h-9 border border-input rounded-md px-2"
+            className="border-input h-9 w-full rounded-md border px-2"
             value={form.gracePeriodDays}
             onChange={(e) => set("gracePeriodDays", Number(e.target.value || 0))}
             min={0}
@@ -180,7 +187,7 @@ export default function FollowSettingsPanel({ agentId, initial, onSave }: Props)
           <input
             type="number"
             step="0.05"
-            className="w-full h-9 border border-input rounded-md px-2"
+            className="border-input h-9 w-full rounded-md border px-2"
             value={form.minRelevanceScore}
             onChange={(e) => set("minRelevanceScore", Number(e.target.value || 0))}
             min={0}
@@ -207,7 +214,7 @@ export default function FollowSettingsPanel({ agentId, initial, onSave }: Props)
           <label className="text-sm">Error threshold</label>
           <input
             type="number"
-            className="w-full h-9 border border-input rounded-md px-2"
+            className="border-input h-9 w-full rounded-md border px-2"
             value={form.errorThreshold}
             onChange={(e) => set("errorThreshold", Number(e.target.value || 1))}
             min={1}
@@ -224,5 +231,3 @@ export default function FollowSettingsPanel({ agentId, initial, onSave }: Props)
     </form>
   )
 }
-
-

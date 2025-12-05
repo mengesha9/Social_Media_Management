@@ -1,15 +1,12 @@
 import { getAgentInfo } from "@/fetches/agent/getAgentInfo"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
-import { NextResponse } from "next/server"
 import logger from "@squib/logger"
+import { NextResponse } from "next/server"
 
-export async function GET(
-  request: Request,
-  { params }: { params: Promise<{ agentId: string }> }
-) {
+export async function GET(request: Request, { params }: { params: Promise<{ agentId: string }> }) {
   try {
     const { agentId } = await params
-    
+
     // Verify user is authenticated
     const { data: user, error: userError } = await getUserInfo()
     if (userError || !user) {
@@ -27,10 +24,7 @@ export async function GET(
     })
 
     if (agentResponse.error || !agentResponse.data) {
-      return NextResponse.json(
-        { error: agentResponse.error || "Agent not found" },
-        { status: 404 }
-      )
+      return NextResponse.json({ error: agentResponse.error || "Agent not found" }, { status: 404 })
     }
 
     // Verify user owns this agent
@@ -45,20 +39,17 @@ export async function GET(
   } catch (error) {
     const { data: userData } = await getUserInfo().catch(() => ({ data: null }))
     const { agentId } = await params.catch(() => ({ agentId: "unknown" }))
-    
-    logger.error("Failed to fetch agent knowledge data", { 
-      endpoint: "/api/agent/[agentId]/knowledge-data", 
+
+    logger.error("Failed to fetch agent knowledge data", {
+      endpoint: "/api/agent/[agentId]/knowledge-data",
       method: "GET",
       userId: userData?.id || "unknown",
       userEmail: userData?.email || "unknown",
       agentId: agentId,
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
     })
-    return NextResponse.json(
-      { error: "Internal server error" },
-      { status: 500 }
-    )
+    return NextResponse.json({ error: "Internal server error" }, { status: 500 })
   }
 }

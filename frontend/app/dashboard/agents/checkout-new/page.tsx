@@ -1,12 +1,11 @@
+import HoverArrow from "@/components/custom/hover-arrow"
 import SquibIcon from "@/components/interface/squib-icon"
-import Link from "next/link"
-import React from "react"
-import "@/styles/auth-styles.css"
 import AgentTrialCheckoutNew from "@/features/agent/agent-checkout/agent-trial-checkout-new"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
-import { notFound } from "next/navigation"
-import HoverArrow from "@/components/custom/hover-arrow"
+import "@/styles/auth-styles.css"
 import { UserInfo } from "@/types/user"
+import Link from "next/link"
+import { notFound } from "next/navigation"
 
 export default async function AgentCheckoutPage() {
   const { data: user, error } = await getUserInfo()

@@ -1,5 +1,3 @@
-import React from "react"
-
 export default function SquibIcon({
   className,
   isOpen = true,
@@ -10,12 +8,7 @@ export default function SquibIcon({
   fasterAnimation?: boolean
 }) {
   return (
-    <svg
-      viewBox="0 0 102 38"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      className={className}
-    >
+    <svg viewBox="0 0 102 38" fill="none" xmlns="http://www.w3.org/2000/svg" className={className}>
       <g
         className={`transition-all ${isOpen ? `translate-y-0 opacity-100 delay-200 ${fasterAnimation ? "duration-300" : "duration-400"} ` : `translate-y-1/3 opacity-0 ${fasterAnimation ? "duration-150" : "duration-200"}`}`}
       >

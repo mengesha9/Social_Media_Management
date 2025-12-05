@@ -1,6 +1,6 @@
 "use server"
 
-import { db, eq, agentSettingsTable, onboardingTable, type RedditAgentSettings } from "@squib/db"
+import { agentSettingsTable, db, eq, onboardingTable, type RedditAgentSettings } from "@squib/db"
 import logger from "@squib/logger"
 
 /**
@@ -27,9 +27,9 @@ export async function initializeRedditSettingsFromOnboarding(agentId: string) {
       sortBy: "hot" as const,
       avoidNSFW: true,
       engagementLevel: "medium" as const,
-      postsMode: "approval" as const,  // Default to approval mode
+      postsMode: "approval" as const, // Default to approval mode
       postsMaxPerWeek: 7,
-      commentsMode: "approval" as const,  // Default to approval mode
+      commentsMode: "approval" as const, // Default to approval mode
       commentsMaxPerWeek: 21,
       upvotesEnabled: true,
     }
@@ -50,16 +50,16 @@ export async function initializeRedditSettingsFromOnboarding(agentId: string) {
             commentsMaxPerWeek: parsed.commentsMaxPerWeek || redditSettings.commentsMaxPerWeek,
             upvotesEnabled: parsed.upvotesEnabled ?? redditSettings.upvotesEnabled,
           }
-          
+
           logger.info("Parsed Reddit settings from onboarding", {
             agentId,
-            parsedSettings: redditSettings
+            parsedSettings: redditSettings,
           })
         }
       } catch (e) {
-        logger.error("Failed to parse Reddit settings from onboarding", { 
-          agentId, 
-          error: e instanceof Error ? e.message : String(e) 
+        logger.error("Failed to parse Reddit settings from onboarding", {
+          agentId,
+          error: e instanceof Error ? e.message : String(e),
         })
       }
     }
@@ -76,29 +76,29 @@ export async function initializeRedditSettingsFromOnboarding(agentId: string) {
 
     // Map engagement settings to daily and weekly caps
     const behaviorMap = {
-      low: { 
-        postsPerDay: 1, 
-        postsPerWeek: 7, 
-        commentsPerDay: 2, 
-        commentsPerWeek: 14, 
-        upvotesPerDay: 5, 
-        upvotesPerWeek: 35 
+      low: {
+        postsPerDay: 1,
+        postsPerWeek: 7,
+        commentsPerDay: 2,
+        commentsPerWeek: 14,
+        upvotesPerDay: 5,
+        upvotesPerWeek: 35,
       },
-      medium: { 
-        postsPerDay: 2, 
-        postsPerWeek: 14, 
-        commentsPerDay: 3, 
-        commentsPerWeek: 21, 
-        upvotesPerDay: 7, 
-        upvotesPerWeek: 49 
+      medium: {
+        postsPerDay: 2,
+        postsPerWeek: 14,
+        commentsPerDay: 3,
+        commentsPerWeek: 21,
+        upvotesPerDay: 7,
+        upvotesPerWeek: 49,
       },
-      high: { 
-        postsPerDay: 3, 
-        postsPerWeek: 21, 
-        commentsPerDay: 5, 
-        commentsPerWeek: 35, 
-        upvotesPerDay: 10, 
-        upvotesPerWeek: 70 
+      high: {
+        postsPerDay: 3,
+        postsPerWeek: 21,
+        commentsPerDay: 5,
+        commentsPerWeek: 35,
+        upvotesPerDay: 10,
+        upvotesPerWeek: 70,
       },
     }
 
@@ -107,8 +107,18 @@ export async function initializeRedditSettingsFromOnboarding(agentId: string) {
     // Update the agent settings with Reddit-specific configuration
     const updatedSettings: RedditAgentSettings = {
       client: "reddit",
-      postBehavior: redditSettings.postsMode === "approval" ? "approval" : redditSettings.postsMode === "auto" ? "auto" : "disabled",
-      commentBehavior: redditSettings.commentsMode === "approval" ? "approval" : redditSettings.commentsMode === "auto" ? "auto" : "disabled",
+      postBehavior:
+        redditSettings.postsMode === "approval"
+          ? "approval"
+          : redditSettings.postsMode === "auto"
+            ? "auto"
+            : "disabled",
+      commentBehavior:
+        redditSettings.commentsMode === "approval"
+          ? "approval"
+          : redditSettings.commentsMode === "auto"
+            ? "auto"
+            : "disabled",
       upvoteBehavior: redditSettings.upvotesEnabled ? "approval" : "disabled",
       maxPostsPerDay: engagement.postsPerDay,
       maxPostsPerWeek: engagement.postsPerWeek,

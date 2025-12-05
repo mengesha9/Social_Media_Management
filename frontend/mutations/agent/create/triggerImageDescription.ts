@@ -1,31 +1,15 @@
 "use server"
 
-import { fetchWithAuthServer } from "@/lib/fetches/fetchWithAuthServer"
-import { getUserInfo } from "@/fetches/user/getUserInfo"
-import { AGENT_GENERATE_IMAGE_SUMMARY_URL } from "@/constants/api"
+import { createServerTRPCClient } from "@/lib/trpc/server"
 
 export async function triggerImageDescription(uploadedImageIds: string[]) {
   try {
-    const { data: user, error: userError } = await getUserInfo()
-    if (userError || !user) {
-      return { data: null, error: "User not found" }
-    }
+    const trpc = await createServerTRPCClient()
 
-    const response = await fetchWithAuthServer(AGENT_GENERATE_IMAGE_SUMMARY_URL, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        userId: user.id,
-        uploadedImages: uploadedImageIds,
-      }),
+    await trpc.delta.generateImageSummary.mutate({
+      uploadedImages: uploadedImageIds,
     })
 
-    if (!response.ok) {
-      const errorText = await response.text()
-      return { data: null, error: "Failed to trigger image description" }
-    }
     return { data: true, error: null }
   } catch (error) {
     return { data: null, error: "Failed to trigger image description" }

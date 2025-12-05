@@ -1,7 +1,14 @@
 "use server"
 
 import { getUserInfo } from "@/fetches/user/getUserInfo"
-import { credentialsTable, db, oauthTokensTable, InferSelectModel, TwitterCredentialsOAuth, eq } from "@squib/db"
+import {
+  InferSelectModel,
+  TwitterCredentialsOAuth,
+  credentialsTable,
+  db,
+  eq,
+  oauthTokensTable,
+} from "@squib/db"
 
 export async function updateTwitterOAuthCredentials(
   credentials: TwitterCredentialsOAuth,
@@ -31,11 +38,11 @@ export async function updateTwitterOAuthCredentials(
                 clientId: credentials.oauthData.clientId,
                 userId: credentials.oauthData.userId,
                 // Don't store tokens in credentials table - use oauthTokensTable as single source of truth
-                accessToken: "", 
+                accessToken: "",
                 refreshToken: "",
                 expiresAt: new Date(0),
-                scope: credentials.oauthData.scope
-              }
+                scope: credentials.oauthData.scope,
+              },
             },
             lastError: null,
             updatedAt: new Date(),
@@ -71,15 +78,15 @@ export async function updateTwitterOAuthCredentials(
                 clientId: credentials.oauthData.clientId,
                 userId: credentials.oauthData.userId,
                 // Don't store tokens in credentials table - use oauthTokensTable as single source of truth
-                accessToken: "", 
+                accessToken: "",
                 refreshToken: "",
                 expiresAt: new Date(0),
-                scope: credentials.oauthData.scope
-              }
+                scope: credentials.oauthData.scope,
+              },
             },
           })
           .returning()
-        
+
         credentials_result = newCredentials
 
         // Insert OAuth tokens in dedicated table (single source of truth)
@@ -88,7 +95,7 @@ export async function updateTwitterOAuthCredentials(
             credentialsId: newCredentials.id,
             accessToken: credentials.oauthData.accessToken,
             refreshToken: credentials.oauthData.refreshToken,
-            tokenType: 'bearer',
+            tokenType: "bearer",
             expiresAt: credentials.oauthData.expiresAt,
             scope: credentials.oauthData.scope,
           })

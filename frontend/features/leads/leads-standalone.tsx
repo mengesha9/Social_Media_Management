@@ -1,11 +1,10 @@
 "use client"
-import React, { useState, useEffect } from "react"
-import { toast } from "@/utils/toast"
-import { Loader2Icon } from "lucide-react"
+import AnimatedLogoOutline from "@/components/interface/logo/animated-logo-outline"
 import AnalyticsProvider from "@/features/NEW_analytics/analytics-provider"
 import AgentLeads from "@/features/NEW_analytics/body/leads/agent-leads"
 import { AgentInfo } from "@/types/agent"
-import AnimatedLogoOutline from "@/components/interface/logo/animated-logo-outline"
+import { toast } from "@/utils/toast"
+import { useEffect, useState } from "react"
 
 interface LeadsStandaloneProps {
   agentId: string
@@ -14,7 +13,12 @@ interface LeadsStandaloneProps {
   searchQuery?: string
 }
 
-export default function LeadsStandalone({ agentId, userId, userCharacters, searchQuery = "" }: LeadsStandaloneProps) {
+export default function LeadsStandalone({
+  agentId,
+  userId,
+  userCharacters,
+  searchQuery = "",
+}: LeadsStandaloneProps) {
   const [agentData, setAgentData] = useState<any>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [chartData, setChartData] = useState<any[]>([])
@@ -24,14 +28,16 @@ export default function LeadsStandalone({ agentId, userId, userCharacters, searc
       try {
         setIsLoading(true)
         const [knowledgeResponse, chartResponse] = await Promise.all([
-          fetch(`/api/agent/${agentId}/knowledge-data`).then(res => res.json()),
-          fetch(`/api/agent/${agentId}/chart-data`).then(res => res.ok ? res.json() : { data: [] })
+          fetch(`/api/agent/${agentId}/knowledge-data`).then((res) => res.json()),
+          fetch(`/api/agent/${agentId}/chart-data`).then((res) =>
+            res.ok ? res.json() : { data: [] },
+          ),
         ])
-        
+
         if (knowledgeResponse.error) {
           throw new Error(knowledgeResponse.error)
         }
-        
+
         setAgentData(knowledgeResponse.agentData)
         setChartData(chartResponse.data || [])
       } catch (error) {
@@ -84,14 +90,16 @@ export default function LeadsStandalone({ agentId, userId, userCharacters, searc
   return (
     <AnalyticsProvider
       userInfo={userInfo as any}
-      agentInfo={agentData as AgentInfo<{
-        withSettings: true
-        withCredentials: true
-        withLogs: true
-        withCharacter: true
-        withImages: true
-        withDocuments: true
-      }>}
+      agentInfo={
+        agentData as AgentInfo<{
+          withSettings: true
+          withCredentials: true
+          withLogs: true
+          withCharacter: true
+          withImages: true
+          withDocuments: true
+        }>
+      }
       initialCharacters={agentCharacters}
       chartData={chartData}
     >

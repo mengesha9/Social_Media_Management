@@ -1,7 +1,7 @@
-import { CharacterFile, CharacterFileData } from "../client"
 import callLLM from "@squib/llm"
-import z from "zod"
 import logger from "@squib/logger"
+import z from "zod"
+import { CharacterFile, CharacterFileData } from "../client"
 
 type MissingContent = {
   property: keyof CharacterFile
@@ -143,7 +143,10 @@ async function validateLinkedInCoverage(
   // Check if company is mentioned
   if (
     linkedinData.current_company?.name &&
-    !isContentCovered([...characterFile.bio, ...characterFile.lore], linkedinData.current_company.name)
+    !isContentCovered(
+      [...characterFile.bio, ...characterFile.lore],
+      linkedinData.current_company.name,
+    )
   ) {
     missingContent.push({
       property: "bio",
@@ -156,7 +159,10 @@ async function validateLinkedInCoverage(
   if (linkedinData.educations_details) {
     const skillsMatch = linkedinData.educations_details.match(/Skills:(.*)/)
     if (skillsMatch) {
-      const skillsArray = skillsMatch[1].split("|").map(s => s.trim()).filter(Boolean)
+      const skillsArray = skillsMatch[1]
+        .split("|")
+        .map((s) => s.trim())
+        .filter(Boolean)
       const uncoveredSkills = skillsArray.filter(
         (skill) => !isContentCovered(characterFile.knowledge, skill),
       )
@@ -196,7 +202,7 @@ async function validateTwitterCoverage(
   const missingContent: MissingContent[] = []
 
   // Extract all tweet content
-  const allTweets = twitterData.flatMap((result) => result.tweets.map(tweet => tweet.fullText))
+  const allTweets = twitterData.flatMap((result) => result.tweets.map((tweet) => tweet.fullText))
 
   // Use LLM to analyze if tweet patterns are covered in topics and style
   const twitterAnalysisGaps = await analyzeTwitterPatternsCoverage(characterFile, allTweets)
@@ -433,10 +439,7 @@ async function generateMissingContent(
 }
 
 // Build prompt for generating missing content
-function buildGenerationPrompt(
-  missing: MissingContent,
-  data: CharacterFileData,
-): string {
+function buildGenerationPrompt(missing: MissingContent, data: CharacterFileData): string {
   const baseContext = `
 User: ${data.onboarding.name}
 Industry: ${data.onboarding.industry || "Not specified"}

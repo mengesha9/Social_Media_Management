@@ -1,6 +1,6 @@
-import { Router, Request, Response } from "express"
-import { communityEngagementService } from "../services/CommunityEngagementService"
 import logger from "@squib/logger"
+import { Request, Response, Router } from "express"
+import { communityEngagementService } from "../services/CommunityEngagementService"
 
 const router = Router()
 
@@ -20,9 +20,9 @@ router.post("/discover-posts", async (req: Request, res: Response) => {
       message: `Discovered ${platform} posts for community engagement`,
     })
   } catch (error) {
-    logger.error("Error discovering community posts", { 
+    logger.error("Error discovering community posts", {
       error: error instanceof Error ? error.message : String(error),
-      platform: req.body.platform
+      platform: req.body.platform,
     })
     return res.status(500).json({
       error: "Failed to discover community posts",
@@ -47,9 +47,9 @@ router.post("/schedule-engagements", async (req: Request, res: Response) => {
       message: `Scheduled ${platform} engagements`,
     })
   } catch (error) {
-    logger.error("Error scheduling engagements", { 
+    logger.error("Error scheduling engagements", {
       error: error instanceof Error ? error.message : String(error),
-      platform: req.body.platform
+      platform: req.body.platform,
     })
     return res.status(500).json({
       error: "Failed to schedule engagements",
@@ -74,9 +74,9 @@ router.post("/execute-engagements", async (req: Request, res: Response) => {
       message: `Executed ${platform} engagements`,
     })
   } catch (error) {
-    logger.error("Error executing engagements", { 
+    logger.error("Error executing engagements", {
       error: error instanceof Error ? error.message : String(error),
-      platform: req.body.platform
+      platform: req.body.platform,
     })
     return res.status(500).json({
       error: "Failed to execute engagements",

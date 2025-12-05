@@ -1,9 +1,9 @@
 import { getUserInfo } from "@/fetches/user/getUserInfo"
-import logger from "@squib/logger"
 import { createClient } from "@/lib/supabase/server"
 import { UserInfo } from "@/types/user"
-import { type BusinessFile } from "@squib/db"
 import * as Sentry from "@sentry/nextjs"
+import { type BusinessFile } from "@squib/db"
+import logger from "@squib/logger"
 import { NextRequest, NextResponse } from "next/server"
 import { z } from "zod"
 
@@ -72,7 +72,7 @@ const validateFile = async (file: File): Promise<{ valid: boolean; error?: strin
         context: "validateFile",
         fileName,
         error: error instanceof Error ? error.message : String(error),
-        timestamp: new Date().toISOString()
+        timestamp: new Date().toISOString(),
       })
       return { valid: false, error: "Failed to validate image file" }
     }
@@ -115,7 +115,7 @@ const triggerFileParsing = async (path: string) => {
         context: "triggerFileParsing",
         path,
         error: err instanceof Error ? err.message : String(err),
-        timestamp: new Date().toISOString()
+        timestamp: new Date().toISOString(),
       })
     })
     logger.info("Triggered parsing for file", { path, timestamp: new Date().toISOString() })
@@ -125,7 +125,7 @@ const triggerFileParsing = async (path: string) => {
       path,
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
     })
   }
 }
@@ -555,7 +555,7 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     const duration = Date.now() - startTime
     const { data: userData } = await getUserInfo().catch(() => ({ data: null }))
-    
+
     logger.error("Error processing file upload", {
       endpoint: "/api/files",
       method: "POST",
@@ -565,9 +565,9 @@ export async function POST(request: NextRequest) {
       duration,
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
     })
-    
+
     return NextResponse.json(
       {
         files: [] as UploadedFile[],

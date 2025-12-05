@@ -3,10 +3,7 @@ import { addDocumentRows } from "@/mutations/agent/create/addDocumentRows"
 import validateFiles from "@/mutations/onboarding/validateFiles"
 import { toast } from "@/utils/toast"
 
-export async function uploadDocumentsToSupabase(
-  documents: File[],
-  agentId: string,
-) {
+export async function uploadDocumentsToSupabase(documents: File[], agentId: string) {
   if (documents.length === 0) {
     return { data: [], error: null }
   }
@@ -19,7 +16,7 @@ export async function uploadDocumentsToSupabase(
     })),
     "agent-create-files",
   )
-  
+
   if (error.length > 0 || data.length === 0) {
     toast({
       title: "Error validating files",
@@ -30,13 +27,13 @@ export async function uploadDocumentsToSupabase(
   }
 
   const returnData: { name: string; path: string; size: number; mimeType: string }[] = []
-  
+
   for (const toUpload of data) {
     const fileToUpload = documents.find((file) => file.name === toUpload.name)
     if (!fileToUpload) {
       return { data: null, error: "Error uploading documents" }
     }
-    
+
     const uploadRes = await fetch(toUpload.signedUrl, {
       method: "PUT",
       body: fileToUpload,
@@ -49,7 +46,7 @@ export async function uploadDocumentsToSupabase(
     if (!uploadRes.ok) {
       return { data: null, error: "Error uploading documents" }
     }
-    
+
     const { Key } = await uploadRes.json()
     if (Key) {
       returnData.push({

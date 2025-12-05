@@ -1,5 +1,5 @@
-import { createAppRouterRouteHandler } from "@flowglad/nextjs/server"
 import { flowgladServer } from "@/lib/flowglad"
+import { createAppRouterRouteHandler } from "@flowglad/nextjs/server"
 
 const routeHandler = createAppRouterRouteHandler(flowgladServer)
 

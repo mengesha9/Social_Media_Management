@@ -1,5 +1,5 @@
-import { NextRequest } from "next/server"
 import { callExpress } from "@/lib/express/express-fetch"
+import { NextRequest } from "next/server"
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ agentId: string }> }) {
   const { agentId } = await params
@@ -15,6 +15,3 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ agen
     },
   })
 }
-
-
-

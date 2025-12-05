@@ -1,7 +1,7 @@
+import logger from "@squib/logger"
 import * as dotenv from "dotenv"
 import * as fs from "fs"
 import * as path from "path"
-import logger from "@squib/logger"
 
 // Load .env file
 const envPath = path.resolve(process.cwd(), ".env")

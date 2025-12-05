@@ -1,6 +1,6 @@
 import { relations } from "drizzle-orm"
-import { tonePresetsTable, toneAnalyticsTable } from "./tone-schema"
 import { agentsTable } from "../sigma/sigma-schema"
+import { toneAnalyticsTable, tonePresetsTable } from "./tone-schema"
 
 export const tonePresetsRelations = relations(tonePresetsTable, ({ one }) => ({
   agent: one(agentsTable, {
@@ -15,6 +15,3 @@ export const toneAnalyticsRelations = relations(toneAnalyticsTable, ({ one }) =>
     references: [agentsTable.id],
   }),
 }))
-
-
-

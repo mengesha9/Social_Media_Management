@@ -1,6 +1,6 @@
 /**
  * Twitter Follow Discovery Service
- * 
+ *
  * Discovers and scores relevant users to follow based on:
  * - Post engagers (users who interact with agent's content)
  * - Similar account followers (users who follow similar accounts)
@@ -8,30 +8,26 @@
  * - Mutual engagement (users who have engaged with the agent)
  */
 
-import logger from "@squib/logger"
 import {
+  and,
+  charactersTable,
   db,
   eq,
-  and,
-  inArray,
-  notInArray,
-  gte,
-  lt,
-  sql,
-  desc,
-  followCandidatesTable,
   followActivityTable,
-  followSimilarAccountsTable,
-  memoriesTable,
-  actionsTable,
-  charactersTable,
+  followCandidatesTable,
   type FollowSettings,
+  followSimilarAccountsTable,
+  gte,
+  inArray,
   InferSelectModel,
+  lt,
+  memoriesTable,
 } from "@squib/db"
-
-type Character = InferSelectModel<typeof charactersTable>
+import logger from "@squib/logger"
 import { TwitterOAuthClient, TwitterRateLimitError } from "@squib/twitter-oauth"
 import { FullTwitterAgent } from "../../types/agent"
+
+type Character = InferSelectModel<typeof charactersTable>
 
 interface UserProfile {
   userId: string
@@ -52,7 +48,12 @@ interface ScoredCandidate extends UserProfile {
   healthScore: number
   engagementScore: number
   totalScore: number
-  discoveryMethod: "post_engagers" | "similar_followers" | "topic_search" | "manual_upload" | "community"
+  discoveryMethod:
+    | "post_engagers"
+    | "similar_followers"
+    | "topic_search"
+    | "manual_upload"
+    | "community"
   discoveredFrom?: string
   discoveryContext?: string
 }
@@ -63,10 +64,7 @@ export class TwitterFollowDiscoveryService {
   private agentId: string
   private character: Character
 
-  constructor(
-    agentData: FullTwitterAgent,
-    oauthClient: TwitterOAuthClient
-  ) {
+  constructor(agentData: FullTwitterAgent, oauthClient: TwitterOAuthClient) {
     this.agentData = agentData
     this.oauthClient = oauthClient
     this.agentId = agentData.id
@@ -219,7 +217,9 @@ export class TwitterFollowDiscoveryService {
 
       const similarFollowers = await this.discoverFromSimilarAccounts()
       candidates.push(...similarFollowers)
-      logger.info(`[FollowDiscovery] Found ${similarFollowers.length} followers of similar accounts`)
+      logger.info(
+        `[FollowDiscovery] Found ${similarFollowers.length} followers of similar accounts`,
+      )
 
       // Strategy 1: Discover from post engagers (users who engage with our posts)
       logger.info(`[FollowDiscovery] Discovering from post engagers...`)
@@ -241,29 +241,25 @@ export class TwitterFollowDiscoveryService {
 
       // Deduplicate candidates by userId
       const uniqueCandidates = this.deduplicateCandidates(candidates)
-      logger.info(
-        `[FollowDiscovery] Deduplicated to ${uniqueCandidates.length} unique candidates`
-      )
+      logger.info(`[FollowDiscovery] Deduplicated to ${uniqueCandidates.length} unique candidates`)
 
       // Filter out users we're already following or have attempted to follow
       const filteredCandidates = await this.filterExistingFollows(uniqueCandidates)
-      logger.info(
-        `[FollowDiscovery] Filtered to ${filteredCandidates.length} new candidates`
-      )
+      logger.info(`[FollowDiscovery] Filtered to ${filteredCandidates.length} new candidates`)
 
       // Filter by minimum relevance score
       const qualifiedCandidates = filteredCandidates.filter(
-        (c) => c.totalScore >= settings.minRelevanceScore
+        (c) => c.totalScore >= settings.minRelevanceScore,
       )
       logger.info(
-        `[FollowDiscovery] ${qualifiedCandidates.length} candidates meet minimum score threshold`
+        `[FollowDiscovery] ${qualifiedCandidates.length} candidates meet minimum score threshold`,
       )
 
       // Store candidates in database
       const storedCount = await this.storeCandidates(qualifiedCandidates)
 
       logger.info(
-        `[FollowDiscovery] Discovery complete: ${candidates.length} discovered, ${qualifiedCandidates.length} scored, ${storedCount} stored`
+        `[FollowDiscovery] Discovery complete: ${candidates.length} discovered, ${qualifiedCandidates.length} scored, ${storedCount} stored`,
       )
 
       return {
@@ -294,42 +290,43 @@ export class TwitterFollowDiscoveryService {
             inArray(memoriesTable.action, ["like", "reply", "quote", "repost", "fetch"]),
             gte(
               memoriesTable.createdAt,
-              new Date(Date.now() - 30 * 24 * 60 * 60 * 1000) // Last 30 days
-            )
-          )
+              new Date(Date.now() - 30 * 24 * 60 * 60 * 1000), // Last 30 days
+            ),
+          ),
         )
         .limit(500)
 
-      logger.info(
-        `[FollowDiscovery] Found ${recentEngagements.length} recent engagement memories`
-      )
+      logger.info(`[FollowDiscovery] Found ${recentEngagements.length} recent engagement memories`)
 
       // Extract unique user IDs from memories
       const userIds = new Set<string>()
       const userContextMap = new Map<string, string>()
 
       for (const memory of recentEngagements) {
-        const oauthUserId = "oauthData" in this.agentData.credentials.data 
-          ? this.agentData.credentials.data.oauthData?.userId 
-          : undefined
-        
+        const oauthUserId =
+          "oauthData" in this.agentData.credentials.data
+            ? this.agentData.credentials.data.oauthData?.userId
+            : undefined
+
         if (memory.targetUserId && memory.targetUserId !== oauthUserId) {
           // VALIDATION: Only accept numeric user IDs (Twitter user IDs are all numbers)
           // Skip usernames that were incorrectly stored as targetUserId
           const isNumericId = /^\d+$/.test(memory.targetUserId)
-          
+
           if (!isNumericId) {
-            logger.warn(`[FollowDiscovery] Skipping invalid targetUserId (not numeric): ${memory.targetUserId}`)
+            logger.warn(
+              `[FollowDiscovery] Skipping invalid targetUserId (not numeric): ${memory.targetUserId}`,
+            )
             continue
           }
-          
+
           userIds.add(memory.targetUserId)
-          
+
           // Store context about how we discovered them
           if (!userContextMap.has(memory.targetUserId)) {
             userContextMap.set(
               memory.targetUserId,
-              `Engaged with our content via ${memory.action}: ${memory.content?.substring(0, 100)}`
+              `Engaged with our content via ${memory.action}: ${memory.content?.substring(0, 100)}`,
             )
           }
         }
@@ -348,9 +345,9 @@ export class TwitterFollowDiscoveryService {
           const candidate = this.createPartialCandidate(
             userId,
             "post_engagers",
-            userContextMap.get(userId)
+            userContextMap.get(userId),
           )
-          
+
           candidates.push(candidate)
         } catch (error) {
           logger.warn(`[FollowDiscovery] Error creating candidate for user ${userId}:`, error)
@@ -380,9 +377,9 @@ export class TwitterFollowDiscoveryService {
             inArray(memoriesTable.action, ["reply", "quote", "like"]),
             gte(
               memoriesTable.createdAt,
-              new Date(Date.now() - 60 * 24 * 60 * 60 * 1000) // Last 60 days
-            )
-          )
+              new Date(Date.now() - 60 * 24 * 60 * 60 * 1000), // Last 60 days
+            ),
+          ),
         )
         .limit(200)
 
@@ -391,31 +388,34 @@ export class TwitterFollowDiscoveryService {
       const userContextMap = new Map<string, string>()
 
       for (const memory of interactionMemories) {
-        const oauthUserId = "oauthData" in this.agentData.credentials.data 
-          ? this.agentData.credentials.data.oauthData?.userId 
-          : undefined
-        
+        const oauthUserId =
+          "oauthData" in this.agentData.credentials.data
+            ? this.agentData.credentials.data.oauthData?.userId
+            : undefined
+
         if (memory.targetUserId && memory.targetUserId !== oauthUserId) {
           // VALIDATION: Only accept numeric user IDs (Twitter user IDs are all numbers)
           // Skip usernames that were incorrectly stored as targetUserId
           const isNumericId = /^\d+$/.test(memory.targetUserId)
-          
+
           if (!isNumericId) {
-            logger.warn(`[FollowDiscovery] Skipping invalid targetUserId (not numeric): ${memory.targetUserId}`)
+            logger.warn(
+              `[FollowDiscovery] Skipping invalid targetUserId (not numeric): ${memory.targetUserId}`,
+            )
             continue
           }
-          
+
           userIds.add(memory.targetUserId)
-          
+
           // Count engagements
           const currentCount = userEngagementCount.get(memory.targetUserId) || 0
           userEngagementCount.set(memory.targetUserId, currentCount + 1)
-          
+
           // Store context
           if (!userContextMap.has(memory.targetUserId)) {
             userContextMap.set(
               memory.targetUserId,
-              `Had ${currentCount + 1} interactions: ${memory.action} on "${memory.content?.substring(0, 80)}"`
+              `Had ${currentCount + 1} interactions: ${memory.action} on "${memory.content?.substring(0, 80)}"`,
             )
           }
         }
@@ -425,17 +425,17 @@ export class TwitterFollowDiscoveryService {
 
       for (const userId of Array.from(userIds).slice(0, 100)) {
         const engagementCount = userEngagementCount.get(userId) || 0
-        
+
         // Higher engagement score for users we've interacted with more
         const engagementBonus = Math.min(engagementCount * 0.1, 0.3)
-        
+
         const candidate = this.createPartialCandidate(
           userId,
           "post_engagers",
           userContextMap.get(userId),
-          engagementBonus
+          engagementBonus,
         )
-        
+
         candidates.push(candidate)
       }
 
@@ -510,10 +510,7 @@ export class TwitterFollowDiscoveryService {
             break
           }
 
-          logger.warn(
-            `[FollowDiscovery] Error searching topic "${topic}":`,
-            error,
-          )
+          logger.warn(`[FollowDiscovery] Error searching topic "${topic}":`, error)
         }
       }
 
@@ -554,17 +551,18 @@ export class TwitterFollowDiscoveryService {
         .where(
           and(
             eq(followSimilarAccountsTable.agentId, this.agentId),
-            eq(followSimilarAccountsTable.platform, "twitter")
-          )
+            eq(followSimilarAccountsTable.platform, "twitter"),
+          ),
         )
 
       if (similarAccounts.length === 0) {
         return []
       }
 
-      const oauthUserId = "oauthData" in this.agentData.credentials.data
-        ? this.agentData.credentials.data.oauthData?.userId
-        : undefined
+      const oauthUserId =
+        "oauthData" in this.agentData.credentials.data
+          ? this.agentData.credentials.data.oauthData?.userId
+          : undefined
 
       const uniqueCandidates = new Map<string, ScoredCandidate>()
 
@@ -572,7 +570,7 @@ export class TwitterFollowDiscoveryService {
         try {
           const followers = await this.oauthClient.getFollowersForUser(
             similarAccount.targetAccountId,
-            200
+            200,
           )
 
           followers.forEach((profile) => {
@@ -593,7 +591,7 @@ export class TwitterFollowDiscoveryService {
         } catch (error) {
           logger.warn(
             `[FollowDiscovery] Error fetching followers for @${similarAccount.targetUsername ?? similarAccount.targetAccountId}:`,
-            error
+            error,
           )
         }
       }
@@ -617,7 +615,7 @@ export class TwitterFollowDiscoveryService {
     userId: string,
     discoveryMethod: ScoredCandidate["discoveryMethod"],
     context?: string,
-    engagementBonus: number = 0
+    engagementBonus: number = 0,
   ): ScoredCandidate {
     // Validate that userId is numeric (Twitter user IDs are always numeric)
     if (!/^\d+$/.test(userId)) {
@@ -632,12 +630,11 @@ export class TwitterFollowDiscoveryService {
     const engagementScore = 0.5 + engagementBonus
 
     // Calculate total score (weighted average)
-    const totalScore = (
+    const totalScore =
       relevanceScore * 0.4 + // 40% weight on relevance
       activityScore * 0.2 + // 20% weight on activity
       healthScore * 0.2 + // 20% weight on health
       engagementScore * 0.2 // 20% weight on engagement
-    )
 
     return {
       userId: userId,
@@ -676,12 +673,11 @@ export class TwitterFollowDiscoveryService {
     const engagementScore = 0.5
 
     // Calculate weighted total score
-    const totalScore = (
+    const totalScore =
       relevanceScore * 0.4 + // 40% weight on relevance
-      activityScore * 0.2 + // 20% weight on activity  
+      activityScore * 0.2 + // 20% weight on activity
       healthScore * 0.2 + // 20% weight on health
       engagementScore * 0.2 // 20% weight on engagement
-    )
 
     return {
       ...profile,
@@ -716,14 +712,19 @@ export class TwitterFollowDiscoveryService {
       const cutoff = Date.now() - lookbackDays * 24 * 60 * 60 * 1000
 
       for (const cand of candidates) {
-        if (cand.discoveryMethod !== "similar_followers" && cand.discoveryMethod !== "topic_search") {
+        if (
+          cand.discoveryMethod !== "similar_followers" &&
+          cand.discoveryMethod !== "topic_search"
+        ) {
           continue
         }
         const lastAt = map.get(cand.userId)
         const isFresh = !!lastAt && lastAt.getTime() >= cutoff
 
         // Set activityScore based on freshness; keep within [0,1]
-        cand.activityScore = isFresh ? Math.max(cand.activityScore, 0.8) : Math.min(cand.activityScore, 0.2)
+        cand.activityScore = isFresh
+          ? Math.max(cand.activityScore, 0.8)
+          : Math.min(cand.activityScore, 0.2)
 
         // Recompute total score with same weights
         const relevance = typeof cand.relevanceScore === "number" ? cand.relevanceScore : 0
@@ -747,10 +748,10 @@ export class TwitterFollowDiscoveryService {
     if (!profile.bio) return 0.3 // Low score for no bio
 
     const bio = profile.bio.toLowerCase()
-    
+
     // Extract topics from character
     const topics = this.extractTopicsFromCharacter()
-    
+
     // Count topic matches in bio
     let matches = 0
     for (const topic of topics) {
@@ -760,8 +761,8 @@ export class TwitterFollowDiscoveryService {
     }
 
     // Score: 0.3 base + 0.7 * (matches / topics)
-    const score = 0.3 + (0.7 * Math.min(matches / Math.max(topics.length, 1), 1))
-    
+    const score = 0.3 + 0.7 * Math.min(matches / Math.max(topics.length, 1), 1)
+
     return Math.max(0, Math.min(1, score))
   }
 
@@ -771,7 +772,7 @@ export class TwitterFollowDiscoveryService {
   private calculateActivityScore(profile: UserProfile): number {
     // Active accounts should have reasonable tweet counts
     const tweetCount = profile.tweetCount || 0
-    
+
     // Score based on tweet count (logarithmic scale)
     let score = 0
     if (tweetCount === 0) {
@@ -824,8 +825,8 @@ export class TwitterFollowDiscoveryService {
     // Extract from bio
     if (this.character.bio) {
       // Simple keyword extraction (could be enhanced with NLP)
-      const bioText = Array.isArray(this.character.bio) 
-        ? this.character.bio.join(" ") 
+      const bioText = Array.isArray(this.character.bio)
+        ? this.character.bio.join(" ")
         : String(this.character.bio)
       const words = bioText.toLowerCase().split(/\W+/)
       const significantWords = words.filter((w: string) => w.length > 4)
@@ -841,7 +842,7 @@ export class TwitterFollowDiscoveryService {
     if (this.character.style) {
       const styleArrays = [
         ...(this.character.style.all || []),
-        ...(this.character.style.post || [])
+        ...(this.character.style.post || []),
       ]
       const styleKeywords = styleArrays
         .flatMap((s: string) => s.toLowerCase().split(/\W+/))
@@ -860,7 +861,7 @@ export class TwitterFollowDiscoveryService {
 
     for (const candidate of candidates) {
       const existing = uniqueMap.get(candidate.userId)
-      
+
       if (!existing || candidate.totalScore > existing.totalScore) {
         uniqueMap.set(candidate.userId, candidate)
       }
@@ -872,9 +873,7 @@ export class TwitterFollowDiscoveryService {
   /**
    * Filter out users we're already following or have attempted
    */
-  private async filterExistingFollows(
-    candidates: ScoredCandidate[]
-  ): Promise<ScoredCandidate[]> {
+  private async filterExistingFollows(candidates: ScoredCandidate[]): Promise<ScoredCandidate[]> {
     if (candidates.length === 0) return []
 
     const userIds = candidates.map((c) => c.userId)
@@ -887,8 +886,8 @@ export class TwitterFollowDiscoveryService {
         and(
           eq(followActivityTable.agentId, this.agentId),
           inArray(followActivityTable.targetUserId, userIds),
-          inArray(followActivityTable.status, ["queued", "followed", "unfollowed"])
-        )
+          inArray(followActivityTable.status, ["queued", "followed", "unfollowed"]),
+        ),
       )
 
     const existingUserIds = new Set(existingFollows.map((f) => f.targetUserId))
@@ -901,8 +900,8 @@ export class TwitterFollowDiscoveryService {
         and(
           eq(followCandidatesTable.agentId, this.agentId),
           inArray(followCandidatesTable.targetUserId, userIds),
-          inArray(followCandidatesTable.status, ["pending", "followed"])
-        )
+          inArray(followCandidatesTable.status, ["pending", "followed"]),
+        ),
       )
 
     for (const candidate of existingCandidates) {
@@ -913,7 +912,7 @@ export class TwitterFollowDiscoveryService {
     const filtered = candidates.filter((c) => !existingUserIds.has(c.userId))
 
     logger.info(
-      `[FollowDiscovery] Filtered out ${existingUserIds.size} existing follows/candidates`
+      `[FollowDiscovery] Filtered out ${existingUserIds.size} existing follows/candidates`,
     )
 
     return filtered
@@ -983,8 +982,8 @@ export class TwitterFollowDiscoveryService {
           and(
             eq(followCandidatesTable.agentId, this.agentId),
             lt(followCandidatesTable.expiresAt, new Date()),
-            eq(followCandidatesTable.status, "pending")
-          )
+            eq(followCandidatesTable.status, "pending"),
+          ),
         )
 
       logger.info(`[FollowDiscovery] Cleaned up expired candidates`)
@@ -996,4 +995,3 @@ export class TwitterFollowDiscoveryService {
     }
   }
 }
-

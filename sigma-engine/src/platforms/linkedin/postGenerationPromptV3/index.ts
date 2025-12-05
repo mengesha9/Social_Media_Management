@@ -1,11 +1,10 @@
-import { InferSelectModel, KnowledgeGroundingMode } from "@squib/db"
-import { charactersTable } from "@squib/db"
-import { FullLinkedinAgent } from "../../../types/agent"
-import { getPromptTemplate } from "./prompt-template"
-import { getMemoryInstructions } from "./memory-instructions"
-import { getStyleAndStructureInstructions } from "./style-and-structure"
+import { charactersTable, InferSelectModel, KnowledgeGroundingMode } from "@squib/db"
 import logger from "@squib/logger"
 import { KnowledgeSnippet } from "../../../knowledge/KnowledgeBaseAdapter"
+import { FullLinkedinAgent } from "../../../types/agent"
+import { getMemoryInstructions } from "./memory-instructions"
+import { getPromptTemplate } from "./prompt-template"
+import { getStyleAndStructureInstructions } from "./style-and-structure"
 
 export interface PostGenerationPromptV3Params {
   character: InferSelectModel<typeof charactersTable>
@@ -58,20 +57,24 @@ export async function buildEnhancedPostGenerationPromptV3(
   logger.info("🚀 LINKEDIN V3 POST GENERATION STARTED")
   logger.info("=".repeat(80))
   logger.info(`   Character: ${character.name}`)
-  logger.info(`   Topic: ${selectedTopic || 'any'}`)
-  logger.info(`   Adjective: ${selectedAdjective || 'any'}`)
-  logger.info(`   User Content: ${userContent ? `"${userContent.substring(0, 50)}..."` : 'none'}`)
-  logger.info(`   Ephemeral Context: ${ephemeralContext ? `"${ephemeralContext.substring(0, 50)}..."` : 'none'}`)
-  logger.info(`   Image Context: ${imageContext ? 'YES' : 'NO'}`)
+  logger.info(`   Topic: ${selectedTopic || "any"}`)
+  logger.info(`   Adjective: ${selectedAdjective || "any"}`)
+  logger.info(`   User Content: ${userContent ? `"${userContent.substring(0, 50)}..."` : "none"}`)
+  logger.info(
+    `   Ephemeral Context: ${ephemeralContext ? `"${ephemeralContext.substring(0, 50)}..."` : "none"}`,
+  )
+  logger.info(`   Image Context: ${imageContext ? "YES" : "NO"}`)
   logger.info(`   Length: ${finalMinLength}-${finalMaxLength} chars`)
-  
+
   if (params.toneDistribution && params.activePresetName) {
     logger.info(`    Tone Preset: "${params.activePresetName}"`)
-    logger.info(`    Distribution: Professional ${params.toneDistribution.professional}% | Conversational ${params.toneDistribution.conversational}% | Educational ${params.toneDistribution.educational}% | Inspirational ${params.toneDistribution.inspirational}% | Playful ${params.toneDistribution.playful}% | Philosophical ${params.toneDistribution.philosophical}% | Tactical ${params.toneDistribution.tactical}%`)
+    logger.info(
+      `    Distribution: Professional ${params.toneDistribution.professional}% | Conversational ${params.toneDistribution.conversational}% | Educational ${params.toneDistribution.educational}% | Inspirational ${params.toneDistribution.inspirational}% | Playful ${params.toneDistribution.playful}% | Philosophical ${params.toneDistribution.philosophical}% | Tactical ${params.toneDistribution.tactical}%`,
+    )
   } else {
     logger.info(`    Tone Preset: None (using character adjectives)`)
   }
-  
+
   if (params.knowledgeMode === "off") {
     logger.info("   Knowledge Grounding: OFF")
   } else if (params.documentKnowledgeBlock) {

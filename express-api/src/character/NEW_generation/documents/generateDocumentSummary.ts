@@ -1,9 +1,9 @@
-import z from "zod"
-import callLLM from "@squib/llm"
-import { ANTHROPIC_CHAR_KEY, OPENAI_CHAR_KEY } from "express-api/src"
-import createClient from "../../../utils/createClient"
 import { documentUploadsTable, InferSelectModel } from "@squib/db"
+import callLLM from "@squib/llm"
 import logger from "@squib/logger"
+import z from "zod"
+import { ANTHROPIC_CHAR_KEY, OPENAI_CHAR_KEY } from "../../../index"
+import createClient from "../../../utils/createClient"
 
 type GenerateDocumentSummaryResponse = {
   id: string
@@ -12,22 +12,15 @@ type GenerateDocumentSummaryResponse = {
 }
 
 const documentSummarySchema = z.object({
-  title: z
-    .string()
-    .nullable()
-    .describe("The title or main heading of the document"),
-  main_topics: z
-    .array(z.string())
-    .describe("3-5 primary topics covered in the document"),
-  key_points: z
-    .array(z.string())
-    .describe("5-8 most important facts, insights, or takeaways"),
+  title: z.string().nullable().describe("The title or main heading of the document"),
+  main_topics: z.array(z.string()).describe("3-5 primary topics covered in the document"),
+  key_points: z.array(z.string()).describe("5-8 most important facts, insights, or takeaways"),
   document_type: z
     .enum(["report", "article", "manual", "guide", "presentation", "other"])
     .describe("The type of document"),
   summary: z
     .string()
-    .describe("A concise 2-3 sentence summary of the document's main content and purpose")
+    .describe("A concise 2-3 sentence summary of the document's main content and purpose"),
 })
 
 export default async function generateDocumentSummary(
@@ -38,33 +31,33 @@ export default async function generateDocumentSummary(
   }
 
   if (!documentRow.isParsed || !documentRow.parsedPath) {
-    return { 
-      id: documentRow.id, 
-      documentSummary: null, 
-      error: "Document must be parsed before generating summary" 
+    return {
+      id: documentRow.id,
+      documentSummary: null,
+      error: "Document must be parsed before generating summary",
     }
   }
 
   try {
     const supabase = createClient()
-    
+
     // Get the parsed text content
     const { data: parsedTextData, error: textError } = await supabase.storage
       .from("agent-create-files")
       .download(documentRow.parsedPath)
-    
+
     if (!parsedTextData || textError) {
       logger.error("Error downloading parsed text:", textError)
       return { id: documentRow.id, documentSummary: null, error: "Error accessing parsed text" }
     }
 
     const textContent = await parsedTextData.text()
-    
+
     if (!textContent || textContent.trim().length === 0) {
-      return { 
-        id: documentRow.id, 
-        documentSummary: null, 
-        error: "No text content found in parsed document" 
+      return {
+        id: documentRow.id,
+        documentSummary: null,
+        error: "No text content found in parsed document",
       }
     }
 
@@ -91,9 +84,11 @@ Example format:
 
     // Try Anthropic first for text analysis, fallback to OpenAI
     let documentSummary = null
-    
-    logger.info(`[GENERATE SUMMARY] Starting AI analysis for document "${documentRow.name}" (${textContent.length} chars)`)
-    
+
+    logger.info(
+      `[GENERATE SUMMARY] Starting AI analysis for document "${documentRow.name}" (${textContent.length} chars)`,
+    )
+
     try {
       logger.info("[GENERATE SUMMARY] Attempting Anthropic API call")
       documentSummary = await callLLM<z.infer<typeof documentSummarySchema>>(prompt, {
@@ -115,16 +110,21 @@ Example format:
         })
         logger.info("[GENERATE SUMMARY] OpenAI API call successful")
       } catch (openaiError) {
-        logger.error("[GENERATE SUMMARY] Error generating document summary with OpenAI:", openaiError)
+        logger.error(
+          "[GENERATE SUMMARY] Error generating document summary with OpenAI:",
+          openaiError,
+        )
         throw openaiError
       }
     }
-    
+
     if (!documentSummary) {
       throw new Error("Failed to generate document summary - no response from LLM")
     }
-    
-    logger.info(`[GENERATE SUMMARY] Generated summary for "${documentRow.name}": ${JSON.stringify(documentSummary).substring(0, 200)}...`)
+
+    logger.info(
+      `[GENERATE SUMMARY] Generated summary for "${documentRow.name}": ${JSON.stringify(documentSummary).substring(0, 200)}...`,
+    )
 
     return { id: documentRow.id, documentSummary: documentSummary, error: null }
   } catch (error) {

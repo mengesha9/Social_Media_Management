@@ -14,22 +14,16 @@ import {
 import { Input } from "@/components/ui/input"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
-import { toast } from "@/utils/toast"
-import {
-  actionsTable,
-  InferSelectModel,
-  TwitterPostData,
-  TwitterReplyData,
-  TwitterQuoteData,
-} from "@squib/db"
-import { trackContentInteraction } from "@/lib/posthog-product-events"
-import { format } from "date-fns"
-import { CalendarIcon, XIcon, ZapOffIcon, RefreshCwIcon } from "lucide-react"
-import { useState, useEffect, useCallback } from "react"
 import { useAgentAnalytics } from "@/features/NEW_analytics/analytics-provider"
+import { rejectCalendarEntry, scheduleCalendarEntry } from "@/fetches/calendar"
+import { trackContentInteraction } from "@/lib/posthog-product-events"
+import { toast } from "@/utils/toast"
+import { actionsTable, InferSelectModel } from "@squib/db"
+import { format } from "date-fns"
+import { CalendarIcon, RefreshCwIcon, XIcon, ZapOffIcon } from "lucide-react"
+import { useCallback, useEffect, useState } from "react"
 import CalendarAICreatePost from "./calendar-ai-create-post"
 import CalendarAutoScheduler from "./calendar-auto-scheduler"
-import { scheduleCalendarEntry, rejectCalendarEntry } from "@/fetches/calendar"
 
 export default function CalendarRecentActions() {
   const {
@@ -67,10 +61,7 @@ export default function CalendarRecentActions() {
   // Manual refresh function
   const handleRefresh = useCallback(async () => {
     // Refresh both calendar data and agent status
-    await Promise.all([
-      refreshCalendarData(),
-      refreshAgentData()
-    ])
+    await Promise.all([refreshCalendarData(), refreshAgentData()])
   }, [refreshCalendarData, refreshAgentData])
 
   // Listen for actions being cancelled and returned to pending
@@ -256,11 +247,15 @@ function ActionItem({
       }
       // Reddit post
       if (data.title) {
-        return `${data.title}${data.content ? `: ${data.content}` : ''}`
+        return `${data.title}${data.content ? `: ${data.content}` : ""}`
       }
-    } 
+    }
     // Handle replies (Twitter/LinkedIn) and comments (Reddit)
-    else if ((action.type === "reply" || action.type === "quote" || (action.type as string) === "comment")) {
+    else if (
+      action.type === "reply" ||
+      action.type === "quote" ||
+      (action.type as string) === "comment"
+    ) {
       if (typeof data.content === "string") {
         return data.content
       }
@@ -273,12 +268,12 @@ function ActionItem({
         const parentTitle = data.parentPost.title || data.parentPost.text || "a post"
         return `Commenting on: ${parentTitle}`
       }
-    } 
+    }
     // Handle likes (Twitter/LinkedIn)
     else if (action.type === "like" && data.likedTweet) {
       const tweet = data.likedTweet
       return tweet.text || tweet.permanentUrl || "Liked a tweet"
-    } 
+    }
     // Handle reposts
     else if (action.type === "repost" && data.repostedTweet) {
       const tweet = data.repostedTweet
@@ -494,31 +489,22 @@ function ActionItem({
             <PopoverContent className="w-80">
               <div className="space-y-3">
                 <div>
-                  <h4 className="font-medium text-sm">Reject Action</h4>
-                  <p className="text-sm text-muted-foreground mt-1">
+                  <h4 className="text-sm font-medium">Reject Action</h4>
+                  <p className="text-muted-foreground mt-1 text-sm">
                     Are you sure you want to reject this action? This action cannot be undone.
                   </p>
                 </div>
-                <div className="flex gap-2 justify-end">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setIsRejectOpen(false)}
-                  >
+                <div className="flex justify-end gap-2">
+                  <Button variant="ghost" size="sm" onClick={() => setIsRejectOpen(false)}>
                     Cancel
                   </Button>
-                  <Button
-                    variant="destructive"
-                    size="sm"
-                    onClick={handleReject}
-                  >
+                  <Button variant="destructive" size="sm" onClick={handleReject}>
                     Reject
                   </Button>
                 </div>
               </div>
             </PopoverContent>
           </Popover>
-
         </div>
       </div>
     </div>

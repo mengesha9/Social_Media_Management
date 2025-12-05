@@ -1,4 +1,3 @@
-import React from "react"
 import AnimatedLogoOutline from "@/components/interface/logo/animated-logo-outline"
 
 export default function loading() {

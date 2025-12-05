@@ -1,15 +1,9 @@
 "use client"
 
 import { ChevronDownIcon, ChevronUpIcon } from "@heroicons/react/24/outline"
-import React, { useState } from "react"
+import { useState } from "react"
 
-const Accordion = ({
-  header,
-  content,
-}: {
-  header: string
-  content: string
-}) => {
+const Accordion = ({ header, content }: { header: string; content: string }) => {
   const [isOpen, setIsOpen] = useState(false)
 
   const toggleAccordion = () => {

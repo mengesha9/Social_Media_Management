@@ -1,19 +1,19 @@
-import express from "express"
-import logger from "@squib/logger"
 import {
+  agentsTable,
+  and,
+  credentialsTable,
   db,
   eq,
-  inArray,
-  and,
-  agentsTable,
-  credentialsTable,
   followActivityTable,
   followCandidatesTable,
-  followSettingsTable,
-  followPolicyEnum,
   followModeEnum,
+  followPolicyEnum,
+  followSettingsTable,
+  inArray,
   type NewFollowCandidate,
 } from "@squib/db"
+import logger from "@squib/logger"
+import express from "express"
 
 const router = express.Router()
 
@@ -76,7 +76,9 @@ router.post("/follow-candidates/manual-upload", async (req, res) => {
 
     const credData = (cred as any).data
     if (!credData || !("oauthData" in credData)) {
-      return res.status(400).json({ success: false, error: "Agent does not have OAuth credentials" })
+      return res
+        .status(400)
+        .json({ success: false, error: "Agent does not have OAuth credentials" })
     }
 
     const clientSecret = process.env.TWITTER_CLIENT_SECRET
@@ -98,7 +100,13 @@ router.post("/follow-candidates/manual-upload", async (req, res) => {
       accountCreatedAt?: Date
     }> = []
     if (usernames.length > 0) {
-      const normalizedUsernames = usernames.map((u) => String(u || "").trim().replace(/^@/, "")).filter((u) => u.length > 0)
+      const normalizedUsernames = usernames
+        .map((u) =>
+          String(u || "")
+            .trim()
+            .replace(/^@/, ""),
+        )
+        .filter((u) => u.length > 0)
       if (normalizedUsernames.length > 0) {
         const existingFromActivity = await db
           .select({
@@ -353,7 +361,11 @@ router.post("/follow-settings/update", async (req, res) => {
     if ("maxDelaySeconds" in next) {
       next.maxDelaySeconds = Math.max(0, parseInt(String(next.maxDelaySeconds) || "0", 10))
     }
-    if ("minDelaySeconds" in next && "maxDelaySeconds" in next && next.maxDelaySeconds < next.minDelaySeconds) {
+    if (
+      "minDelaySeconds" in next &&
+      "maxDelaySeconds" in next &&
+      next.maxDelaySeconds < next.minDelaySeconds
+    ) {
       const tmp = next.minDelaySeconds
       next.minDelaySeconds = next.maxDelaySeconds
       next.maxDelaySeconds = tmp
@@ -365,14 +377,22 @@ router.post("/follow-settings/update", async (req, res) => {
       next.dailyUnfollowLimit = Math.max(0, parseInt(String(next.dailyUnfollowLimit) || "0", 10))
     }
     if ("gracePeriodDays" in next) {
-      next.gracePeriodDays = Math.max(0, Math.min(365, parseInt(String(next.gracePeriodDays) || "0", 10)))
+      next.gracePeriodDays = Math.max(
+        0,
+        Math.min(365, parseInt(String(next.gracePeriodDays) || "0", 10)),
+      )
     }
     if ("minRelevanceScore" in next) {
       const n = Number(next.minRelevanceScore)
-      next.minRelevanceScore = isNaN(n) ? (settings as any).minRelevanceScore : Math.max(0, Math.min(1, n))
+      next.minRelevanceScore = isNaN(n)
+        ? (settings as any).minRelevanceScore
+        : Math.max(0, Math.min(1, n))
     }
     if ("errorThreshold" in next) {
-      next.errorThreshold = Math.max(1, Math.min(1000, parseInt(String(next.errorThreshold) || "1", 10)))
+      next.errorThreshold = Math.max(
+        1,
+        Math.min(1000, parseInt(String(next.errorThreshold) || "1", 10)),
+      )
     }
     if ("mode" in next) {
       const m = String(next.mode)
@@ -418,7 +438,9 @@ router.post("/whitelist", async (req, res) => {
       return res.status(400).json({ success: false, error: "isWhitelisted must be boolean" })
     }
     if (!body.targetUserId && !body.targetUsername) {
-      return res.status(400).json({ success: false, error: "Provide targetUserId or targetUsername" })
+      return res
+        .status(400)
+        .json({ success: false, error: "Provide targetUserId or targetUsername" })
     }
 
     // Load agent
@@ -442,18 +464,30 @@ router.post("/whitelist", async (req, res) => {
       const fromActivity = await db
         .select({ targetUserId: followActivityTable.targetUserId })
         .from(followActivityTable)
-        .where(and(eq(followActivityTable.agentId, agentId), eq(followActivityTable.targetUsername, uname)))
+        .where(
+          and(
+            eq(followActivityTable.agentId, agentId),
+            eq(followActivityTable.targetUsername, uname),
+          ),
+        )
       if (fromActivity.length > 0 && fromActivity[0].targetUserId) {
         targetUserId = fromActivity[0].targetUserId
       } else {
         const fromCandidates = await db
           .select({ targetUserId: followCandidatesTable.targetUserId })
           .from(followCandidatesTable)
-          .where(and(eq(followCandidatesTable.agentId, agentId), eq(followCandidatesTable.targetUsername, uname)))
+          .where(
+            and(
+              eq(followCandidatesTable.agentId, agentId),
+              eq(followCandidatesTable.targetUsername, uname),
+            ),
+          )
         if (fromCandidates.length > 0 && fromCandidates[0].targetUserId) {
           targetUserId = fromCandidates[0].targetUserId
         } else {
-          return res.status(404).json({ success: false, error: "Username not found in agent records" })
+          return res
+            .status(404)
+            .json({ success: false, error: "Username not found in agent records" })
         }
       }
     }
@@ -507,4 +541,3 @@ router.post("/whitelist", async (req, res) => {
 })
 
 export default router
-

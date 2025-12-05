@@ -1,6 +1,6 @@
 "use server"
 
-import { db, tonePresetsTable, eq, type InferSelectModel } from "@squib/db"
+import { db, eq, tonePresetsTable, type InferSelectModel } from "@squib/db"
 import { getUserInfo } from "../user/getUserInfo"
 
 export type TonePreset = InferSelectModel<typeof tonePresetsTable>
@@ -28,5 +28,3 @@ export async function getTonePresets(agentId: string) {
     return { data: null, error: "Failed to fetch tone presets" }
   }
 }
-
-

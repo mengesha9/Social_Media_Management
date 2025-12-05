@@ -22,5 +22,3 @@ export async function trackToneSelection(actionId: string, toneLabel: string) {
     return { data: null, error: null }
   }
 }
-
-

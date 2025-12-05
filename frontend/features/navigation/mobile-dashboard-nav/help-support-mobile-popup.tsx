@@ -1,11 +1,8 @@
-import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from "@/components/ui/drawer"
+import DiscordIcon from "@/components/interface/brand-icons/discord-icon"
+import SlackIcon from "@/components/interface/brand-icons/slack-icon"
 import { Button } from "@/components/ui/button"
-import Link from "next/link"
+import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from "@/components/ui/drawer"
 import { Input } from "@/components/ui/input"
-import React, { useState } from "react"
-import { Textarea } from "@/components/ui/textarea"
-import { CheckCircle, ArrowLeft, XCircle, AlertCircle, Loader2 } from "lucide-react"
-import { createSupportMessage } from "@/mutations/user/support"
 import {
   Select,
   SelectContent,
@@ -13,9 +10,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import DiscordIcon from "@/components/interface/brand-icons/discord-icon"
-import SlackIcon from "@/components/interface/brand-icons/slack-icon"
+import { Textarea } from "@/components/ui/textarea"
 import { createClient } from "@/lib/supabase/client"
+import { createSupportMessage } from "@/mutations/user/support"
+import { AlertCircle, ArrowLeft, CheckCircle, XCircle } from "lucide-react"
+import Link from "next/link"
+import React, { useState } from "react"
 
 export default function HelpSupportPopup({
   open,

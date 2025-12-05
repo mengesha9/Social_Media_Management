@@ -1,8 +1,8 @@
 "use server"
 
-import { db, usersTable, eq } from "@squib/db"
 import { createClient } from "@/lib/supabase/server"
 import { personalUserInfoSchema } from "@/schemas/settings/settings-page-schemas"
+import { db, eq, usersTable } from "@squib/db"
 import { z } from "zod"
 
 export const updateUser = async (user: z.infer<typeof personalUserInfoSchema>) => {
@@ -31,8 +31,8 @@ export const updateUser = async (user: z.infer<typeof personalUserInfoSchema>) =
     await db
       .update(usersTable)
       .set({
-      email: parsedUser.data.email,
-    })
+        email: parsedUser.data.email,
+      })
       .where(eq(usersTable.id, data.user.id))
 
     // Trigger Supabase email change confirmation
@@ -41,8 +41,8 @@ export const updateUser = async (user: z.infer<typeof personalUserInfoSchema>) =
         email: parsedUser.data.email,
       },
       {
-        emailRedirectTo: `${process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'}/api/auth/callback?next=/dashboard/settings`,
-      }
+        emailRedirectTo: `${process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"}/api/auth/callback?next=/dashboard/settings`,
+      },
     )
 
     if (emailChangeError) {

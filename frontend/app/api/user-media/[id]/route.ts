@@ -1,32 +1,29 @@
-import { NextRequest, NextResponse } from "next/server"
-import { createAdminClient } from "@/lib/supabase/admin"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
-import { db, userMediaTable, eq } from "@squib/db"
+import { createAdminClient } from "@/lib/supabase/admin"
 import * as Sentry from "@sentry/nextjs"
+import { db, eq, userMediaTable } from "@squib/db"
 import logger from "@squib/logger"
+import { NextRequest, NextResponse } from "next/server"
 
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
+  { params }: { params: Promise<{ id: string }> },
 ) {
   let mediaId = ""
   try {
     const { id } = await params
     mediaId = id
-    
+
     // Get user info
     const { data: user, error: userError } = await getUserInfo()
     if (userError || !user) {
       Sentry.captureMessage("User not found during media deletion", {
         level: "warning",
         extra: {
-          mediaId: id
-        }
+          mediaId: id,
+        },
       })
-      return NextResponse.json(
-        { error: "User not found" },
-        { status: 401 }
-      )
+      return NextResponse.json({ error: "User not found" }, { status: 401 })
     }
 
     // Get the media record from database
@@ -40,13 +37,10 @@ export async function DELETE(
       Sentry.captureMessage("Media not found during deletion", {
         level: "warning",
         extra: {
-          mediaId: id
-        }
+          mediaId: id,
+        },
       })
-      return NextResponse.json(
-        { error: "Media not found" },
-        { status: 404 }
-      )
+      return NextResponse.json({ error: "Media not found" }, { status: 404 })
     }
 
     // Verify user owns this media
@@ -56,13 +50,10 @@ export async function DELETE(
         extra: {
           mediaId: id,
           userId: user.id,
-          mediaUserId: mediaRecord.userId
-        }
+          mediaUserId: mediaRecord.userId,
+        },
       })
-      return NextResponse.json(
-        { error: "Unauthorized" },
-        { status: 403 }
-      )
+      return NextResponse.json({ error: "Unauthorized" }, { status: 403 })
     }
 
     // Create Supabase admin client
@@ -72,12 +63,12 @@ export async function DELETE(
         level: "warning",
         extra: {
           mediaId: id,
-          adminError: adminError
-        }
+          adminError: adminError,
+        },
       })
       return NextResponse.json(
         { error: adminError || "Failed to create admin client" },
-        { status: 500 }
+        { status: 500 },
       )
     }
 
@@ -91,24 +82,24 @@ export async function DELETE(
         level: "warning",
         extra: {
           mediaId: id,
-          deleteError: deleteError
-        }
+          deleteError: deleteError,
+        },
       })
       // Continue even if storage deletion fails
     }
 
     // Delete from database
-    await db
-      .delete(userMediaTable)
-      .where(eq(userMediaTable.id, id))
+    await db.delete(userMediaTable).where(eq(userMediaTable.id, id))
 
     return NextResponse.json({ data: { success: true } })
   } catch (error) {
-    logger.error("Error deleting user media", { error, mediaId, endpoint: "/api/user-media/[id]", method: "DELETE" })
+    logger.error("Error deleting user media", {
+      error,
+      mediaId,
+      endpoint: "/api/user-media/[id]",
+      method: "DELETE",
+    })
     Sentry.captureException(error)
-    return NextResponse.json(
-      { error: "Failed to delete media" },
-      { status: 500 }
-    )
+    return NextResponse.json({ error: "Failed to delete media" }, { status: 500 })
   }
 }

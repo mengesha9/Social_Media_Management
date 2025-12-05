@@ -1,5 +1,3 @@
-import { agentUserLogsLevelEnum } from "../shared/enums-schema"
-
 /**
  * Code Legend
  * 1xx - Info logs

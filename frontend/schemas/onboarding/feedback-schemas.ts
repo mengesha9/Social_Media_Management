@@ -23,6 +23,4 @@ export const feedbackReplySchema = z.object({
   feedback: z.string().min(1).max(1000).nullable(),
 })
 
-export const fullFeedbackSchema = z.array(
-  z.union([feedbackPostSchema, feedbackReplySchema])
-)
+export const fullFeedbackSchema = z.array(z.union([feedbackPostSchema, feedbackReplySchema]))

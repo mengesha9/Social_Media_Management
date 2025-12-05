@@ -1,28 +1,30 @@
-import { CharacterFile, CharacterFileData } from "../client"
-import { DetectionReason, CharacterChange } from "./types"
 import callLLM from "@squib/llm"
 import logger from "@squib/logger"
 import z from "zod"
+import { CharacterFile, CharacterFileData } from "../client"
+import { CharacterChange, DetectionReason } from "./types"
 
 const adjustmentSchema = z.object({
-  adjustments: z.array(z.object({
-    property: z.enum([
-      "system",
-      "bio",
-      "lore",
-      "knowledge",
-      "postExamples",
-      "topics",
-      "style",
-      "adjectives",
-    ]),
-    subProperty: z.string().optional(),
-    changeType: z.enum(["add", "remove", "modify"]),
-    currentValue: z.any().optional(),
-    suggestedValue: z.any(),
-    reasoning: z.string(),
-    expectedImpact: z.string(),
-  })),
+  adjustments: z.array(
+    z.object({
+      property: z.enum([
+        "system",
+        "bio",
+        "lore",
+        "knowledge",
+        "postExamples",
+        "topics",
+        "style",
+        "adjectives",
+      ]),
+      subProperty: z.string().optional(),
+      changeType: z.enum(["add", "remove", "modify"]),
+      currentValue: z.any().optional(),
+      suggestedValue: z.any(),
+      reasoning: z.string(),
+      expectedImpact: z.string(),
+    }),
+  ),
   overallStrategy: z.string(),
 })
 
@@ -37,12 +39,12 @@ interface AdjustmentResult {
 export default async function applyCharacterAdjustments(
   characterFile: CharacterFile,
   detectionReasons: DetectionReason[],
-  characterData: CharacterFileData
+  characterData: CharacterFileData,
 ): Promise<AdjustmentResult> {
   try {
     // Analyze patterns in correctly identified AI posts
     const aiPatterns = extractAIPatterns(detectionReasons)
-    
+
     if (aiPatterns.length === 0) {
       logger.info("[applyCharacterAdjustments] No clear patterns to address, skipping adjustments")
       return {
@@ -52,21 +54,16 @@ export default async function applyCharacterAdjustments(
     }
 
     // Get adjustment recommendations from LLM
-    const adjustments = await getAdjustmentRecommendations(
-      characterFile,
-      aiPatterns,
-      characterData
-    )
+    const adjustments = await getAdjustmentRecommendations(characterFile, aiPatterns, characterData)
 
     // Apply the adjustments
     const result = applyAdjustmentsToCharacterFile(characterFile, adjustments)
 
     logger.info(
-      `[applyCharacterAdjustments] Applied ${result.appliedChanges.length} adjustments to character file`
+      `[applyCharacterAdjustments] Applied ${result.appliedChanges.length} adjustments to character file`,
     )
 
     return result
-
   } catch (error) {
     logger.error("[applyCharacterAdjustments] Error applying adjustments:", error)
     return {
@@ -83,8 +80,8 @@ function extractAIPatterns(detectionReasons: DetectionReason[]): string[] {
   const patternCounts = new Map<string, number>()
 
   // Count occurrences of each pattern
-  detectionReasons.forEach(reason => {
-    reason.specificPatterns.forEach(pattern => {
+  detectionReasons.forEach((reason) => {
+    reason.specificPatterns.forEach((pattern) => {
       const count = patternCounts.get(pattern) || 0
       patternCounts.set(pattern, count + 1)
     })
@@ -97,9 +94,7 @@ function extractAIPatterns(detectionReasons: DetectionReason[]): string[] {
 
   // Return patterns that appear in at least 30% of detections
   const threshold = Math.ceil(detectionReasons.length * 0.3)
-  return sortedPatterns.filter(pattern => 
-    (patternCounts.get(pattern) || 0) >= threshold
-  )
+  return sortedPatterns.filter((pattern) => (patternCounts.get(pattern) || 0) >= threshold)
 }
 
 /**
@@ -108,7 +103,7 @@ function extractAIPatterns(detectionReasons: DetectionReason[]): string[] {
 async function getAdjustmentRecommendations(
   characterFile: CharacterFile,
   aiPatterns: string[],
-  characterData: CharacterFileData
+  characterData: CharacterFileData,
 ): Promise<z.infer<typeof adjustmentSchema>> {
   const prompt = buildAdjustmentPrompt(characterFile, aiPatterns, characterData)
 
@@ -134,7 +129,7 @@ async function getAdjustmentRecommendations(
 function buildAdjustmentPrompt(
   characterFile: CharacterFile,
   aiPatterns: string[],
-  characterData: CharacterFileData
+  characterData: CharacterFileData,
 ): string {
   const characterName = characterData.onboarding.name
   const hasRealTweets = characterData.twitterData && characterData.twitterData.length > 0
@@ -144,16 +139,20 @@ function buildAdjustmentPrompt(
 The AI-generated posts for ${characterName} are being correctly identified as artificial due to these patterns:
 
 <detected_ai_patterns>
-${aiPatterns.map(p => `- ${p}`).join('\n')}
+${aiPatterns.map((p) => `- ${p}`).join("\n")}
 </detected_ai_patterns>
 
 <current_character_file>
 ${JSON.stringify(characterFile, null, 2)}
 </current_character_file>
 
-${hasRealTweets ? `<context>
+${
+  hasRealTweets
+    ? `<context>
 This character is based on a real Twitter user with authentic tweets available for reference. The goal is to make the AI-generated content indistinguishable from their real tweets.
-</context>` : ''}
+</context>`
+    : ""
+}
 
 Analyze the current character file and the detected AI patterns. Recommend specific adjustments that will:
 
@@ -180,12 +179,12 @@ Provide targeted adjustments with clear reasoning for each change. Prioritize ch
  */
 function applyAdjustmentsToCharacterFile(
   characterFile: CharacterFile,
-  adjustments: z.infer<typeof adjustmentSchema>
+  adjustments: z.infer<typeof adjustmentSchema>,
 ): AdjustmentResult {
   const updatedCharacterFile = JSON.parse(JSON.stringify(characterFile)) // Deep clone
   const appliedChanges: CharacterChange[] = []
 
-  adjustments.adjustments.forEach(adjustment => {
+  adjustments.adjustments.forEach((adjustment) => {
     try {
       const change: CharacterChange = {
         property: adjustment.property as keyof CharacterFile,
@@ -209,17 +208,16 @@ function applyAdjustmentsToCharacterFile(
         case "postExamples":
         case "topics":
         case "adjectives":
-          applyArrayAdjustment(
-            updatedCharacterFile[adjustment.property] as string[],
-            adjustment
-          )
+          applyArrayAdjustment(updatedCharacterFile[adjustment.property] as string[], adjustment)
           break
 
         case "style":
           if (adjustment.subProperty) {
             applyArrayAdjustment(
-              updatedCharacterFile.style[adjustment.subProperty as keyof typeof updatedCharacterFile.style] as string[],
-              adjustment
+              updatedCharacterFile.style[
+                adjustment.subProperty as keyof typeof updatedCharacterFile.style
+              ] as string[],
+              adjustment,
             )
           }
           break
@@ -229,13 +227,12 @@ function applyAdjustmentsToCharacterFile(
       logger.debug(
         `[applyAdjustmentsToCharacterFile] Applied ${adjustment.changeType} to ${adjustment.property}${
           adjustment.subProperty ? `.${adjustment.subProperty}` : ""
-        }`
+        }`,
       )
-
     } catch (error) {
       logger.error(
         `[applyAdjustmentsToCharacterFile] Error applying adjustment to ${adjustment.property}:`,
-        error
+        error,
       )
     }
   })
@@ -249,10 +246,7 @@ function applyAdjustmentsToCharacterFile(
 /**
  * Helper function to apply adjustments to array properties
  */
-function applyArrayAdjustment(
-  array: string[],
-  adjustment: any
-): void {
+function applyArrayAdjustment(array: string[], adjustment: any): void {
   switch (adjustment.changeType) {
     case "add":
       if (Array.isArray(adjustment.suggestedValue)) {

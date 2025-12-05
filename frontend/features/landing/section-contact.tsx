@@ -1,13 +1,9 @@
-import {
-  ArrowUpRightIcon,
-  PhoneIcon,
-  PresentationChartBarIcon,
-} from "@heroicons/react/24/outline"
+import ContactFormComponent from "@/components/custom/contact-form"
+import { Button } from "@/components/ui/button"
+import Cal, { getCalApi } from "@calcom/embed-react"
+import { ArrowUpRightIcon, PhoneIcon, PresentationChartBarIcon } from "@heroicons/react/24/outline"
 import React, { useEffect, useState } from "react"
 import Header from "./header/header"
-import Cal, { getCalApi } from "@calcom/embed-react"
-import { Button } from "@/components/ui/button"
-import ContactFormComponent from "@/components/custom/contact-form"
 
 import { cn } from "@/utils/ui/utils"
 
@@ -152,9 +148,7 @@ const ContactForm = () => {
     <div className="w-full">
       <div className="border-border bg-card mx-auto w-full max-w-2xl rounded-md border p-4">
         <div className="flex flex-col gap-2">
-          <h1 className="text-foreground text-lg font-medium">
-            Welcome to Squib
-          </h1>
+          <h1 className="text-foreground text-lg font-medium">Welcome to Squib</h1>
           <p className="text-muted-foreground mb-4 text-sm">
             Please provide the following information to proceed:
           </p>
@@ -166,9 +160,7 @@ const ContactForm = () => {
 }
 
 const SectionContact = () => {
-  const [activeTab, setActiveTab] = useState<
-    "Questions" | "Demo" | "Partnerships"
-  >("Questions")
+  const [activeTab, setActiveTab] = useState<"Questions" | "Demo" | "Partnerships">("Questions")
   const [copied, setCopied] = useState({
     founders: false,
     demo: false,
@@ -206,21 +198,14 @@ const SectionContact = () => {
   const getDotPatternColor = () => {
     if (typeof window === "undefined") return "rgba(100, 100, 100, 0.6)"
     const element = document.documentElement
-    const patternColor = getComputedStyle(element)
-      .getPropertyValue("--color-pattern-dots")
-      .trim()
+    const patternColor = getComputedStyle(element).getPropertyValue("--color-pattern-dots").trim()
     return (
-      patternColor ||
-      (theme === "dark"
-        ? "rgba(200, 200, 200, 0.4)"
-        : "rgba(100, 100, 100, 0.6)")
+      patternColor || (theme === "dark" ? "rgba(200, 200, 200, 0.4)" : "rgba(100, 100, 100, 0.6)")
     )
   }
 
   // Start with a consistent default to avoid hydration mismatch
-  const [dotPatternColor, setDotPatternColor] = useState(
-    "rgba(100, 100, 100, 0.6)"
-  )
+  const [dotPatternColor, setDotPatternColor] = useState("rgba(100, 100, 100, 0.6)")
   const [isClient, setIsClient] = useState(false)
 
   // Set client flag after hydration
@@ -255,10 +240,8 @@ const SectionContact = () => {
         style={{
           backgroundImage: `url("data:image/svg+xml,%3Csvg width='24' height='24' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='12' cy='12' r='2' fill='${encodeURIComponent(dotPatternColor)}'/%3E%3C/svg%3E")`,
           backgroundSize: "24px 24px",
-          maskImage:
-            "linear-gradient(to bottom, rgba(0,0,0,1) 0%, rgba(0,0,0,0) 100%)",
-          WebkitMaskImage:
-            "linear-gradient(to bottom, rgba(0,0,0,1) 0%, rgba(0,0,0,0) 100%)",
+          maskImage: "linear-gradient(to bottom, rgba(0,0,0,1) 0%, rgba(0,0,0,0) 100%)",
+          WebkitMaskImage: "linear-gradient(to bottom, rgba(0,0,0,1) 0%, rgba(0,0,0,0) 100%)",
         }}
       />
 
@@ -279,7 +262,7 @@ const SectionContact = () => {
                     "flex cursor-pointer items-center justify-center rounded-md px-4 py-3 text-center font-medium transition-all duration-200 lg:justify-start lg:text-left",
                     activeTab === tab
                       ? "bg-primary/30 text-foreground"
-                      : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                      : "text-muted-foreground hover:bg-muted hover:text-foreground",
                   )}
                 >
                   {tab}
@@ -299,12 +282,8 @@ const SectionContact = () => {
                   </div>
                   <div className="flex flex-col gap-2">
                     <div className="flex flex-col gap-1">
-                      <p className="text-md text-foreground font-semibold">
-                        {item.label}
-                      </p>
-                      <p className="text-muted-foreground text-sm">
-                        {item.note}
-                      </p>
+                      <p className="text-md text-foreground font-semibold">{item.label}</p>
+                      <p className="text-muted-foreground text-sm">{item.note}</p>
                     </div>
                     <div
                       className="group flex h-5 cursor-pointer flex-row items-center gap-2"
@@ -321,9 +300,7 @@ const SectionContact = () => {
                         {item.value}
                       </p>
                       {copied[item.key as keyof typeof copied] && (
-                        <span className="text-primary ml-1 text-xs">
-                          Copied!
-                        </span>
+                        <span className="text-primary ml-1 text-xs">Copied!</span>
                       )}
                     </div>
                   </div>
@@ -334,9 +311,7 @@ const SectionContact = () => {
 
           {/* Right side content */}
           <div className="order-2 w-full lg:order-none lg:w-3/4">
-            {activeTab === "Demo" && (
-              <DemoCalendar isActive={activeTab === "Demo"} />
-            )}
+            {activeTab === "Demo" && <DemoCalendar isActive={activeTab === "Demo"} />}
             {activeTab === "Partnerships" && (
               <PartnershipsCalendar isActive={activeTab === "Partnerships"} />
             )}
@@ -355,9 +330,7 @@ const SectionContact = () => {
                 </div>
                 <div className="flex flex-col gap-2">
                   <div className="flex flex-col gap-1">
-                    <p className="text-md text-foreground font-semibold">
-                      {item.label}
-                    </p>
+                    <p className="text-md text-foreground font-semibold">{item.label}</p>
                     <p className="text-muted-foreground text-sm">{item.note}</p>
                   </div>
                   <div
@@ -412,13 +385,11 @@ const DidSubmitView = () => {
             </svg>
           </div>
 
-          <h2 className="text-foreground text-2xl font-semibold">
-            Thank you for your message
-          </h2>
+          <h2 className="text-foreground text-2xl font-semibold">Thank you for your message</h2>
 
           <p className="text-muted-foreground max-w-md">
-            We've received your message and our team will get back to you as
-            soon as possible. We appreciate your interest in Squib!
+            We've received your message and our team will get back to you as soon as possible. We
+            appreciate your interest in Squib!
           </p>
 
           <Button

@@ -1,12 +1,12 @@
 "use client"
 
-import { useEffect, useState } from "react"
-import { useSearchParams } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { toast } from "@/utils/toast"
+import { AlertCircle, Bell, CheckCircle, Mail, Megaphone, TrendingUp, Zap } from "lucide-react"
 import Link from "next/link"
-import { CheckCircle, AlertCircle, Mail, Bell, TrendingUp, Megaphone, Zap } from "lucide-react"
+import { useSearchParams } from "next/navigation"
+import { useEffect, useState } from "react"
 
 interface EmailPreferences {
   retention: boolean
@@ -123,17 +123,21 @@ export default function UnsubscribePage() {
   if (!userId || !email) {
     return (
       <div className="w-full max-w-md px-4">
-        <div className="bg-zinc-900 border border-zinc-800 p-8 rounded-xl">
-          <div className="flex flex-col items-center text-center space-y-4">
-            <div className="p-3 bg-red-500/10 rounded-full">
-              <AlertCircle className="w-8 h-8 text-red-500" />
+        <div className="rounded-xl border border-zinc-800 bg-zinc-900 p-8">
+          <div className="flex flex-col items-center space-y-4 text-center">
+            <div className="rounded-full bg-red-500/10 p-3">
+              <AlertCircle className="h-8 w-8 text-red-500" />
             </div>
             <h1 className="text-xl font-semibold text-white">Invalid Link</h1>
             <p className="text-zinc-400">
-              This unsubscribe link is invalid or has expired. Please use the link from your email or contact support.
+              This unsubscribe link is invalid or has expired. Please use the link from your email
+              or contact support.
             </p>
             <Link href="/" className="w-full">
-              <Button variant="outline" className="w-full bg-zinc-800 hover:bg-zinc-700 border-zinc-700 text-white">
+              <Button
+                variant="outline"
+                className="w-full border-zinc-700 bg-zinc-800 text-white hover:bg-zinc-700"
+              >
                 Go to Homepage
               </Button>
             </Link>
@@ -146,17 +150,15 @@ export default function UnsubscribePage() {
   if (unsubscribeSuccess) {
     return (
       <div className="w-full max-w-md px-4">
-        <div className="bg-zinc-900 border border-zinc-800 p-8 rounded-xl">
-          <div className="flex flex-col items-center text-center space-y-4">
-            <div className="p-3 bg-green-500/10 rounded-full">
-              <CheckCircle className="w-12 h-12 text-green-500" />
+        <div className="rounded-xl border border-zinc-800 bg-zinc-900 p-8">
+          <div className="flex flex-col items-center space-y-4 text-center">
+            <div className="rounded-full bg-green-500/10 p-3">
+              <CheckCircle className="h-12 w-12 text-green-500" />
             </div>
             <h1 className="text-2xl font-bold text-white">You're All Set!</h1>
-            <p className="text-zinc-400">
-              Your email preferences have been updated successfully.
-            </p>
+            <p className="text-zinc-400">Your email preferences have been updated successfully.</p>
             <Link href="/" className="w-full">
-              <Button className="w-full bg-violet-600 hover:bg-violet-700 text-white border-0">
+              <Button className="w-full border-0 bg-violet-600 text-white hover:bg-violet-700">
                 Go to Homepage
               </Button>
             </Link>
@@ -169,31 +171,31 @@ export default function UnsubscribePage() {
   const emailOptions = [
     {
       id: "retention",
-      icon: <Bell className="w-4 h-4" />,
+      icon: <Bell className="h-4 w-4" />,
       title: "Retention Emails",
       description: "Tips and reminders to help you get the most out of Squib",
     },
     {
       id: "marketing",
-      icon: <Megaphone className="w-4 h-4" />,
+      icon: <Megaphone className="h-4 w-4" />,
       title: "Marketing & Promotions",
       description: "New features, special offers, and product announcements",
     },
     {
       id: "weekly_digest",
-      icon: <TrendingUp className="w-4 h-4" />,
+      icon: <TrendingUp className="h-4 w-4" />,
       title: "Weekly Digest",
       description: "Weekly summary of your AI agents' performance",
     },
     {
       id: "product_updates",
-      icon: <Zap className="w-4 h-4" />,
+      icon: <Zap className="h-4 w-4" />,
       title: "Product Updates",
       description: "Important updates about changes to Squib",
     },
     {
       id: "first_action",
-      icon: <Mail className="w-4 h-4" />,
+      icon: <Mail className="h-4 w-4" />,
       title: "Activity Notifications",
       description: "Notifications about your agents' first actions and milestones",
     },
@@ -201,28 +203,22 @@ export default function UnsubscribePage() {
 
   return (
     <div className="w-full max-w-xl px-4">
-      <div className="bg-zinc-900 border border-zinc-800 rounded-xl overflow-hidden">
+      <div className="overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900">
         {/* Header */}
-        <div className="p-8 pb-6 text-center border-b border-zinc-800">
-          <Link href="/" className="inline-block mb-6">
-            <img 
-              src="/branding/internal/logo.png" 
-              alt="Squib Logo" 
-              className="h-10 w-auto"
-            />
+        <div className="border-b border-zinc-800 p-8 pb-6 text-center">
+          <Link href="/" className="mb-6 inline-block">
+            <img src="/branding/internal/logo.png" alt="Squib Logo" className="h-10 w-auto" />
           </Link>
-          <h1 className="text-2xl font-bold text-white mb-2">Email Preferences</h1>
-          <p className="text-zinc-400">
-            Choose which emails you'd like to receive from Squib
-          </p>
+          <h1 className="mb-2 text-2xl font-bold text-white">Email Preferences</h1>
+          <p className="text-zinc-400">Choose which emails you'd like to receive from Squib</p>
         </div>
 
         {/* Email Options */}
-        <div className="p-8 space-y-1">
+        <div className="space-y-1 p-8">
           {emailOptions.map((option) => (
             <div
               key={option.id}
-              className="flex items-start space-x-3 p-4 rounded-lg hover:bg-zinc-800/50 transition-colors"
+              className="flex items-start space-x-3 rounded-lg p-4 transition-colors hover:bg-zinc-800/50"
             >
               <Checkbox
                 id={option.id}
@@ -230,39 +226,37 @@ export default function UnsubscribePage() {
                 onCheckedChange={(checked) =>
                   setPreferences({ ...preferences, [option.id]: checked as boolean })
                 }
-                className="mt-0.5 border-zinc-600 data-[state=checked]:bg-violet-600 data-[state=checked]:border-violet-600"
+                className="mt-0.5 border-zinc-600 data-[state=checked]:border-violet-600 data-[state=checked]:bg-violet-600"
               />
               <div className="flex-1">
-                <label 
-                  htmlFor={option.id} 
-                  className="flex items-center gap-2 text-sm font-medium text-white cursor-pointer mb-1"
+                <label
+                  htmlFor={option.id}
+                  className="mb-1 flex cursor-pointer items-center gap-2 text-sm font-medium text-white"
                 >
                   <span className="text-zinc-400">{option.icon}</span>
                   {option.title}
                 </label>
-                <p className="text-xs text-zinc-500">
-                  {option.description}
-                </p>
+                <p className="text-xs text-zinc-500">{option.description}</p>
               </div>
             </div>
           ))}
         </div>
 
         {/* Actions */}
-        <div className="p-8 pt-6 space-y-3 border-t border-zinc-800">
+        <div className="space-y-3 border-t border-zinc-800 p-8 pt-6">
           <Button
             onClick={handleUpdatePreferences}
             disabled={loading}
-            className="w-full bg-violet-600 hover:bg-violet-700 text-white border-0"
+            className="w-full border-0 bg-violet-600 text-white hover:bg-violet-700"
           >
             {loading ? "Updating..." : "Update Preferences"}
           </Button>
-          
+
           <Button
             onClick={handleUnsubscribeAll}
             disabled={loading}
             variant="outline"
-            className="w-full bg-transparent hover:bg-red-500/10 border-zinc-700 hover:border-red-500/50 text-red-400 hover:text-red-400"
+            className="w-full border-zinc-700 bg-transparent text-red-400 hover:border-red-500/50 hover:bg-red-500/10 hover:text-red-400"
           >
             {loading ? "Processing..." : "Unsubscribe from All"}
           </Button>
@@ -270,9 +264,12 @@ export default function UnsubscribePage() {
 
         {/* Footer */}
         <div className="px-8 pb-8">
-          <p className="text-xs text-zinc-500 text-center">
+          <p className="text-center text-xs text-zinc-500">
             You can always update these preferences in your{" "}
-            <Link href="/dashboard/settings/account" className="text-violet-400 hover:text-violet-300 hover:underline">
+            <Link
+              href="/dashboard/settings/account"
+              className="text-violet-400 hover:text-violet-300 hover:underline"
+            >
               account settings
             </Link>
           </p>

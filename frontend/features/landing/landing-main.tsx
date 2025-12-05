@@ -1,5 +1,5 @@
-import React, { lazy, Suspense } from "react"
 import SectionHeader from "@/features/landing/header/landing-header-server"
+import { lazy, Suspense } from "react"
 import SectionCarousel from "./section-carousel-progressive"
 import SectionStats from "./section-stats-optimized"
 
@@ -20,7 +20,7 @@ const LandingMain = () => {
         <SectionHeader />
         <SectionCarousel />
         <SectionStats />
-        
+
         {/* Below-the-fold content - lazy loaded */}
         <Suspense fallback={<div className="h-96" />}>
           <SectionWorkflow />

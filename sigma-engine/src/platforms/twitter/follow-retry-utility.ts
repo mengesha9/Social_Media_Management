@@ -1,26 +1,22 @@
 /**
  * Utility script to clear failed follow attempts and retry
- * 
+ *
  * Usage:
  * 1. Clear all failed follows: node -r esbuild-register src/platforms/twitter/follow-retry-utility.ts clear <agentId>
  * 2. Retry failed follows: node -r esbuild-register src/platforms/twitter/follow-retry-utility.ts retry <agentId>
  * 3. Check OAuth scopes: node -r esbuild-register src/platforms/twitter/follow-retry-utility.ts check-scopes <agentId>
  */
 
+import { agentsTable, and, credentialsTable, db, eq, sql } from "@squib/db"
 import logger from "@squib/logger"
-import { db, eq, and, sql, agentsTable, credentialsTable } from "@squib/db"
-import { TwitterFollowScheduler } from "./follow-scheduler"
 import { TwitterOAuthClient } from "@squib/twitter-oauth"
+import { TwitterFollowScheduler } from "./follow-scheduler"
 
 async function clearFailedFollows(agentId: string): Promise<void> {
   logger.info(`Clearing failed follows for agent ${agentId}`)
 
   // Get agent data
-  const agent = await db
-    .select()
-    .from(agentsTable)
-    .where(eq(agentsTable.id, agentId))
-    .limit(1)
+  const agent = await db.select().from(agentsTable).where(eq(agentsTable.id, agentId)).limit(1)
 
   if (agent.length === 0) {
     throw new Error(`Agent not found: ${agentId}`)
@@ -45,7 +41,7 @@ async function clearFailedFollows(agentId: string): Promise<void> {
   const oauthClient = new TwitterOAuthClient(
     credentials[0].data as any,
     process.env.TWITTER_CLIENT_SECRET!,
-    credentials[0].id
+    credentials[0].id,
   )
 
   const scheduler = new TwitterFollowScheduler(agent[0] as any, oauthClient)
@@ -60,11 +56,7 @@ async function retryFailedFollows(agentId: string, maxRetries: number = 3): Prom
   logger.info(`Retrying failed follows for agent ${agentId}`)
 
   // Get agent data
-  const agent = await db
-    .select()
-    .from(agentsTable)
-    .where(eq(agentsTable.id, agentId))
-    .limit(1)
+  const agent = await db.select().from(agentsTable).where(eq(agentsTable.id, agentId)).limit(1)
 
   if (agent.length === 0) {
     throw new Error(`Agent not found: ${agentId}`)
@@ -89,7 +81,7 @@ async function retryFailedFollows(agentId: string, maxRetries: number = 3): Prom
   const oauthClient = new TwitterOAuthClient(
     credentials[0].data as any,
     process.env.TWITTER_CLIENT_SECRET!,
-    credentials[0].id
+    credentials[0].id,
   )
 
   const scheduler = new TwitterFollowScheduler(agent[0] as any, oauthClient)
@@ -104,7 +96,7 @@ async function unpauseScheduler(agentId: string): Promise<void> {
   logger.info(`Unpausing follow scheduler for agent ${agentId}`)
 
   const { followSettingsTable } = await import("@squib/db")
-  
+
   await db
     .update(followSettingsTable)
     .set({
@@ -122,7 +114,7 @@ async function setTestingMode(agentId: string): Promise<void> {
   logger.info(`Setting follow scheduler to TESTING MODE for agent ${agentId}`)
 
   const { followSettingsTable } = await import("@squib/db")
-  
+
   // Get current settings to display before/after
   const [currentSettings] = await db
     .select()
@@ -149,24 +141,24 @@ async function setTestingMode(agentId: string): Promise<void> {
       // Enable auto mode
       enabled: true,
       mode: "auto",
-      
+
       // TESTING TRIGGER: Set minRelevanceScore to 0 to trigger verified discovery
       minRelevanceScore: 0, // 0 = testing mode (discover verified users), >0 = production mode
-      
+
       // Relax error handling
       errorThreshold: 100, // Allow 100 errors before pausing
       pauseOnErrors: false, // Don't auto-pause on errors
       pauseOnRateLimit: true, // Still pause on rate limits (important!)
-      
+
       // Unpause if currently paused
       isPaused: false,
       pausedReason: null,
       pausedAt: null,
-      
+
       // Keep existing limits or set testing limits
       // dailyFollowLimit: 150, // Already set
       // dailyUnfollowLimit: 150, // Already set
-      
+
       updatedAt: new Date(),
     })
     .where(eq(followSettingsTable.agentId, agentId))
@@ -177,21 +169,19 @@ async function setTestingMode(agentId: string): Promise<void> {
     errorThreshold: "100 (was: " + currentSettings.errorThreshold + ")",
     pauseOnErrors: "false (was: " + currentSettings.pauseOnErrors + ")",
     isPaused: "false",
-    message: "Scheduler will discover verified users (5k+ followers) and NOT auto-pause on errors"
+    message: "Scheduler will discover verified users (5k+ followers) and NOT auto-pause on errors",
   })
-  
-  logger.warn(`⚠️  REMINDER: Set minRelevanceScore back to 0.6 for production engagement-based discovery!`)
+
+  logger.warn(
+    `⚠️  REMINDER: Set minRelevanceScore back to 0.6 for production engagement-based discovery!`,
+  )
 }
 
 async function verifyFollowedUsers(agentId: string): Promise<void> {
   logger.info(`Verifying followed users for agent ${agentId}`)
 
   // Get agent data
-  const agent = await db
-    .select()
-    .from(agentsTable)
-    .where(eq(agentsTable.id, agentId))
-    .limit(1)
+  const agent = await db.select().from(agentsTable).where(eq(agentsTable.id, agentId)).limit(1)
 
   if (agent.length === 0) {
     throw new Error(`Agent not found: ${agentId}`)
@@ -218,10 +208,7 @@ async function verifyFollowedUsers(agentId: string): Promise<void> {
     .select()
     .from(followActivityTable)
     .where(
-      and(
-        eq(followActivityTable.agentId, agentId),
-        eq(followActivityTable.status, "followed")
-      )
+      and(eq(followActivityTable.agentId, agentId), eq(followActivityTable.status, "followed")),
     )
     .limit(10)
 
@@ -231,7 +218,7 @@ async function verifyFollowedUsers(agentId: string): Promise<void> {
   const oauthClient = new TwitterOAuthClient(
     credentials[0].data as any,
     process.env.TWITTER_CLIENT_SECRET!,
-    credentials[0].id
+    credentials[0].id,
   )
 
   logger.info("Checking which users actually exist on Twitter...")
@@ -245,7 +232,7 @@ async function verifyFollowedUsers(agentId: string): Promise<void> {
           headers: {
             Authorization: `Bearer ${(credentials[0].data as any).oauthData.accessToken}`,
           },
-        }
+        },
       )
 
       if (response.ok) {
@@ -273,7 +260,8 @@ async function resetAllFollowData(agentId: string): Promise<void> {
   logger.warn(`🔥 RESETTING ALL FOLLOW DATA for agent ${agentId}`)
   logger.warn(`This will delete ALL follow activity, candidates, and reset settings!`)
 
-  const { followActivityTable, followCandidatesTable, followSettingsTable } = await import("@squib/db")
+  const { followActivityTable, followCandidatesTable, followSettingsTable } =
+    await import("@squib/db")
 
   try {
     // 1. Get counts before deletion
@@ -281,26 +269,24 @@ async function resetAllFollowData(agentId: string): Promise<void> {
       .select({ count: sql<number>`count(*)` })
       .from(followActivityTable)
       .where(eq(followActivityTable.agentId, agentId))
-    
+
     const candidatesCount = await db
       .select({ count: sql<number>`count(*)` })
       .from(followCandidatesTable)
       .where(eq(followCandidatesTable.agentId, agentId))
 
-    logger.info(`Found ${activityCount[0]?.count || 0} activity records and ${candidatesCount[0]?.count || 0} candidates`)
+    logger.info(
+      `Found ${activityCount[0]?.count || 0} activity records and ${candidatesCount[0]?.count || 0} candidates`,
+    )
 
     // 2. Delete all follow activity records
-    await db
-      .delete(followActivityTable)
-      .where(eq(followActivityTable.agentId, agentId))
-    
+    await db.delete(followActivityTable).where(eq(followActivityTable.agentId, agentId))
+
     logger.info(`✅ Deleted all follow_activity records`)
 
     // 3. Delete all follow candidates
-    await db
-      .delete(followCandidatesTable)
-      .where(eq(followCandidatesTable.agentId, agentId))
-    
+    await db.delete(followCandidatesTable).where(eq(followCandidatesTable.agentId, agentId))
+
     logger.info(`✅ Deleted all follow_candidates records`)
 
     // 4. Reset follow settings to defaults
@@ -319,7 +305,7 @@ async function resetAllFollowData(agentId: string): Promise<void> {
         updatedAt: new Date(),
       })
       .where(eq(followSettingsTable.agentId, agentId))
-    
+
     logger.info(`✅ Reset follow_settings to defaults`)
 
     logger.info(`🎉 Complete! All follow data cleared for agent ${agentId}`)
@@ -334,11 +320,7 @@ async function checkOAuthScopes(agentId: string): Promise<void> {
   logger.info(`Checking OAuth scopes for agent ${agentId}`)
 
   // Get agent data
-  const agent = await db
-    .select()
-    .from(agentsTable)
-    .where(eq(agentsTable.id, agentId))
-    .limit(1)
+  const agent = await db.select().from(agentsTable).where(eq(agentsTable.id, agentId)).limit(1)
 
   if (agent.length === 0) {
     throw new Error(`Agent not found: ${agentId}`)
@@ -394,17 +376,31 @@ const agentId = process.argv[3]
 
 if (!command || !agentId) {
   console.error("Usage:")
-  console.error("  Clear all failed: node -r esbuild-register src/platforms/twitter/follow-retry-utility.ts clear <agentId>")
-  console.error("  Retry failed: node -r esbuild-register src/platforms/twitter/follow-retry-utility.ts retry <agentId>")
-  console.error("  Unpause scheduler: node -r esbuild-register src/platforms/twitter/follow-retry-utility.ts unpause <agentId>")
-  console.error("  Enable testing mode: node -r esbuild-register src/platforms/twitter/follow-retry-utility.ts testing-mode <agentId>")
-  console.error("  Verify followed users: node -r esbuild-register src/platforms/twitter/follow-retry-utility.ts verify <agentId>")
-  console.error("  Check scopes: node -r esbuild-register src/platforms/twitter/follow-retry-utility.ts check-scopes <agentId>")
-  console.error("  RESET ALL DATA: node -r esbuild-register src/platforms/twitter/follow-retry-utility.ts reset <agentId>")
+  console.error(
+    "  Clear all failed: node -r esbuild-register src/platforms/twitter/follow-retry-utility.ts clear <agentId>",
+  )
+  console.error(
+    "  Retry failed: node -r esbuild-register src/platforms/twitter/follow-retry-utility.ts retry <agentId>",
+  )
+  console.error(
+    "  Unpause scheduler: node -r esbuild-register src/platforms/twitter/follow-retry-utility.ts unpause <agentId>",
+  )
+  console.error(
+    "  Enable testing mode: node -r esbuild-register src/platforms/twitter/follow-retry-utility.ts testing-mode <agentId>",
+  )
+  console.error(
+    "  Verify followed users: node -r esbuild-register src/platforms/twitter/follow-retry-utility.ts verify <agentId>",
+  )
+  console.error(
+    "  Check scopes: node -r esbuild-register src/platforms/twitter/follow-retry-utility.ts check-scopes <agentId>",
+  )
+  console.error(
+    "  RESET ALL DATA: node -r esbuild-register src/platforms/twitter/follow-retry-utility.ts reset <agentId>",
+  )
   process.exit(1)
 }
 
-(async () => {
+;(async () => {
   try {
     switch (command) {
       case "clear":
@@ -440,4 +436,3 @@ if (!command || !agentId) {
     process.exit(1)
   }
 })()
-

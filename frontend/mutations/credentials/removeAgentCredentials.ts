@@ -10,8 +10,10 @@ export async function removeAgentCredentials(agentId: string) {
       return { error: "User not found" }
     }
 
-    const foundAgent = data.agents.find((agent: InferSelectModel<typeof agentsTable>) => agent.id === agentId)
-    
+    const foundAgent = data.agents.find(
+      (agent: InferSelectModel<typeof agentsTable>) => agent.id === agentId,
+    )
+
     if (!foundAgent) {
       return { error: "Agent not found" }
     }
@@ -41,4 +43,3 @@ export async function removeAgentCredentials(agentId: string) {
     return { error: "Error removing agent credentials" }
   }
 }
-

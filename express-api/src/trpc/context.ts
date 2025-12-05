@@ -1,7 +1,7 @@
-import type { CreateExpressContextOptions } from "@trpc/server/adapters/express"
+import logger from "@squib/logger"
 import type { TRPCContext } from "@squib/trpc"
 import { createClient } from "@supabase/supabase-js"
-import logger from "@squib/logger"
+import type { CreateExpressContextOptions } from "@trpc/server/adapters/express"
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
 const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE!

@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { Button } from "@/components/ui/button"
 import {
   Dialog,
   DialogContent,
@@ -8,10 +8,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { Button } from "@/components/ui/button"
-import { SlackInvitationForm } from "./SlackInvitationForm"
 import { createClient } from "@/lib/supabase/client"
-import { toast } from "sonner"
+import { useState } from "react"
+import { SlackInvitationForm } from "./SlackInvitationForm"
 
 interface InvitationData {
   email?: string

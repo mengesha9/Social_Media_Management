@@ -1,18 +1,9 @@
 "use client"
 
-import React, { useState, useEffect, useCallback } from "react"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
-import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
 import {
   Select,
   SelectContent,
@@ -21,22 +12,31 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import {
-  Search,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
+import {
+  ArrowDown,
+  ArrowUp,
+  ArrowUpDown,
+  Building2,
+  Calendar,
+  CheckCircle2,
   ChevronLeft,
   ChevronRight,
   Loader2,
-  User,
   Mail,
-  Phone,
-  Building2,
   MapPin,
-  Calendar,
-  CheckCircle2,
+  Phone,
+  Search,
+  User,
   XCircle,
-  ArrowUpDown,
-  ArrowUp,
-  ArrowDown,
 } from "lucide-react"
+import { useCallback, useEffect, useState } from "react"
 
 interface ContactsTableProps {
   className?: string
@@ -101,7 +101,7 @@ export function ContactsTable({ className, onContactSelect }: ContactsTableProps
   const [total, setTotal] = useState(0)
   const [page, setPage] = useState(1)
   const [limit] = useState(50)
-  
+
   // Filters
   const [searchQuery, setSearchQuery] = useState("")
   const [searchInput, setSearchInput] = useState("")
@@ -164,9 +164,11 @@ export function ContactsTable({ className, onContactSelect }: ContactsTableProps
 
   const SortIcon = ({ field }: { field: string }) => {
     if (sortBy !== field) return <ArrowUpDown className="ml-2 h-3 w-3" />
-    return sortOrder === "asc" ? 
-      <ArrowUp className="ml-2 h-3 w-3" /> : 
+    return sortOrder === "asc" ? (
+      <ArrowUp className="ml-2 h-3 w-3" />
+    ) : (
       <ArrowDown className="ml-2 h-3 w-3" />
+    )
   }
 
   const getLifecycleColor = (stage: string | null) => {
@@ -207,8 +209,8 @@ export function ContactsTable({ className, onContactSelect }: ContactsTableProps
         {/* Filters */}
         <div className="space-y-4">
           <div className="flex flex-col gap-4 sm:flex-row">
-            <div className="relative flex-1 max-w-sm">
-              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <div className="relative max-w-sm flex-1">
+              <Search className="text-muted-foreground absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
               <Input
                 placeholder="Search by name, email, or job title..."
                 value={searchInput}
@@ -216,11 +218,14 @@ export function ContactsTable({ className, onContactSelect }: ContactsTableProps
                 className="pl-9"
               />
             </div>
-            
-            <Select value={lifecycleStage} onValueChange={(value) => {
-              setLifecycleStage(value)
-              setPage(1)
-            }}>
+
+            <Select
+              value={lifecycleStage}
+              onValueChange={(value) => {
+                setLifecycleStage(value)
+                setPage(1)
+              }}
+            >
               <SelectTrigger className="w-full sm:w-[200px]">
                 <SelectValue placeholder="Lifecycle Stage" />
               </SelectTrigger>
@@ -233,10 +238,13 @@ export function ContactsTable({ className, onContactSelect }: ContactsTableProps
               </SelectContent>
             </Select>
 
-            <Select value={hasUserFilter} onValueChange={(value) => {
-              setHasUserFilter(value)
-              setPage(1)
-            }}>
+            <Select
+              value={hasUserFilter}
+              onValueChange={(value) => {
+                setHasUserFilter(value)
+                setPage(1)
+              }}
+            >
               <SelectTrigger className="w-full sm:w-[200px]">
                 <SelectValue placeholder="User Account" />
               </SelectTrigger>
@@ -251,177 +259,179 @@ export function ContactsTable({ className, onContactSelect }: ContactsTableProps
           </div>
 
           <div className="flex items-center justify-between">
-            <p className="text-sm text-muted-foreground">
+            <p className="text-muted-foreground text-sm">
               Showing {contacts.length} of {total} contacts
             </p>
           </div>
         </div>
 
         {/* Table */}
-        <div className="rounded-md border relative overflow-hidden">
+        <div className="relative overflow-hidden rounded-md border">
           {loading && (
-            <div className="absolute inset-0 bg-background/80 backdrop-blur-sm z-10 flex items-center justify-center">
+            <div className="bg-background/80 absolute inset-0 z-10 flex items-center justify-center backdrop-blur-sm">
               <Loader2 className="h-6 w-6 animate-spin" />
             </div>
           )}
-          <div className="overflow-x-auto -mx-4 sm:mx-0">
+          <div className="-mx-4 overflow-x-auto sm:mx-0">
             <div className="inline-block min-w-full align-middle">
-            <Table className="min-w-[800px]">
-            <TableHeader>
-              <TableRow>
-                <TableHead>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-8 px-2 hover:bg-transparent"
-                    onClick={() => handleSort("firstName")}
-                  >
-                    Name
-                    <SortIcon field="firstName" />
-                  </Button>
-                </TableHead>
-                <TableHead>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-8 px-2 hover:bg-transparent"
-                    onClick={() => handleSort("email")}
-                  >
-                    Email
-                    <SortIcon field="email" />
-                  </Button>
-                </TableHead>
-                <TableHead className="hidden lg:table-cell">Job Title</TableHead>
-                <TableHead>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-8 px-2 hover:bg-transparent"
-                    onClick={() => handleSort("lifecycleStage")}
-                  >
-                    Stage
-                    <SortIcon field="lifecycleStage" />
-                  </Button>
-                </TableHead>
-                <TableHead className="hidden md:table-cell">Location</TableHead>
-                <TableHead className="hidden sm:table-cell">User Account</TableHead>
-                <TableHead>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-8 px-2 hover:bg-transparent"
-                    onClick={() => handleSort("createdAt")}
-                  >
-                    Created
-                    <SortIcon field="createdAt" />
-                  </Button>
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {contacts.length === 0 && !loading ? (
-                <TableRow>
-                  <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
-                    No contacts found
-                  </TableCell>
-                </TableRow>
-              ) : (
-                contacts.map((contact) => (
-                  <TableRow 
-                    key={contact.id} 
-                    className="cursor-pointer hover:bg-muted/50 transition-colors"
-                    onClick={() => onContactSelect?.(contact)}
-                  >
-                    <TableCell className="font-medium">
-                      <div className="flex items-center gap-2">
-                        <User className="h-4 w-4 text-muted-foreground shrink-0" />
-                        <div className="min-w-0">
-                          <div className="truncate">{contact.fullName}</div>
-                          {contact.phone && (
-                            <div className="flex items-center gap-1 text-xs text-muted-foreground">
-                              <Phone className="h-3 w-3" />
-                              <span className="truncate">{contact.phone}</span>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex items-center gap-2">
-                        <Mail className="h-4 w-4 text-muted-foreground shrink-0" />
-                        <span className="text-sm truncate block max-w-[200px] sm:max-w-none">{contact.email}</span>
-                      </div>
-                    </TableCell>
-                    <TableCell className="hidden lg:table-cell">
-                      {contact.jobTitle && (
-                        <div className="flex items-center gap-2">
-                          <Building2 className="h-4 w-4 text-muted-foreground" />
-                          <span className="text-sm">{contact.jobTitle}</span>
-                        </div>
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      {contact.lifecycleStage && (
-                        <Badge className={getLifecycleColor(contact.lifecycleStage)}>
-                          {contact.lifecycleStage.replace(/_/g, " ")}
-                        </Badge>
-                      )}
-                    </TableCell>
-                    <TableCell className="hidden md:table-cell">
-                      {(contact.city || contact.state || contact.country) && (
-                        <div className="flex items-center gap-2">
-                          <MapPin className="h-4 w-4 text-muted-foreground" />
-                          <span className="text-sm">
-                            {[contact.city, contact.state, contact.country]
-                              .filter(Boolean)
-                              .join(", ")}
-                          </span>
-                        </div>
-                      )}
-                    </TableCell>
-                    <TableCell className="hidden sm:table-cell">
-                      {contact.hasUserAccount ? (
-                        <div className="space-y-1">
-                          <div className="flex items-center gap-1">
-                            <CheckCircle2 className="h-4 w-4 text-green-600" />
-                            <span className="text-sm text-green-600">Active</span>
-                          </div>
-                          {contact.user && (
-                            <div className="text-xs text-muted-foreground">
-                              {contact.user.plan && (
-                                <Badge variant="outline" className="text-xs">
-                                  {contact.user.plan}
-                                </Badge>
+              <Table className="min-w-[800px]">
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-8 px-2 hover:bg-transparent"
+                        onClick={() => handleSort("firstName")}
+                      >
+                        Name
+                        <SortIcon field="firstName" />
+                      </Button>
+                    </TableHead>
+                    <TableHead>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-8 px-2 hover:bg-transparent"
+                        onClick={() => handleSort("email")}
+                      >
+                        Email
+                        <SortIcon field="email" />
+                      </Button>
+                    </TableHead>
+                    <TableHead className="hidden lg:table-cell">Job Title</TableHead>
+                    <TableHead>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-8 px-2 hover:bg-transparent"
+                        onClick={() => handleSort("lifecycleStage")}
+                      >
+                        Stage
+                        <SortIcon field="lifecycleStage" />
+                      </Button>
+                    </TableHead>
+                    <TableHead className="hidden md:table-cell">Location</TableHead>
+                    <TableHead className="hidden sm:table-cell">User Account</TableHead>
+                    <TableHead>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-8 px-2 hover:bg-transparent"
+                        onClick={() => handleSort("createdAt")}
+                      >
+                        Created
+                        <SortIcon field="createdAt" />
+                      </Button>
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {contacts.length === 0 && !loading ? (
+                    <TableRow>
+                      <TableCell colSpan={7} className="text-muted-foreground py-8 text-center">
+                        No contacts found
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    contacts.map((contact) => (
+                      <TableRow
+                        key={contact.id}
+                        className="hover:bg-muted/50 cursor-pointer transition-colors"
+                        onClick={() => onContactSelect?.(contact)}
+                      >
+                        <TableCell className="font-medium">
+                          <div className="flex items-center gap-2">
+                            <User className="text-muted-foreground h-4 w-4 shrink-0" />
+                            <div className="min-w-0">
+                              <div className="truncate">{contact.fullName}</div>
+                              {contact.phone && (
+                                <div className="text-muted-foreground flex items-center gap-1 text-xs">
+                                  <Phone className="h-3 w-3" />
+                                  <span className="truncate">{contact.phone}</span>
+                                </div>
                               )}
                             </div>
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex items-center gap-2">
+                            <Mail className="text-muted-foreground h-4 w-4 shrink-0" />
+                            <span className="block max-w-[200px] truncate text-sm sm:max-w-none">
+                              {contact.email}
+                            </span>
+                          </div>
+                        </TableCell>
+                        <TableCell className="hidden lg:table-cell">
+                          {contact.jobTitle && (
+                            <div className="flex items-center gap-2">
+                              <Building2 className="text-muted-foreground h-4 w-4" />
+                              <span className="text-sm">{contact.jobTitle}</span>
+                            </div>
                           )}
-                        </div>
-                      ) : (
-                        <div className="flex items-center gap-1">
-                          <XCircle className="h-4 w-4 text-muted-foreground" />
-                          <span className="text-sm text-muted-foreground">No Account</span>
-                        </div>
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex items-center gap-2">
-                        <Calendar className="h-4 w-4 text-muted-foreground" />
-                        <span className="text-sm">{formatDate(contact.createdAt)}</span>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))
-              )}
-            </TableBody>
-            </Table>
+                        </TableCell>
+                        <TableCell>
+                          {contact.lifecycleStage && (
+                            <Badge className={getLifecycleColor(contact.lifecycleStage)}>
+                              {contact.lifecycleStage.replace(/_/g, " ")}
+                            </Badge>
+                          )}
+                        </TableCell>
+                        <TableCell className="hidden md:table-cell">
+                          {(contact.city || contact.state || contact.country) && (
+                            <div className="flex items-center gap-2">
+                              <MapPin className="text-muted-foreground h-4 w-4" />
+                              <span className="text-sm">
+                                {[contact.city, contact.state, contact.country]
+                                  .filter(Boolean)
+                                  .join(", ")}
+                              </span>
+                            </div>
+                          )}
+                        </TableCell>
+                        <TableCell className="hidden sm:table-cell">
+                          {contact.hasUserAccount ? (
+                            <div className="space-y-1">
+                              <div className="flex items-center gap-1">
+                                <CheckCircle2 className="h-4 w-4 text-green-600" />
+                                <span className="text-sm text-green-600">Active</span>
+                              </div>
+                              {contact.user && (
+                                <div className="text-muted-foreground text-xs">
+                                  {contact.user.plan && (
+                                    <Badge variant="outline" className="text-xs">
+                                      {contact.user.plan}
+                                    </Badge>
+                                  )}
+                                </div>
+                              )}
+                            </div>
+                          ) : (
+                            <div className="flex items-center gap-1">
+                              <XCircle className="text-muted-foreground h-4 w-4" />
+                              <span className="text-muted-foreground text-sm">No Account</span>
+                            </div>
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex items-center gap-2">
+                            <Calendar className="text-muted-foreground h-4 w-4" />
+                            <span className="text-sm">{formatDate(contact.createdAt)}</span>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  )}
+                </TableBody>
+              </Table>
             </div>
           </div>
         </div>
 
         {/* Pagination */}
         {totalPages > 1 && (
-          <div className="mt-4 flex flex-col sm:flex-row items-center justify-between gap-4">
-            <div className="text-sm text-muted-foreground">
+          <div className="mt-4 flex flex-col items-center justify-between gap-4 sm:flex-row">
+            <div className="text-muted-foreground text-sm">
               Page {page} of {totalPages}
             </div>
             <div className="flex gap-2">

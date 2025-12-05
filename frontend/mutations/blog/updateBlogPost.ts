@@ -1,7 +1,7 @@
 "use server"
 
-import { db, blogTable, eq } from "@squib/db"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
+import { blogTable, db, eq } from "@squib/db"
 import { z } from "zod"
 
 const updateBlogPostSchema = z.object({

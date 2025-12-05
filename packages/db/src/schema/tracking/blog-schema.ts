@@ -1,12 +1,5 @@
-import {
-  boolean,
-  index,
-  pgTable,
-  text,
-  timestamp,
-  uuid,
-} from "drizzle-orm/pg-core";
-import { usersTable } from "../user/user-schema";
+import { boolean, index, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core"
+import { usersTable } from "../user/user-schema"
 
 export const blogTable = pgTable(
   "blogs",
@@ -44,11 +37,11 @@ export const blogTable = pgTable(
   (table) => ({
     publishedIdx: index("idx_blogs_published").on(table.publishedAt),
     slugIdx: index("idx_blogs_slug").on(table.slug),
-  })
-);
+  }),
+)
 
 // Optional Redirects
 export const blogRedirectsTable = pgTable("blog_redirects", {
   oldSlug: text("old_slug").primaryKey(),
   newSlug: text("new_slug").notNull(),
-});
+})

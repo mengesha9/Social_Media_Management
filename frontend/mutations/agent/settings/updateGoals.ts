@@ -1,7 +1,7 @@
 "use server"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
-import { db, agentsTable, onboardingTable, eq, InferSelectModel } from "@squib/db"
 import { researchGoalsSchema } from "@/schemas/onboarding/research-schemas"
+import { agentsTable, db, eq, InferSelectModel, onboardingTable } from "@squib/db"
 import { z } from "zod"
 import { partiallyRegenerateCharacter } from "./partiallyRegenerateCharacter"
 
@@ -15,7 +15,7 @@ export default async function updateGoals(data: GoalsInput, agentId: string) {
     }
 
     const agent = user.agents.find(
-      (agent: InferSelectModel<typeof agentsTable>) => agent.id === agentId
+      (agent: InferSelectModel<typeof agentsTable>) => agent.id === agentId,
     )
     if (!agent) {
       return { error: "Agent not found" }
@@ -31,7 +31,12 @@ export default async function updateGoals(data: GoalsInput, agentId: string) {
     await db
       .update(onboardingTable)
       .set({
-        overallGoals: validationResult.data.overallGoals as ("brand awareness" | "sales" | "funnel" | "account growth")[],
+        overallGoals: validationResult.data.overallGoals as (
+          | "brand awareness"
+          | "sales"
+          | "funnel"
+          | "account growth"
+        )[],
         audienceTarget: validationResult.data.audienceTarget,
         targetFunnel: validationResult.data.targetFunnel,
         accountGrowthGoals: validationResult.data.accountGrowthGoals,

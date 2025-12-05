@@ -1,9 +1,9 @@
-import { NextRequest, NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
+import { NextRequest, NextResponse } from "next/server"
 
 export async function POST(request: NextRequest) {
   const agentApiUrl = process.env.NEXT_PUBLIC_GO_API_URL
-  
+
   try {
     const supabase = await createClient()
     const {
@@ -11,10 +11,7 @@ export async function POST(request: NextRequest) {
     } = await supabase.auth.getSession()
 
     if (!session) {
-      return NextResponse.json(
-        { success: false, error: "User not authenticated" },
-        { status: 401 }
-      )
+      return NextResponse.json({ success: false, error: "User not authenticated" }, { status: 401 })
     }
 
     // Get the request body
@@ -24,23 +21,23 @@ export async function POST(request: NextRequest) {
     if (!agentApiUrl) {
       return NextResponse.json(
         { success: false, error: "Server configuration error - missing NEXT_PUBLIC_GO_API_URL" },
-        { status: 500 }
+        { status: 500 },
       )
     }
-    
+
     const response = await fetch(`${agentApiUrl}/slack-connect/invite`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "Authorization": `Bearer ${session.access_token}`,
+        Authorization: `Bearer ${session.access_token}`,
       },
       body: JSON.stringify(body),
     })
-    
+
     // Handle both JSON and non-JSON responses
-    const contentType = response.headers.get("content-type");
-    let result;
-    
+    const contentType = response.headers.get("content-type")
+    let result
+
     if (contentType && contentType.includes("application/json")) {
       result = await response.json()
     } else {
@@ -54,9 +51,6 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json(result)
   } catch (error) {
-    return NextResponse.json(
-      { success: false, error: "Internal server error" },
-      { status: 500 }
-    )
+    return NextResponse.json({ success: false, error: "Internal server error" }, { status: 500 })
   }
 }

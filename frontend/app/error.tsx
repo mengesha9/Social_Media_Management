@@ -1,6 +1,5 @@
 "use client"
 
-import { useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -10,8 +9,9 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import { RefreshCw, Home, AlertTriangle } from "lucide-react"
 import { errorReporter } from "@/lib/error-reporting"
+import { AlertTriangle, Home, RefreshCw } from "lucide-react"
+import { useEffect } from "react"
 
 interface ErrorPageProps {
   error: Error & { digest?: string }
@@ -21,11 +21,7 @@ interface ErrorPageProps {
 export default function Error({ error, reset }: ErrorPageProps) {
   useEffect(() => {
     // Add breadcrumb for debugging
-    errorReporter.addBreadcrumb(
-      "Page error boundary triggered",
-      "error",
-      "error"
-    )
+    errorReporter.addBreadcrumb("Page error boundary triggered", "error", "error")
 
     // Log error using our error reporting system with Sentry integration
     errorReporter.logError(error, "page-error")
@@ -40,8 +36,7 @@ export default function Error({ error, reset }: ErrorPageProps) {
           </div>
           <CardTitle className="text-xl">Oops! Something went wrong</CardTitle>
           <CardDescription>
-            We apologize for the inconvenience. An error occurred while
-            processing your request.
+            We apologize for the inconvenience. An error occurred while processing your request.
           </CardDescription>
         </CardHeader>
 
@@ -61,11 +56,7 @@ export default function Error({ error, reset }: ErrorPageProps) {
             Try Again
           </Button>
 
-          <Button
-            onClick={() => (window.location.href = "/")}
-            variant="outline"
-            className="w-full"
-          >
+          <Button onClick={() => (window.location.href = "/")} variant="outline" className="w-full">
             <Home className="mr-2 h-4 w-4" />
             Go to Homepage
           </Button>

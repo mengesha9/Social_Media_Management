@@ -1,13 +1,13 @@
 "use client"
-import React, { useState, useEffect } from "react"
 import { Button } from "@/components/ui/button"
-import { ImagePlusIcon, UploadIcon, CheckIcon, XIcon, Trash2Icon, Loader2Icon } from "lucide-react"
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { getUserMedia, UserMedia } from "@/fetches/user/getUserMedia"
-import { toast } from "@/utils/toast"
 import { uploadUserMediaFiles } from "@/lib/upload-user-media"
 import { deleteUserMedia } from "@/mutations/user/deleteUserMedia"
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { toast } from "@/utils/toast"
+import { CheckIcon, ImagePlusIcon, Loader2Icon, Trash2Icon, UploadIcon, XIcon } from "lucide-react"
+import React, { useEffect, useState } from "react"
 import { FileRejection, useDropzone } from "react-dropzone"
 import VideoPlayer from "./video-player"
 
@@ -130,7 +130,7 @@ export default function MediaLibraryPopover({
     if (acceptedFiles.length > 0) {
       // Check for duplicate files
       const duplicates = acceptedFiles.filter((file) =>
-        uploadFiles.some((f: File) => f.name === file.name && f.size === file.size)
+        uploadFiles.some((f: File) => f.name === file.name && f.size === file.size),
       )
 
       if (duplicates.length > 0) {
@@ -258,11 +258,7 @@ export default function MediaLibraryPopover({
           </Button>
         )}
       </PopoverTrigger>
-      <PopoverContent
-        className={`p-0 w-96`}
-        side="top"
-        align="start"
-      >
+      <PopoverContent className={`w-96 p-0`} side="top" align="start">
         <div className="flex h-96 flex-col">
           {/* Header with upload button and size slider */}
           <div className="flex flex-col gap-3 border-b p-3">
@@ -298,15 +294,11 @@ export default function MediaLibraryPopover({
                 </p>
               </div>
             ) : (
-              <div
-                className={`grid gap-2 grid-cols-2`}
-              >
+              <div className={`grid grid-cols-2 gap-2`}>
                 {userMedia.map((media) => (
                   <div
                     key={media.id}
-                    className={`group relative ${
-                      "aspect-video"
-                    } overflow-hidden rounded-lg border transition-all ${
+                    className={`group relative ${"aspect-video"} overflow-hidden rounded-lg border transition-all ${
                       selectedMedia.has(media.id)
                         ? "border-primary shadow-md"
                         : "border-border hover:border-border-hover"
@@ -353,16 +345,13 @@ export default function MediaLibraryPopover({
           {/* Footer with confirm button */}
           <div className="border-t p-3">
             <div className="flex items-center justify-between gap-2">
-              <Button 
-                onClick={handleConfirm} 
-                size="sm" 
+              <Button
+                onClick={handleConfirm}
+                size="sm"
                 className="w-full"
                 disabled={selectedMedia.size === 0}
               >
-                {selectedMedia.size > 0 
-                  ? `Confirm (${selectedMedia.size} selected)` 
-                  : "Confirm"
-                }
+                {selectedMedia.size > 0 ? `Confirm (${selectedMedia.size} selected)` : "Confirm"}
               </Button>
               <div className="w-full" />
               <Popover open={deleteConfirmOpen} onOpenChange={setDeleteConfirmOpen}>
@@ -381,8 +370,7 @@ export default function MediaLibraryPopover({
                     <p className="text-sm font-medium">Delete selected media?</p>
                     <p className="text-muted-foreground text-xs">
                       This will permanently delete {selectedMedia.size} media file
-                      {selectedMedia.size === 1 ? "" : "s"}. This action cannot be
-                      undone.
+                      {selectedMedia.size === 1 ? "" : "s"}. This action cannot be undone.
                     </p>
                     <div className="mt-1 flex gap-2">
                       <Button

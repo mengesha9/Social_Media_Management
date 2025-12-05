@@ -1,18 +1,18 @@
 import {
+  agentsTable,
   charactersTable,
-  InferSelectModel,
-  onboardingTable,
   db,
   eq,
+  InferSelectModel,
+  onboardingTable,
   postFeedbackDisplayTable,
-  agentsTable,
 } from "@squib/db"
 import callLLM from "@squib/llm"
-import { z } from "zod"
 import logger from "@squib/logger"
-import { FeedbackProgressObject, ANTHROPIC_KEY } from ".."
-import { OnboardingPostGenerationService } from "./OnboardingPostGenerationService"
+import { z } from "zod"
+import { ANTHROPIC_KEY, FeedbackProgressObject } from ".."
 import { FullAgent } from "../types/agent"
+import { OnboardingPostGenerationService } from "./OnboardingPostGenerationService"
 
 export type FeedbackRow = {
   id: string
@@ -96,7 +96,7 @@ export default async function processOnboardingFeedback(
     // Process each feedback item separately
     for (let i = 0; i < rejectedPosts.length; i++) {
       const rejectedPost = rejectedPosts[i]
-      
+
       const feedbackPrompt = `You are analyzing specific user feedback to generate precise actions for modifying a character file.
 
 Current Character File:
@@ -244,7 +244,6 @@ Return the complete updated character file with all fields.`
       .set({ characterId: newCharacter.id })
       .where(eq(agentsTable.id, agentId))
       .returning()
-
 
     progressObject[1].data[2].progress = 1
     progressObject[2].data[0].progress = 0.12

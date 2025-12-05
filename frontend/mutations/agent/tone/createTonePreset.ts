@@ -1,7 +1,15 @@
 "use server"
 
-import { db, tonePresetsTable, eq, type ToneDistribution, type ToneLabel, agentsTable, InferSelectModel } from "@squib/db"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
+import {
+  agentsTable,
+  db,
+  eq,
+  InferSelectModel,
+  tonePresetsTable,
+  type ToneDistribution,
+  type ToneLabel,
+} from "@squib/db"
 import logger from "@squib/logger"
 
 type CreateTonePresetParams = {
@@ -34,7 +42,9 @@ export async function createTonePreset({
       return { data: null, error: "Unauthorized" }
     }
 
-    const ownsAgent = user.agents.some((agent: InferSelectModel<typeof agentsTable>) => agent.id === agentId)
+    const ownsAgent = user.agents.some(
+      (agent: InferSelectModel<typeof agentsTable>) => agent.id === agentId,
+    )
     if (!ownsAgent) {
       return { data: null, error: "Agent not found" }
     }
@@ -44,9 +54,12 @@ export async function createTonePreset({
       .select()
       .from(tonePresetsTable)
       .where(eq(tonePresetsTable.agentId, agentId))
-    
+
     if (existingPresets.length >= MAX_PRESETS_PER_AGENT) {
-      return { data: null, error: `Maximum of ${MAX_PRESETS_PER_AGENT} presets reached. Delete a preset to create a new one.` }
+      return {
+        data: null,
+        error: `Maximum of ${MAX_PRESETS_PER_AGENT} presets reached. Delete a preset to create a new one.`,
+      }
     }
 
     // Validate tone distribution sums to 100
@@ -77,12 +90,11 @@ export async function createTonePreset({
 
     return { data: preset, error: null }
   } catch (error) {
-    logger.error("Error creating tone preset", { 
+    logger.error("Error creating tone preset", {
       error: error instanceof Error ? error.message : String(error),
       agentId,
-      name
+      name,
     })
     return { data: null, error: "Failed to create tone preset" }
   }
 }
-

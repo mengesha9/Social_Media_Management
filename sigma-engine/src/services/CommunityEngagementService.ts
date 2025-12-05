@@ -1,30 +1,29 @@
-import { 
-  db, 
-  eq, 
-  and, 
-  not, 
-  isNull, 
-  lt, 
-  sql, 
-  desc, 
-  inArray,
+import {
   actionsTable,
-  communityPostsTable, 
-  communityEngagementsTable, 
-  agentsTable, 
   agentSettingsTable,
-  usersTable,
-  TwitterAgentSettings,
+  agentsTable,
+  and,
+  communityEngagementsTable,
+  communityPostsTable,
+  db,
+  desc,
+  eq,
+  inArray,
+  LinkedInAction,
   LinkedinAgentSettings,
   LinkedInLikeData,
-  LinkedInAction
+  lt,
+  not,
+  sql,
+  TwitterAgentSettings,
+  usersTable,
 } from "@squib/db"
 import logger from "@squib/logger"
-import { agentManager } from "../index"
 import {
   buildRelevanceProfileFromAgent,
   evaluateCandidateRelevance,
 } from "../engagement/relevanceGate"
+import { agentManager } from "../index"
 import getAgentById from "../utils/getAgentById"
 
 export class CommunityEngagementService {
@@ -47,18 +46,12 @@ export class CommunityEngagementService {
         })
         .from(agentsTable)
         .innerJoin(usersTable, eq(agentsTable.userId, usersTable.id))
-        .where(
-          and(
-            eq(agentsTable.client, platform),
-            eq(agentsTable.status, "running")
-          )
-        )
-        .then((agents) => 
+        .where(and(eq(agentsTable.client, platform), eq(agentsTable.status, "running")))
+        .then((agents) =>
           // Filter for pro users or trial users with agentLimit === 10
-          agents.filter(agent => 
-            agent.plan === "pro" || 
-            (agent.plan === "trial" && agent.agentLimit === 10)
-          )
+          agents.filter(
+            (agent) => agent.plan === "pro" || (agent.plan === "trial" && agent.agentLimit === 10),
+          ),
         )
 
       logger.info(`Found ${proAgents.length} pro agents on ${platform}`)
@@ -77,8 +70,8 @@ export class CommunityEngagementService {
                 eq(actionsTable.agentId, agent.agentId),
                 eq(actionsTable.type, "post"),
                 eq(actionsTable.status, "approved"),
-                sql`${actionsTable.createdAt} > NOW() - INTERVAL '24 hours'`
-              )
+                sql`${actionsTable.createdAt} > NOW() - INTERVAL '24 hours'`,
+              ),
             )
             .orderBy(desc(actionsTable.createdAt))
             .limit(10)
@@ -88,26 +81,25 @@ export class CommunityEngagementService {
           for (const post of recentPosts) {
             // Extract post ID from action data
             const actionData = post.data as any
-            
+
             // Platform post ID is stored differently for each platform:
             // Twitter: posted.tweetId
             // LinkedIn: posted.id
-            const platformPostId = platform === "twitter" 
-              ? (actionData?.posted?.tweetId || 
-                 actionData?.tweet?.id || 
-                 actionData?.successData?.id ||
-                 actionData?.id)
-              : (actionData?.posted?.id || 
-                 actionData?.postId ||
-                 actionData?.id)
-            
+            const platformPostId =
+              platform === "twitter"
+                ? actionData?.posted?.tweetId ||
+                  actionData?.tweet?.id ||
+                  actionData?.successData?.id ||
+                  actionData?.id
+                : actionData?.posted?.id || actionData?.postId || actionData?.id
+
             if (!platformPostId) {
               logger.warn(`No platform ID found in post data:`, {
                 agentId: agent.agentId,
                 actionId: post.id,
                 platform,
                 dataKeys: Object.keys(actionData || {}),
-                postedKeys: actionData?.posted ? Object.keys(actionData.posted) : []
+                postedKeys: actionData?.posted ? Object.keys(actionData.posted) : [],
               })
               continue
             }
@@ -119,23 +111,24 @@ export class CommunityEngagementService {
               .where(
                 and(
                   eq(communityPostsTable.platform, platform),
-                  eq(communityPostsTable.platformPostId, platformPostId)
-                )
+                  eq(communityPostsTable.platformPostId, platformPostId),
+                ),
               )
               .limit(1)
 
             if (existingPost.length === 0) {
               // Extract post content - it's stored in different places depending on the action state
-              const postContent = actionData?.posted?.text ||
-                                actionData?.content?.text || 
-                                actionData?.tweet?.text || 
-                                actionData?.text || 
-                                ""
+              const postContent =
+                actionData?.posted?.text ||
+                actionData?.content?.text ||
+                actionData?.tweet?.text ||
+                actionData?.text ||
+                ""
 
               logger.info(`Storing new community post:`, {
                 platformPostId,
                 agentId: agent.agentId,
-                contentLength: postContent.length
+                contentLength: postContent.length,
               })
 
               // Store the post for community engagement
@@ -148,7 +141,9 @@ export class CommunityEngagementService {
                 postCreatedAt: post.createdAt,
               })
 
-              logger.info(`Stored new ${platform} post ${platformPostId} from agent ${agent.agentId}`)
+              logger.info(
+                `Stored new ${platform} post ${platformPostId} from agent ${agent.agentId}`,
+              )
             }
           }
         } catch (error) {
@@ -179,18 +174,12 @@ export class CommunityEngagementService {
         .from(agentsTable)
         .innerJoin(agentSettingsTable, eq(agentsTable.id, agentSettingsTable.agentId))
         .innerJoin(usersTable, eq(agentsTable.userId, usersTable.id))
-        .where(
-          and(
-            eq(agentsTable.client, platform),
-            eq(agentsTable.status, "running")
-          )
-        )
+        .where(and(eq(agentsTable.client, platform), eq(agentsTable.status, "running")))
         .then((agents) =>
           // Filter for pro users or trial users with agentLimit === 10
-          agents.filter(agent =>
-            agent.plan === "pro" ||
-            (agent.plan === "trial" && agent.agentLimit === 10)
-          )
+          agents.filter(
+            (agent) => agent.plan === "pro" || (agent.plan === "trial" && agent.agentLimit === 10),
+          ),
         )
 
       // Filter agents with community engagement enabled - optimized
@@ -198,13 +187,17 @@ export class CommunityEngagementService {
         const settings = agent.settings as any
         return settings.communityLikeEnabled === true
       })
-      
+
       // Log details only if we have eligible agents but none are engaged
       if (eligibleAgents.length > 0 && engagingAgents.length === 0) {
-        logger.info(`No agents have community engagement enabled out of ${eligibleAgents.length} eligible agents`)
+        logger.info(
+          `No agents have community engagement enabled out of ${eligibleAgents.length} eligible agents`,
+        )
       }
 
-      logger.info(`Found ${engagingAgents.length} agents with community engagement enabled out of ${eligibleAgents.length} eligible agents`)
+      logger.info(
+        `Found ${engagingAgents.length} agents with community engagement enabled out of ${eligibleAgents.length} eligible agents`,
+      )
 
       for (const agent of engagingAgents) {
         await this.scheduleAgentEngagements(agent.agentId, agent.userId!, platform, agent.settings)
@@ -221,7 +214,7 @@ export class CommunityEngagementService {
     agentId: string,
     userId: string,
     platform: "twitter" | "linkedin",
-    settings: any
+    settings: any,
   ): Promise<void> {
     const agentSettings = settings as TwitterAgentSettings | LinkedinAgentSettings
     const engagementRate = agentSettings.communityEngagementRate || 0.3
@@ -262,29 +255,32 @@ export class CommunityEngagementService {
           eq(communityPostsTable.platform, platform),
           not(eq(communityPostsTable.agentId, agentId)), // Not own posts - agents can engage with other agents from same company
           // Posts from last 24 hours
-          sql`${communityPostsTable.postCreatedAt} > NOW() - INTERVAL '24 hours'`
-        )
+          sql`${communityPostsTable.postCreatedAt} > NOW() - INTERVAL '24 hours'`,
+        ),
       )
       .orderBy(desc(communityPostsTable.postCreatedAt))
       .limit(100)
-    
-    logger.info(`Found ${recentPosts.length} recent community posts for agent ${agentId} to potentially engage with`)
+
+    logger.info(
+      `Found ${recentPosts.length} recent community posts for agent ${agentId} to potentially engage with`,
+    )
 
     // Check which posts this agent has already engaged with
-    const existingEngagements = recentPosts.length > 0 
-      ? await db
-          .select({ postId: communityEngagementsTable.postId })
-          .from(communityEngagementsTable)
-          .where(
-            and(
-              eq(communityEngagementsTable.engagingAgentId, agentId),
-              inArray(
-                communityEngagementsTable.postId,
-                recentPosts.map((p) => p.id)
-              )
+    const existingEngagements =
+      recentPosts.length > 0
+        ? await db
+            .select({ postId: communityEngagementsTable.postId })
+            .from(communityEngagementsTable)
+            .where(
+              and(
+                eq(communityEngagementsTable.engagingAgentId, agentId),
+                inArray(
+                  communityEngagementsTable.postId,
+                  recentPosts.map((p) => p.id),
+                ),
+              ),
             )
-          )
-      : []
+        : []
 
     const engagedPostIds = new Set(existingEngagements.map((e) => e.postId))
     const unengagedPosts = recentPosts.filter((p) => !engagedPostIds.has(p.id))
@@ -295,7 +291,7 @@ export class CommunityEngagementService {
       if (allowedLanguages) {
         languageFilteredPosts = unengagedPosts.filter((post) => {
           if (!post.postContent) return true
-          
+
           const content = post.postContent
           const cleanText = content
             .replace(/@\w+/g, "")
@@ -305,13 +301,15 @@ export class CommunityEngagementService {
 
           if (cleanText.length < 10) return true
 
-          const nonLatinScripts = /[\u4e00-\u9fff\u3040-\u309f\u30a0-\u30ff\u0400-\u04ff\u0590-\u05ff\u0600-\u06ff\u0e00-\u0e7f\u1100-\u11ff\uac00-\ud7af]/
+          const nonLatinScripts =
+            /[\u4e00-\u9fff\u3040-\u309f\u30a0-\u30ff\u0400-\u04ff\u0590-\u05ff\u0600-\u06ff\u0e00-\u0e7f\u1100-\u11ff\uac00-\ud7af]/
           if (nonLatinScripts.test(cleanText)) {
             return false
           }
 
           if (allowedLanguages.includes("en")) {
-            const commonEnglishWords = /\b(the|and|is|are|was|were|this|that|with|from|have|has|had)\b/i
+            const commonEnglishWords =
+              /\b(the|and|is|are|was|were|this|that|with|from|have|has|had)\b/i
             if (commonEnglishWords.test(cleanText)) {
               return true
             }
@@ -322,7 +320,7 @@ export class CommunityEngagementService {
 
         if (languageFilteredPosts.length < unengagedPosts.length) {
           logger.info(
-            `Filtered ${unengagedPosts.length - languageFilteredPosts.length} community posts by language (allowed: ${allowedLanguages.join(", ")})`
+            `Filtered ${unengagedPosts.length - languageFilteredPosts.length} community posts by language (allowed: ${allowedLanguages.join(", ")})`,
           )
         }
       }
@@ -382,15 +380,19 @@ export class CommunityEngagementService {
 
     // Randomly select posts to engage with based on engagement rate
     let postsToEngage = relevanceFilteredPosts.filter(() => Math.random() < engagementRate)
-    
-    if (postsToEngage.length === 0 && relevanceFilteredPosts.length > 0 && relevanceFilteredPosts.length <= 3) {
+
+    if (
+      postsToEngage.length === 0 &&
+      relevanceFilteredPosts.length > 0 &&
+      relevanceFilteredPosts.length <= 3
+    ) {
       const randomIndex = Math.floor(Math.random() * relevanceFilteredPosts.length)
       postsToEngage = [relevanceFilteredPosts[randomIndex]]
       logger.info(`Ensuring minimum engagement for agent ${agentId} with limited posts available`)
     }
 
     logger.info(
-      `Agent ${agentId} will engage with ${postsToEngage.length} out of ${relevanceFilteredPosts.length} posts (engagement rate: ${(engagementRate * 100).toFixed(0)}%)`
+      `Agent ${agentId} will engage with ${postsToEngage.length} out of ${relevanceFilteredPosts.length} posts (engagement rate: ${(engagementRate * 100).toFixed(0)}%)`,
     )
 
     // Schedule engagements with random delays
@@ -409,7 +411,7 @@ export class CommunityEngagementService {
         })
 
         logger.info(
-          `Scheduled like for post ${post.id} by agent ${agentId} at ${scheduledFor.toISOString()}`
+          `Scheduled like for post ${post.id} by agent ${agentId} at ${scheduledFor.toISOString()}`,
         )
       } catch (error) {
         // Ignore duplicate key errors (engagement already exists)
@@ -436,15 +438,18 @@ export class CommunityEngagementService {
           agent: agentsTable,
         })
         .from(communityEngagementsTable)
-        .innerJoin(communityPostsTable, eq(communityEngagementsTable.postId, communityPostsTable.id))
+        .innerJoin(
+          communityPostsTable,
+          eq(communityEngagementsTable.postId, communityPostsTable.id),
+        )
         .innerJoin(agentsTable, eq(communityEngagementsTable.engagingAgentId, agentsTable.id))
         .where(
           and(
             eq(communityEngagementsTable.scheduled, true),
             eq(communityEngagementsTable.completed, false),
             eq(communityPostsTable.platform, platform),
-            lt(communityEngagementsTable.scheduledFor, new Date())
-          )
+            lt(communityEngagementsTable.scheduledFor, new Date()),
+          ),
         )
         .limit(50) // Process in batches
 
@@ -454,7 +459,7 @@ export class CommunityEngagementService {
         try {
           // For community engagement, we create an auto-approved action
           // This follows the same pattern as the interaction client but with immediate approval
-          
+
           if (platform === "twitter") {
             // Create the Twitter action data structure
             const actionData = {
@@ -485,18 +490,23 @@ export class CommunityEngagementService {
             }
 
             // Create the action as auto-approved
-            const [action] = await db.insert(actionsTable).values({
-              agentId: agent.id,
-              client: platform,
-              type: "like",
-              status: "approved", // Auto-approved for community engagement
-              data: actionData as any,
-            }).returning()
+            const [action] = await db
+              .insert(actionsTable)
+              .values({
+                agentId: agent.id,
+                client: platform,
+                type: "like",
+                status: "approved", // Auto-approved for community engagement
+                data: actionData as any,
+              })
+              .returning()
 
             // Now approve the action which will trigger the actual like
             await runtime.approveAction(action)
-            
-            logger.info(`🎯 Community engagement: Agent ${agent.id} liked tweet ${post.platformPostId}`)
+
+            logger.info(
+              `🎯 Community engagement: Agent ${agent.id} liked tweet ${post.platformPostId}`,
+            )
           } else if (platform === "linkedin") {
             // Create the LinkedIn action data structure with proper typing
             const likeData: LinkedInLikeData = {
@@ -507,7 +517,7 @@ export class CommunityEngagementService {
                 content: post.postContent || "",
                 authorId: post.agentId,
                 authorName: "Community User",
-                authorTitle: "Unknown Title", 
+                authorTitle: "Unknown Title",
                 postedAt: post.createdAt,
               },
               reasoning: "Community engagement like",
@@ -516,7 +526,7 @@ export class CommunityEngagementService {
 
             const actionData: LinkedInAction = {
               client: "linkedin" as const,
-              ...likeData
+              ...likeData,
             }
 
             // Check if agent is running, if not try to start it
@@ -527,18 +537,23 @@ export class CommunityEngagementService {
             }
 
             // Create the action as auto-approved
-            const [action] = await db.insert(actionsTable).values({
-              agentId: agent.id,
-              client: platform,
-              type: "like",
-              status: "approved", // Auto-approved for community engagement
-              data: actionData as any,
-            }).returning()
+            const [action] = await db
+              .insert(actionsTable)
+              .values({
+                agentId: agent.id,
+                client: platform,
+                type: "like",
+                status: "approved", // Auto-approved for community engagement
+                data: actionData as any,
+              })
+              .returning()
 
             // Now approve the action which will trigger the actual like
             await runtime.approveAction(action)
-            
-            logger.info(`🎯 Community engagement: Agent ${agent.id} liked LinkedIn post ${post.platformPostId}`)
+
+            logger.info(
+              `🎯 Community engagement: Agent ${agent.id} liked LinkedIn post ${post.platformPostId}`,
+            )
           }
 
           // Mark engagement as completed
@@ -549,10 +564,9 @@ export class CommunityEngagementService {
               completedAt: new Date(),
             })
             .where(eq(communityEngagementsTable.id, engagement.id))
-
         } catch (error) {
           logger.error(`Error executing engagement ${engagement.id}:`, error)
-          
+
           // Mark error
           await db
             .update(communityEngagementsTable)
@@ -574,27 +588,29 @@ export class CommunityEngagementService {
     try {
       // Get the runtime from AgentManager
       let runtime = agentManager.getAgent(agentId)
-      
+
       if (!runtime) {
         logger.info(`Agent ${agentId} not running, attempting to start for community engagement`)
-        
+
         // Try to start the agent
         const startResult = await agentManager.startAgent(agentId)
         if (!startResult.success) {
-          logger.error(`Failed to start agent ${agentId} for community engagement: ${startResult.error}`)
+          logger.error(
+            `Failed to start agent ${agentId} for community engagement: ${startResult.error}`,
+          )
           return null
         }
-        
+
         // Get runtime again after starting
         runtime = agentManager.getAgent(agentId)
         if (!runtime) {
           logger.error(`Still no runtime after starting agent ${agentId}`)
           return null
         }
-        
+
         logger.info(`Successfully started agent ${agentId} for community engagement`)
       }
-      
+
       return runtime
     } catch (error) {
       logger.error(`Error ensuring agent ${agentId} is running:`, error)

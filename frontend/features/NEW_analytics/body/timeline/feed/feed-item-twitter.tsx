@@ -2,31 +2,28 @@ import { useAgentAnalytics } from "@/features/NEW_analytics/analytics-provider"
 import {
   actionsTable,
   InferSelectModel,
+  PostVariation,
   TwitterActionData,
   TwitterPostData,
-  TwitterReplyData,
   TwitterQuoteData,
-  PostVariation,
+  TwitterReplyData,
 } from "@squib/db"
+import { motion } from "framer-motion"
 import {
   HeartIcon,
   MessageSquarePlusIcon,
   MessageSquareQuoteIcon,
   MessagesSquareIcon,
   RepeatIcon,
-  BookOpenIcon,
 } from "lucide-react"
-import FeedItemFooter from "./feed-item-footer"
-import LikeApprovalFooter from "./like-approval-footer"
-import RepostApprovalFooter from "./repost-approval-footer"
-import ReplyApprovalFooter from "./reply-approval-footer"
-import QuoteApprovalFooter from "./quote-approval-footer"
-import { FeedItemHeader, FeedItemRejected, FeedItemScheduled } from "./feed-item-parts"
 import FeedItemContent from "./feed-item-content"
 import FeedItemContentWithVariations from "./feed-item-content-with-variations"
-import { motion } from "framer-motion"
-import { Badge } from "@/components/ui/badge"
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import FeedItemFooter from "./feed-item-footer"
+import { FeedItemHeader, FeedItemRejected, FeedItemScheduled } from "./feed-item-parts"
+import LikeApprovalFooter from "./like-approval-footer"
+import QuoteApprovalFooter from "./quote-approval-footer"
+import ReplyApprovalFooter from "./reply-approval-footer"
+import RepostApprovalFooter from "./repost-approval-footer"
 
 const getContentText = (content: any): string =>
   typeof content === "string" ? content : content?.text || ""
@@ -94,8 +91,8 @@ export default function FeedItem({
         duration: 0.6,
         ease: [0.34, 1.56, 0.64, 1],
       }}
-      className={`hover:bg-accent/50 group flex flex-col gap-3 p-4 outline-none transition-all ${
-        isFocused ? "ring-2 ring-primary/50 bg-accent/30" : ""
+      className={`hover:bg-accent/50 group flex flex-col gap-3 p-4 transition-all outline-none ${
+        isFocused ? "ring-primary/50 bg-accent/30 ring-2" : ""
       }`}
     >
       <div className="flex gap-2">
@@ -110,78 +107,74 @@ export default function FeedItem({
           <div className="bg-muted-foreground/30 h-3/4 w-0.5 flex-grow rounded-full" />
         </div>
         <div className="flex flex-grow flex-col gap-2">
-        {action.data.type === "post" ||
-        action.data.type === "reply" ||
-        action.data.type === "quote" ? (
-          <>
-            <FeedItemContentWithVariations
-              editable={action.status !== "approved" && action.status !== "flagged"}
-              agentName={agentData.name}
-              action={action}
-              content={getApprovedContent(action)}
-            />
-            {(action.status === "pending" || action.status === "flagged") && (
-              <FeedItemFooter 
+          {action.data.type === "post" ||
+          action.data.type === "reply" ||
+          action.data.type === "quote" ? (
+            <>
+              <FeedItemContentWithVariations
+                editable={action.status !== "approved" && action.status !== "flagged"}
+                agentName={agentData.name}
                 action={action}
-                isApproveModalOpen={isApproveModalOpen}
-                setIsApproveModalOpen={setIsApproveModalOpen}
-                isRejecting={isRejecting}
-                setIsRejecting={setIsRejecting}
+                content={getApprovedContent(action)}
               />
-            )}
-            {action.status === "rejected" && (
-              <FeedItemRejected rejectionReason={action.rejectionReason} />
-            )}
-            {action.status === "scheduled" && <FeedItemScheduled action={action} />}
-          </>
-        ) : (
-          <>
-            <FeedItemHeader agentName={agentData.name} action={action} />
-            <FeedItemContent action={action} />
-            {(action.status === "pending" || action.status === "flagged") && (
-              <>
-                {/* Use specialized footers per action type */}
-                {(action.data as any).type === "like" ? (
-                  <LikeApprovalFooter
-                    action={action as any}
-                  />
-                ) : (action.data as any).type === "repost" ? (
-                  <RepostApprovalFooter
-                    action={action as any}
-                  />
-                ) : (action.data as any).type === "reply" ? (
-                  <ReplyApprovalFooter
-                    action={action as any}
-                    isApproveModalOpen={isApproveModalOpen}
-                    setIsApproveModalOpen={setIsApproveModalOpen}
-                    isRejecting={isRejecting}
-                    setIsRejecting={setIsRejecting}
-                  />
-                ) : (action.data as any).type === "quote" ? (
-                  <QuoteApprovalFooter
-                    action={action as any}
-                    isApproveModalOpen={isApproveModalOpen}
-                    setIsApproveModalOpen={setIsApproveModalOpen}
-                    isRejecting={isRejecting}
-                    setIsRejecting={setIsRejecting}
-                  />
-                ) : (
-                  <FeedItemFooter 
-                    action={action}
-                    isApproveModalOpen={isApproveModalOpen}
-                    setIsApproveModalOpen={setIsApproveModalOpen}
-                    isRejecting={isRejecting}
-                    setIsRejecting={setIsRejecting}
-                  />
-                )}
-              </>
-            )}
-            {action.status === "rejected" && (
-              <FeedItemRejected rejectionReason={action.rejectionReason} />
-            )}
-            {action.status === "scheduled" && <FeedItemScheduled action={action} />}
-          </>
-        )}
+              {(action.status === "pending" || action.status === "flagged") && (
+                <FeedItemFooter
+                  action={action}
+                  isApproveModalOpen={isApproveModalOpen}
+                  setIsApproveModalOpen={setIsApproveModalOpen}
+                  isRejecting={isRejecting}
+                  setIsRejecting={setIsRejecting}
+                />
+              )}
+              {action.status === "rejected" && (
+                <FeedItemRejected rejectionReason={action.rejectionReason} />
+              )}
+              {action.status === "scheduled" && <FeedItemScheduled action={action} />}
+            </>
+          ) : (
+            <>
+              <FeedItemHeader agentName={agentData.name} action={action} />
+              <FeedItemContent action={action} />
+              {(action.status === "pending" || action.status === "flagged") && (
+                <>
+                  {/* Use specialized footers per action type */}
+                  {(action.data as any).type === "like" ? (
+                    <LikeApprovalFooter action={action as any} />
+                  ) : (action.data as any).type === "repost" ? (
+                    <RepostApprovalFooter action={action as any} />
+                  ) : (action.data as any).type === "reply" ? (
+                    <ReplyApprovalFooter
+                      action={action as any}
+                      isApproveModalOpen={isApproveModalOpen}
+                      setIsApproveModalOpen={setIsApproveModalOpen}
+                      isRejecting={isRejecting}
+                      setIsRejecting={setIsRejecting}
+                    />
+                  ) : (action.data as any).type === "quote" ? (
+                    <QuoteApprovalFooter
+                      action={action as any}
+                      isApproveModalOpen={isApproveModalOpen}
+                      setIsApproveModalOpen={setIsApproveModalOpen}
+                      isRejecting={isRejecting}
+                      setIsRejecting={setIsRejecting}
+                    />
+                  ) : (
+                    <FeedItemFooter
+                      action={action}
+                      isApproveModalOpen={isApproveModalOpen}
+                      setIsApproveModalOpen={setIsApproveModalOpen}
+                      isRejecting={isRejecting}
+                      setIsRejecting={setIsRejecting}
+                    />
+                  )}
+                </>
+              )}
+              {action.status === "rejected" && (
+                <FeedItemRejected rejectionReason={action.rejectionReason} />
+              )}
+              {action.status === "scheduled" && <FeedItemScheduled action={action} />}
+            </>
+          )}
         </div>
       </div>
     </motion.div>

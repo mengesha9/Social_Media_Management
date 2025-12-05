@@ -1,13 +1,13 @@
 import {
-  agentsTable,
   agentClientEnum,
+  agentsTable,
+  and,
   cadenceSnapshotsTable,
   db,
   eq,
-  and,
   gte,
-  lte,
   inArray,
+  lte,
   memoriesTable,
   type CadenceSnapshot,
 } from "@squib/db"
@@ -15,13 +15,22 @@ import logger from "@squib/logger"
 
 export type AgentClient = (typeof agentClientEnum.enumValues)[number]
 
-type AgentWithSettings = (typeof agentsTable.$inferSelect) & {
+type AgentWithSettings = typeof agentsTable.$inferSelect & {
   settings?: {
     settings: Record<string, any>
   } | null
 }
 
-const ACTIONS_FOR_CADENCE = ["post", "reply", "comment", "quote", "like", "repost", "upvote", "downvote"]
+const ACTIONS_FOR_CADENCE = [
+  "post",
+  "reply",
+  "comment",
+  "quote",
+  "like",
+  "repost",
+  "upvote",
+  "downvote",
+]
 const DEFAULT_LOOKBACK_DAYS = 56
 const SNAPSHOT_VERSION = 1
 const HOUR_BLOCK_SIZE = 3
@@ -43,9 +52,15 @@ type SnapshotRecord = {
   confidenceScore: number
 }
 
-export async function getLatestCadenceSnapshot(agentId: string, platform: AgentClient): Promise<CadenceSnapshot | null> {
+export async function getLatestCadenceSnapshot(
+  agentId: string,
+  platform: AgentClient,
+): Promise<CadenceSnapshot | null> {
   const existing = await db.query.cadenceSnapshotsTable.findFirst({
-    where: and(eq(cadenceSnapshotsTable.agentId, agentId), eq(cadenceSnapshotsTable.platform, platform)),
+    where: and(
+      eq(cadenceSnapshotsTable.agentId, agentId),
+      eq(cadenceSnapshotsTable.platform, platform),
+    ),
   })
 
   return existing?.snapshot ?? null
@@ -198,7 +213,10 @@ function buildSnapshotFromEvents(
   }
 
   const dataWindowStart = earliest < lookbackStart ? lookbackStart : earliest
-  const timeframeWeeks = Math.max(1, Math.round((now.getTime() - dataWindowStart.getTime()) / (7 * 24 * 60 * 60 * 1000)))
+  const timeframeWeeks = Math.max(
+    1,
+    Math.round((now.getTime() - dataWindowStart.getTime()) / (7 * 24 * 60 * 60 * 1000)),
+  )
 
   const snapshot: CadenceSnapshot = {
     version: SNAPSHOT_VERSION,
@@ -211,7 +229,9 @@ function buildSnapshotFromEvents(
     sampleSize: events.length,
     avgPostsPerWeek: roundToTwo((counts.post + counts.quote) / timeframeWeeks),
     avgRepliesPerWeek: roundToTwo((counts.reply + counts.comment) / timeframeWeeks),
-    avgEngagementsPerWeek: roundToTwo((counts.like + counts.repost + counts.upvote + counts.downvote) / timeframeWeeks),
+    avgEngagementsPerWeek: roundToTwo(
+      (counts.like + counts.repost + counts.upvote + counts.downvote) / timeframeWeeks,
+    ),
     preferredDays: normalizeMap(dayBuckets),
     preferredHourBlocks: normalizeHourBlocks(hourBucketCounts),
     typeDistribution: normalizeTypeDistribution(counts),
@@ -236,14 +256,20 @@ function buildFallbackSnapshot(options: {
   settings?: Record<string, any>
 }): CadenceSnapshot {
   const defaultPostsPerWeek = options.settings?.maxPostsPerWeek ?? 3
-  const defaultRepliesPerWeek = options.settings?.maxRepliesPerWeek ?? Math.max(1, Math.round(defaultPostsPerWeek / 2))
+  const defaultRepliesPerWeek =
+    options.settings?.maxRepliesPerWeek ?? Math.max(1, Math.round(defaultPostsPerWeek / 2))
   const defaultEngagementsPerWeek = options.settings?.maxLikesPerWeek
     ? Math.round(options.settings.maxLikesPerWeek / 7)
     : Math.max(1, Math.round(defaultPostsPerWeek * 1.5))
 
   return {
     version: SNAPSHOT_VERSION,
-    timeframeWeeks: Math.max(1, Math.round((options.now.getTime() - options.lookbackStart.getTime()) / (7 * 24 * 60 * 60 * 1000))),
+    timeframeWeeks: Math.max(
+      1,
+      Math.round(
+        (options.now.getTime() - options.lookbackStart.getTime()) / (7 * 24 * 60 * 60 * 1000),
+      ),
+    ),
     timezone: options.timezone,
     dataWindow: {
       start: options.lookbackStart.toISOString(),
@@ -288,7 +314,10 @@ function extractTimezone(settings?: Record<string, any>): string | undefined {
   return undefined
 }
 
-function extractLocalTimeParts(date: Date, formatter: Intl.DateTimeFormat): { weekday: string; hour: number } {
+function extractLocalTimeParts(
+  date: Date,
+  formatter: Intl.DateTimeFormat,
+): { weekday: string; hour: number } {
   const parts = formatter.formatToParts(date)
   const weekday = parts.find((p) => p.type === "weekday")?.value ?? "Monday"
   const hourPart = parts.find((p) => p.type === "hour")?.value ?? "0"
@@ -316,9 +345,18 @@ function normalizeHourBlocks(bucket: Map<number, number>): CadenceSnapshot["pref
     .slice(0, 8)
 }
 
-function normalizeTypeDistribution(counts: Record<string, number>): CadenceSnapshot["typeDistribution"] {
+function normalizeTypeDistribution(
+  counts: Record<string, number>,
+): CadenceSnapshot["typeDistribution"] {
   const total =
-    counts.post + counts.quote + counts.reply + counts.comment + counts.repost + counts.like + counts.upvote + counts.downvote
+    counts.post +
+    counts.quote +
+    counts.reply +
+    counts.comment +
+    counts.repost +
+    counts.like +
+    counts.upvote +
+    counts.downvote
   if (total === 0) {
     return {
       original: 0.6,
@@ -371,4 +409,3 @@ function deriveQuietHours(hourCounts: number[]): { start: string; end: string } 
 function roundToTwo(value: number): number {
   return Number(value.toFixed(2))
 }
-

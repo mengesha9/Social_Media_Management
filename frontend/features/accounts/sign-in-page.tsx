@@ -12,17 +12,16 @@ import {
   FormMessage,
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
+import { trackError, trackSignIn } from "@/lib/posthog-events"
 import { createClient } from "@/lib/supabase/client"
 import { signInSchema } from "@/schemas/accounts/sign-in-schema"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { TriangleAlertIcon } from "lucide-react"
 import Link from "next/link"
-import { useRouter } from "next/navigation"
+import { useRouter, useSearchParams } from "next/navigation"
 import { useState } from "react"
 import { useForm } from "react-hook-form"
 import { z } from "zod"
-import { useSearchParams } from "next/navigation"
-import { trackSignIn, trackError } from "@/lib/posthog-events"
 
 const renderErrorAlert = (error: string) => {
   if (error === "invalid_credentials") {

@@ -1,6 +1,6 @@
+import { db, eq, leadsTable } from "@squib/db"
 import logger from "@squib/logger"
 import { MemoryAdapter } from "./MemoryAdapter"
-import { db, eq, leadsTable } from "@squib/db"
 
 export interface LeadContext {
   leadId: string
@@ -43,9 +43,11 @@ export class LeadMemoryService {
   async searchLeadMemories(
     leadContext: LeadContext,
     query: string,
-    limit: number = 5
+    limit: number = 5,
   ): Promise<LeadMemorySearchResult> {
-    logger.info(`[LeadMemoryService] Searching memories for lead ${leadContext.leadUsername} with query: "${query}"`)
+    logger.info(
+      `[LeadMemoryService] Searching memories for lead ${leadContext.leadUsername} with query: "${query}"`,
+    )
 
     try {
       // Search for relevant tweet memories using semantic similarity (fallback to text search if embeddings failed)
@@ -56,7 +58,7 @@ export class LeadMemoryService {
         tags: [`lead_${leadContext.leadId}`, `@${leadContext.leadUsername}`],
         action: "fetch",
         status: "approved",
-        orderBy: "relevance"
+        orderBy: "relevance",
       })
 
       // Try searching for lead memories - first try with specific tags and action
@@ -67,7 +69,7 @@ export class LeadMemoryService {
         tags: [`lead_${leadContext.leadId}`, `@${leadContext.leadUsername}`],
         action: "fetch", // Only tweet memories
         status: "approved",
-        orderBy: "relevance"
+        orderBy: "relevance",
       })
 
       // If no results with 'fetch' action, try 'post' action (memories might be stored differently)
@@ -75,9 +77,9 @@ export class LeadMemoryService {
         agentId: leadContext.agentId,
         query: "empty", // dummy query
         limit: 0,
-        orderBy: "relevance"
+        orderBy: "relevance",
       })
-      
+
       if (tweetMemories.memories.length === 0) {
         logger.info(`[LeadMemoryService] No 'fetch' memories found, trying 'post' action...`)
         fallbackMemories = await this.memoryAdapter.searchMemories({
@@ -86,8 +88,8 @@ export class LeadMemoryService {
           limit: limit * 2,
           tags: [`lead_${leadContext.leadId}`, `@${leadContext.leadUsername}`],
           action: "post", // Try post memories
-          status: "approved", 
-          orderBy: "relevance"
+          status: "approved",
+          orderBy: "relevance",
         })
         logger.info(`[LeadMemoryService] Found ${fallbackMemories.memories.length} 'post' memories`)
       }
@@ -97,45 +99,52 @@ export class LeadMemoryService {
         agentId: leadContext.agentId,
         query: "empty", // dummy query
         limit: 0,
-        orderBy: "relevance"
+        orderBy: "relevance",
       })
-      
+
       if (tweetMemories.memories.length === 0 && fallbackMemories.memories.length === 0) {
-        logger.info(`[LeadMemoryService] No tagged memories found, searching without action filter...`)
+        logger.info(
+          `[LeadMemoryService] No tagged memories found, searching without action filter...`,
+        )
         generalMemories = await this.memoryAdapter.searchMemories({
           agentId: leadContext.agentId,
           query,
           limit: limit * 2,
           tags: [`lead_${leadContext.leadId}`, `@${leadContext.leadUsername}`],
-          orderBy: "relevance"
+          orderBy: "relevance",
         })
         logger.info(`[LeadMemoryService] Found ${generalMemories.memories.length} general memories`)
       }
 
       // Use the first successful search result
-      const finalMemories = tweetMemories.memories.length > 0 
-        ? tweetMemories 
-        : fallbackMemories.memories.length > 0 
-          ? fallbackMemories 
-          : generalMemories
+      const finalMemories =
+        tweetMemories.memories.length > 0
+          ? tweetMemories
+          : fallbackMemories.memories.length > 0
+            ? fallbackMemories
+            : generalMemories
 
-      logger.info(`[LeadMemoryService] Final memory search returned ${finalMemories.memories.length} memories for query: "${query}"`)
-      
+      logger.info(
+        `[LeadMemoryService] Final memory search returned ${finalMemories.memories.length} memories for query: "${query}"`,
+      )
+
       // Also try a broader search without strict filtering to see if memories exist at all
       const allLeadMemories = await this.memoryAdapter.searchMemories({
         agentId: leadContext.agentId,
         query: `@${leadContext.leadUsername}`,
         limit: 10,
-        orderBy: "recency"
+        orderBy: "recency",
       })
-      
-      logger.info(`[LeadMemoryService] Broader search found ${allLeadMemories.memories.length} total memories for @${leadContext.leadUsername}`)
+
+      logger.info(
+        `[LeadMemoryService] Broader search found ${allLeadMemories.memories.length} total memories for @${leadContext.leadUsername}`,
+      )
       if (allLeadMemories.memories.length > 0) {
         logger.info(`[LeadMemoryService] Sample memory:`, {
           id: allLeadMemories.memories[0].id,
           content: allLeadMemories.memories[0].content?.substring(0, 100),
           tags: allLeadMemories.memories[0].tags,
-          action: allLeadMemories.memories[0].action
+          action: allLeadMemories.memories[0].action,
         })
       }
 
@@ -144,16 +153,18 @@ export class LeadMemoryService {
         .filter((memory: any) => memory.context?.topic === `lead_${leadContext.leadId}`)
         .slice(0, limit)
         .map((memory: any) => ({
-          content: memory.context?.userContent || memory.content.split('\n')[0].replace(`@${leadContext.leadUsername}: `, ''),
+          content:
+            memory.context?.userContent ||
+            memory.content.split("\n")[0].replace(`@${leadContext.leadUsername}: `, ""),
           engagement: this.extractEngagementFromContent(memory.content),
           postedAt: memory.createdAt,
-          similarity: memory.similarity || 0
+          similarity: memory.similarity || 0,
         }))
 
       // Get lead data for conversation starters and insights
       const lead = await db.query.leadsTable.findFirst({
         where: eq(leadsTable.id, leadContext.leadId),
-        with: { character: true }
+        with: { character: true },
       })
 
       const conversationStarters = (lead?.enrichmentData as any)?.conversationStarters || []
@@ -161,27 +172,28 @@ export class LeadMemoryService {
 
       // Generate a context summary based on relevant tweets
       const contextSummary = this.generateContextSummary(relevantTweets, query)
-      
+
       // Generate sales intelligence profile
       const salesIntelligence = this.generateSalesIntelligence(relevantTweets, keyInsights)
 
-      logger.info(`[LeadMemoryService] Found ${relevantTweets.length} relevant tweets for ${leadContext.leadUsername}`)
+      logger.info(
+        `[LeadMemoryService] Found ${relevantTweets.length} relevant tweets for ${leadContext.leadUsername}`,
+      )
 
       return {
         relevantTweets,
         conversationStarters: conversationStarters.slice(0, 3),
         keyInsights: keyInsights.slice(0, 3),
         contextSummary,
-        salesIntelligence
+        salesIntelligence,
       }
-
     } catch (error) {
       logger.error(`[LeadMemoryService] Error searching lead memories:`, error)
       return {
         relevantTweets: [],
         conversationStarters: [],
         keyInsights: [],
-        contextSummary: "Unable to retrieve context at this time."
+        contextSummary: "Unable to retrieve context at this time.",
       }
     }
   }
@@ -191,7 +203,7 @@ export class LeadMemoryService {
    */
   async getRealtimeConversationStarters(
     leadContext: LeadContext,
-    count: number = 3
+    count: number = 3,
   ): Promise<string[]> {
     try {
       // Get most recent and engaging tweet memories
@@ -202,7 +214,7 @@ export class LeadMemoryService {
         tags: [`lead_${leadContext.leadId}`],
         action: "fetch",
         status: "approved",
-        orderBy: "relevance"
+        orderBy: "relevance",
       })
 
       // Sort by engagement and recency
@@ -211,8 +223,8 @@ export class LeadMemoryService {
         .sort((a: any, b: any) => {
           const aEngagement = this.extractEngagementFromContent(a.content)
           const bEngagement = this.extractEngagementFromContent(b.content)
-          const aTotal = (aEngagement.likes + aEngagement.retweets) || 0
-          const bTotal = (bEngagement.likes + bEngagement.retweets) || 0
+          const aTotal = aEngagement.likes + aEngagement.retweets || 0
+          const bTotal = bEngagement.likes + bEngagement.retweets || 0
           return bTotal - aTotal
         })
         .slice(0, count)
@@ -224,12 +236,13 @@ export class LeadMemoryService {
         return `I saw your thoughts on ${topic} - that resonated with me! What got you thinking about that?`
       })
 
-      return starters.length > 0 ? starters : [
-        "I've been following your content and love your perspective!",
-        "Your recent insights caught my attention - would love to hear more",
-        "I noticed we share some similar interests, excited to connect!"
-      ]
-
+      return starters.length > 0
+        ? starters
+        : [
+            "I've been following your content and love your perspective!",
+            "Your recent insights caught my attention - would love to hear more",
+            "I noticed we share some similar interests, excited to connect!",
+          ]
     } catch (error) {
       logger.error(`[LeadMemoryService] Error generating real-time starters:`, error)
       return ["Looking forward to connecting with you!"]
@@ -242,21 +255,25 @@ export class LeadMemoryService {
   generateLeadSystemPrompt(
     leadContext: LeadContext,
     memoryContext: LeadMemorySearchResult,
-    userMessage: string
+    userMessage: string,
   ): string {
     const { relevantTweets, keyInsights } = memoryContext
 
     // Extract communication style from tweets
     const communicationStyle = this.analyzeCommunicationStyle(relevantTweets)
-    
-    const tweetContext = relevantTweets.length > 0 
-      ? `\n\nMY RECENT THOUGHTS/TWEETS:\n` +
-        relevantTweets.map(tweet => `"${tweet.content}" (${tweet.engagement.likes} likes)`).join('\n')
-      : ""
 
-    const personalityContext = keyInsights.length > 0
-      ? `\n\nMY CORE INTERESTS & EXPERTISE:\n` + keyInsights.join('\n- ')
-      : ""
+    const tweetContext =
+      relevantTweets.length > 0
+        ? `\n\nMY RECENT THOUGHTS/TWEETS:\n` +
+          relevantTweets
+            .map((tweet) => `"${tweet.content}" (${tweet.engagement.likes} likes)`)
+            .join("\n")
+        : ""
+
+    const personalityContext =
+      keyInsights.length > 0
+        ? `\n\nMY CORE INTERESTS & EXPERTISE:\n` + keyInsights.join("\n- ")
+        : ""
 
     return `You are @${leadContext.leadUsername}. You ARE this person - respond as if you are them.
 
@@ -289,12 +306,16 @@ You're helping a company understand:
 Respond exactly as the real @${leadContext.leadUsername} would.`
   }
 
-  private generateContextSummary(tweets: Array<{ content: string; engagement: any }>, query: string): string {
+  private generateContextSummary(
+    tweets: Array<{ content: string; engagement: any }>,
+    query: string,
+  ): string {
     if (tweets.length === 0) return "No relevant context found."
 
     const topTweet = tweets[0]
-    const totalEngagement = tweets.reduce((sum, tweet) => 
-      sum + (tweet.engagement.likes || 0) + (tweet.engagement.retweets || 0), 0
+    const totalEngagement = tweets.reduce(
+      (sum, tweet) => sum + (tweet.engagement.likes || 0) + (tweet.engagement.retweets || 0),
+      0,
     )
 
     return `Found ${tweets.length} relevant tweets with ${totalEngagement} total engagement. Most relevant: "${topTweet.content.substring(0, 100)}..."`
@@ -302,20 +323,24 @@ Respond exactly as the real @${leadContext.leadUsername} would.`
 
   private extractMainTopic(tweetText: string): string {
     // Simple topic extraction - look for key phrases or hashtags
-    const words = tweetText.toLowerCase().split(' ')
-    const topics = ['ai', 'tech', 'startup', 'business', 'code', 'design', 'marketing']
-    
+    const words = tweetText.toLowerCase().split(" ")
+    const topics = ["ai", "tech", "startup", "business", "code", "design", "marketing"]
+
     for (const topic of topics) {
-      if (words.some(word => word.includes(topic))) {
+      if (words.some((word) => word.includes(topic))) {
         return topic
       }
     }
 
     // Fallback to first few words
-    return words.slice(0, 3).join(' ')
+    return words.slice(0, 3).join(" ")
   }
 
-  private extractEngagementFromContent(content: string): { likes: number; retweets: number; replies: number } {
+  private extractEngagementFromContent(content: string): {
+    likes: number
+    retweets: number
+    replies: number
+  } {
     // Extract engagement numbers from content like "[6 likes, 0 retweets, 0 replies]"
     const engagementMatch = content.match(/\[(\d+) likes, (\d+) retweets, (\d+) replies\]/)
     if (engagementMatch) {
@@ -335,126 +360,177 @@ Respond exactly as the real @${leadContext.leadUsername} would.`
     if (tweets.length === 0) return "casual and direct"
 
     const styles: string[] = []
-    const contents = tweets.map(t => t.content.toLowerCase())
-    const allText = contents.join(' ')
+    const contents = tweets.map((t) => t.content.toLowerCase())
+    const allText = contents.join(" ")
 
     // Analyze tone indicators
-    if (allText.includes('lol') || allText.includes('haha') || allText.includes('😂')) {
+    if (allText.includes("lol") || allText.includes("haha") || allText.includes("😂")) {
       styles.push("humorous")
     }
-    
-    if (allText.includes('honestly') || allText.includes('tbh') || allText.includes('real talk')) {
-      styles.push("direct and honest")  
+
+    if (allText.includes("honestly") || allText.includes("tbh") || allText.includes("real talk")) {
+      styles.push("direct and honest")
     }
 
-    if (allText.includes('excited') || allText.includes('amazing') || allText.includes('love')) {
+    if (allText.includes("excited") || allText.includes("amazing") || allText.includes("love")) {
       styles.push("enthusiastic")
     }
 
-    if (allText.includes('but') || allText.includes('however') || allText.includes('skeptical')) {
+    if (allText.includes("but") || allText.includes("however") || allText.includes("skeptical")) {
       styles.push("analytical")
     }
 
     // Check for technical language
-    const techTerms = ['ai', 'tech', 'startup', 'code', 'api', 'build', 'scale']
-    if (techTerms.some(term => allText.includes(term))) {
+    const techTerms = ["ai", "tech", "startup", "code", "api", "build", "scale"]
+    if (techTerms.some((term) => allText.includes(term))) {
       styles.push("tech-savvy")
     }
 
     // Check for question patterns
-    const questionCount = contents.filter(c => c.includes('?')).length
+    const questionCount = contents.filter((c) => c.includes("?")).length
     if (questionCount > tweets.length * 0.3) {
       styles.push("inquisitive")
     }
 
     // Check for formal vs casual language
-    const formalWords = ['therefore', 'furthermore', 'consequently', 'regarding']
-    const casualWords = ['gonna', 'wanna', 'yeah', 'cool', 'awesome']
-    
-    if (formalWords.some(word => allText.includes(word))) {
+    const formalWords = ["therefore", "furthermore", "consequently", "regarding"]
+    const casualWords = ["gonna", "wanna", "yeah", "cool", "awesome"]
+
+    if (formalWords.some((word) => allText.includes(word))) {
       styles.push("professional")
-    } else if (casualWords.some(word => allText.includes(word))) {
+    } else if (casualWords.some((word) => allText.includes(word))) {
       styles.push("casual")
     }
 
     // Check for emoji usage
-    const emojiCount = allText.match(/[\u{1F600}-\u{1F64F}]|[\u{1F300}-\u{1F5FF}]|[\u{1F680}-\u{1F6FF}]|[\u{1F1E0}-\u{1F1FF}]/gu)?.length || 0
+    const emojiCount =
+      allText.match(
+        /[\u{1F600}-\u{1F64F}]|[\u{1F300}-\u{1F5FF}]|[\u{1F680}-\u{1F6FF}]|[\u{1F1E0}-\u{1F1FF}]/gu,
+      )?.length || 0
     if (emojiCount > tweets.length * 0.5) {
       styles.push("expressive")
     }
 
-    return styles.length > 0 ? styles.join(', ') : "conversational and authentic"
+    return styles.length > 0 ? styles.join(", ") : "conversational and authentic"
   }
 
   /**
    * Generate sales intelligence profile from tweet analysis
    */
   private generateSalesIntelligence(
-    tweets: Array<{ content: string; engagement: any }>, 
-    keyInsights: string[]
+    tweets: Array<{ content: string; engagement: any }>,
+    keyInsights: string[],
   ) {
-    const allTweets = tweets.map(t => t.content.toLowerCase()).join(' ')
-    
+    const allTweets = tweets.map((t) => t.content.toLowerCase()).join(" ")
+
     // Analyze decision-making patterns
     const decisionMakingPatterns = []
-    if (allTweets.includes('data') || allTweets.includes('metrics') || allTweets.includes('roi')) {
+    if (allTweets.includes("data") || allTweets.includes("metrics") || allTweets.includes("roi")) {
       decisionMakingPatterns.push("Data-driven decision maker")
     }
-    if (allTweets.includes('team') || allTweets.includes('consensus') || allTweets.includes('discussed')) {
+    if (
+      allTweets.includes("team") ||
+      allTweets.includes("consensus") ||
+      allTweets.includes("discussed")
+    ) {
       decisionMakingPatterns.push("Consults with team")
     }
-    if (allTweets.includes('quick') || allTweets.includes('fast') || allTweets.includes('immediately')) {
+    if (
+      allTweets.includes("quick") ||
+      allTweets.includes("fast") ||
+      allTweets.includes("immediately")
+    ) {
       decisionMakingPatterns.push("Quick decision maker")
     }
-    if (allTweets.includes('research') || allTweets.includes('compare') || allTweets.includes('evaluate')) {
+    if (
+      allTweets.includes("research") ||
+      allTweets.includes("compare") ||
+      allTweets.includes("evaluate")
+    ) {
       decisionMakingPatterns.push("Thorough researcher")
     }
 
     // Identify pain points
     const painPoints = []
-    if (allTweets.includes('frustrated') || allTweets.includes('problem') || allTweets.includes('issue')) {
+    if (
+      allTweets.includes("frustrated") ||
+      allTweets.includes("problem") ||
+      allTweets.includes("issue")
+    ) {
       painPoints.push("Currently facing operational challenges")
     }
-    if (allTweets.includes('scale') || allTweets.includes('growth') || allTweets.includes('scaling')) {
+    if (
+      allTweets.includes("scale") ||
+      allTweets.includes("growth") ||
+      allTweets.includes("scaling")
+    ) {
       painPoints.push("Scaling challenges")
     }
-    if (allTweets.includes('time') || allTweets.includes('busy') || allTweets.includes('bandwidth')) {
+    if (
+      allTweets.includes("time") ||
+      allTweets.includes("busy") ||
+      allTweets.includes("bandwidth")
+    ) {
       painPoints.push("Time constraints")
     }
-    if (allTweets.includes('cost') || allTweets.includes('budget') || allTweets.includes('expensive')) {
+    if (
+      allTweets.includes("cost") ||
+      allTweets.includes("budget") ||
+      allTweets.includes("expensive")
+    ) {
       painPoints.push("Budget concerns")
     }
 
     // Identify influences and authority figures they follow
     const influences = []
-    if (allTweets.includes('@')) {
+    if (allTweets.includes("@")) {
       influences.push("Influenced by Twitter thought leaders")
     }
-    if (allTweets.includes('conference') || allTweets.includes('meetup') || allTweets.includes('event')) {
+    if (
+      allTweets.includes("conference") ||
+      allTweets.includes("meetup") ||
+      allTweets.includes("event")
+    ) {
       influences.push("Attends industry events")
     }
-    if (allTweets.includes('podcast') || allTweets.includes('book') || allTweets.includes('article')) {
+    if (
+      allTweets.includes("podcast") ||
+      allTweets.includes("book") ||
+      allTweets.includes("article")
+    ) {
       influences.push("Consumes educational content")
     }
 
     // Identify buying signals
     const buyingSignals = []
-    if (allTweets.includes('looking for') || allTweets.includes('need') || allTweets.includes('searching')) {
+    if (
+      allTweets.includes("looking for") ||
+      allTweets.includes("need") ||
+      allTweets.includes("searching")
+    ) {
       buyingSignals.push("Actively looking for solutions")
     }
-    if (allTweets.includes('budget') || allTweets.includes('investment') || allTweets.includes('spend')) {
+    if (
+      allTweets.includes("budget") ||
+      allTweets.includes("investment") ||
+      allTweets.includes("spend")
+    ) {
       buyingSignals.push("Has budget discussions")
     }
-    if (allTweets.includes('demo') || allTweets.includes('trial') || allTweets.includes('test')) {
+    if (allTweets.includes("demo") || allTweets.includes("trial") || allTweets.includes("test")) {
       buyingSignals.push("Open to trying new tools")
     }
 
     return {
       communicationStyle: this.analyzeCommunicationStyle(tweets),
-      decisionMakingPatterns: decisionMakingPatterns.length > 0 ? decisionMakingPatterns : ["Style unclear from available data"],
+      decisionMakingPatterns:
+        decisionMakingPatterns.length > 0
+          ? decisionMakingPatterns
+          : ["Style unclear from available data"],
       painPoints: painPoints.length > 0 ? painPoints : ["No clear pain points identified"],
       influences: influences.length > 0 ? influences : ["Influence patterns unclear"],
-      buyingSignals: buyingSignals.length > 0 ? buyingSignals : ["No current buying signals detected"]
+      buyingSignals:
+        buyingSignals.length > 0 ? buyingSignals : ["No current buying signals detected"],
     }
   }
 
@@ -468,24 +544,26 @@ Respond exactly as the real @${leadContext.leadUsername} would.`
     redFlags: string[]
   }> {
     try {
-      // Get comprehensive memory search  
+      // Get comprehensive memory search
       const memoryResult = await this.searchLeadMemories(
-        leadContext, 
-        "decision making buying preferences communication style", 
-        10
+        leadContext,
+        "decision making buying preferences communication style",
+        10,
       )
 
       const { salesIntelligence, relevantTweets, keyInsights } = memoryResult
-      
+
       // Generate summary of the digital twin
       const twinSummary = `Digital twin of @${leadContext.leadUsername} based on ${relevantTweets.length} tweets. 
 Communication style: ${salesIntelligence?.communicationStyle}. 
-Key interests: ${keyInsights.slice(0, 3).join(', ')}.`
+Key interests: ${keyInsights.slice(0, 3).join(", ")}.`
 
       // Generate recommended sales approach
-      const isDataDriven = salesIntelligence?.decisionMakingPatterns.some(p => p.includes('Data-driven'))
-      const isCasual = salesIntelligence?.communicationStyle.includes('casual')
-      
+      const isDataDriven = salesIntelligence?.decisionMakingPatterns.some((p) =>
+        p.includes("Data-driven"),
+      )
+      const isCasual = salesIntelligence?.communicationStyle.includes("casual")
+
       let recommendedApproach = "Approach recommendations: "
       if (isDataDriven) {
         recommendedApproach += "Lead with metrics and ROI data. "
@@ -499,10 +577,10 @@ Key interests: ${keyInsights.slice(0, 3).join(', ')}.`
       // Generate key questions to ask the digital twin
       const keyQuestions = [
         "What's your biggest challenge with [relevant pain point]?",
-        "How do you currently evaluate new tools or solutions?", 
+        "How do you currently evaluate new tools or solutions?",
         "What would need to be true for you to consider switching from your current solution?",
         "Who else would be involved in this decision?",
-        "What's your timeline for addressing this problem?"
+        "What's your timeline for addressing this problem?",
       ]
 
       // Generate red flags
@@ -521,16 +599,15 @@ Key interests: ${keyInsights.slice(0, 3).join(', ')}.`
         twinSummary,
         recommendedApproach,
         keyQuestions,
-        redFlags: redFlags.length > 0 ? redFlags : ["No specific red flags identified"]
+        redFlags: redFlags.length > 0 ? redFlags : ["No specific red flags identified"],
       }
-
     } catch (error) {
       logger.error(`[LeadMemoryService] Error generating sales profile:`, error)
       return {
         twinSummary: "Unable to generate profile",
         recommendedApproach: "Use standard sales approach",
         keyQuestions: ["What are your main business challenges?"],
-        redFlags: ["Profile generation failed"]
+        redFlags: ["Profile generation failed"],
       }
     }
   }

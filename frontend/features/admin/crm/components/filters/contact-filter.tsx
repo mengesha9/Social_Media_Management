@@ -1,14 +1,20 @@
 "use client"
 
-import { useState, useEffect } from "react"
-import { Search, User, Filter, X } from "lucide-react"
-import { Input } from "@/components/ui/input"
-import { Button } from "@/components/ui/button"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { CRMContact } from "@/types/crm"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Input } from "@/components/ui/input"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import { getCRMContactsClient } from "@/fetches/crm/getCRMContactsClient"
+import { CRMContact } from "@/types/crm"
+import { Search, User, X } from "lucide-react"
+import { useEffect, useState } from "react"
 
 interface ContactFilterProps {
   onContactSelect: (contact: CRMContact | null) => void
@@ -63,8 +69,8 @@ export default function ContactFilter({ onContactSelect, selectedContact }: Cont
     }
 
     if (showDropdown) {
-      document.addEventListener('click', handleClickOutside)
-      return () => document.removeEventListener('click', handleClickOutside)
+      document.addEventListener("click", handleClickOutside)
+      return () => document.removeEventListener("click", handleClickOutside)
     }
   }, [showDropdown])
 
@@ -112,27 +118,24 @@ export default function ContactFilter({ onContactSelect, selectedContact }: Cont
           <User className="h-5 w-5" />
           Contact Filter
         </CardTitle>
-        <CardDescription>
-          Search and filter contacts to view detailed information
-        </CardDescription>
+        <CardDescription>Search and filter contacts to view detailed information</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         {/* Selected Contact Display */}
         {selectedContact && (
-          <div className="flex items-center justify-between p-3 bg-muted rounded-lg">
+          <div className="bg-muted flex items-center justify-between rounded-lg p-3">
             <div className="flex items-center gap-3">
-              <div className="w-8 h-8 bg-primary rounded-full flex items-center justify-center text-primary-foreground text-sm font-medium">
+              <div className="bg-primary text-primary-foreground flex h-8 w-8 items-center justify-center rounded-full text-sm font-medium">
                 {(selectedContact.firstName?.[0] || selectedContact.email[0]).toUpperCase()}
               </div>
               <div>
                 <p className="font-medium">
-                  {`${selectedContact.firstName || ""} ${selectedContact.lastName || ""}`.trim() || "No Name"}
+                  {`${selectedContact.firstName || ""} ${selectedContact.lastName || ""}`.trim() ||
+                    "No Name"}
                 </p>
-                <p className="text-sm text-muted-foreground">{selectedContact.email}</p>
+                <p className="text-muted-foreground text-sm">{selectedContact.email}</p>
               </div>
-              <Badge variant="secondary">
-                {selectedContact.lifecycleStage || "Unknown"}
-              </Badge>
+              <Badge variant="secondary">{selectedContact.lifecycleStage || "Unknown"}</Badge>
             </div>
             <Button variant="ghost" size="sm" onClick={clearSelection}>
               <X className="h-4 w-4" />
@@ -145,7 +148,7 @@ export default function ContactFilter({ onContactSelect, selectedContact }: Cont
           <>
             <div className="flex gap-2">
               <div className="relative flex-1">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Search className="text-muted-foreground absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 transform" />
                 <Input
                   placeholder="Search by name or email..."
                   value={searchTerm}
@@ -181,31 +184,32 @@ export default function ContactFilter({ onContactSelect, selectedContact }: Cont
 
             {/* Search Results Dropdown */}
             {showDropdown && contacts.length > 0 && (
-              <div 
-                className="absolute top-full left-0 right-0 z-50 mt-1 bg-background border rounded-lg shadow-lg max-h-80 overflow-y-auto"
+              <div
+                className="bg-background absolute top-full right-0 left-0 z-50 mt-1 max-h-80 overflow-y-auto rounded-lg border shadow-lg"
                 onClick={(e) => e.stopPropagation()}
               >
                 <div className="p-2">
-                  <p className="text-sm text-muted-foreground mb-2">
-                    {contacts.length} contact{contacts.length !== 1 ? 's' : ''} found
+                  <p className="text-muted-foreground mb-2 text-sm">
+                    {contacts.length} contact{contacts.length !== 1 ? "s" : ""} found
                   </p>
                   <div className="space-y-1">
                     {contacts.map((contact) => (
                       <div
                         key={contact.id}
-                        className="flex items-center gap-3 p-2 hover:bg-muted rounded cursor-pointer"
+                        className="hover:bg-muted flex cursor-pointer items-center gap-3 rounded p-2"
                         onClick={() => handleContactSelect(contact)}
                       >
-                        <div className="w-8 h-8 bg-primary rounded-full flex items-center justify-center text-primary-foreground text-sm font-medium">
+                        <div className="bg-primary text-primary-foreground flex h-8 w-8 items-center justify-center rounded-full text-sm font-medium">
                           {(contact.firstName?.[0] || contact.email[0]).toUpperCase()}
                         </div>
                         <div className="flex-1">
                           <p className="font-medium">
-                            {`${contact.firstName || ""} ${contact.lastName || ""}`.trim() || "No Name"}
+                            {`${contact.firstName || ""} ${contact.lastName || ""}`.trim() ||
+                              "No Name"}
                           </p>
-                          <p className="text-sm text-muted-foreground">{contact.email}</p>
+                          <p className="text-muted-foreground text-sm">{contact.email}</p>
                           {contact.company?.name && (
-                            <p className="text-xs text-muted-foreground">{contact.company.name}</p>
+                            <p className="text-muted-foreground text-xs">{contact.company.name}</p>
                           )}
                         </div>
                         <div className="text-right">
@@ -213,7 +217,7 @@ export default function ContactFilter({ onContactSelect, selectedContact }: Cont
                             {contact.lifecycleStage || "Unknown"}
                           </Badge>
                           {contact.leadSource && (
-                            <p className="text-xs text-muted-foreground mt-1">
+                            <p className="text-muted-foreground mt-1 text-xs">
                               {contact.leadSource}
                             </p>
                           )}
@@ -226,26 +230,27 @@ export default function ContactFilter({ onContactSelect, selectedContact }: Cont
             )}
 
             {/* No Results Message */}
-            {showDropdown && contacts.length === 0 && !loading && (searchTerm || lifecycleFilter !== "all" || leadSourceFilter !== "all") && (
-              <div 
-                className="absolute top-full left-0 right-0 z-50 mt-1 bg-background border rounded-lg shadow-lg p-4"
-                onClick={(e) => e.stopPropagation()}
-              >
-                <p className="text-sm text-muted-foreground text-center">
-                  No contacts found matching your criteria
-                </p>
-              </div>
-            )}
+            {showDropdown &&
+              contacts.length === 0 &&
+              !loading &&
+              (searchTerm || lifecycleFilter !== "all" || leadSourceFilter !== "all") && (
+                <div
+                  className="bg-background absolute top-full right-0 left-0 z-50 mt-1 rounded-lg border p-4 shadow-lg"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <p className="text-muted-foreground text-center text-sm">
+                    No contacts found matching your criteria
+                  </p>
+                </div>
+              )}
 
             {/* Loading State */}
             {loading && (
-              <div 
-                className="absolute top-full left-0 right-0 z-50 mt-1 bg-background border rounded-lg shadow-lg p-4"
+              <div
+                className="bg-background absolute top-full right-0 left-0 z-50 mt-1 rounded-lg border p-4 shadow-lg"
                 onClick={(e) => e.stopPropagation()}
               >
-                <p className="text-sm text-muted-foreground text-center">
-                  Searching contacts...
-                </p>
+                <p className="text-muted-foreground text-center text-sm">Searching contacts...</p>
               </div>
             )}
           </>
@@ -253,4 +258,4 @@ export default function ContactFilter({ onContactSelect, selectedContact }: Cont
       </CardContent>
     </Card>
   )
-} 
+}

@@ -1,7 +1,7 @@
 import { getUserInfo } from "@/fetches/user/getUserInfo"
-import { NextResponse } from "next/server"
+import { getConcurrentAgentLimit, getCurrentPlan } from "@/lib/flowglad-helpers"
 import logger from "@squib/logger"
-import { getCurrentPlan, getConcurrentAgentLimit } from "@/lib/flowglad-helpers"
+import { NextResponse } from "next/server"
 
 export async function GET() {
   const { data: user, error } = await getUserInfo()

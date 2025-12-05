@@ -20,4 +20,3 @@ export async function callExpress(path: string, init?: RequestInit) {
     cache: "no-store",
   })
 }
-

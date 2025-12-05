@@ -1,10 +1,10 @@
-import * as React from "react"
 import { Slot } from "@radix-ui/react-slot"
 import { cva, type VariantProps } from "class-variance-authority"
+import * as React from "react"
 
+import HoverArrow from "@/components/custom/hover-arrow"
 import { cn } from "@/utils/ui/utils"
 import { Loader2 } from "lucide-react"
-import HoverArrow from "@/components/custom/hover-arrow"
 
 const buttonVariants = cva(
   "inline-flex items-center cursor-pointer justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50",
@@ -37,6 +37,7 @@ const buttonVariants = cva(
         "icon-sm": "h-8 w-8",
         "icon-xs": "h-6 w-6",
         "icon-input": "h-10 w-10",
+        override: "h-auto w-auto",
       },
     },
     defaultVariants: {
@@ -47,8 +48,7 @@ const buttonVariants = cva(
 )
 
 export interface ButtonProps
-  extends React.ButtonHTMLAttributes<HTMLButtonElement>,
-    VariantProps<typeof buttonVariants> {
+  extends React.ButtonHTMLAttributes<HTMLButtonElement>, VariantProps<typeof buttonVariants> {
   asChild?: boolean
   loading?: boolean
   hoverArrow?: boolean

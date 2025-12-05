@@ -1,39 +1,37 @@
-import React from "react"
-import { useAgentAnalytics } from "../../analytics-provider"
-import { useForm } from "react-hook-form"
-import { agentSettingsSchema } from "@/schemas/analytics/agent-settings-schema"
-import z from "zod"
-import {
-  Form,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormControl,
-  FormMessage,
-} from "@/components/ui/form"
-import { Input } from "@/components/ui/input"
-import { Separator } from "@/components/ui/separator"
-import AgentDangerZoneForm from "./danger-zone"
-import { Button } from "@/components/ui/button"
-import { ChevronDownIcon } from "lucide-react"
-import updateAgentName from "@/mutations/agent/settings/updateAgentName"
-import { toast } from "@/utils/toast"
-import Link from "next/link"
-import { ChevronRightIcon } from "lucide-react"
 import {
   Accordion,
   AccordionContent,
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion"
+import { Button } from "@/components/ui/button"
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form"
+import { Input } from "@/components/ui/input"
+import { Separator } from "@/components/ui/separator"
+import updateAgentName from "@/mutations/agent/settings/updateAgentName"
+import { agentSettingsSchema } from "@/schemas/analytics/agent-settings-schema"
+import { toast } from "@/utils/toast"
+import { ChevronDownIcon, ChevronRightIcon } from "lucide-react"
+import Link from "next/link"
+import { useForm } from "react-hook-form"
+import z from "zod"
+import { useAgentAnalytics } from "../../analytics-provider"
 import { BasicInformationSettings } from "./basic-information-settings"
+import AgentDangerZoneForm from "./danger-zone"
 import { GoalsSettings } from "./goals-settings"
-import { VoiceAndToneSettings } from "./voice-and-tone-settings"
 import { ReferencesSettings } from "./references-settings"
+import { VoiceAndToneSettings } from "./voice-and-tone-settings"
 // import { TwitterAgentBehaviorForm } from "./twitter-behavior-form" // Moved to Actions tab
 
 export default function AgentSettings() {
-    const { agentData } = useAgentAnalytics()
+  const { agentData } = useAgentAnalytics()
 
   return (
     <div className="flex flex-col gap-6">
@@ -42,27 +40,27 @@ export default function AgentSettings() {
         <div className="grid gap-3">
           <Link
             href={`/dashboard/agents/${agentData.id}/settings/tone`}
-            className="border rounded-md p-4 hover:bg-accent transition-colors flex items-center justify-between group"
+            className="hover:bg-accent group flex items-center justify-between rounded-md border p-4 transition-colors"
           >
             <div>
               <div className="font-medium">Tone Variants</div>
-              <div className="text-sm text-muted-foreground">
+              <div className="text-muted-foreground text-sm">
                 Manage tone profiles, view performance analytics, and enable auto-learning.
               </div>
             </div>
-            <ChevronRightIcon className="size-5 text-muted-foreground group-hover:text-foreground transition-colors" />
+            <ChevronRightIcon className="text-muted-foreground group-hover:text-foreground size-5 transition-colors" />
           </Link>
           <Link
             href={`/dashboard/agents/${agentData.id}/settings/growth`}
-            className="border rounded-md p-4 hover:bg-accent transition-colors flex items-center justify-between group"
+            className="hover:bg-accent group flex items-center justify-between rounded-md border p-4 transition-colors"
           >
             <div>
               <div className="font-medium">Growth (Follow/Unfollow)</div>
-              <div className="text-sm text-muted-foreground">
+              <div className="text-muted-foreground text-sm">
                 Configure follow policies, upload candidate lists, and manage whitelist.
               </div>
             </div>
-            <ChevronRightIcon className="size-5 text-muted-foreground group-hover:text-foreground transition-colors" />
+            <ChevronRightIcon className="text-muted-foreground group-hover:text-foreground size-5 transition-colors" />
           </Link>
         </div>
       </div>
@@ -72,80 +70,71 @@ export default function AgentSettings() {
       <Accordion type="single" collapsible className="flex flex-col gap-4">
         <AccordionItem
           value="basic-information"
-          className="overflow-hidden rounded-xl border bg-card"
+          className="bg-card overflow-hidden rounded-xl border"
         >
-          <AccordionTrigger className="group w-full rounded-t-xl px-4 py-4 text-left hover:bg-muted/50 hover:no-underline md:px-6">
+          <AccordionTrigger className="group hover:bg-muted/50 w-full rounded-t-xl px-4 py-4 text-left hover:no-underline md:px-6">
             <div className="flex w-full items-center justify-between gap-4">
               <div className="flex flex-col">
                 <span className="text-base font-semibold">Basic Information</span>
-                <span className="text-sm text-muted-foreground">
+                <span className="text-muted-foreground text-sm">
                   Manage your persona&apos;s foundational profile details
                 </span>
               </div>
-              <ChevronDownIcon className="size-4 text-muted-foreground transition-transform duration-200 group-data-[state=open]:rotate-180" />
+              <ChevronDownIcon className="text-muted-foreground size-4 transition-transform duration-200 group-data-[state=open]:rotate-180" />
             </div>
           </AccordionTrigger>
-          <AccordionContent className="border-t px-4 pb-5 pt-4 md:px-6">
+          <AccordionContent className="border-t px-4 pt-4 pb-5 md:px-6">
             <BasicInformationSettings />
           </AccordionContent>
         </AccordionItem>
 
-        <AccordionItem
-          value="goals"
-          className="overflow-hidden rounded-xl border bg-card"
-        >
-          <AccordionTrigger className="group w-full rounded-t-xl px-4 py-4 text-left hover:bg-muted/50 hover:no-underline md:px-6">
+        <AccordionItem value="goals" className="bg-card overflow-hidden rounded-xl border">
+          <AccordionTrigger className="group hover:bg-muted/50 w-full rounded-t-xl px-4 py-4 text-left hover:no-underline md:px-6">
             <div className="flex w-full items-center justify-between gap-4">
               <div className="flex flex-col">
                 <span className="text-base font-semibold">Goals & Objectives</span>
-                <span className="text-sm text-muted-foreground">
+                <span className="text-muted-foreground text-sm">
                   Define what you want to achieve with your persona
                 </span>
               </div>
-              <ChevronDownIcon className="size-4 text-muted-foreground transition-transform duration-200 group-data-[state=open]:rotate-180" />
+              <ChevronDownIcon className="text-muted-foreground size-4 transition-transform duration-200 group-data-[state=open]:rotate-180" />
             </div>
           </AccordionTrigger>
-          <AccordionContent className="border-t px-4 pb-5 pt-4 md:px-6">
+          <AccordionContent className="border-t px-4 pt-4 pb-5 md:px-6">
             <GoalsSettings />
           </AccordionContent>
         </AccordionItem>
 
-        <AccordionItem
-          value="voice-and-tone"
-          className="overflow-hidden rounded-xl border bg-card"
-        >
-          <AccordionTrigger className="group w-full rounded-t-xl px-4 py-4 text-left hover:bg-muted/50 hover:no-underline md:px-6">
+        <AccordionItem value="voice-and-tone" className="bg-card overflow-hidden rounded-xl border">
+          <AccordionTrigger className="group hover:bg-muted/50 w-full rounded-t-xl px-4 py-4 text-left hover:no-underline md:px-6">
             <div className="flex w-full items-center justify-between gap-4">
               <div className="flex flex-col">
                 <span className="text-base font-semibold">Voice & Personality</span>
-                <span className="text-sm text-muted-foreground">
+                <span className="text-muted-foreground text-sm">
                   Configure your persona&apos;s communication style and tone
                 </span>
               </div>
-              <ChevronDownIcon className="size-4 text-muted-foreground transition-transform duration-200 group-data-[state=open]:rotate-180" />
+              <ChevronDownIcon className="text-muted-foreground size-4 transition-transform duration-200 group-data-[state=open]:rotate-180" />
             </div>
           </AccordionTrigger>
-          <AccordionContent className="border-t px-4 pb-5 pt-4 md:px-6">
+          <AccordionContent className="border-t px-4 pt-4 pb-5 md:px-6">
             <VoiceAndToneSettings />
           </AccordionContent>
         </AccordionItem>
 
-        <AccordionItem
-          value="references"
-          className="overflow-hidden rounded-xl border bg-card"
-        >
-          <AccordionTrigger className="group w-full rounded-t-xl px-4 py-4 text-left hover:bg-muted/50 hover:no-underline md:px-6">
+        <AccordionItem value="references" className="bg-card overflow-hidden rounded-xl border">
+          <AccordionTrigger className="group hover:bg-muted/50 w-full rounded-t-xl px-4 py-4 text-left hover:no-underline md:px-6">
             <div className="flex w-full items-center justify-between gap-4">
               <div className="flex flex-col">
                 <span className="text-base font-semibold">Knowledge & References</span>
-                <span className="text-sm text-muted-foreground">
+                <span className="text-muted-foreground text-sm">
                   Manage reference accounts, websites, and additional context
                 </span>
               </div>
-              <ChevronDownIcon className="size-4 text-muted-foreground transition-transform duration-200 group-data-[state=open]:rotate-180" />
+              <ChevronDownIcon className="text-muted-foreground size-4 transition-transform duration-200 group-data-[state=open]:rotate-180" />
             </div>
           </AccordionTrigger>
-          <AccordionContent className="border-t px-4 pb-5 pt-4 md:px-6">
+          <AccordionContent className="border-t px-4 pt-4 pb-5 md:px-6">
             <ReferencesSettings />
           </AccordionContent>
         </AccordionItem>

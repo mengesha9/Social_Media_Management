@@ -1,21 +1,21 @@
 "use client"
-import React, { useState, useEffect } from "react"
-import { ImageUpload, useAgentAnalytics } from "../../analytics-provider"
+import { Button } from "@/components/ui/button"
 import {
   Dialog,
+  DialogClose,
   DialogContent,
-  DialogTrigger,
-  DialogHeader,
-  DialogTitle,
   DialogDescription,
   DialogFooter,
-  DialogClose,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
 } from "@/components/ui/dialog"
-import { Button } from "@/components/ui/button"
-import { BookOpenIcon, CheckIcon } from "lucide-react"
 import { ScrollArea } from "@/components/ui/scroll-area"
-import { cn } from "@/utils/ui/utils"
 import { createClient } from "@/lib/supabase/client"
+import { cn } from "@/utils/ui/utils"
+import { BookOpenIcon, CheckIcon } from "lucide-react"
+import { useEffect, useState } from "react"
+import { ImageUpload, useAgentAnalytics } from "../../analytics-provider"
 
 interface GetFromKnowledgeDialogProps {
   selectedImages: string[]
@@ -48,24 +48,24 @@ export default function GetFromKnowledgeDialog({
         .select("*")
         .eq("agent_id", agentData.id)
         .order("created_at", { ascending: false })
-      
+
       if (fetchError) throw fetchError
-      
+
       if (freshImages && freshImages.length > 0) {
         // Get signed URLs for all images
         const { data: signedData, error: signedError } = await supabase.storage
           .from("agent-create-files")
           .createSignedUrls(
             freshImages.map((img) => img.path),
-            3600
+            3600,
           )
-        
+
         if (!signedError && signedData) {
           const imagesWithUrls = freshImages.map((img, index) => ({
             ...img,
             signedUrl: signedData[index].signedUrl,
           }))
-          
+
           // Update agent data with fresh images
           setAgentData((prev) => ({
             ...prev,
@@ -115,7 +115,7 @@ export default function GetFromKnowledgeDialog({
 
         {isRefreshing ? (
           <div className="flex flex-col items-center justify-center py-12 text-center">
-            <div className="text-muted-foreground mb-4 size-12 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+            <div className="text-muted-foreground border-primary mb-4 size-12 animate-spin rounded-full border-4 border-t-transparent" />
             <p className="text-muted-foreground">Loading latest images...</p>
           </div>
         ) : availableImages.length === 0 ? (

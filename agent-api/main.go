@@ -54,7 +54,7 @@ func main() {
 
 	// ! New creation of handlers and services
 
-	adminHandler := api.CreateAdminHandler(sigmaApiUrl)
+	// adminHandler := api.CreateAdminHandler(sigmaApiUrl)
 
 	elizaService := service.NewElizaService(sigmaSecret, sigmaApiUrl, expressApiUrl, expressSecret)
 	elizaHandler := api.NewElizaHandler(elizaService)
@@ -75,8 +75,6 @@ func main() {
 
 	brandAuditHandler := api.NewBrandAuditHandler(sigmaApiUrl, sigmaSecret)
 	slackHandler := api.NewSlackHandler(expressApiUrl, expressSecret)
-
-	imageHandler := api.NewImageHandler(expressApiUrl, expressSecret)
 
 	toneService := service.NewToneService(sigmaSecret, sigmaApiUrl)
 	toneHandler := api.NewToneHandler(toneService)
@@ -107,22 +105,20 @@ func main() {
 
 	// sigma is eliza stuff
 
-	adminAuth.HandleFunc("/admin/agent-status", adminHandler.GetAgentStatus).Methods("GET")
-	adminAuth.HandleFunc("/admin/start-agent/{id}", adminHandler.StartAgent).Methods("POST")
-	adminAuth.HandleFunc("/admin/stop-agent/{id}", adminHandler.StopAgent).Methods("POST")
+	// adminAuth.HandleFunc("/admin/agent-status", adminHandler.GetAgentStatus).Methods("GET")
+	// adminAuth.HandleFunc("/admin/start-agent/{id}", adminHandler.StartAgent).Methods("POST")
+	// adminAuth.HandleFunc("/admin/stop-agent/{id}", adminHandler.StopAgent).Methods("POST")
 
-	userAuth.HandleFunc("/sigma/create-post", elizaHandler.CreatePost).Methods("POST")
-	userAuth.HandleFunc("/sigma/generate-reply-variations", elizaHandler.GenerateReplyVariations).Methods("POST")
-	userAuth.HandleFunc("/sigma/generate-quote-variations", elizaHandler.GenerateQuoteVariations).Methods("POST")
+	// userAuth.HandleFunc("/sigma/create-post", elizaHandler.CreatePost).Methods("POST")
+	// userAuth.HandleFunc("/sigma/generate-reply-variations", elizaHandler.GenerateReplyVariations).Methods("POST")
+	// userAuth.HandleFunc("/sigma/generate-quote-variations", elizaHandler.GenerateQuoteVariations).Methods("POST")
 
-	userAuth.HandleFunc("/delta/generate-image-summary", characterHandler.GenerateImageSummary).Methods("POST")
-	userAuth.HandleFunc("/delta/generate-document-summary", characterHandler.GenerateDocumentSummary).Methods("POST")
-
-	userAuth.HandleFunc("/images/generate", imageHandler.GenerateImage).Methods("POST")
+	// userAuth.HandleFunc("/delta/generate-image-summary", characterHandler.GenerateImageSummary).Methods("POST")
+	// userAuth.HandleFunc("/delta/generate-document-summary", characterHandler.GenerateDocumentSummary).Methods("POST")
 
 	// Onboarding post generation routes (go to Sigma Engine) - user-facing endpoints
-	elizaAuth.HandleFunc("/sigma/onboarding/generate-posts", elizaHandler.GenerateOnboardingPosts).Methods("POST")
-	elizaAuth.HandleFunc("/sigma/onboarding/generate-replies", elizaHandler.GenerateOnboardingReplies).Methods("POST")
+	// elizaAuth.HandleFunc("/sigma/onboarding/generate-posts", elizaHandler.GenerateOnboardingPosts).Methods("POST")
+	// elizaAuth.HandleFunc("/sigma/onboarding/generate-replies", elizaHandler.GenerateOnboardingReplies).Methods("POST")
 
 	// LinkedIn scraping route (internal service call)
 	elizaAuth.HandleFunc("/sigma/scrape/linkedin/start", elizaHandler.StartLinkedInScraping).Methods("POST")
@@ -140,22 +136,23 @@ func main() {
 	userAuth.HandleFunc("/agent/engagement-rules/{id}", characterHandler.SetEngagementRules).Methods("POST")
 	userAuth.HandleFunc("/agent/engagement-rules/{id}", characterHandler.ClearEngagementRules).Methods("DELETE")
 
-	userAuth.HandleFunc("/sigma/status", elizaHandler.GetAgentStatus).Methods("GET")
+	// userAuth.HandleFunc("/sigma/status", elizaHandler.GetAgentStatus).Methods("GET")
 
-	userAuth.HandleFunc("/sigma/start/{id}", elizaHandler.StartAgent).Methods("POST")
-	userAuth.HandleFunc("/sigma/stop/{id}", elizaHandler.StopAgent).Methods("POST")
-	userAuth.HandleFunc("/sigma/restart/{id}", elizaHandler.RestartAgent).Methods("POST")
+	// userAuth.HandleFunc("/sigma/start/{id}", elizaHandler.StartAgent).Methods("POST")
+	// userAuth.HandleFunc("/sigma/stop/{id}", elizaHandler.StopAgent).Methods("POST")
+	// userAuth.HandleFunc("/sigma/restart/{id}", elizaHandler.RestartAgent).Methods("POST")
 
-	userAuth.HandleFunc("/sigma/validate-credentials", elizaHandler.ValidateCredentials).Methods("POST")
+	// userAuth.HandleFunc("/sigma/validate-credentials", elizaHandler.ValidateCredentials).Methods("POST")
 
-	userAuth.HandleFunc("/sigma/approve/{id}", elizaHandler.ApproveAction).Methods("POST")
-	userAuth.HandleFunc("/sigma/reject/{id}", elizaHandler.RejectAction).Methods("POST")
-	userAuth.HandleFunc("/sigma/flag/{id}", elizaHandler.FlagAction).Methods("POST")
-	userAuth.HandleFunc("/sigma/flag/{id}/resolve", elizaHandler.ResolveFlaggedAction).Methods("POST")
-	userAuth.HandleFunc("/actions/{id}/regenerate", elizaHandler.RegenerateAction).Methods("POST")
+	// userAuth.HandleFunc("/sigma/approve/{id}", elizaHandler.ApproveAction).Methods("POST")
+	// TODO: make sure this is proper, it would updateActionStatus
+	// userAuth.HandleFunc("/sigma/reject/{id}", elizaHandler.RejectAction).Methods("POST")
+	// userAuth.HandleFunc("/sigma/flag/{id}", elizaHandler.FlagAction).Methods("POST")
+	// userAuth.HandleFunc("/sigma/flag/{id}/resolve", elizaHandler.ResolveFlaggedAction).Methods("POST")
+	// userAuth.HandleFunc("/actions/{id}/regenerate", elizaHandler.RegenerateAction).Methods("POST")
 	userAuth.HandleFunc("/sigma/rewrite-text", elizaHandler.RewriteText).Methods("POST")
 
-	userAuth.HandleFunc("/actions/{id}/cancel", elizaHandler.CancelScheduledAction).Methods("POST")
+	// userAuth.HandleFunc("/actions/{id}/cancel", elizaHandler.CancelScheduledAction).Methods("POST")
 
 	// Direct chat endpoints
 	userAuth.HandleFunc("/direct/start/{id}", elizaHandler.StartDirectChat).Methods("POST")

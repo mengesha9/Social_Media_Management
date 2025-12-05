@@ -1,6 +1,13 @@
-import { db, eq, and, notificationPreferencesTable, sentNotificationsTable, actionsTable, agentsTable, isNotNull } from "@squib/db"
-import { sendAgentFirstActionEmail } from "./sendAgentFirstActionEmail"
+import {
+  actionsTable,
+  and,
+  db,
+  eq,
+  notificationPreferencesTable,
+  sentNotificationsTable,
+} from "@squib/db"
 import logger from "@squib/logger"
+import { sendAgentFirstActionEmail } from "./sendAgentFirstActionEmail"
 
 export async function checkAndSendFirstActionNotifications() {
   try {
@@ -8,11 +15,11 @@ export async function checkAndSendFirstActionNotifications() {
     const activePreferences = await db.query.notificationPreferencesTable.findMany({
       where: and(
         eq(notificationPreferencesTable.type, "first_action"),
-        eq(notificationPreferencesTable.enabled, true)
+        eq(notificationPreferencesTable.enabled, true),
       ),
       with: {
         agent: true,
-      }
+      },
     })
 
     let emailsSent = 0
@@ -25,7 +32,7 @@ export async function checkAndSendFirstActionNotifications() {
           where: and(
             eq(sentNotificationsTable.userId, preference.userId),
             eq(sentNotificationsTable.agentId, preference.agentId),
-            eq(sentNotificationsTable.type, "first_action")
+            eq(sentNotificationsTable.type, "first_action"),
           ),
         })
 
@@ -37,7 +44,7 @@ export async function checkAndSendFirstActionNotifications() {
         const firstAction = await db.query.actionsTable.findFirst({
           where: and(
             eq(actionsTable.agentId, preference.agentId),
-            eq(actionsTable.status, "approved")
+            eq(actionsTable.status, "approved"),
           ),
           orderBy: (actions, { asc }) => [asc(actions.createdAt)],
         })
@@ -47,25 +54,30 @@ export async function checkAndSendFirstActionNotifications() {
         }
 
         // Send the notification email
-        logger.info(`[checkFirstActions] Sending first action notification for agent ${preference.agentId}`)
-        
+        logger.info(
+          `[checkFirstActions] Sending first action notification for agent ${preference.agentId}`,
+        )
+
         const result = await sendAgentFirstActionEmail(
           preference.userId,
           preference.agentId,
           firstAction.id,
-          false // Don't force resend in scheduled checks
+          false, // Don't force resend in scheduled checks
         )
 
         if (result.success) {
           emailsSent++
-          
+
           // Disable the preference after sending
-          await db.update(notificationPreferencesTable)
+          await db
+            .update(notificationPreferencesTable)
             .set({ enabled: false, updatedAt: new Date() })
             .where(eq(notificationPreferencesTable.id, preference.id))
         } else {
           errors++
-          logger.error(`[checkFirstActions] Failed to send email for preference ${preference.id}: ${result.error}`)
+          logger.error(
+            `[checkFirstActions] Failed to send email for preference ${preference.id}: ${result.error}`,
+          )
         }
       } catch (error) {
         errors++

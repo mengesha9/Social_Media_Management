@@ -1,17 +1,28 @@
-import logger from "@squib/logger"
-import { FullRedditAgent } from "../../types/agent"
-import { AgentProxyConfig } from "../../utils/getAgentProxy"
-import { RedditOAuthClient } from "@squib/reddit-oauth"
-import { RedditCredentialsOAuth, actionsTable, db, eq, and, gte, sql, memoriesTable, onboardingTable, userMediaTable, InferSelectModel } from "@squib/db"
-import { RedditPostDecision } from "./types"
+import {
+  RedditCredentialsOAuth,
+  actionsTable,
+  and,
+  db,
+  eq,
+  gte,
+  memoriesTable,
+  onboardingTable,
+  sql,
+  userMediaTable,
+} from "@squib/db"
 import callLLM from "@squib/llm"
+import logger from "@squib/logger"
+import { RedditOAuthClient } from "@squib/reddit-oauth"
 import { z } from "zod"
-import { discoverContent } from "./content-discovery"
-import { SubredditRequirementsService } from "./subreddit-requirements"
-import { getSupabase } from "../../utils/getSupabase"
-import { buildEnhancedPostGenerationPromptV3 } from "./postGenerationPromptV3"
 import { actionClassificationService } from "../../services/ActionClassificationService"
+import { FullRedditAgent } from "../../types/agent"
 import { getActiveDailyTopics } from "../../utils/dailyTopics"
+import { AgentProxyConfig } from "../../utils/getAgentProxy"
+import { getSupabase } from "../../utils/getSupabase"
+import { discoverContent } from "./content-discovery"
+import { buildEnhancedPostGenerationPromptV3 } from "./postGenerationPromptV3"
+import { SubredditRequirementsService } from "./subreddit-requirements"
+import { RedditPostDecision } from "./types"
 
 export class RedditPostClient {
   private agentData: FullRedditAgent
@@ -38,7 +49,7 @@ export class RedditPostClient {
     agentData: FullRedditAgent,
     oauthClient: RedditOAuthClient,
     runtime?: any,
-    proxyConfig?: AgentProxyConfig
+    proxyConfig?: AgentProxyConfig,
   ) {
     this.agentData = agentData
     this.oauthClient = oauthClient
@@ -58,8 +69,8 @@ export class RedditPostClient {
 
     this.isRunning = true
     logger.info("Starting Reddit post client", {
-      area: 'reddit',
-      event: 'post_start',
+      area: "reddit",
+      event: "post_start",
       agentId: this.agentData.id,
       maxPostsPerWeek: this.agentData.settings.settings.maxPostsPerWeek,
     })
@@ -174,8 +185,8 @@ export class RedditPostClient {
     }
 
     logger.info("Reddit post client stopped", {
-      area: 'reddit',
-      event: 'post_stop',
+      area: "reddit",
+      event: "post_stop",
       agentId: this.agentData.id,
     })
   }
@@ -196,9 +207,9 @@ export class RedditPostClient {
   private startPostingSchedule(): void {
     const settings = this.agentData.settings.settings
     const postsPerWeek = settings.maxPostsPerWeek
-    
+
     // Skip if posting is disabled or no posts allowed
-    if (settings.postBehavior === 'disabled' || postsPerWeek === 0) {
+    if (settings.postBehavior === "disabled" || postsPerWeek === 0) {
       logger.info("Reddit posting disabled or set to 0", {
         agentId: this.agentData.id,
         postBehavior: settings.postBehavior,
@@ -206,14 +217,14 @@ export class RedditPostClient {
       })
       return
     }
-    
+
     // Calculate interval based on posts per week
     // Distribute posts evenly throughout the week
     const postsPerDay = postsPerWeek / 7
     const hoursPerPost = 24 / Math.max(postsPerDay, 0.1) // Minimum 0.1 posts per day (about 1 post per 10 days)
     const intervalMs = Math.max(
       hoursPerPost * 60 * 60 * 1000,
-      60 * 60 * 1000 // Minimum 1 hour between attempts
+      60 * 60 * 1000, // Minimum 1 hour between attempts
     )
 
     this.postInterval = setInterval(async () => {
@@ -223,22 +234,22 @@ export class RedditPostClient {
         await this.attemptPost()
       } catch (error) {
         logger.error("Error in Reddit post schedule", {
-          area: 'reddit',
-          event: 'post_schedule_error',
+          area: "reddit",
+          event: "post_schedule_error",
           agentId: this.agentData.id,
           error: error instanceof Error ? error.message : String(error),
         })
       }
     }, intervalMs)
-    
+
     // Also attempt an initial post after a short delay
     setTimeout(async () => {
       try {
         await this.attemptPost()
       } catch (error) {
         logger.error("Error in initial Reddit post attempt", {
-          area: 'reddit',
-          event: 'post_initial_error',
+          area: "reddit",
+          event: "post_initial_error",
           agentId: this.agentData.id,
           error: error instanceof Error ? error.message : String(error),
         })
@@ -246,8 +257,8 @@ export class RedditPostClient {
     }, 10000) // 10 seconds delay for initial post attempt
 
     logger.info("Reddit posting schedule started", {
-      area: 'reddit',
-      event: 'post_schedule_started',
+      area: "reddit",
+      event: "post_schedule_started",
       agentId: this.agentData.id,
       postsPerWeek,
       postsPerDay: postsPerDay.toFixed(2),
@@ -259,12 +270,12 @@ export class RedditPostClient {
 
   private async attemptPost(): Promise<void> {
     const settings = this.agentData.settings.settings
-    
+
     // Check if posting is disabled
-    if (settings.postBehavior === 'disabled') {
+    if (settings.postBehavior === "disabled") {
       logger.info("Posting disabled for Reddit agent", {
-        area: 'reddit',
-        event: 'post_disabled',
+        area: "reddit",
+        event: "post_disabled",
         agentId: this.agentData.id,
       })
       return
@@ -272,8 +283,8 @@ export class RedditPostClient {
     // Check weekly post limit using cached counter (more efficient)
     if (!this.canCreatePost()) {
       logger.info("Weekly post limit reached (cached check)", {
-        area: 'reddit',
-        event: 'post_weekly_limit_reached',
+        area: "reddit",
+        event: "post_weekly_limit_reached",
         agentId: this.agentData.id,
         count: this.postRateLimit.count,
         limit: this.postRateLimit.limit,
@@ -285,8 +296,8 @@ export class RedditPostClient {
     const dailyCount = await this.getDailyPostCount()
     if (dailyCount >= settings.maxPostsPerDay) {
       logger.info("Daily post limit reached", {
-        area: 'reddit',
-        event: 'post_daily_limit_reached',
+        area: "reddit",
+        event: "post_daily_limit_reached",
         agentId: this.agentData.id,
         dailyCount,
         limit: settings.maxPostsPerDay,
@@ -296,10 +307,10 @@ export class RedditPostClient {
 
     // Generate post content
     const postDecision = await this.generatePostAutomatically()
-    
+
     if (postDecision.shouldPost) {
       // Check if post needs approval
-      if (settings.postBehavior === 'approval') {
+      if (settings.postBehavior === "approval") {
         await this.storePostForApproval(postDecision)
         logger.info("Post pending approval", {
           agentId: this.agentData.id,
@@ -308,7 +319,7 @@ export class RedditPostClient {
         })
         return
       }
-      
+
       // Auto mode - execute immediately
       await this.executePost(postDecision)
     }
@@ -317,33 +328,33 @@ export class RedditPostClient {
   private async getDailyPostCount(): Promise<number> {
     const now = new Date()
     const dayAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000)
-    
+
     // Query database for actual approved post count in the last day
     const result = await db
       .select({
-        count: sql<number>`count(*)::int`
+        count: sql<number>`count(*)::int`,
       })
       .from(actionsTable)
       .where(
         and(
           eq(actionsTable.agentId, this.agentData.id),
-          eq(actionsTable.client, 'reddit'),
-          eq(actionsTable.type, 'post'),
+          eq(actionsTable.client, "reddit"),
+          eq(actionsTable.type, "post"),
           gte(actionsTable.createdAt, dayAgo),
-          eq(actionsTable.status, 'approved')
-        )
+          eq(actionsTable.status, "approved"),
+        ),
       )
-    
+
     const count = result[0]?.count || 0
-    
+
     logger.info("Daily post count from database", {
-      area: 'reddit',
-      event: 'post_daily_count',
+      area: "reddit",
+      event: "post_daily_count",
       agentId: this.agentData.id,
       count,
-      limit: this.agentData.settings.settings.maxPostsPerDay
+      limit: this.agentData.settings.settings.maxPostsPerDay,
     })
-    
+
     return count
   }
 
@@ -356,7 +367,7 @@ export class RedditPostClient {
 
 Post content: ${context}
 
-Available subreddits: ${targetSubreddits.map(s => `r/${s}`).join(", ")}
+Available subreddits: ${targetSubreddits.map((s) => `r/${s}`).join(", ")}
 
 Analyze the post content and select the single most appropriate subreddit from the list. Consider:
 - Topic relevance
@@ -366,7 +377,7 @@ Analyze the post content and select the single most appropriate subreddit from t
 
 Return ONLY the subreddit name (without r/ prefix) as a single word.`
 
-      const response = await callLLM(prompt, {
+      const response = (await callLLM(prompt, {
         provider: "anthropic",
         modelSize: "small",
         maxTokens: 50,
@@ -380,7 +391,7 @@ Return ONLY the subreddit name (without r/ prefix) as a single word.`
           userId: this.agentData.userId || undefined,
           tags: ["sigma-engine", "channel:reddit", "operation:subreddit-selection"],
         },
-      }) as { subreddit: string } | null
+      })) as { subreddit: string } | null
 
       if (!response || !response.subreddit) {
         logger.warn("AI subreddit selection failed, falling back to random", {
@@ -436,7 +447,7 @@ For r/${subreddit}, what is the primary industry, sector, or topic focus?
 
 Provide a concise 2-4 word description of the subreddit's focus area.`
 
-      const response = await callLLM(prompt, {
+      const response = (await callLLM(prompt, {
         provider: "anthropic",
         modelSize: "small",
         maxTokens: 30,
@@ -450,10 +461,10 @@ Provide a concise 2-4 word description of the subreddit's focus area.`
           userId: this.agentData.userId || undefined,
           tags: ["sigma-engine", "channel:reddit", "operation:subreddit-analysis"],
         },
-      }) as { industry: string } | null
+      })) as { industry: string } | null
 
       const industry = response?.industry || "General Interest"
-      
+
       logger.info("Analyzed subreddit industry", {
         agentId: this.agentData.id,
         subreddit,
@@ -489,7 +500,7 @@ Provide a concise 2-4 word description of the subreddit's focus area.`
     // Fetch onboarding data for industry/background
     let onboardingIndustry = ""
     let onboardingBackground = ""
-    
+
     try {
       const onboarding = await db.query.onboardingTable.findFirst({
         where: eq(onboardingTable.agentId, this.agentData.id),
@@ -498,7 +509,7 @@ Provide a concise 2-4 word description of the subreddit's focus area.`
       if (onboarding) {
         onboardingIndustry = onboarding.industry || ""
         onboardingBackground = onboarding.background || ""
-        
+
         logger.debug("Fetched onboarding data for persona context", {
           agentId: this.agentData.id,
           hasIndustry: !!onboardingIndustry,
@@ -536,7 +547,10 @@ Provide a concise 2-4 word description of the subreddit's focus area.`
    * Fetch recent relevant links from external sources (for link-required subreddits)
    * Uses multi-source content discovery with AI personalization
    */
-  private async fetchRecentRelevantLinks(subreddit: string, postTitle: string): Promise<Array<{ url: string; title: string; summary: string; score: number }>> {
+  private async fetchRecentRelevantLinks(
+    subreddit: string,
+    postTitle: string,
+  ): Promise<Array<{ url: string; title: string; summary: string; score: number }>> {
     try {
       // Get enhanced persona context with industry, background, and subreddit analysis
       const persona = await this.getEnhancedPersonaContext(subreddit)
@@ -560,7 +574,7 @@ Provide a concise 2-4 word description of the subreddit's focus area.`
         this.agentData.id,
         this.agentData.userId ?? undefined,
         5, // Request 5 most relevant links
-        usedLinks // Pass used links to filter them out
+        usedLinks, // Pass used links to filter them out
       )
 
       if (sources.length === 0) {
@@ -601,30 +615,34 @@ Provide a concise 2-4 word description of the subreddit's focus area.`
   /**
    * Fetch article metadata from URL
    */
-  private async fetchArticleMetadata(url: string): Promise<{ title: string; description?: string } | null> {
+  private async fetchArticleMetadata(
+    url: string,
+  ): Promise<{ title: string; description?: string } | null> {
     try {
       const response = await fetch(url, {
         signal: AbortSignal.timeout(5000),
       })
-      
+
       if (!response.ok) {
         return null
       }
-      
+
       const html = await response.text()
-      
+
       // Extract title from HTML
       const titleMatch = html.match(/<title[^>]*>([^<]+)<\/title>/i)
-      let title = titleMatch?.[1]?.replace(/\s+/g, ' ').trim() || ''
-      
+      let title = titleMatch?.[1]?.replace(/\s+/g, " ").trim() || ""
+
       // Try to extract meta description for context
-      const descMatch = html.match(/<meta\s+(?:name|property)=["'](?:description|og:description)["']\s+content=["']([^"']+)["']/i)
-      const description = descMatch?.[1]?.replace(/\s+/g, ' ').trim()
-      
+      const descMatch = html.match(
+        /<meta\s+(?:name|property)=["'](?:description|og:description)["']\s+content=["']([^"']+)["']/i,
+      )
+      const description = descMatch?.[1]?.replace(/\s+/g, " ").trim()
+
       if (!title) {
         return null
       }
-      
+
       return { title, description }
     } catch (error) {
       logger.debug("Failed to fetch article metadata", {
@@ -640,17 +658,21 @@ Provide a concise 2-4 word description of the subreddit's focus area.`
    * Generate a personable, conversational Reddit title for a link post
    * Creates titles like "Found this interesting..." but with variety
    */
-  private async generatePersonableLinkTitle(articleTitle: string, articleUrl: string, subreddit: string): Promise<string> {
+  private async generatePersonableLinkTitle(
+    articleTitle: string,
+    articleUrl: string,
+    subreddit: string,
+  ): Promise<string> {
     try {
       // Try to fetch actual article metadata for better context
       const metadata = await this.fetchArticleMetadata(articleUrl)
       let cleanTitle = metadata?.title || articleTitle
-      
+
       // Clean up article title
       cleanTitle = cleanTitle.trim()
-      cleanTitle = cleanTitle.replace(/\s*[-|]\s*([A-Z][a-zA-Z\s]+)$/g, '')
-      cleanTitle = cleanTitle.replace(/^(Article|Post|Blog):\s*/i, '')
-      cleanTitle = cleanTitle.replace(/\s+/g, ' ').trim()
+      cleanTitle = cleanTitle.replace(/\s*[-|]\s*([A-Z][a-zA-Z\s]+)$/g, "")
+      cleanTitle = cleanTitle.replace(/^(Article|Post|Blog):\s*/i, "")
+      cleanTitle = cleanTitle.replace(/\s+/g, " ").trim()
 
       const prompt = `Create a casual, personable Reddit post title for r/${subreddit}.
 
@@ -676,7 +698,7 @@ Examples of good casual styles (vary the approach):
 
 Generate ONE natural, conversational title that delves slightly into the article topic. Return ONLY the title.`
 
-      const response = await callLLM(prompt, {
+      const response = (await callLLM(prompt, {
         provider: "anthropic",
         modelSize: "small",
         maxTokens: 60,
@@ -690,7 +712,7 @@ Generate ONE natural, conversational title that delves slightly into the article
           userId: this.agentData.userId || undefined,
           tags: ["sigma-engine", "channel:reddit", "operation:link-title-generation"],
         },
-      }) as { title: string } | null
+      })) as { title: string } | null
 
       if (!response?.title) {
         logger.warn("Failed to generate personable title, using cleaned article title", {
@@ -701,7 +723,7 @@ Generate ONE natural, conversational title that delves slightly into the article
       }
 
       const generatedTitle = response.title.trim()
-      
+
       logger.info("Generated personable link title", {
         agentId: this.agentData.id,
         subreddit,
@@ -715,11 +737,11 @@ Generate ONE natural, conversational title that delves slightly into the article
         agentId: this.agentData.id,
         error: error instanceof Error ? error.message : String(error),
       })
-      
+
       // Fallback to cleaned article title
       let cleanTitle = articleTitle.trim()
-      cleanTitle = cleanTitle.replace(/\s*[-|]\s*([A-Z][a-zA-Z\s]+)$/g, '')
-      cleanTitle = cleanTitle.replace(/^(Article|Post|Blog):\s*/i, '')
+      cleanTitle = cleanTitle.replace(/\s*[-|]\s*([A-Z][a-zA-Z\s]+)$/g, "")
+      cleanTitle = cleanTitle.replace(/^(Article|Post|Blog):\s*/i, "")
       return cleanTitle.substring(0, 250)
     }
   }
@@ -733,15 +755,15 @@ Generate ONE natural, conversational title that delves slightly into the article
     try {
       const cacheKey = `used_links_${this.agentData.id}`
       const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000) // 7 days
-      
+
       // Get existing used links
       const existingLinks = await this.getUsedLinks()
-      
+
       // Add new link (keep max 100 links in cache)
       const updatedLinks = [url, ...existingLinks].slice(0, 100)
-      
+
       await this.runtime.setCache(cacheKey, JSON.stringify(updatedLinks), expiresAt)
-      
+
       logger.debug("Marked link as used", {
         agentId: this.agentData.id,
         url,
@@ -765,10 +787,10 @@ Generate ONE natural, conversational title that delves slightly into the article
     try {
       const cacheKey = `used_links_${this.agentData.id}`
       const cached = await this.runtime.getCache(cacheKey)
-      
+
       if (!cached) return []
-      
-      const links = typeof cached === 'string' ? JSON.parse(cached) : cached
+
+      const links = typeof cached === "string" ? JSON.parse(cached) : cached
       return Array.isArray(links) ? links : []
     } catch (error) {
       logger.warn("Failed to get used links", {
@@ -782,7 +804,13 @@ Generate ONE natural, conversational title that delves slightly into the article
   /**
    * Generate a manual post from user context (used for one-off posts from UI)
    */
-  async generatePost(context?: string, imageIds?: string[], analyzeImages?: boolean, userSelectedSubreddit?: string, ephemeralContext?: string): Promise<any> {
+  async generatePost(
+    context?: string,
+    imageIds?: string[],
+    analyzeImages?: boolean,
+    userSelectedSubreddit?: string,
+    ephemeralContext?: string,
+  ): Promise<any> {
     const character = this.agentData.character
     const settings = this.agentData.settings.settings
     const targetSubreddits = settings.targetSubreddits
@@ -792,7 +820,7 @@ Generate ONE natural, conversational title that delves slightly into the article
     if (character.ephemeralContext) {
       const expiresAt = new Date(character.ephemeralContext.expiresAt)
       const now = new Date()
-      
+
       if (expiresAt > now) {
         ephemeralContext = character.ephemeralContext.text
         logger.info("[RedditPostClient] Using persisted ephemeral context", {
@@ -810,7 +838,7 @@ Generate ONE natural, conversational title that delves slightly into the article
     if (!context) {
       return this.generatePostAutomatically()
     }
-    
+
     // Determine subreddit to use
     let subreddit: string
     if (userSelectedSubreddit && userSelectedSubreddit !== "auto") {
@@ -831,17 +859,17 @@ Generate ONE natural, conversational title that delves slightly into the article
 
     // Determine tone distribution for prompt
     let toneDistributionForPrompt: any = null
-    
+
     if (activePreset) {
       // Use tone preset for manual post
       const platformOverride = activePreset.platformOverrides?.reddit
       toneDistributionForPrompt = platformOverride || activePreset.toneDistribution
-      
+
       logger.info(` Using active tone preset for Reddit manual post: "${activePreset.name}"`, {
         presetId: activePreset.id,
         primaryTone: activePreset.primaryTone,
         secondaryTone: activePreset.secondaryTone,
-        platform: platformOverride ? 'reddit-override' : 'base',
+        platform: platformOverride ? "reddit-override" : "base",
       })
     }
 
@@ -878,7 +906,7 @@ Rules:
 - Write like a human community member
 - Use the provided context as the basis for the post`
 
-    const response = await callLLM(fullPrompt, {
+    const response = (await callLLM(fullPrompt, {
       provider: "anthropic",
       modelSize: "medium",
       maxTokens: 500,
@@ -895,7 +923,7 @@ Rules:
         userId: this.agentData.userId || undefined,
         tags: ["sigma-engine", "channel:reddit", "operation:compose", "manual-post", "v3"],
       },
-    }) as { title: string; content: string; postType: "text" | "link"; subreddit: string } | null
+    })) as { title: string; content: string; postType: "text" | "link"; subreddit: string } | null
 
     if (!response) {
       throw new Error("Failed to generate post: LLM returned null response")
@@ -938,9 +966,14 @@ Rules:
     // Extract daily engagement rules from character
     let dailyEngagementRules: Array<{ topic: string; guideline: string }> | null = null
     if (character.dailyEngagementRules && Array.isArray(character.dailyEngagementRules)) {
-      dailyEngagementRules = character.dailyEngagementRules as Array<{ topic: string; guideline: string }>
+      dailyEngagementRules = character.dailyEngagementRules as Array<{
+        topic: string
+        guideline: string
+      }>
       logger.info(`✅ REDDIT POST - Found ${dailyEngagementRules.length} engagement rules`)
-      logger.info(`📋 REDDIT POST - Engagement rules topics: ${dailyEngagementRules.map(r => r.topic).join(", ")}`)
+      logger.info(
+        `📋 REDDIT POST - Engagement rules topics: ${dailyEngagementRules.map((r) => r.topic).join(", ")}`,
+      )
     } else {
       logger.info(`❌ REDDIT POST - No engagement rules found in character data`)
     }
@@ -956,19 +989,22 @@ Rules:
 
     // Determine tone distribution for prompt
     let toneDistributionForPrompt: any = null
-    
+
     if (activePreset) {
       // Use tone preset to influence selection
       const platformOverride = activePreset.platformOverrides?.reddit
       toneDistributionForPrompt = platformOverride || activePreset.toneDistribution
-      
-      logger.info(`🎨 Using active tone preset for Reddit post generation: "${activePreset.name}"`, {
-        presetId: activePreset.id,
-        primaryTone: activePreset.primaryTone,
-        secondaryTone: activePreset.secondaryTone,
-        platform: platformOverride ? 'reddit-override' : 'base',
-      })
-      
+
+      logger.info(
+        `🎨 Using active tone preset for Reddit post generation: "${activePreset.name}"`,
+        {
+          presetId: activePreset.id,
+          primaryTone: activePreset.primaryTone,
+          secondaryTone: activePreset.secondaryTone,
+          platform: platformOverride ? "reddit-override" : "base",
+        },
+      )
+
       logger.info(`📊 Tone distribution breakdown:`, {
         professional: `${toneDistributionForPrompt.professional}%`,
         conversational: `${toneDistributionForPrompt.conversational}%`,
@@ -980,21 +1016,24 @@ Rules:
       })
 
       // Select topic normally
-      selectedTopic = character.topics && character.topics.length > 0
-        ? character.topics[Math.floor(Math.random() * character.topics.length)]
-        : undefined
+      selectedTopic =
+        character.topics && character.topics.length > 0
+          ? character.topics[Math.floor(Math.random() * character.topics.length)]
+          : undefined
 
       // Use primary tone as the adjective to influence post style
       selectedAdjective = activePreset.primaryTone
     } else {
       // No preset: use current random selection (backward compatible)
       logger.info(`🎲 No active tone preset, using random topic/adjective selection`)
-      selectedTopic = character.topics && character.topics.length > 0
-        ? character.topics[Math.floor(Math.random() * character.topics.length)]
-        : undefined
-      selectedAdjective = character.adjectives && character.adjectives.length > 0
-        ? character.adjectives[Math.floor(Math.random() * character.adjectives.length)]
-        : undefined
+      selectedTopic =
+        character.topics && character.topics.length > 0
+          ? character.topics[Math.floor(Math.random() * character.topics.length)]
+          : undefined
+      selectedAdjective =
+        character.adjectives && character.adjectives.length > 0
+          ? character.adjectives[Math.floor(Math.random() * character.adjectives.length)]
+          : undefined
     }
 
     // Build V3 prompt using the modular system (V3 handles daily topics shuffling)
@@ -1040,7 +1079,7 @@ Output: title and content; if referencing an external resource, include url. Als
       title: z.string(),
       content: z.string().optional(),
       url: z.string().optional(),
-      postType: z.enum(['text', 'link']),
+      postType: z.enum(["text", "link"]),
       reason: z.string(),
       confidence: z.number().min(0).max(1),
       styleArchetype: z.string().optional(),
@@ -1065,38 +1104,38 @@ Output: title and content; if referencing an external resource, include url. Als
         return {
           shouldPost: false,
           subreddit,
-          title: '',
-          postType: 'text',
-          reason: 'Failed to generate post',
+          title: "",
+          postType: "text",
+          reason: "Failed to generate post",
           confidence: 0,
         }
       }
 
       // If this is a link post, generate a more personable title
       let finalTitle = response.title
-      if (response.postType === 'link' && response.url) {
+      if (response.postType === "link" && response.url) {
         try {
           // Extract article title from the URL or use the current title
           const articleTitle = response.title
-          
+
           logger.info("Generating personable title for link post", {
             agentId: this.agentData.id,
             subreddit: response.subreddit,
             originalTitle: articleTitle,
             url: response.url,
           })
-          
+
           const personableTitle = await this.generatePersonableLinkTitle(
             articleTitle,
             response.url,
-            response.subreddit
+            response.subreddit,
           )
-          
+
           finalTitle = personableTitle
-          
+
           // Mark link as used
           await this.markLinkAsUsed(response.url)
-          
+
           logger.info("Generated personable title for link post", {
             agentId: this.agentData.id,
             originalTitle: response.title,
@@ -1120,8 +1159,8 @@ Output: title and content; if referencing an external resource, include url. Als
       }
     } catch (error) {
       logger.error("Failed to generate Reddit post", {
-        area: 'reddit',
-        event: 'post_generate_failed',
+        area: "reddit",
+        event: "post_generate_failed",
         agentId: this.agentData.id,
         subreddit,
         error: error instanceof Error ? error.message : String(error),
@@ -1130,9 +1169,9 @@ Output: title and content; if referencing an external resource, include url. Als
       return {
         shouldPost: false,
         subreddit,
-        title: '',
-        postType: 'text',
-        reason: 'Error generating post',
+        title: "",
+        postType: "text",
+        reason: "Error generating post",
         confidence: 0,
       }
     }
@@ -1157,12 +1196,12 @@ Output: title and content; if referencing an external resource, include url. Als
         // Persist failed action with exact Reddit error payload
         await db.insert(actionsTable).values({
           agentId: this.agentData.id,
-          client: 'reddit' as const,
-          type: 'post',
-          status: 'failed',
+          client: "reddit" as const,
+          type: "post",
+          status: "failed",
           data: {
-            client: 'reddit',
-            type: 'post',
+            client: "reddit",
+            type: "post",
             subreddit: decision.subreddit,
             title: decision.title,
             content: decision.content || undefined,
@@ -1173,8 +1212,8 @@ Output: title and content; if referencing an external resource, include url. Als
         })
 
         logger.error("Reddit post failed", {
-          area: 'reddit',
-          event: 'post_failed',
+          area: "reddit",
+          event: "post_failed",
           agentId: this.agentData.id,
           subreddit: decision.subreddit,
           title: decision.title,
@@ -1184,8 +1223,8 @@ Output: title and content; if referencing an external resource, include url. Als
       }
 
       logger.info("Created Reddit post", {
-        area: 'reddit',
-        event: 'post_created',
+        area: "reddit",
+        event: "post_created",
         agentId: this.agentData.id,
         subreddit: decision.subreddit,
         title: decision.title,
@@ -1197,12 +1236,12 @@ Output: title and content; if referencing an external resource, include url. Als
       // Store in actions table for tracking (approved)
       await db.insert(actionsTable).values({
         agentId: this.agentData.id,
-        client: 'reddit' as const,
-        type: 'post',
-        status: 'approved',
+        client: "reddit" as const,
+        type: "post",
+        status: "approved",
         data: {
-          client: 'reddit',
-          type: 'post',
+          client: "reddit",
+          type: "post",
           subreddit: decision.subreddit,
           title: decision.title,
           content: decision.content || undefined,
@@ -1220,8 +1259,8 @@ Output: title and content; if referencing an external resource, include url. Als
       })
     } catch (error) {
       logger.error("Failed to create Reddit post", {
-        area: 'reddit',
-        event: 'post_execute_failed',
+        area: "reddit",
+        event: "post_execute_failed",
         agentId: this.agentData.id,
         subreddit: decision.subreddit,
         error: error instanceof Error ? error.message : String(error),
@@ -1233,7 +1272,9 @@ Output: title and content; if referencing an external resource, include url. Als
   /**
    * Fetch image data from Supabase storage
    */
-  private async fetchImageFromSupabase(imageId: string): Promise<{ bytes: Uint8Array; mimeType: string } | null> {
+  private async fetchImageFromSupabase(
+    imageId: string,
+  ): Promise<{ bytes: Uint8Array; mimeType: string } | null> {
     try {
       // Fetch image metadata from database
       const image = await db.query.userMediaTable.findFirst({
@@ -1257,9 +1298,7 @@ Output: title and content; if referencing an external resource, include url. Als
 
       // Download image from Supabase storage
       const supabase = getSupabase()
-      const { data, error } = await supabase.storage
-        .from("user-media")
-        .download(image.path)
+      const { data, error } = await supabase.storage.from("user-media").download(image.path)
 
       if (error || !data) {
         logger.error("Failed to download image from Supabase", {
@@ -1279,12 +1318,12 @@ Output: title and content; if referencing an external resource, include url. Als
         agentId: this.agentData.id,
         imageId,
         sizeBytes: bytes.length,
-        mimeType: image.mimeType || 'image/jpeg',
+        mimeType: image.mimeType || "image/jpeg",
       })
 
       return {
         bytes,
-        mimeType: image.mimeType || 'image/jpeg',
+        mimeType: image.mimeType || "image/jpeg",
       }
     } catch (error) {
       logger.error("Error fetching image from Supabase", {
@@ -1310,9 +1349,7 @@ Output: title and content; if referencing an external resource, include url. Als
       }
 
       const supabase = getSupabase()
-      const { data } = await supabase.storage
-        .from("user-media")
-        .createSignedUrl(image.path, 86400) // 24 hours
+      const { data } = await supabase.storage.from("user-media").createSignedUrl(image.path, 86400) // 24 hours
 
       return data?.signedUrl || null
     } catch (error) {
@@ -1331,7 +1368,7 @@ Output: title and content; if referencing an external resource, include url. Als
     text?: string,
     url?: string,
     flair?: { flairId?: string; flairText?: string },
-    imageIds?: string[]
+    imageIds?: string[],
   ): Promise<any> {
     // Images are not supported: always submit as text/link post
     return await this.oauthClient.submitPost(subreddit, title, text, url, flair)
@@ -1388,12 +1425,19 @@ Output: title and content; if referencing an external resource, include url. Als
     // Otherwise, prefer text posts with content (URL can be in the body)
     if ((!allowsSelf || !allowsBody) && params.url && !params.content) {
       // No content to share, post as link only
-      return this.createPost(subreddit, params.title, undefined, params.url, { flairId: params.flairId, flairText: params.flairText }, params.imageIds)
+      return this.createPost(
+        subreddit,
+        params.title,
+        undefined,
+        params.url,
+        { flairId: params.flairId, flairText: params.flairText },
+        params.imageIds,
+      )
     }
 
     // Automatically fetch and select flair ONLY if required by subreddit
     let flairChoice: { flairId?: string; flairText?: string } | undefined
-    
+
     // Priority 1: Use explicit flair from params if provided
     if (params.flairId || params.flairText) {
       flairChoice = { flairId: params.flairId, flairText: params.flairText }
@@ -1423,10 +1467,12 @@ Output: title and content; if referencing an external resource, include url. Als
           subreddit,
           error: errorMsg,
         })
-        
+
         // If we know flair is required but can't fetch options, fail immediately with clear message
-        if (errorMsg === 'FLAIR_FETCH_FORBIDDEN') {
-          throw new Error(`r/${subreddit} requires post flair, but your Reddit account doesn't have permission to view available flairs. This may require mod approval or higher karma. Please contact the subreddit moderators or post manually.`)
+        if (errorMsg === "FLAIR_FETCH_FORBIDDEN") {
+          throw new Error(
+            `r/${subreddit} requires post flair, but your Reddit account doesn't have permission to view available flairs. This may require mod approval or higher karma. Please contact the subreddit moderators or post manually.`,
+          )
         }
       }
     }
@@ -1441,7 +1487,10 @@ Output: title and content; if referencing an external resource, include url. Als
     )
 
     // Resolve content: Reddit action data may store { content: { type, text } }
-    const initialText = typeof params.content === 'string' ? params.content : (params as any).content?.text || params.content
+    const initialText =
+      typeof params.content === "string"
+        ? params.content
+        : (params as any).content?.text || params.content
 
     // First attempt
     let result = await this.createPost(
@@ -1462,7 +1511,9 @@ Output: title and content; if referencing an external resource, include url. Als
       // Handle fatal errors that cannot be retried
       // USER_REQUIRED - Missing authentication
       if (codes.includes("USER_REQUIRED")) {
-        throw new Error(`Authentication required to post to r/${subreddit}. Please reconnect your Reddit account.`)
+        throw new Error(
+          `Authentication required to post to r/${subreddit}. Please reconnect your Reddit account.`,
+        )
       }
 
       // BAD_SR_NAME - Subreddit doesn't exist
@@ -1472,31 +1523,41 @@ Output: title and content; if referencing an external resource, include url. Als
 
       // SUBREDDIT_NO_POSTING - Posting disabled in subreddit
       if (codes.includes("SUBREDDIT_NO_POSTING")) {
-        throw new Error(`Posting is disabled in r/${subreddit}. This may be a private or restricted subreddit.`)
+        throw new Error(
+          `Posting is disabled in r/${subreddit}. This may be a private or restricted subreddit.`,
+        )
       }
 
       // SUBREDDIT_NOTALLOWED - User banned or restricted
       if (codes.includes("SUBREDDIT_NOTALLOWED")) {
-        throw new Error(`You are not allowed to post in r/${subreddit}. You may be banned, or the subreddit is restricted to approved posters.`)
+        throw new Error(
+          `You are not allowed to post in r/${subreddit}. You may be banned, or the subreddit is restricted to approved posters.`,
+        )
       }
 
       // RATELIMIT - Hit Reddit's rate limit
       if (codes.includes("RATELIMIT")) {
         const ratelimitError = errors.find((e: any) => e?.[0] === "RATELIMIT")
         const message = ratelimitError?.[1] || "You are posting too frequently"
-        throw new Error(`Reddit rate limit: ${message}. Please wait a few minutes before posting again.`)
+        throw new Error(
+          `Reddit rate limit: ${message}. Please wait a few minutes before posting again.`,
+        )
       }
 
       // POST_TOO_LONG - Content exceeds Reddit's limits
       if (codes.includes("POST_TOO_LONG")) {
-        throw new Error(`Post content is too long for r/${subreddit}. Please shorten your post and try again.`)
+        throw new Error(
+          `Post content is too long for r/${subreddit}. Please shorten your post and try again.`,
+        )
       }
 
       // DOMAIN_BLACKLISTED - Link domain not allowed
       if (codes.includes("DOMAIN_BLACKLISTED")) {
         const domainError = errors.find((e: any) => e?.[0] === "DOMAIN_BLACKLISTED")
         const domain = domainError?.[1] || "this domain"
-        throw new Error(`r/${subreddit} does not allow links from ${domain}. Try posting as text or using a different source.`)
+        throw new Error(
+          `r/${subreddit} does not allow links from ${domain}. Try posting as text or using a different source.`,
+        )
       }
 
       // TOO_OLD - Trying to comment on archived post
@@ -1514,9 +1575,9 @@ Output: title and content; if referencing an external resource, include url. Als
         logger.error("Flair required but not selected", {
           agentId: this.agentData.id,
           subreddit,
-          suggestion: "User needs to manually select flair"
+          suggestion: "User needs to manually select flair",
         })
-        
+
         // Try to fetch available flairs for the error message/UI
         let availableFlairs: any[] = []
         try {
@@ -1529,15 +1590,16 @@ Output: title and content; if referencing an external resource, include url. Als
             error: e instanceof Error ? e.message : String(e),
           })
         }
-        
+
         // Throw structured error with metadata
         const error: any = new Error(`FLAIR_REQUIRED`)
-        error.code = 'FLAIR_REQUIRED'
+        error.code = "FLAIR_REQUIRED"
         error.subreddit = subreddit
         error.availableFlairs = availableFlairs
-        error.userMessage = availableFlairs.length > 0
-          ? `r/${subreddit} requires post flair. Please select one and retry.`
-          : `r/${subreddit} requires post flair, but we couldn't fetch available options. Your Reddit account may need higher karma or mod approval for this subreddit.`
+        error.userMessage =
+          availableFlairs.length > 0
+            ? `r/${subreddit} requires post flair. Please select one and retry.`
+            : `r/${subreddit} requires post flair, but we couldn't fetch available options. Your Reddit account may need higher karma or mod approval for this subreddit.`
         throw error
       }
 
@@ -1546,7 +1608,7 @@ Output: title and content; if referencing an external resource, include url. Als
       // If title requires a phrase, extract quoted phrase and append if missing
       let adjustedTitle = refinedTitle
       const titleReq = errors.find((e: any) => e?.[0] === "SUBMIT_VALIDATION_TITLE_REQUIREMENT")
-      if (titleReq && typeof titleReq?.[1] === 'string') {
+      if (titleReq && typeof titleReq?.[1] === "string") {
         const m = titleReq[1].match(/requires \"([^\"]+)\"/i)
         const requiredPhrase = m?.[1]
         if (requiredPhrase && !refinedTitle.toLowerCase().includes(requiredPhrase.toLowerCase())) {
@@ -1558,15 +1620,21 @@ Output: title and content; if referencing an external resource, include url. Als
       const needsMoreHuman = codes.includes("POST_GUIDANCE_VALIDATION_FAILED")
       let adjustedContent = refinedContent
       if (needsMoreHuman) {
-        logger.error("Reddit AI detection triggered DESPITE aggressive humanization - cannot bypass", {
-          agentId: this.agentData.id,
-          subreddit,
-          originalTitle: adjustedTitle,
-          suggestion: "This subreddit has very strict AI detection. Consider manual posting or different subreddit."
-        })
+        logger.error(
+          "Reddit AI detection triggered DESPITE aggressive humanization - cannot bypass",
+          {
+            agentId: this.agentData.id,
+            subreddit,
+            originalTitle: adjustedTitle,
+            suggestion:
+              "This subreddit has very strict AI detection. Consider manual posting or different subreddit.",
+          },
+        )
         // At this point, we've already used strong humanization - Reddit's AI detection is too strict
         // Return the error to the user rather than retry indefinitely
-        throw new Error(`Reddit AI detection: This subreddit (r/${subreddit}) has strict AI content policies that our humanization cannot bypass. Try a different subreddit or manual posting.`)
+        throw new Error(
+          `Reddit AI detection: This subreddit (r/${subreddit}) has strict AI content policies that our humanization cannot bypass. Try a different subreddit or manual posting.`,
+        )
       }
 
       // Handle subs that disallow self posts/body
@@ -1586,53 +1654,53 @@ Output: title and content; if referencing an external resource, include url. Als
         } else {
           // No URL provided - check if agent is in auto mode
           const settings = this.agentData.settings.settings
-          const isAutoMode = settings.postBehavior === 'auto'
-          
+          const isAutoMode = settings.postBehavior === "auto"
+
           logger.info("Link post required, fetching suggested links", {
             agentId: this.agentData.id,
             subreddit,
             isAutoMode,
           })
-          
+
           const suggestedLinks = await this.fetchRecentRelevantLinks(subreddit, adjustedTitle)
-          
+
           if (isAutoMode && suggestedLinks.length > 0) {
             // Auto mode: select a random link and retry automatically
             const randomLink = suggestedLinks[Math.floor(Math.random() * suggestedLinks.length)]
-            
+
             logger.info("Auto mode: selecting random link and retrying", {
               agentId: this.agentData.id,
               subreddit,
               selectedUrl: randomLink.url,
               articleTitle: randomLink.title,
             })
-            
+
             // Generate personable title for the link post
             const personableTitle = await this.generatePersonableLinkTitle(
               randomLink.title,
               randomLink.url,
-              subreddit
+              subreddit,
             )
-            
+
             // Mark link as used
             await this.markLinkAsUsed(randomLink.url)
-            
+
             // Retry with the generated link post
-          result = await this.createPost(
+            result = await this.createPost(
               subreddit,
               personableTitle,
               undefined, // No content for link posts
               randomLink.url,
-            flairChoice,
+              flairChoice,
             )
-            
+
             logger.info("Auto-retry succeeded with link post", {
               agentId: this.agentData.id,
               subreddit,
               title: personableTitle,
               url: randomLink.url,
             })
-            
+
             return result
           } else {
             // Approval mode or no links available: throw error for user action
@@ -1642,9 +1710,9 @@ Output: title and content; if referencing an external resource, include url. Als
               isAutoMode,
               suggestedLinksCount: suggestedLinks.length,
             })
-            
+
             const error: any = new Error(`LINK_REQUIRED`)
-            error.code = 'LINK_REQUIRED'
+            error.code = "LINK_REQUIRED"
             error.subreddit = subreddit
             error.userMessage = `r/${subreddit} only allows link posts. Please add a URL and retry.`
             error.suggestedLinks = suggestedLinks
@@ -1758,7 +1826,7 @@ You MUST rewrite this to sound like an actual human typed it casually from their
 `
       : `Natural casual tone. Sound like a real person sharing genuine thoughts.`
 
-  const prompt = `Subreddit: r/${subreddit}
+    const prompt = `Subreddit: r/${subreddit}
 Refine the following Reddit post to comply with community norms and sound fully human.
 
 <original_title>
@@ -1806,25 +1874,28 @@ Respond with JSON only.`
       return { refinedTitle: fallbackTitle, refinedContent: fallbackContent }
     }
   }
-  
+
   private async storePostForApproval(decision: RedditPostDecision): Promise<void> {
     try {
-      const inserted = await db.insert(actionsTable).values({
-        agentId: this.agentData.id,
-        client: 'reddit' as const,
-        type: 'post',
-        status: 'pending',
-        data: {
-          client: 'reddit',
-          type: 'post',
-          subreddit: decision.subreddit,
-          title: decision.title,
-          content: decision.content || undefined,
-          url: decision.url || undefined,
-          postType: decision.postType,
-        },
-        createdAt: new Date(),
-      }).returning()
+      const inserted = await db
+        .insert(actionsTable)
+        .values({
+          agentId: this.agentData.id,
+          client: "reddit" as const,
+          type: "post",
+          status: "pending",
+          data: {
+            client: "reddit",
+            type: "post",
+            subreddit: decision.subreddit,
+            title: decision.title,
+            content: decision.content || undefined,
+            url: decision.url || undefined,
+            postType: decision.postType,
+          },
+          createdAt: new Date(),
+        })
+        .returning()
 
       await actionClassificationService.classifyAndStore({
         actionId: inserted[0].id,
@@ -1839,13 +1910,13 @@ Respond with JSON only.`
         // Create a memory record for pending post and cache mapping for approval feedback
         const memoryContent = {
           text: `Pending Reddit post to r/${decision.subreddit}: ${decision.title}`,
-          source: 'reddit',
+          source: "reddit",
           metadata: {
-            type: 'reddit_pending_post',
+            type: "reddit_pending_post",
             subreddit: decision.subreddit,
             title: decision.title,
-            content: decision.content || '',
-            url: decision.url || '',
+            content: decision.content || "",
+            url: decision.url || "",
             timestamp: new Date().toISOString(),
           },
         }
@@ -1854,8 +1925,8 @@ Respond with JSON only.`
           .insert(memoriesTable)
           .values({
             agentId: this.agentData.id,
-            action: 'post',
-            platform: 'reddit',
+            action: "post",
+            platform: "reddit",
             content: JSON.stringify(memoryContent),
             embedding: null,
             createdAt: new Date(),

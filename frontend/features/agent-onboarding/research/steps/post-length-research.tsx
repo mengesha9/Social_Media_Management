@@ -1,14 +1,14 @@
 "use client"
-import { useForm, UseFormReturn } from "react-hook-form"
-import { zodResolver } from "@hookform/resolvers/zod"
-import { Form, FormLabel, FormItem, FormField, FormMessage } from "@/components/ui/form"
-import { z } from "zod"
-import { Separator } from "@/components/ui/separator"
-import { useResearch } from "../research-provider"
 import { Button } from "@/components/ui/button"
-import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react"
+import { Form, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form"
+import { Separator } from "@/components/ui/separator"
 import { Slider } from "@/components/ui/slider"
+import { zodResolver } from "@hookform/resolvers/zod"
+import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react"
+import { useForm, UseFormReturn } from "react-hook-form"
+import { z } from "zod"
 import { getPlatformConfig } from "../../configuration/platform-config"
+import { useResearch } from "../research-provider"
 
 const postLengthSchema = z.object({
   typicalPostLength: z

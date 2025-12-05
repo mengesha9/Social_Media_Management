@@ -5,7 +5,6 @@ import LinkedInIcon from "@/components/interface/brand-icons/linkedin-icon"
 import TelegramIcon from "@/components/interface/brand-icons/telegram-icon"
 import TwitterIcon from "@/components/interface/brand-icons/twitter-icon"
 
-
 export const BUILD_NEW_AGENT_DROPDOWN_LINKS = [
   {
     label: "Twitter",

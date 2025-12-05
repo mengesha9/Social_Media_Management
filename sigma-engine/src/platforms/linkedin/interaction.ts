@@ -1,47 +1,39 @@
+import {
+  actionsTable,
+  agentMetricsTable,
+  agentUserLogsTable,
+  and,
+  db,
+  desc,
+  eq,
+  gte,
+  isNotNull,
+  LinkedinAgentSettings,
+  linkedinAuthorDumpTable,
+  LinkedInCredentials,
+  linkedinPostDumpTable,
+  PostVariation,
+  sql,
+} from "@squib/db"
+import { decryptToken } from "@squib/encryption"
+import callLLM from "@squib/llm"
 import logger from "@squib/logger"
-import { FullLinkedinAgent } from "../../types/agent"
+import { Together } from "together-ai"
+import { z } from "zod"
+import { SigmaRuntime } from "../../core/SigmaRuntime"
 import {
   buildRelevanceProfileFromAgent,
   evaluateCandidateRelevance,
   PersonaRelevanceProfile,
 } from "../../engagement/relevanceGate"
-import {
-  LinkedinAgentSettings,
-  LinkedInCredentials,
-  PostVariation,
-  actionsTable,
-  agentMetricsTable,
-  db,
-  desc,
-  eq,
-  sql,
-  and,
-  gte,
-  isNotNull,
-  linkedinPostDumpTable,
-  linkedinAuthorDumpTable,
-  InferSelectModel,
-  agentUserLogsTable,
-} from "@squib/db"
-import { Together } from "together-ai"
-import { MemoryAdapter } from "../../memory/MemoryAdapter"
-import { SigmaRuntime } from "../../core/SigmaRuntime"
-import { Memory } from "../../memory/types"
-import { BaseMemoryContext } from "../../memory/context-types"
-import callLLM from "@squib/llm"
-import { z } from "zod"
 import { ANTHROPIC_KEY } from "../../index"
-import { CONFIG } from "../../config"
-import { decryptToken } from "@squib/encryption"
-import {
-  sendLinkedInReaction,
-  removeLinkedInReaction,
-  sendLinkedInComment,
-  sendLinkedInReshare,
-} from "./utils"
-import { buildEnhancedReplyGenerationPromptV3 } from "./replyGenerationPromptV3"
+import { MemoryAdapter } from "../../memory/MemoryAdapter"
+import { Memory } from "../../memory/types"
 import { actionClassificationService } from "../../services/ActionClassificationService"
+import { FullLinkedinAgent } from "../../types/agent"
 import { getActiveDailyTopics } from "../../utils/dailyTopics"
+import { buildEnhancedReplyGenerationPromptV3 } from "./replyGenerationPromptV3"
+import { sendLinkedInComment, sendLinkedInReaction, sendLinkedInReshare } from "./utils"
 
 type ActionType = "like" | "reply" | "repost"
 
@@ -307,9 +299,7 @@ export class LinkedInInteractionClient {
         .groupBy(actionsTable.type)
 
       // Convert query results to a map for easy lookup
-      const countMap = new Map<string, number>(
-        weeklyActions.map((row) => [row.type, row.count]),
-      )
+      const countMap = new Map<string, number>(weeklyActions.map((row) => [row.type, row.count]))
 
       // Initialize rate limits with actual counts from database
       this.rateLimits = {
@@ -368,7 +358,7 @@ export class LinkedInInteractionClient {
 
   private async processLinkedInPosts(): Promise<void> {
     logger.info("🔄 [LIKE-DEBUG] Starting LinkedIn post processing...")
-    
+
     if (!this.memoryAdapter) {
       logger.warn("🔄 [LIKE-DEBUG] MemoryAdapter not initialized, cannot process posts")
       return
@@ -379,10 +369,12 @@ export class LinkedInInteractionClient {
       this.settings.reactionBehavior === "disabled" &&
       this.settings.replyBehavior === "disabled"
     ) {
-      logger.info("🔄 [LIKE-DEBUG] ❌ All LinkedIn interaction behaviors disabled, skipping processing")
+      logger.info(
+        "🔄 [LIKE-DEBUG] ❌ All LinkedIn interaction behaviors disabled, skipping processing",
+      )
       return
     }
-    
+
     logger.info("🔄 [LIKE-DEBUG] ✅ Behavior settings check passed", {
       reactionBehavior: this.settings.reactionBehavior,
       replyBehavior: this.settings.replyBehavior,
@@ -393,13 +385,18 @@ export class LinkedInInteractionClient {
       logger.info("🔄 [LIKE-DEBUG] Step 1: Generating topics of interest...")
       const topics = await this.generateTopicsOfInterest()
       if (!topics || topics.length === 0) {
-        logger.warn("🔄 [LIKE-DEBUG] ❌ No topics of interest generated, skipping LinkedIn post processing")
+        logger.warn(
+          "🔄 [LIKE-DEBUG] ❌ No topics of interest generated, skipping LinkedIn post processing",
+        )
         return
       }
 
-      logger.info(`🔄 [LIKE-DEBUG] ✅ Generated ${topics.length} topics of interest for LinkedIn interaction`, {
-        topics: topics.map(t => ({ topic: t.topic, priority: t.priority }))
-      })
+      logger.info(
+        `🔄 [LIKE-DEBUG] ✅ Generated ${topics.length} topics of interest for LinkedIn interaction`,
+        {
+          topics: topics.map((t) => ({ topic: t.topic, priority: t.priority })),
+        },
+      )
 
       const relevanceProfile = buildRelevanceProfileFromAgent(this.agentData, {
         platformOverride: "linkedin",
@@ -422,19 +419,29 @@ export class LinkedInInteractionClient {
         // Process top 3 topics to avoid overwhelming
         logger.info(`🔄 [LIKE-DEBUG] Processing topic: "${topic.topic}"`)
         if (totalPostsProcessed >= this.MAX_ACTIONS_PER_PROCESSING) {
-          logger.info(`🔄 [LIKE-DEBUG] Reached max actions per processing (${this.MAX_ACTIONS_PER_PROCESSING}), stopping`)
+          logger.info(
+            `🔄 [LIKE-DEBUG] Reached max actions per processing (${this.MAX_ACTIONS_PER_PROCESSING}), stopping`,
+          )
           break
         }
 
-        const relevantPosts = await this.findRelevantLinkedInPosts(topic.topic, topic.keywords, relevanceProfile)
-        logger.info(`🔄 [LIKE-DEBUG] Found ${relevantPosts.length} relevant posts for topic: ${topic.topic}`)
+        const relevantPosts = await this.findRelevantLinkedInPosts(
+          topic.topic,
+          topic.keywords,
+          relevanceProfile,
+        )
+        logger.info(
+          `🔄 [LIKE-DEBUG] Found ${relevantPosts.length} relevant posts for topic: ${topic.topic}`,
+        )
 
         // Step 3: Score actions for each relevant post
         for (const post of relevantPosts.slice(0, 5)) {
           // Top 5 posts per topic - TESTING MODE
           if (totalPostsProcessed >= this.MAX_ACTIONS_PER_PROCESSING) break
 
-          logger.info(`🔄 [LIKE-DEBUG] Evaluating post ${post.postId.substring(0, 20)}... from ${post.authorName}`)
+          logger.info(
+            `🔄 [LIKE-DEBUG] Evaluating post ${post.postId.substring(0, 20)}... from ${post.authorName}`,
+          )
 
           // Skip if we've already processed this post recently
           const existingDecision = await this.getExistingDecision(post.postId)
@@ -575,15 +582,13 @@ Focus on topics that would lead to meaningful professional discussions, not gene
     relevanceProfile: PersonaRelevanceProfile,
   ): Promise<LinkedInPost[]> {
     try {
-    // Create search queries optimized for how embeddings were stored
-    // Posts are embedded with their raw content, so we create a natural content-style query
+      // Create search queries optimized for how embeddings were stored
+      // Posts are embedded with their raw content, so we create a natural content-style query
 
       const postsWithEmbeddings = await db
         .select({ count: sql<number>`count(*)::int` })
         .from(linkedinPostDumpTable)
         .where(isNotNull(linkedinPostDumpTable.embedding))
-
-
 
       let candidatePosts: Array<{
         id: string
@@ -599,7 +604,9 @@ Focus on topics that would lead to meaningful professional discussions, not gene
       }> = []
 
       if ((postsWithEmbeddings[0]?.count || 0) === 0) {
-        logger.warn("⚠️ No posts with embeddings found! Falling back to raw content without vector filtering")
+        logger.warn(
+          "⚠️ No posts with embeddings found! Falling back to raw content without vector filtering",
+        )
         candidatePosts = await db
           .select({
             id: linkedinPostDumpTable.id,
@@ -654,11 +661,9 @@ Focus on topics that would lead to meaningful professional discussions, not gene
             characterExpertise ? `Related to ${characterExpertise}` : ""
           }`
 
-
-
           const authorQueryEmbedding = await this.generateEmbedding(authorSearchQuery)
 
-           // Use semantic similarity search with embeddings
+          // Use semantic similarity search with embeddings
 
           const similarityThreshold = 0.3
 
@@ -765,8 +770,13 @@ Focus on topics that would lead to meaningful professional discussions, not gene
 
           return { post, evaluation }
         })
-        .filter((entry): entry is { post: typeof candidatePosts[number]; evaluation: ReturnType<typeof evaluateCandidateRelevance> } =>
-          entry !== null,
+        .filter(
+          (
+            entry,
+          ): entry is {
+            post: (typeof candidatePosts)[number]
+            evaluation: ReturnType<typeof evaluateCandidateRelevance>
+          } => entry !== null,
         )
 
       logger.info("✅ LinkedIn relevance gate results", {
@@ -781,11 +791,14 @@ Focus on topics that would lead to meaningful professional discussions, not gene
 
       const sanitizedPosts = gatedPosts.filter(({ post }) => {
         if (!post.id || !post.postId || !post.content) {
-          logger.debug("⚠️ [RelevanceGate][LinkedIn] Skipping accepted post missing required fields", {
-            postId: post.postId,
-            hasContent: Boolean(post.content),
-            hasAuthor: Boolean(post.authorId),
-          })
+          logger.debug(
+            "⚠️ [RelevanceGate][LinkedIn] Skipping accepted post missing required fields",
+            {
+              postId: post.postId,
+              hasContent: Boolean(post.content),
+              hasAuthor: Boolean(post.authorId),
+            },
+          )
           return false
         }
         return true
@@ -809,7 +822,7 @@ Focus on topics that would lead to meaningful professional discussions, not gene
       return linkedInPosts
     } catch (error) {
       logger.error(`❌ Failed to find relevant LinkedIn posts for topic ${topic}:`, error)
-      
+
       //  fallback - try to get ANY posts
       try {
         logger.warn("🚨 Error in main search, attempting emergency fallback...")
@@ -912,7 +925,7 @@ Focus on topics that would lead to meaningful professional discussions, not gene
         bestAction: actionScores.bestAction.type,
         score: actionScores.bestAction.score,
         reasoning: actionScores.bestAction.reasoning.substring(0, 100) + "...",
-        professionalismScore: actionScores.professionalismScore
+        professionalismScore: actionScores.professionalismScore,
       })
 
       if (!actionScores.shouldEngage) {
@@ -930,13 +943,17 @@ Focus on topics that would lead to meaningful professional discussions, not gene
 
       // Check if action meets threshold and rate limits
       const threshold = this.ACTION_THRESHOLDS[bestAction.type as ActionType] || 7
-      logger.info(`🔄 [LIKE-DEBUG] 📊 LinkedIn post ${post.postId} received a score of ${actionScores.bestAction.score} for action type ${actionScores.bestAction.type}. Threshold is ${threshold}.`)
+      logger.info(
+        `🔄 [LIKE-DEBUG] 📊 LinkedIn post ${post.postId} received a score of ${actionScores.bestAction.score} for action type ${actionScores.bestAction.type}. Threshold is ${threshold}.`,
+      )
       const canPerformAction = this.canPerformAction(bestAction.type as ActionType)
 
       if (bestAction.score >= threshold && canPerformAction) {
-        logger.info(`🔄 [LIKE-DEBUG] ✅ Action PASSED threshold check! Score ${bestAction.score} >= ${threshold}`)
+        logger.info(
+          `🔄 [LIKE-DEBUG] ✅ Action PASSED threshold check! Score ${bestAction.score} >= ${threshold}`,
+        )
         logger.info(`🔄 [LIKE-DEBUG] ✅ Action PASSED rate limit check! Proceeding to queue...`)
-        
+
         // Generate content and variations for replies
         let content = bestAction.content
         let variations: PostVariation[] = []
@@ -944,7 +961,9 @@ Focus on topics that would lead to meaningful professional discussions, not gene
         let thought = ""
 
         if (bestAction.type === "reply") {
-          logger.info(`=☑️ LinkedIn post ${post.postId} passed reply threshold of ${threshold} with a score of ${bestAction.score}. Generating reply...`)
+          logger.info(
+            `=☑️ LinkedIn post ${post.postId} passed reply threshold of ${threshold} with a score of ${bestAction.score}. Generating reply...`,
+          )
           const replyResult = await this.generateReply(
             post,
             character,
@@ -993,12 +1012,12 @@ Focus on topics that would lead to meaningful professional discussions, not gene
           post,
           memoryId: memoryId || undefined,
         })
-        
+
         logger.info(`🔄 [LIKE-DEBUG] ✅ ${bestAction.type} action queued successfully!`, {
           postId: post.postId,
           score: bestAction.score,
           priority: this.calculatePriority(bestAction.score, post),
-          queueLength: this.actionQueue.length
+          queueLength: this.actionQueue.length,
         })
 
         await this.storeDecision(
@@ -1012,12 +1031,14 @@ Focus on topics that would lead to meaningful professional discussions, not gene
           ? `Rate limit exceeded for ${bestAction.type}`
           : `Score ${bestAction.score} below threshold ${threshold}`
 
-        logger.info(`🔄 [LIKE-DEBUG] ❌ SKIPPING ${bestAction.type} for LinkedIn post ${post.postId}: ${reason}`)
+        logger.info(
+          `🔄 [LIKE-DEBUG] ❌ SKIPPING ${bestAction.type} for LinkedIn post ${post.postId}: ${reason}`,
+        )
         logger.info(`🔄 [LIKE-DEBUG] Details:`, {
           score: bestAction.score,
           threshold,
           canPerformAction,
-          actionType: bestAction.type
+          actionType: bestAction.type,
         })
         await this.storeDecision(post.postId, bestAction.type, bestAction.score, reason)
       }
@@ -1144,17 +1165,15 @@ IMPORTANT: LinkedIn is professional - higher standards than Twitter. Only engage
     // Default to shorter, more concise replies (200-600 chars), capping at 1000 max
     const charMinLength = character.replyLengthConstraints?.min || 100 // Minimum 100 chars for substance
     const charMaxLength = Math.min(character.replyLengthConstraints?.max || 600, 1000) // Cap at 1000 chars
-    
+
     // Add variation by randomizing target length within constraints
     // This creates natural variation in reply lengths
     const lengthVariation = (charMaxLength - charMinLength) * 0.3 // 30% variation
-    const targetMaxLength = Math.floor(
-      charMaxLength - Math.random() * lengthVariation
-    )
-    
+    const targetMaxLength = Math.floor(charMaxLength - Math.random() * lengthVariation)
+
     const minLength = charMinLength
     const maxLength = Math.max(targetMaxLength, charMinLength + 50) // Ensure at least 50 char range
-    
+
     logger.info(
       `Using reply length constraints for LinkedIn: min=${minLength}, max=${maxLength} (target: ${targetMaxLength}, character range: ${charMinLength}-${charMaxLength})`,
     )
@@ -1165,18 +1184,23 @@ IMPORTANT: LinkedIn is professional - higher standards than Twitter. Only engage
     // Extract daily engagement rules from character
     let dailyEngagementRules: Array<{ topic: string; guideline: string }> | null = null
     if (character.dailyEngagementRules && Array.isArray(character.dailyEngagementRules)) {
-      dailyEngagementRules = character.dailyEngagementRules as Array<{ topic: string; guideline: string }>
+      dailyEngagementRules = character.dailyEngagementRules as Array<{
+        topic: string
+        guideline: string
+      }>
       logger.info(`✅ LINKEDIN COMMENT - Found ${dailyEngagementRules.length} engagement rules`)
-      logger.info(`📋 LINKEDIN COMMENT - Engagement rules topics: ${dailyEngagementRules.map(r => r.topic).join(", ")}`)
+      logger.info(
+        `📋 LINKEDIN COMMENT - Engagement rules topics: ${dailyEngagementRules.map((r) => r.topic).join(", ")}`,
+      )
     } else {
       logger.info(`❌ LINKEDIN COMMENT - No engagement rules found in character data`)
     }
 
     // Check if this post is related to daily topics
-    const isDailyTopicRelated = dailyTopics && dailyTopics.length > 0 ?
-      dailyTopics.some(topic =>
-        post.content.toLowerCase().includes(topic.toLowerCase())
-      ) : false
+    const isDailyTopicRelated =
+      dailyTopics && dailyTopics.length > 0
+        ? dailyTopics.some((topic) => post.content.toLowerCase().includes(topic.toLowerCase()))
+        : false
 
     try {
       const prompt = await buildEnhancedReplyGenerationPromptV3({
@@ -1447,7 +1471,7 @@ ${relevantMemories.memories.map((m) => `- ${m.content}`).join("\n")}
 
   private async executeQueuedActions(): Promise<void> {
     logger.info("🔄 [LIKE-DEBUG] 🚀 executeQueuedActions() called")
-    
+
     if (this.actionQueue.length === 0) {
       logger.info("🔄 [LIKE-DEBUG] No LinkedIn actions queued for execution")
       return
@@ -1459,19 +1483,22 @@ ${relevantMemories.memories.map((m) => `- ${m.content}`).join("\n")}
     this.actionQueue.sort((a, b) => b.priority - a.priority)
 
     const actionsToExecute = this.actionQueue.slice(0, 3) // Process up to 3 actions at once
-    logger.info(`🔄 [LIKE-DEBUG] 🎯 Executing ${actionsToExecute.length} LinkedIn actions from queue`, {
-      actionTypes: actionsToExecute.map(a => a.type),
-      priorities: actionsToExecute.map(a => a.priority)
-    })
+    logger.info(
+      `🔄 [LIKE-DEBUG] 🎯 Executing ${actionsToExecute.length} LinkedIn actions from queue`,
+      {
+        actionTypes: actionsToExecute.map((a) => a.type),
+        priorities: actionsToExecute.map((a) => a.priority),
+      },
+    )
 
     for (const action of actionsToExecute) {
       try {
         logger.info(`🔄 [LIKE-DEBUG] Processing ${action.type} action from queue...`)
-        
+
         // Check if behavior is enabled and not auto (LinkedIn doesn't support auto)
         const behaviorSetting = this.getBehaviorSetting(action.type)
         logger.info(`🔄 [LIKE-DEBUG] Behavior setting for ${action.type}: ${behaviorSetting}`)
-        
+
         if (behaviorSetting === "disabled") {
           logger.info(`🔄 [LIKE-DEBUG] ❌ Skipping ${action.type} action - behavior disabled`)
           this.removeActionFromQueue(action.id)
@@ -1489,9 +1516,11 @@ ${relevantMemories.memories.map((m) => `- ${m.content}`).join("\n")}
         // Check rate limits
         const canPerform = this.canPerformAction(action.type)
         logger.info(`🔄 [LIKE-DEBUG] Rate limit check for ${action.type}: ${canPerform}`)
-        
+
         if (!canPerform) {
-          logger.info(`🔄 [LIKE-DEBUG] ⏸️ Rate limit reached for ${action.type}, keeping action in queue`)
+          logger.info(
+            `🔄 [LIKE-DEBUG] ⏸️ Rate limit reached for ${action.type}, keeping action in queue`,
+          )
           continue
         }
 
@@ -1504,7 +1533,9 @@ ${relevantMemories.memories.map((m) => `- ${m.content}`).join("\n")}
 
         // Update rate limit count
         this.rateLimits[action.type].count++
-        logger.info(`🔄 [LIKE-DEBUG] Updated rate limit count for ${action.type}: ${this.rateLimits[action.type].count}/${this.rateLimits[action.type].limit}`)
+        logger.info(
+          `🔄 [LIKE-DEBUG] Updated rate limit count for ${action.type}: ${this.rateLimits[action.type].count}/${this.rateLimits[action.type].limit}`,
+        )
       } catch (error) {
         logger.error(`🔄 [LIKE-DEBUG] ❌ Failed to execute LinkedIn ${action.type} action:`, error)
         this.removeActionFromQueue(action.id)
@@ -1611,7 +1642,9 @@ ${relevantMemories.memories.map((m) => `- ${m.content}`).join("\n")}
     }
 
     const canPerform = limit.count < limit.limit
-    logger.info(`-☑️ LinkedIn rate limit check for ${actionType}: ${limit.count}/${limit.limit}. Can perform: ${canPerform}`)
+    logger.info(
+      `-☑️ LinkedIn rate limit check for ${actionType}: ${limit.count}/${limit.limit}. Can perform: ${canPerform}`,
+    )
     return canPerform
   }
 
@@ -1815,17 +1848,21 @@ ${relevantMemories.memories.map((m) => `- ${m.content}`).join("\n")}
       return result
     } catch (error: any) {
       logger.error(`Failed to execute LinkedIn reaction on post ${postId}:`, error)
-      
+
       // Check for rate limit error
-      const isRateLimitError = error?.message?.includes("429") || error?.message?.includes("rate limit") || error?.message?.includes("Too Many Requests")
-      
+      const isRateLimitError =
+        error?.message?.includes("429") ||
+        error?.message?.includes("rate limit") ||
+        error?.message?.includes("Too Many Requests")
+
       if (isRateLimitError) {
         try {
           await db.insert(agentUserLogsTable).values({
             agentId: this.agentData.id,
             level: "warn",
             data: {
-              message: "Your agent has been taking too many actions and will chill out for a bit. Reaction actions are temporarily paused to avoid rate limits.",
+              message:
+                "Your agent has been taking too many actions and will chill out for a bit. Reaction actions are temporarily paused to avoid rate limits.",
               code: 429,
               hasAction: false,
               data: {
@@ -1840,7 +1877,7 @@ ${relevantMemories.memories.map((m) => `- ${m.content}`).join("\n")}
           logger.error("Failed to log rate limit error to agentUserLogsTable:", logError)
         }
       }
-      
+
       throw error
     }
   }
@@ -1866,7 +1903,7 @@ ${relevantMemories.memories.map((m) => `- ${m.content}`).join("\n")}
       if (!decryptedToken) {
         throw new Error("Failed to decrypt LinkedIn access token")
       }
-      
+
       logger.info(`Sending LinkedIn comment to post ${postId} with content ${content}`)
       const result = await sendLinkedInComment(
         postId,
@@ -1879,17 +1916,21 @@ ${relevantMemories.memories.map((m) => `- ${m.content}`).join("\n")}
       return result
     } catch (error: any) {
       logger.error(`Failed to execute LinkedIn comment on post ${postId}:`, error)
-      
+
       // Check for rate limit error
-      const isRateLimitError = error?.message?.includes("429") || error?.message?.includes("rate limit") || error?.message?.includes("Too Many Requests")
-      
+      const isRateLimitError =
+        error?.message?.includes("429") ||
+        error?.message?.includes("rate limit") ||
+        error?.message?.includes("Too Many Requests")
+
       if (isRateLimitError) {
         try {
           await db.insert(agentUserLogsTable).values({
             agentId: this.agentData.id,
             level: "warn",
             data: {
-              message: "Your agent has been taking too many actions and will chill out for a bit. Comment actions are temporarily paused to avoid rate limits.",
+              message:
+                "Your agent has been taking too many actions and will chill out for a bit. Comment actions are temporarily paused to avoid rate limits.",
               code: 429,
               hasAction: false,
               data: {
@@ -1904,7 +1945,7 @@ ${relevantMemories.memories.map((m) => `- ${m.content}`).join("\n")}
           logger.error("Failed to log rate limit error to agentUserLogsTable:", logError)
         }
       }
-      
+
       throw error
     }
   }
@@ -1935,17 +1976,21 @@ ${relevantMemories.memories.map((m) => `- ${m.content}`).join("\n")}
       return result
     } catch (error: any) {
       logger.error(`Failed to execute LinkedIn reshare of post ${postId}:`, error)
-      
+
       // Check for rate limit error
-      const isRateLimitError = error?.message?.includes("429") || error?.message?.includes("rate limit") || error?.message?.includes("Too Many Requests")
-      
+      const isRateLimitError =
+        error?.message?.includes("429") ||
+        error?.message?.includes("rate limit") ||
+        error?.message?.includes("Too Many Requests")
+
       if (isRateLimitError) {
         try {
           await db.insert(agentUserLogsTable).values({
             agentId: this.agentData.id,
             level: "warn",
             data: {
-              message: "Your agent has been taking too many actions and will chill out for a bit. Reshare actions are temporarily paused to avoid rate limits.",
+              message:
+                "Your agent has been taking too many actions and will chill out for a bit. Reshare actions are temporarily paused to avoid rate limits.",
               code: 429,
               hasAction: false,
               data: {
@@ -1960,7 +2005,7 @@ ${relevantMemories.memories.map((m) => `- ${m.content}`).join("\n")}
           logger.error("Failed to log rate limit error to agentUserLogsTable:", logError)
         }
       }
-      
+
       throw error
     }
   }

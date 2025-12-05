@@ -162,15 +162,11 @@ export const researchLocalStorageSchema = z.object({
         "X usernames can only contain letters, numbers, and underscores",
       ),
   ),
-  linkedinUrl: z.string()
-    .refine(
-      (val) => {
-        if (val === "") return true;
-        const urlPattern = /^(https?:\/\/)?(www\.)?linkedin\.com\/.+/i;
-        return urlPattern.test(val);
-      },
-      "Please enter a valid LinkedIn URL"
-    ),
+  linkedinUrl: z.string().refine((val) => {
+    if (val === "") return true
+    const urlPattern = /^(https?:\/\/)?(www\.)?linkedin\.com\/.+/i
+    return urlPattern.test(val)
+  }, "Please enter a valid LinkedIn URL"),
   websites: z.array(websiteSchema),
   referenceFiles: z
     .array(
@@ -192,7 +188,6 @@ export const researchLocalStorageSchema = z.object({
   linkedinInfluencers: z.string().max(400, "LinkedIn influencers must be less than 400 characters"),
   peopleToEmulate: z.string().max(400, "People to emulate must be less than 400 characters"),
   competitors: z.string().max(400, "Competitors must be less than 400 characters"),
-
 })
 
 export const researchBasicInformationSchema = z.object({
@@ -343,16 +338,12 @@ export const researchReferencesSchema = z.object({
       ]),
     )
     .max(MAX_FILE_COUNT, `Maximum ${MAX_FILE_COUNT} files allowed`),
-  linkedinUrl: z.string()
-    .refine(
-      (val) => {
-        if (val === "") return true;
-        // Accept URLs with or without protocol
-        const urlPattern = /^(https?:\/\/)?(www\.)?linkedin\.com\/.+/i;
-        return urlPattern.test(val);
-      },
-      "Please enter a valid LinkedIn URL"
-    ),
+  linkedinUrl: z.string().refine((val) => {
+    if (val === "") return true
+    // Accept URLs with or without protocol
+    const urlPattern = /^(https?:\/\/)?(www\.)?linkedin\.com\/.+/i
+    return urlPattern.test(val)
+  }, "Please enter a valid LinkedIn URL"),
   additionalReferencesInfo: z
     .string()
     .max(400, "Additional references info must be less than 400 characters"),
@@ -362,7 +353,6 @@ export const researchReferencesSchema = z.object({
   peopleToEmulate: z.string().max(400, "People to emulate must be less than 400 characters"),
   competitors: z.string().max(400, "Competitors must be less than 400 characters"),
 })
-
 
 export const researchFullSchema = researchBasicInformationSchema
   .merge(researchGoalsSchema)

@@ -1,12 +1,11 @@
+import HoverArrow from "@/components/custom/hover-arrow"
 import SignoutButton from "@/components/custom/sign-out-button"
 import SquibIcon from "@/components/interface/squib-icon"
-import Link from "next/link"
-import React from "react"
-import "@/styles/auth-styles.css"
-import { getUserInfo } from "@/fetches/user/getUserInfo"
-import { notFound, redirect } from "next/navigation"
-import HoverArrow from "@/components/custom/hover-arrow"
 import AdditionalAgentCheckout from "@/features/agent/agent-checkout/additional-agent-checkout"
+import { getUserInfo } from "@/fetches/user/getUserInfo"
+import "@/styles/auth-styles.css"
+import Link from "next/link"
+import { notFound, redirect } from "next/navigation"
 
 export default async function AdditionalAgentCheckoutPage() {
   const { data: user, error } = await getUserInfo()
@@ -23,7 +22,10 @@ export default async function AdditionalAgentCheckoutPage() {
   return (
     <div className="relative mx-auto flex min-h-screen w-full flex-col overflow-hidden px-8 py-6">
       <nav className="mx-auto flex w-full max-w-7xl items-center justify-between">
-        <Link href="/dashboard/agents" className="group/arrow -ml-6.5 flex w-fit items-center gap-2 px-2 py-2">
+        <Link
+          href="/dashboard/agents"
+          className="group/arrow -ml-6.5 flex w-fit items-center gap-2 px-2 py-2"
+        >
           <HoverArrow
             className="text-muted-foreground/50 group-hover/arrow:text-muted-foreground rotate-180"
             overrideGroupName
@@ -36,11 +38,10 @@ export default async function AdditionalAgentCheckoutPage() {
       </nav>
 
       <div className="mt-16 flex flex-col items-center gap-2">
-        <h3 className="text-center text-2xl font-semibold">
-          Add More Concurrent Agents
-        </h3>
+        <h3 className="text-center text-2xl font-semibold">Add More Concurrent Agents</h3>
         <p className="text-muted-foreground max-w-[520px] text-center text-base">
-          Run multiple AI agents simultaneously. Each additional agent slot allows you to run one more agent concurrently.
+          Run multiple AI agents simultaneously. Each additional agent slot allows you to run one
+          more agent concurrently.
         </p>
       </div>
 

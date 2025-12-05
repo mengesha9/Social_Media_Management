@@ -1,6 +1,5 @@
 "use client"
 
-import { useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -10,9 +9,10 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
+import { useEffect } from "react"
 
-import { RefreshCw, Home, AlertTriangle } from "lucide-react"
 import { errorReporter } from "@/lib/error-reporting"
+import { AlertTriangle, Home, RefreshCw } from "lucide-react"
 
 interface GlobalErrorProps {
   error: Error & { digest?: string }
@@ -21,11 +21,7 @@ interface GlobalErrorProps {
 
 export default function GlobalError({ error, reset }: GlobalErrorProps) {
   useEffect(() => {
-    errorReporter.addBreadcrumb(
-      "Global error boundary triggered",
-      "error",
-      "error"
-    )
+    errorReporter.addBreadcrumb("Global error boundary triggered", "error", "error")
 
     // log error using our error reporting system
     errorReporter.logError(error, "global-error")
@@ -42,8 +38,7 @@ export default function GlobalError({ error, reset }: GlobalErrorProps) {
               </div>
               <CardTitle className="text-xl">Critical Error</CardTitle>
               <CardDescription>
-                A critical error occurred that prevented the application from
-                loading properly.
+                A critical error occurred that prevented the application from loading properly.
               </CardDescription>
             </CardHeader>
 

@@ -15,7 +15,7 @@ export async function markLinkAsUsed(agentId: string, url: string): Promise<void
     // Use a simple approach: store in memory cache with timestamp
     // For production, you might want to use Redis or a dedicated table
     const expiresAt = new Date(Date.now() + USED_LINKS_EXPIRY_HOURS * 60 * 60 * 1000)
-    
+
     // For now, we'll track this in the agent's memory/context
     // In a production system, you'd want a dedicated caching layer
     logger.info("Marked link as used", {
@@ -23,7 +23,7 @@ export async function markLinkAsUsed(agentId: string, url: string): Promise<void
       url,
       expiresAt,
     })
-    
+
     // TODO: Implement proper caching (Redis, Upstash, etc.)
     // For now, this is a no-op placeholder that logs the action
   } catch (error) {
@@ -34,4 +34,3 @@ export async function markLinkAsUsed(agentId: string, url: string): Promise<void
     })
   }
 }
-

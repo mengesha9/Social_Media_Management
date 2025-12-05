@@ -1,11 +1,14 @@
 "use server"
 
-import { db, charactersTable, eq, agentsTable, InferSelectModel } from "@squib/db"
-import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { getToneAnalytics } from "@/fetches/agent/getToneAnalytics"
+import { getUserInfo } from "@/fetches/user/getUserInfo"
+import { agentsTable, charactersTable, db, eq, InferSelectModel } from "@squib/db"
 import logger from "@squib/logger"
 
-export async function applyToneRecommendations(agentId: string, timeframe: "week" | "month" = "month") {
+export async function applyToneRecommendations(
+  agentId: string,
+  timeframe: "week" | "month" = "month",
+) {
   try {
     // Verify user owns this agent
     const { data: user, error: userError } = await getUserInfo({ withAgents: true })
@@ -13,7 +16,9 @@ export async function applyToneRecommendations(agentId: string, timeframe: "week
       return { data: null, error: "Unauthorized" }
     }
 
-    const agent = user.agents.find((agent: InferSelectModel<typeof agentsTable>) => agent.id === agentId)
+    const agent = user.agents.find(
+      (agent: InferSelectModel<typeof agentsTable>) => agent.id === agentId,
+    )
     if (!agent) {
       return { data: null, error: "Agent not found" }
     }
@@ -27,19 +32,18 @@ export async function applyToneRecommendations(agentId: string, timeframe: "week
     // Update character's tone weights with recommended weights
     await db
       .update(charactersTable)
-      .set({ 
-        toneWeights: analytics.recommendedWeights
+      .set({
+        toneWeights: analytics.recommendedWeights,
       })
       .where(eq(charactersTable.agentId, agentId))
 
     return { data: true, error: null }
   } catch (error) {
-    logger.error("Error applying tone recommendations", { 
+    logger.error("Error applying tone recommendations", {
       error: error instanceof Error ? error.message : String(error),
       agentId,
-      timeframe
+      timeframe,
     })
     return { data: null, error: "Failed to apply recommendations" }
   }
 }
-

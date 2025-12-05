@@ -1,26 +1,26 @@
 "use client"
-import React, { useEffect, useState } from "react"
-import { useAgentAnalytics } from "../../analytics-provider"
-import { useForm } from "react-hook-form"
-import { getVoiceSchemaForPlatform } from "@/schemas/onboarding/research-schemas"
-import { zodResolver } from "@hookform/resolvers/zod"
-import { z } from "zod"
+import ArrayInput from "@/components/ui/array-input"
+import { Button } from "@/components/ui/button"
 import {
   Form,
+  FormControl,
   FormField,
   FormItem,
   FormLabel,
-  FormControl,
   FormMessage,
 } from "@/components/ui/form"
-import { Button } from "@/components/ui/button"
-import updateVoiceAndTone from "@/mutations/agent/settings/updateVoiceAndTone"
-import { toast } from "@/utils/toast"
-import TextareaWithLimit from "@/components/ui/textarea-with-limit"
 import { Slider } from "@/components/ui/slider"
-import ArrayInput from "@/components/ui/array-input"
+import TextareaWithLimit from "@/components/ui/textarea-with-limit"
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
+import updateVoiceAndTone from "@/mutations/agent/settings/updateVoiceAndTone"
+import { getVoiceSchemaForPlatform } from "@/schemas/onboarding/research-schemas"
+import { toast } from "@/utils/toast"
+import { zodResolver } from "@hookform/resolvers/zod"
 import { InferSelectModel, onboardingTable } from "@squib/db"
-import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from "@/components/ui/tooltip"
+import { useEffect, useState } from "react"
+import { useForm } from "react-hook-form"
+import { z } from "zod"
+import { useAgentAnalytics } from "../../analytics-provider"
 
 type OnboardingData = InferSelectModel<typeof onboardingTable>
 
@@ -111,7 +111,7 @@ export const VoiceAndToneSettings = () => {
   }, [onboardingData, form])
 
   const onSubmit = async (values: z.infer<typeof schema>) => {
-    const { error} = await updateVoiceAndTone(values, agentData.id)
+    const { error } = await updateVoiceAndTone(values, agentData.id)
     if (error) {
       toast({
         title: "Error",
@@ -145,7 +145,8 @@ export const VoiceAndToneSettings = () => {
           render={({ field }) => (
             <FormItem>
               <FormLabel className="flex items-start sm:min-h-[2rem] md:min-h-[2rem]">
-                Do{isPersonal ? " you " : "es your company "} have any phrases or mottos your agent should use?
+                Do{isPersonal ? " you " : "es your company "} have any phrases or mottos your agent
+                should use?
               </FormLabel>
               <FormControl>
                 <ArrayInput
@@ -208,7 +209,11 @@ export const VoiceAndToneSettings = () => {
                         max={100}
                         step={5}
                         previewValues
+<<<<<<< HEAD
                         value={[field.value ?? 50]}
+=======
+                        value={[field.value ?? 0]}
+>>>>>>> origin/preview-deployment
                         onValueChange={(value) => field.onChange(value[0])}
                         className="py-2"
                       />
@@ -227,7 +232,9 @@ export const VoiceAndToneSettings = () => {
                 <FormItem>
                   <FormLabel className="flex items-center justify-between gap-2">
                     <span className="text-xs">{isLinkedIn ? "Fact-based" : "Factual"}</span>
-                    <span className="text-xs">{isLinkedIn ? "Highly creative" : "Imaginative"}</span>
+                    <span className="text-xs">
+                      {isLinkedIn ? "Highly creative" : "Imaginative"}
+                    </span>
                   </FormLabel>
                   <FormControl>
                     <Slider
@@ -253,7 +260,9 @@ export const VoiceAndToneSettings = () => {
                 <FormItem>
                   <FormLabel className="flex items-center justify-between gap-2">
                     <span className="text-xs">{isLinkedIn ? "Realistic" : "Pessimistic"}</span>
-                    <span className="text-xs">{isLinkedIn ? "Highly optimistic" : "Optimistic"}</span>
+                    <span className="text-xs">
+                      {isLinkedIn ? "Highly optimistic" : "Optimistic"}
+                    </span>
                   </FormLabel>
                   <FormControl>
                     <Slider
@@ -279,7 +288,9 @@ export const VoiceAndToneSettings = () => {
                 <FormItem>
                   <FormLabel className="flex items-center justify-between gap-2">
                     <span className="text-xs">{isLinkedIn ? "Objective" : "Direct"}</span>
-                    <span className="text-xs">{isLinkedIn ? "Highly empathetic" : "Empathetic"}</span>
+                    <span className="text-xs">
+                      {isLinkedIn ? "Highly empathetic" : "Empathetic"}
+                    </span>
                   </FormLabel>
                   <FormControl>
                     <Slider
@@ -389,7 +400,9 @@ export const VoiceAndToneSettings = () => {
                 <FormItem>
                   <FormLabel className="flex items-center justify-between gap-2">
                     <span className="text-xs">{isLinkedIn ? "Simple" : "Simple language"}</span>
-                    <span className="text-xs">{isLinkedIn ? "Highly technical" : "Complex vocabulary"}</span>
+                    <span className="text-xs">
+                      {isLinkedIn ? "Highly technical" : "Complex vocabulary"}
+                    </span>
                   </FormLabel>
                   <FormControl>
                     <Slider
@@ -424,7 +437,11 @@ export const VoiceAndToneSettings = () => {
                         max={100}
                         step={5}
                         previewValues
+<<<<<<< HEAD
                         value={[field.value ?? 50]}
+=======
+                        value={[field.value ?? 0]}
+>>>>>>> origin/preview-deployment
                         onValueChange={(value) => field.onChange(value[0])}
                         className="py-2"
                       />
@@ -514,8 +531,8 @@ export const VoiceAndToneSettings = () => {
                                 in your professional communications.
                               </p>
                               <p className="text-xs">
-                                Examples: "Authoritative but approachable", "Warm and
-                                encouraging", or "Professional yet personable".
+                                Examples: "Authoritative but approachable", "Warm and encouraging",
+                                or "Professional yet personable".
                               </p>
                             </div>
                           </TooltipContent>
@@ -556,9 +573,7 @@ export const VoiceAndToneSettings = () => {
                             className="bg-background/95 border-border text-muted-foreground max-w-xs backdrop-blur-sm"
                           >
                             <div className="space-y-2">
-                              <p>
-                                Define the types of content your agent should create and share.
-                              </p>
+                              <p>Define the types of content your agent should create and share.</p>
                               <p className="text-xs">
                                 Examples: "Educational tutorials", "Industry insights",
                                 "Behind-the-scenes content", or "Product updates".
@@ -610,8 +625,8 @@ export const VoiceAndToneSettings = () => {
                             preferences for your agent.
                           </p>
                           <p className="text-xs">
-                            Examples: "Always mentions coffee", "Uses sports analogies", or
-                            "Prefers data-driven arguments".
+                            Examples: "Always mentions coffee", "Uses sports analogies", or "Prefers
+                            data-driven arguments".
                           </p>
                         </div>
                       </TooltipContent>

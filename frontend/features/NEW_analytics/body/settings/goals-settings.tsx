@@ -1,28 +1,28 @@
 "use client"
-import React, { useEffect, useState } from "react"
-import { useAgentAnalytics } from "../../analytics-provider"
-import { useForm } from "react-hook-form"
-import { researchGoalsSchema } from "@/schemas/onboarding/research-schemas"
-import { zodResolver } from "@hookform/resolvers/zod"
-import { z } from "zod"
+import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
 import {
   Form,
+  FormControl,
   FormField,
   FormItem,
   FormLabel,
-  FormControl,
   FormMessage,
 } from "@/components/ui/form"
-import { Button } from "@/components/ui/button"
-import updateGoals from "@/mutations/agent/settings/updateGoals"
-import { toast } from "@/utils/toast"
 import TextareaWithLimit from "@/components/ui/textarea-with-limit"
-import { Checkbox } from "@/components/ui/checkbox"
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
+import updateGoals from "@/mutations/agent/settings/updateGoals"
+import { researchGoalsSchema } from "@/schemas/onboarding/research-schemas"
 import researchGoalsCheckboxItems from "@/types/onboarding-goal-object"
-import { InferSelectModel, onboardingTable } from "@squib/db"
-import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from "@/components/ui/tooltip"
+import { toast } from "@/utils/toast"
 import { LightBulbIcon } from "@heroicons/react/24/outline"
+import { zodResolver } from "@hookform/resolvers/zod"
+import { InferSelectModel, onboardingTable } from "@squib/db"
 import { ChartBarIcon, ChartLineIcon, ShoppingBagIcon } from "lucide-react"
+import { useEffect, useState } from "react"
+import { useForm } from "react-hook-form"
+import { z } from "zod"
+import { useAgentAnalytics } from "../../analytics-provider"
 
 type OnboardingData = InferSelectModel<typeof onboardingTable>
 
@@ -149,8 +149,8 @@ export const GoalsSettings = () => {
                             checked={field.value?.includes(item.value)}
                             onCheckedChange={(checked) => {
                               const newValues = checked
-                                ? [...(field.value || []), item.value]
-                                : field.value?.filter((value) => value !== item.value) || []
+                                ? [...(field.value ?? []), item.value]
+                                : field.value?.filter((value) => value !== item.value) ?? []
                               field.onChange(newValues)
                             }}
                           />
@@ -203,8 +203,8 @@ export const GoalsSettings = () => {
                             Describe who you want to reach and engage with through your content.
                           </p>
                           <p className="text-xs">
-                            Be specific about demographics, interests, or professional roles.
-                            This helps your agent tailor its communication style and topics.
+                            Be specific about demographics, interests, or professional roles. This
+                            helps your agent tailor its communication style and topics.
                           </p>
                         </div>
                       </TooltipContent>
@@ -234,8 +234,7 @@ export const GoalsSettings = () => {
               <FormItem>
                 <FormLabel className="flex items-center gap-2">
                   <ChartLineIcon className="size-3" />
-                  What is the target funnel you are looking to drive users to through your
-                  socials?
+                  What is the target funnel you are looking to drive users to through your socials?
                 </FormLabel>
                 <FormControl>
                   <TextareaWithLimit
@@ -432,12 +431,12 @@ export const GoalsSettings = () => {
                       >
                         <div className="space-y-2">
                           <p>
-                            Share measurable objectives or outcomes you want to achieve with
-                            your agent.
+                            Share measurable objectives or outcomes you want to achieve with your
+                            agent.
                           </p>
                           <p className="text-xs">
-                            Examples: "Increase engagement by 20%", "Generate 10 leads per
-                            month", or "Build thought leadership in AI".
+                            Examples: "Increase engagement by 20%", "Generate 10 leads per month",
+                            or "Build thought leadership in AI".
                           </p>
                         </div>
                       </TooltipContent>

@@ -1,19 +1,16 @@
-import { NextRequest, NextResponse } from "next/server"
-import { createAdminClient } from "@/lib/supabase/admin"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
+import { createAdminClient } from "@/lib/supabase/admin"
 import { db, userMediaTable } from "@squib/db"
-import { nanoid } from "nanoid"
 import logger from "@squib/logger"
+import { nanoid } from "nanoid"
+import { NextRequest, NextResponse } from "next/server"
 
 export async function POST(request: NextRequest) {
   try {
     // Get user info
     const { data: user, error: userError } = await getUserInfo()
     if (userError || !user) {
-      return NextResponse.json(
-        { error: "User not found" },
-        { status: 401 }
-      )
+      return NextResponse.json({ error: "User not found" }, { status: 401 })
     }
 
     // Parse the request body
@@ -21,10 +18,7 @@ export async function POST(request: NextRequest) {
     const files = formData.getAll("files") as File[]
 
     if (files.length === 0) {
-      return NextResponse.json(
-        { error: "No files provided" },
-        { status: 400 }
-      )
+      return NextResponse.json({ error: "No files provided" }, { status: 400 })
     }
 
     // Create Supabase admin client
@@ -32,18 +26,21 @@ export async function POST(request: NextRequest) {
     if (adminError || !supabase) {
       return NextResponse.json(
         { error: adminError || "Failed to create admin client" },
-        { status: 500 }
+        { status: 500 },
       )
     }
 
     // Validate file types - reject GIFs
     const allowedTypes = ["image/png", "image/jpeg", "image/webp", "video/mp4"]
-    const invalidFiles = files.filter(file => !allowedTypes.includes(file.type))
-    
+    const invalidFiles = files.filter((file) => !allowedTypes.includes(file.type))
+
     if (invalidFiles.length > 0) {
       return NextResponse.json(
-        { error: "Invalid file type. GIF files are no longer supported. Please use PNG, JPEG, WebP or MP4." },
-        { status: 400 }
+        {
+          error:
+            "Invalid file type. GIF files are no longer supported. Please use PNG, JPEG, WebP or MP4.",
+        },
+        { status: 400 },
       )
     }
 
@@ -51,7 +48,7 @@ export async function POST(request: NextRequest) {
 
     for (const file of files) {
       // Generate unique filename
-      const fileExt = file.name.split('.').pop()
+      const fileExt = file.name.split(".").pop()
       const uniqueFileName = `${user.id}/${nanoid()}.${fileExt}`
 
       // Convert file to buffer
@@ -63,20 +60,20 @@ export async function POST(request: NextRequest) {
         .from("user-media")
         .upload(uniqueFileName, buffer, {
           contentType: file.type,
-          upsert: false
+          upsert: false,
         })
 
       if (uploadError) {
-        logger.error("Failed to upload file to Supabase storage", { 
-          endpoint: "/api/user-media/upload", 
+        logger.error("Failed to upload file to Supabase storage", {
+          endpoint: "/api/user-media/upload",
           method: "POST",
           userId: user.id,
           userEmail: user.email,
-          fileName: file.name, 
+          fileName: file.name,
           fileSize: file.size,
           fileType: file.type,
           error: uploadError.message,
-          timestamp: new Date().toISOString()
+          timestamp: new Date().toISOString(),
         })
         continue
       }
@@ -90,7 +87,7 @@ export async function POST(request: NextRequest) {
           path: uniqueFileName,
           size: file.size,
           mimeType: file.type,
-          bucketId: "user-media"
+          bucketId: "user-media",
         })
         .returning()
 
@@ -102,7 +99,7 @@ export async function POST(request: NextRequest) {
       uploadedFiles.push({
         ...insertedFile,
         signedUrl: signedUrlData?.signedUrl,
-        path: insertedFile.path
+        path: insertedFile.path,
       })
     }
 
@@ -110,29 +107,26 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     const { data: userData } = await getUserInfo().catch(() => ({ data: null }))
     const formData = await request.formData().catch(() => null)
-    const files = formData ? formData.getAll("files") as File[] : []
-    
-    logger.error("Failed to upload user media files", { 
-      endpoint: "/api/user-media/upload", 
+    const files = formData ? (formData.getAll("files") as File[]) : []
+
+    logger.error("Failed to upload user media files", {
+      endpoint: "/api/user-media/upload",
       method: "POST",
       userId: userData?.id || "unknown",
       userEmail: userData?.email || "unknown",
       fileCount: files?.length || 0,
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
     })
-    return NextResponse.json(
-      { error: "Failed to upload media files" },
-      { status: 500 }
-    )
+    return NextResponse.json({ error: "Failed to upload media files" }, { status: 500 })
   }
 }
 
 export const config = {
   api: {
     bodyParser: {
-      sizeLimit: '10mb',
+      sizeLimit: "10mb",
     },
   },
 }

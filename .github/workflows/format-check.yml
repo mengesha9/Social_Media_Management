@@ -1,0 +1,71 @@
+name: Format Check
+
+on:
+  pull_request:
+    branches:
+      - main
+      - preview-deployment
+
+permissions:
+  contents: read
+  pull-requests: write
+  checks: write
+
+jobs:
+  format-check:
+    name: Check Prettier Formatting
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.11.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Get changed files
+        id: changed-files
+        run: |
+          # Get the list of changed files in this PR
+          git fetch origin ${{ github.base_ref }}
+          CHANGED_FILES=$(git diff --name-only --diff-filter=ACMR origin/${{ github.base_ref }}...HEAD | tr '\n' ' ')
+          echo "files=$CHANGED_FILES" >> $GITHUB_OUTPUT
+          echo "Changed files: $CHANGED_FILES"
+
+      - name: Check formatting on changed files
+        if: steps.changed-files.outputs.files != ''
+        run: |
+          FILES="${{ steps.changed-files.outputs.files }}"
+          if [ -z "$FILES" ]; then
+            echo "No files to check"
+            exit 0
+          fi
+
+          echo "Checking formatting for: $FILES"
+
+          # Run prettier check on the changed files
+          if ! pnpm exec prettier --check $FILES; then
+            echo "❌ Formatting check failed!"
+            echo ""
+            echo "Some files are not formatted correctly."
+            echo "Please run 'pnpm format-staged' before committing to fix formatting issues."
+            echo ""
+            echo "Or you can format all changed files with:"
+            echo "  pnpm format"
+            exit 1
+          fi
+
+          echo "✅ All changed files are properly formatted!"

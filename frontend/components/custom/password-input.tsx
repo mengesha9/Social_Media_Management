@@ -1,7 +1,7 @@
 "use client"
 
-import * as React from "react"
 import { EyeIcon, EyeOffIcon } from "lucide-react"
+import * as React from "react"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -12,8 +12,7 @@ const PasswordInput = React.forwardRef<
   React.InputHTMLAttributes<HTMLInputElement> & { withBackground?: boolean }
 >(({ className, ...props }, ref) => {
   const [showPassword, setShowPassword] = React.useState(false)
-  const disabled =
-    props.value === "" || props.value === undefined || props.disabled
+  const disabled = props.value === "" || props.value === undefined || props.disabled
 
   return (
     <div className="relative">
@@ -28,7 +27,7 @@ const PasswordInput = React.forwardRef<
         type="button"
         variant="ghost"
         size="sm"
-        className="absolute top-0 right-0 h-full px-3 py-2 hover:bg-transparent text-muted-foreground hover:text-foreground dark:text-muted-foreground dark:hover:text-foreground"
+        className="text-muted-foreground hover:text-foreground dark:text-muted-foreground dark:hover:text-foreground absolute top-0 right-0 h-full px-3 py-2 hover:bg-transparent"
         onClick={() => setShowPassword((prev) => !prev)}
         disabled={disabled}
       >
@@ -37,9 +36,7 @@ const PasswordInput = React.forwardRef<
         ) : (
           <EyeOffIcon className="h-4 w-4 text-current" aria-hidden="true" />
         )}
-        <span className="sr-only">
-          {showPassword ? "Hide password" : "Show password"}
-        </span>
+        <span className="sr-only">{showPassword ? "Hide password" : "Show password"}</span>
       </Button>
 
       {/* hides browsers password toggles */}

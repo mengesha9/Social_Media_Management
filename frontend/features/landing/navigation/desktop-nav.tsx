@@ -1,11 +1,11 @@
 "use client"
 
-import Link from "next/link"
-import React, { useEffect, useState, memo } from "react"
-import HeaderButton from "../ui/header-button"
 import SquibIcon from "@/components/interface/squib-icon"
 import { createClient } from "@/lib/supabase/client"
 import { User } from "@supabase/supabase-js"
+import Link from "next/link"
+import { memo, useEffect, useState } from "react"
+import HeaderButton from "../ui/header-button"
 
 const DesktopNav = memo(function DesktopNav() {
   const [user, setUser] = useState<User | null>(null)

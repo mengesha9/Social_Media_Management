@@ -1,5 +1,8 @@
-import { router, publicProcedure } from "@squib/trpc";
-import { actionsRouter } from "./routers/actions";
+import { publicProcedure, router } from "@squib/trpc"
+import { actionsRouter } from "./routers/actions-router"
+import { adminRouter } from "./routers/admin-router"
+import { deltaRouter } from "./routers/delta-router"
+import { sigmaRouter } from "./routers/sigma-router"
 
 /**
  * Main tRPC router
@@ -15,15 +18,18 @@ export const appRouter = router({
           email: ctx.email,
           isAdmin: ctx.isAdmin,
         },
-      };
+      }
     }
 
     return {
       success: true,
       user: null,
-    };
+    }
   }),
   actions: actionsRouter,
-});
+  admin: adminRouter,
+  sigma: sigmaRouter,
+  delta: deltaRouter,
+})
 
-export type AppRouter = typeof appRouter;
+export type AppRouter = typeof appRouter

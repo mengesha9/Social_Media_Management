@@ -9,15 +9,19 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { useAgentAnalytics } from "@/features/NEW_analytics/analytics-provider"
-import { AGENT_ACTION_APPROVE_URL } from "@/constants/api"
 import { fetchWithAuthClient } from "@/lib/fetches/fetchWithAuthClient"
+import { trpc } from "@/lib/trpc/react"
+import updateRedditAgentBehavior from "@/mutations/agent/settings/updateRedditAgentBehavior"
 import { toast } from "@/utils/toast"
 import { actionsTable, InferSelectModel } from "@squib/db"
 import { AlertCircle, RefreshCw, X } from "lucide-react"
 import { useState } from "react"
-import updateRedditAgentBehavior from "@/mutations/agent/settings/updateRedditAgentBehavior"
 
-export function FeedItemRedditFailed({ action }: { action: InferSelectModel<typeof actionsTable> }) {
+export function FeedItemRedditFailed({
+  action,
+}: {
+  action: InferSelectModel<typeof actionsTable>
+}) {
   const { setActions, agentData, setAgentData } = useAgentAnalytics()
   const actionData = action.data as any
   const errorCode = actionData?.errorCode
@@ -25,8 +29,8 @@ export function FeedItemRedditFailed({ action }: { action: InferSelectModel<type
   const availableFlairs = actionData?.availableFlairs || []
   const suggestedLinks = actionData?.suggestedLinks || []
   const subreddit = actionData?.subreddit
-  
-  console.log('[FeedItemRedditFailed] Action data:', {
+
+  console.log("[FeedItemRedditFailed] Action data:", {
     errorCode,
     errorMessage,
     availableFlairs,
@@ -34,7 +38,9 @@ export function FeedItemRedditFailed({ action }: { action: InferSelectModel<type
     subreddit,
     fullActionData: actionData,
   })
-  
+
+  const approveMutation = trpc.actions.approve.useMutation()
+
   const [isRetrying, setIsRetrying] = useState(false)
   const [isRemoving, setIsRemoving] = useState(false)
   const [selectedFlairId, setSelectedFlairId] = useState<string>("")
@@ -49,7 +55,7 @@ export function FeedItemRedditFailed({ action }: { action: InferSelectModel<type
   const handleDismiss = async () => {
     // Simply remove the failed action from the UI
     setActions((prev) => prev.filter((a) => a.id !== action.id))
-    
+
     toast({
       title: "Action Dismissed",
       description: "The failed action has been removed.",
@@ -96,7 +102,7 @@ export function FeedItemRedditFailed({ action }: { action: InferSelectModel<type
         }
 
         const retryData = await retryRes.json()
-        
+
         // Update UI with new action data (includes generated title and proper post type)
         // Convert date strings to Date objects
         const updatedAction = {
@@ -105,12 +111,8 @@ export function FeedItemRedditFailed({ action }: { action: InferSelectModel<type
           updatedAt: new Date(retryData.action.updatedAt),
           postAt: retryData.action.postAt ? new Date(retryData.action.postAt) : null,
         }
-        
-        setActions((prev) =>
-          prev.map((a) =>
-            a.id === action.id ? updatedAction : a
-          )
-        )
+
+        setActions((prev) => prev.map((a) => (a.id === action.id ? updatedAction : a)))
 
         toast({
           title: "Post Updated",
@@ -135,25 +137,17 @@ export function FeedItemRedditFailed({ action }: { action: InferSelectModel<type
       // Update the action to pending with new data
       setActions((prev) =>
         prev.map((a) =>
-          a.id === action.id
-            ? { ...a, status: "pending" as const, data: updatedData }
-            : a
-        )
+          a.id === action.id ? { ...a, status: "pending" as const, data: updatedData } : a,
+        ),
       )
 
       // Then approve it (which will retry posting)
-      const res = await fetchWithAuthClient(AGENT_ACTION_APPROVE_URL(action.id), {
-        method: "POST",
-        body: JSON.stringify({
-          flairId: selectedFlairId || undefined,
-          flairText: selectedFlairText || undefined,
-        }),
+      await approveMutation.mutateAsync({
+        id: action.id,
+        time: "instant",
+        flairId: selectedFlairId || undefined,
+        flairText: selectedFlairText || undefined,
       })
-
-      if (!res.ok) {
-        const errorText = await res.text()
-        throw new Error(errorText || "Failed to retry action")
-      }
 
       toast({
         title: "Retrying",
@@ -163,8 +157,8 @@ export function FeedItemRedditFailed({ action }: { action: InferSelectModel<type
       // Revert on error
       setActions((prev) =>
         prev.map((a) =>
-          a.id === action.id ? { ...a, status: "failed" as const, data: actionData } : a
-        )
+          a.id === action.id ? { ...a, status: "failed" as const, data: actionData } : a,
+        ),
       )
 
       toast({
@@ -195,10 +189,10 @@ export function FeedItemRedditFailed({ action }: { action: InferSelectModel<type
       if (!settingsRow) {
         throw new Error("Agent settings not found")
       }
-      
+
       const agentSettings = settingsRow.settings as any
       const currentSubreddits = agentSettings?.targetSubreddits || []
-      
+
       if (currentSubreddits.length === 0) {
         toast({
           title: "No Target Subreddits",
@@ -207,10 +201,10 @@ export function FeedItemRedditFailed({ action }: { action: InferSelectModel<type
         })
         return
       }
-      
+
       // Remove the problematic subreddit (case-insensitive)
       const updatedSubreddits = currentSubreddits.filter(
-        (sub: string) => sub.toLowerCase() !== subreddit.toLowerCase()
+        (sub: string) => sub.toLowerCase() !== subreddit.toLowerCase(),
       )
 
       if (updatedSubreddits.length === currentSubreddits.length) {
@@ -226,7 +220,8 @@ export function FeedItemRedditFailed({ action }: { action: InferSelectModel<type
       if (updatedSubreddits.length === 0) {
         toast({
           title: "Warning",
-          description: "Removing this subreddit will leave you with no target subreddits. Your agent won't be able to post until you add more subreddits in settings.",
+          description:
+            "Removing this subreddit will leave you with no target subreddits. Your agent won't be able to post until you add more subreddits in settings.",
           variant: "default",
         })
       }
@@ -243,7 +238,7 @@ export function FeedItemRedditFailed({ action }: { action: InferSelectModel<type
       // Update local agentData state to reflect the change
       setAgentData((prev) => {
         if (!prev.settings) return prev
-        
+
         return {
           ...prev,
           settings: {
@@ -260,14 +255,18 @@ export function FeedItemRedditFailed({ action }: { action: InferSelectModel<type
       setActions((prev) =>
         prev.map((a) =>
           a.id === action.id
-            ? { ...a, status: "rejected" as const, rejectionReason: `Removed r/${subreddit} from target subreddits` }
-            : a
-        )
+            ? {
+                ...a,
+                status: "rejected" as const,
+                rejectionReason: `Removed r/${subreddit} from target subreddits`,
+              }
+            : a,
+        ),
       )
 
       toast({
         title: "Subreddit Removed",
-        description: `r/${subreddit} has been removed from your target subreddits. ${updatedSubreddits.length > 0 ? `You now have ${updatedSubreddits.length} target subreddit${updatedSubreddits.length === 1 ? '' : 's'}.` : 'You have no target subreddits left.'}`,
+        description: `r/${subreddit} has been removed from your target subreddits. ${updatedSubreddits.length > 0 ? `You now have ${updatedSubreddits.length} target subreddit${updatedSubreddits.length === 1 ? "" : "s"}.` : "You have no target subreddits left."}`,
       })
     } catch (error) {
       toast({
@@ -281,18 +280,18 @@ export function FeedItemRedditFailed({ action }: { action: InferSelectModel<type
   }
 
   return (
-    <div className="border-destructive/30 bg-destructive/10 rounded-md border p-4 space-y-3">
+    <div className="border-destructive/30 bg-destructive/10 space-y-3 rounded-md border p-4">
       <div className="flex items-start gap-2">
-        <AlertCircle className="text-destructive h-4 w-4 mt-0.5 flex-shrink-0" />
+        <AlertCircle className="text-destructive mt-0.5 h-4 w-4 flex-shrink-0" />
         <div className="flex-grow">
-          <p className="text-destructive text-xs font-medium mb-1">Post Failed</p>
+          <p className="text-destructive mb-1 text-xs font-medium">Post Failed</p>
           <p className="text-destructive/80 text-xs">{errorMessage}</p>
         </div>
         <Button
           variant="ghost"
           size="sm"
           onClick={handleDismiss}
-          className="h-6 w-6 p-0 hover:bg-destructive/20 -mt-1"
+          className="hover:bg-destructive/20 -mt-1 h-6 w-6 p-0"
           title="Dismiss this action"
         >
           <X className="h-3.5 w-3.5" />
@@ -302,15 +301,13 @@ export function FeedItemRedditFailed({ action }: { action: InferSelectModel<type
       {/* Flair Selector */}
       {needsFlair && availableFlairs.length > 0 && (
         <div className="space-y-2">
-          <Label htmlFor="flair-select" className="text-xs text-foreground">
+          <Label htmlFor="flair-select" className="text-foreground text-xs">
             Select Post Flair
           </Label>
           <Select
             value={selectedFlairId || selectedFlairText}
             onValueChange={(value) => {
-              const flair = availableFlairs.find(
-                (f: any) => f.id === value || f.text === value
-              )
+              const flair = availableFlairs.find((f: any) => f.id === value || f.text === value)
               if (flair) {
                 setSelectedFlairId(flair.id || "")
                 setSelectedFlairText(flair.text || "")
@@ -337,13 +334,14 @@ export function FeedItemRedditFailed({ action }: { action: InferSelectModel<type
           {/* Suggested Links */}
           {suggestedLinks.length > 0 && (
             <div className="space-y-2">
-              <Label className="text-xs text-foreground font-medium">
+              <Label className="text-foreground text-xs font-medium">
                 Recommended Articles (based on your industry & expertise)
               </Label>
-              <p className="text-xs text-muted-foreground">
-                Select an article to post. The title will be automatically generated to match the article.
+              <p className="text-muted-foreground text-xs">
+                Select an article to post. The title will be automatically generated to match the
+                article.
               </p>
-              <div className="space-y-2 max-h-60 overflow-y-auto">
+              <div className="max-h-60 space-y-2 overflow-y-auto">
                 {suggestedLinks.map((link: any, index: number) => (
                   <button
                     key={index}
@@ -351,40 +349,41 @@ export function FeedItemRedditFailed({ action }: { action: InferSelectModel<type
                       setUrl(link.url)
                       setSelectedSuggestedLink(link.url)
                     }}
-                    className={`w-full text-left p-3 rounded-md border transition-colors ${
+                    className={`w-full rounded-md border p-3 text-left transition-colors ${
                       selectedSuggestedLink === link.url
-                        ? "border-primary bg-primary/10 ring-2 ring-primary/20"
+                        ? "border-primary bg-primary/10 ring-primary/20 ring-2"
                         : "border-border hover:border-primary/50 bg-background hover:bg-muted/50"
                     }`}
                   >
                     <div className="flex items-start gap-2">
-                      <div className="flex-1 min-w-0">
-                        <p className="text-xs font-medium line-clamp-2 mb-1.5 leading-relaxed">
+                      <div className="min-w-0 flex-1">
+                        <p className="mb-1.5 line-clamp-2 text-xs leading-relaxed font-medium">
                           {link.title}
                         </p>
                         {link.summary && (
-                          <p className="text-xs text-muted-foreground line-clamp-2 mb-1.5 leading-relaxed">
+                          <p className="text-muted-foreground mb-1.5 line-clamp-2 text-xs leading-relaxed">
                             {link.summary}
                           </p>
                         )}
-                        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                        <div className="text-muted-foreground flex items-center gap-2 text-xs">
                           <span className="truncate font-medium">{link.domain}</span>
-                          {link.publishedAt && (() => {
-                            try {
-                              const date = new Date(link.publishedAt)
-                              if (!isNaN(date.getTime())) {
-                                return (
-                                  <>
-                                    <span>•</span>
-                                    <span>{date.toLocaleDateString()}</span>
-                                  </>
-                                )
+                          {link.publishedAt &&
+                            (() => {
+                              try {
+                                const date = new Date(link.publishedAt)
+                                if (!isNaN(date.getTime())) {
+                                  return (
+                                    <>
+                                      <span>•</span>
+                                      <span>{date.toLocaleDateString()}</span>
+                                    </>
+                                  )
+                                }
+                              } catch {
+                                // Invalid date, skip rendering
                               }
-                            } catch {
-                              // Invalid date, skip rendering
-                            }
-                            return null
-                          })()}
+                              return null
+                            })()}
                         </div>
                       </div>
                     </div>
@@ -393,10 +392,10 @@ export function FeedItemRedditFailed({ action }: { action: InferSelectModel<type
               </div>
             </div>
           )}
-          
+
           {/* Manual URL Input */}
           <div className="space-y-2">
-            <Label htmlFor="url-input" className="text-xs text-foreground">
+            <Label htmlFor="url-input" className="text-foreground text-xs">
               {suggestedLinks.length > 0 ? "Or paste your own article link" : "Article URL"}
             </Label>
             <Input
@@ -415,7 +414,7 @@ export function FeedItemRedditFailed({ action }: { action: InferSelectModel<type
       )}
 
       {/* Action Buttons */}
-      <div className="flex justify-between items-center gap-2">
+      <div className="flex items-center justify-between gap-2">
         {/* Left side: Cancel or Remove Subreddit */}
         {cannotFetchFlairs && subreddit ? (
           <Button
@@ -425,16 +424,11 @@ export function FeedItemRedditFailed({ action }: { action: InferSelectModel<type
             onClick={handleRemoveSubreddit}
             loading={isRemoving}
           >
-            <X className="h-3 w-3 mr-1" />
+            <X className="mr-1 h-3 w-3" />
             Remove r/{subreddit}
           </Button>
         ) : (
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={handleDismiss}
-            className="hover:bg-muted"
-          >
+          <Button variant="ghost" size="sm" onClick={handleDismiss} className="hover:bg-muted">
             Cancel
           </Button>
         )}
@@ -448,11 +442,10 @@ export function FeedItemRedditFailed({ action }: { action: InferSelectModel<type
           loading={isRetrying}
           disabled={cannotFetchFlairs}
         >
-          <RefreshCw className="h-3 w-3 mr-1" />
+          <RefreshCw className="mr-1 h-3 w-3" />
           Retry Post
         </Button>
       </div>
     </div>
   )
 }
-

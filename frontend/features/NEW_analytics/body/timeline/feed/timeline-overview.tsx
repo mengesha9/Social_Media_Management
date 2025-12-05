@@ -1,7 +1,7 @@
 "use client"
-import { Button } from "@/components/ui/button"
-import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover"
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Skeleton } from "@/components/ui/skeleton"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { useAgentAnalytics } from "@/features/NEW_analytics/analytics-provider"
 import { updateUserPreferences } from "@/mutations/user/updateUserPreferences"
 import { toast } from "@/utils/toast"
@@ -14,7 +14,6 @@ import {
   SquareCheckIcon,
   WrenchIcon,
 } from "lucide-react"
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { useRef } from "react"
 
 const ActionOverview = () => {

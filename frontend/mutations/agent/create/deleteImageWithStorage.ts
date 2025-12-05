@@ -1,9 +1,8 @@
 "use server"
 
-import { eq, InferSelectModel, agentsTable } from "@squib/db"
-import { db, imageUploadsTable } from "@squib/db"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { deleteFileFromSupabase } from "@/lib/supabase/storage"
+import { agentsTable, db, eq, imageUploadsTable, InferSelectModel } from "@squib/db"
 
 export async function deleteImageWithStorage(fileId: string) {
   try {
@@ -30,7 +29,7 @@ export async function deleteImageWithStorage(fileId: string) {
     // Delete from storage first
     const { success: storageDeleteSuccess, error: storageError } = await deleteFileFromSupabase(
       imageToDelete.path,
-      "agent-create-files"
+      "agent-create-files",
     )
 
     if (!storageDeleteSuccess) {

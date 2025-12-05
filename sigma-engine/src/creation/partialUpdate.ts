@@ -1,20 +1,13 @@
-import {
-  InferSelectModel,
-  onboardingTable,
-  agentsTable,
-  db,
-  eq,
-  charactersTable,
-} from "@squib/db"
+import { agentsTable, charactersTable, db, eq, onboardingTable } from "@squib/db"
 import logger from "@squib/logger"
-import generateTopics from "./generateProperties/topic"
-import generateBio from "./generateProperties/bio"
-import generateLore from "./generateProperties/lore"
-import generateKnowledge from "./generateProperties/knowledge"
-import generateStyle from "./generateProperties/style"
-import generateAdjectives from "./generateProperties/adjectives"
-import generateSystem from "./generateProperties/system"
 import { CharacterFile, CharacterFileData } from "./client"
+import generateAdjectives from "./generateProperties/adjectives"
+import generateBio from "./generateProperties/bio"
+import generateKnowledge from "./generateProperties/knowledge"
+import generateLore from "./generateProperties/lore"
+import generateStyle from "./generateProperties/style"
+import generateSystem from "./generateProperties/system"
+import generateTopics from "./generateProperties/topic"
 
 /**
  * Partial Character Regeneration
@@ -39,11 +32,7 @@ import { CharacterFile, CharacterFileData } from "./client"
  * - twitterAccounts, linkedinRefs → FULL REGEN (requires scraping)
  */
 
-export type PartialUpdateFields =
-  | "basicInformation"
-  | "goals"
-  | "voiceAndTone"
-  | "knowledge"
+export type PartialUpdateFields = "basicInformation" | "goals" | "voiceAndTone" | "knowledge"
 
 export type PartialUpdateOptions = {
   onboardingId: string
@@ -91,10 +80,12 @@ function getAffectedProperties(changedFields: PartialUpdateFields[]): Set<keyof 
  * Only regenerates properties affected by the changed fields
  */
 export async function partiallyRegenerateCharacter(
-  options: PartialUpdateOptions
+  options: PartialUpdateOptions,
 ): Promise<{ success: boolean; error?: string }> {
   try {
-    logger.info(`[PartialRegen] Starting partial regeneration for onboarding: ${options.onboardingId}`)
+    logger.info(
+      `[PartialRegen] Starting partial regeneration for onboarding: ${options.onboardingId}`,
+    )
     logger.info(`[PartialRegen] Changed fields: ${options.changedFields.join(", ")}`)
 
     // 1. Fetch onboarding data
@@ -127,7 +118,9 @@ export async function partiallyRegenerateCharacter(
       return { success: false, error: "Character not found. Please run full regeneration first." }
     }
 
-    logger.info(`[PartialRegen] Found active character: ${existingCharacter.id} (agent is using this one)`)
+    logger.info(
+      `[PartialRegen] Found active character: ${existingCharacter.id} (agent is using this one)`,
+    )
 
     // 4. Determine which properties to regenerate
     const affectedProperties = getAffectedProperties(options.changedFields)
@@ -211,9 +204,10 @@ export async function partiallyRegenerateCharacter(
       })
       .where(eq(onboardingTable.id, options.onboardingId))
 
-    logger.info(`[PartialRegen] ✅ Partial regeneration completed successfully for agent: ${onboarding.agentId}`)
+    logger.info(
+      `[PartialRegen] ✅ Partial regeneration completed successfully for agent: ${onboarding.agentId}`,
+    )
     return { success: true }
-
   } catch (error) {
     logger.error(`[PartialRegen] ❌ Error during partial regeneration:`, error)
 
@@ -232,7 +226,7 @@ export async function partiallyRegenerateCharacter(
 
     return {
       success: false,
-      error: error instanceof Error ? error.message : "Unknown error during partial regeneration"
+      error: error instanceof Error ? error.message : "Unknown error during partial regeneration",
     }
   }
 }

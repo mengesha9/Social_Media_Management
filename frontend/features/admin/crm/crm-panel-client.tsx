@@ -1,17 +1,17 @@
 "use client"
 
-import React, { useState, useCallback } from "react"
-import type { CRMContact } from "@/types/crm"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Calendar, User, Link2, Users, LayoutDashboard, Linkedin } from "lucide-react"
+import { type UnifiedSearchResult } from "@/fetches/crm/getCRMContacts"
+import type { CRMContact } from "@/types/crm"
+import { UserInfo } from "@/types/user"
+import { Calendar, LayoutDashboard, Link2, User, Users } from "lucide-react"
+import React, { useCallback, useState } from "react"
+import LinkHistoryPanel from "./components/audit/link-history-panel"
 import ContactFilter from "./components/filters/contact-filter"
 import { IndividualPersonPage } from "./views/individual-profile/index"
-import UnifiedContactView from "./views/unified-contact-view"
-import LinkHistoryPanel from "./components/audit/link-history-panel"
-import { type UnifiedSearchResult } from "@/fetches/crm/getCRMContacts"
-import { UserInfo } from "@/types/user"
 import LinkedInAdminPage from "./views/linkedin/linkedin-admin-page"
+import UnifiedContactView from "./views/unified-contact-view"
 
 const LazyMeetingAssignmentsPanel = React.lazy(() =>
   import("./meeting-assignments/meeting-assignments-panel").then((m) => ({

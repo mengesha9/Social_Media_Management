@@ -1,29 +1,6 @@
 "use client"
 
-import React, { useState } from "react"
-import { toast } from "@/utils/toast"
-import { FileRejection, useDropzone } from "react-dropzone"
-import TextareaWithLimit from "@/components/ui/textarea-with-limit"
-import { Separator } from "@/components/ui/separator"
-import { Sparkles, ImagePlusIcon, XIcon, ChevronDownIcon, Info } from "lucide-react"
-import { Button } from "@/components/ui/button"
-import CreateOneOffSubmitDialog from "../create/create-one-off-submit-dialog"
-import { useForm } from "react-hook-form"
-import z from "zod"
-import { createOneOffPostSchema } from "@/schemas/create/upload-schema"
-import { zodResolver } from "@hookform/resolvers/zod"
-import {
-  Form,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormControl,
-  FormMessage,
-} from "@/components/ui/form"
-import { uploadImagesToSupabase } from "../create/create-one-off-utils"
-import { createPost } from "@/mutations/agent/create/createPost"
-import { useAgentAnalytics } from "../../analytics-provider"
-import { trackFeatureUsed } from "@/lib/posthog-events"
+import FilePreview from "@/components/custom/file-preview"
 import {
   Accordion,
   AccordionContent,
@@ -31,7 +8,29 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion"
 import { Alert, AlertDescription } from "@/components/ui/alert"
-import FilePreview from "@/components/custom/file-preview"
+import { Button } from "@/components/ui/button"
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form"
+import TextareaWithLimit from "@/components/ui/textarea-with-limit"
+import { trackFeatureUsed } from "@/lib/posthog-events"
+import { createPost } from "@/mutations/agent/create/createPost"
+import { createOneOffPostSchema } from "@/schemas/create/upload-schema"
+import { toast } from "@/utils/toast"
+import { zodResolver } from "@hookform/resolvers/zod"
+import { ChevronDownIcon, ImagePlusIcon, Info, Sparkles } from "lucide-react"
+import { useState } from "react"
+import { FileRejection, useDropzone } from "react-dropzone"
+import { useForm } from "react-hook-form"
+import z from "zod"
+import { useAgentAnalytics } from "../../analytics-provider"
+import CreateOneOffSubmitDialog from "../create/create-one-off-submit-dialog"
+import { uploadImagesToSupabase } from "../create/create-one-off-utils"
 
 // Image upload constants
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024 // 5MB
@@ -354,9 +353,9 @@ export default function CalendarAICreatePost() {
                               </div>
                             </div>
 
-                            {field.value && field.value.length > 0 && (
+                            {(field.value?.length ?? 0) > 0 && (
                               <div className="grid grid-cols-2 gap-2">
-                                {field.value.map((image, idx) => {
+                                {field.value?.map((image, idx) => {
                                   const url =
                                     image instanceof File
                                       ? URL.createObjectURL(image)

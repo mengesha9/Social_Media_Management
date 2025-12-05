@@ -1,9 +1,8 @@
 import "server-only"
 // Gets complete info of user
 
-import { db, usersTable, eq, userPreferences, InferSelectModel, onboardingTable, agentsTable, credentialsTable, charactersTable } from "@squib/db"
 import { createClient } from "@/lib/supabase/server"
-import { BaseUserInfo } from "@/types/user"
+import { credentialsTable, db, eq, InferSelectModel, userPreferences, usersTable } from "@squib/db"
 
 export type SupabaseUserMetadata = {
   sub: string
@@ -104,18 +103,20 @@ export async function getUserInfo(
   }
 
   if (returnedUser.credentials) {
-    returnedUser.credentials = returnedUser.credentials.map((credential: InferSelectModel<typeof credentialsTable>) => {
-      if (credential.data.client === "twitter") {
-        return {
-          ...credential,
-          data: {
-            ...credential.data,
-            password: "",
-          },
+    returnedUser.credentials = returnedUser.credentials.map(
+      (credential: InferSelectModel<typeof credentialsTable>) => {
+        if (credential.data.client === "twitter") {
+          return {
+            ...credential,
+            data: {
+              ...credential.data,
+              password: "",
+            },
+          }
         }
-      }
-      return credential
-    })
+        return credential
+      },
+    )
   }
 
   if (!returnedUser.preferences && optionalProperties.withPreferences) {
@@ -129,4 +130,4 @@ export async function getUserInfo(
 
   return { data: returnedUser as any, error: null }
 }
-``
+;``

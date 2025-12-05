@@ -9,9 +9,7 @@ import {
 } from "@squib/db"
 import logger from "@squib/logger"
 
-const DEFAULT_CLASSIFICATION_BATCH_SIZE = Number(
-  process.env.CLASSIFICATION_BACKFILL_BATCH ?? 200,
-)
+const DEFAULT_CLASSIFICATION_BATCH_SIZE = Number(process.env.CLASSIFICATION_BACKFILL_BATCH ?? 200)
 const DEFAULT_CLASSIFICATION_INTERVAL_MS = Number(
   process.env.CLASSIFICATION_JOB_INTERVAL_MS ?? 5 * 60 * 1000,
 )
@@ -26,10 +24,7 @@ async function classifyMissingActions(limit: number) {
       data: actionsTable.data,
     })
     .from(actionsTable)
-    .leftJoin(
-      actionClassificationsTable,
-      eq(actionClassificationsTable.actionId, actionsTable.id),
-    )
+    .leftJoin(actionClassificationsTable, eq(actionClassificationsTable.actionId, actionsTable.id))
     .where(isNull(actionClassificationsTable.actionId))
     .limit(limit)
 
@@ -114,4 +109,3 @@ export function startClassificationBackfillJob() {
     `Action classification job started (every ${(interval / (60 * 1000)).toFixed(1)} minutes)`,
   )
 }
-

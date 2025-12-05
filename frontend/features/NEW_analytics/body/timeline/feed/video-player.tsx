@@ -1,6 +1,6 @@
 "use client"
-import React, { useRef, useEffect, useState } from "react"
 import { cn } from "@/utils/ui/utils"
+import { useEffect, useRef, useState } from "react"
 
 interface VideoPlayerProps {
   src: string
@@ -18,7 +18,7 @@ export default function VideoPlayer({ src, className, autoplay = false }: VideoP
       (entries) => {
         entries.forEach((entry) => {
           setIsInView(entry.isIntersecting)
-          
+
           // Pause video when out of view
           if (!entry.isIntersecting && videoRef.current) {
             videoRef.current.pause()
@@ -28,7 +28,7 @@ export default function VideoPlayer({ src, className, autoplay = false }: VideoP
       {
         threshold: 0.5, // Video needs to be 50% visible
         rootMargin: "100px", // Start loading 100px before entering viewport
-      }
+      },
     )
 
     if (videoRef.current) {

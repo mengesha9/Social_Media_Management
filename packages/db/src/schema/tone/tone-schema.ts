@@ -1,4 +1,4 @@
-import { pgTable, text, uuid, jsonb, timestamp, boolean, index } from "drizzle-orm/pg-core"
+import { boolean, index, jsonb, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core"
 import { agentsTable } from "../sigma/sigma-schema"
 
 export const toneLabels = [
@@ -80,4 +80,3 @@ export const toneAnalyticsTable = pgTable(
     index("tone_analytics_created_idx").on(t.createdAt),
   ],
 )
-

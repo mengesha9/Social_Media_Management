@@ -1,16 +1,7 @@
-import {
-  pgTable,
-  text,
-  timestamp,
-  uuid,
-  jsonb,
-  boolean,
-  index,
-  unique,
-} from "drizzle-orm/pg-core"
+import { relations } from "drizzle-orm"
+import { boolean, index, pgTable, text, timestamp, unique, uuid } from "drizzle-orm/pg-core"
 import { agentsTable } from "../sigma/sigma-schema"
 import { usersTable } from "../user/user-schema"
-import { relations } from "drizzle-orm"
 
 // Track posts made by pro users that are eligible for community engagement
 export const communityPostsTable = pgTable(
@@ -39,7 +30,7 @@ export const communityPostsTable = pgTable(
     index("community_posts_platform_idx").on(table.platform),
     index("community_posts_created_at_idx").on(table.createdAt),
     unique("community_posts_unique").on(table.platform, table.platformPostId),
-  ]
+  ],
 )
 
 // Track which agents have engaged with which posts
@@ -70,8 +61,12 @@ export const communityEngagementsTable = pgTable(
     index("community_engagements_agent_id_idx").on(table.engagingAgentId),
     index("community_engagements_scheduled_idx").on(table.scheduled, table.scheduledFor),
     index("community_engagements_completed_idx").on(table.completed),
-    unique("community_engagements_unique").on(table.postId, table.engagingAgentId, table.engagementType),
-  ]
+    unique("community_engagements_unique").on(
+      table.postId,
+      table.engagingAgentId,
+      table.engagementType,
+    ),
+  ],
 )
 
 // Relations

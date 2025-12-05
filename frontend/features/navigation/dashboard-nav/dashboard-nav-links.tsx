@@ -3,31 +3,31 @@
 import HoverArrow from "@/components/custom/hover-arrow"
 import {
   Accordion,
-  AccordionTrigger,
   AccordionContent,
   AccordionItem,
+  AccordionTrigger,
 } from "@/components/ui/accordion"
 import { Badge } from "@/components/ui/badge"
 import { Separator } from "@/components/ui/separator"
+import { createClient } from "@/lib/supabase/client"
 import {
-  ChevronRight,
-  Settings,
   AppWindowMac,
+  BotIcon,
+  BringToFront,
+  ChevronRight,
+  Ellipsis,
+  Layers,
+  LayoutGridIcon,
   Library,
   LogsIcon,
+  Settings,
   SquaresExclude,
-  BringToFront,
-  Layers,
-  Ellipsis,
   WrenchIcon,
-  LayoutGridIcon,
-  BotIcon,
 } from "lucide-react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useEffect, useRef, useState } from "react"
 import HelpSupportPopup from "./help-support-popup"
-import { createClient } from "@/lib/supabase/client"
 
 export default function DashboardNavLinks() {
   const pathname = usePathname()
@@ -79,25 +79,25 @@ export default function DashboardNavLinks() {
     const fetchErrorCount = async () => {
       const supabase = createClient()
       const { data: userData } = await supabase.auth.getUser()
-      
+
       if (userData?.user) {
         // Get all agents for the user
         const { data: agents } = await supabase
-          .from('agents')
-          .select('id')
-          .eq('user_id', userData.user.id)
-        
+          .from("agents")
+          .select("id")
+          .eq("user_id", userData.user.id)
+
         if (agents && agents.length > 0) {
           // Fetch error count from each agent's logs using the API
           let totalErrors = 0
-          
+
           for (const agent of agents) {
             try {
               const url = new URL("/api/errors", window.location.origin)
               url.searchParams.set("agentId", agent.id)
               url.searchParams.set("severity", "error")
               url.searchParams.set("errorCount", "true")
-              
+
               const res = await fetch(url, { method: "GET" })
               if (res.ok) {
                 const { data } = await res.json()
@@ -109,17 +109,17 @@ export default function DashboardNavLinks() {
               console.error("Error fetching error count for agent:", agent.id, err)
             }
           }
-          
+
           setErrorCount(totalErrors)
         }
       }
     }
 
     fetchErrorCount()
-    
+
     // Set up interval to refresh error count
     const interval = setInterval(fetchErrorCount, 60000) // Refresh every 60 seconds (less frequent to avoid too many API calls)
-    
+
     return () => clearInterval(interval)
   }, [])
 
@@ -129,16 +129,16 @@ export default function DashboardNavLinks() {
       try {
         const supabase = createClient()
         const { data: userData } = await supabase.auth.getUser()
-        
+
         if (!userData?.user) {
           setIsAdmin(false)
           return
         }
 
         const { data: dbUser } = await supabase
-          .from('users')
-          .select('is_admin')
-          .eq('id', userData.user.id)
+          .from("users")
+          .select("is_admin")
+          .eq("id", userData.user.id)
           .single()
 
         if (dbUser?.is_admin) {
@@ -146,9 +146,8 @@ export default function DashboardNavLinks() {
         } else {
           setIsAdmin(false)
         }
-
       } catch (error) {
-        console.error('Error checking admin status:', error)
+        console.error("Error checking admin status:", error)
         setIsAdmin(false)
       }
     }
@@ -376,19 +375,19 @@ const DashboardNavLink = ({
       </div>
       <div className="flex w-full items-center justify-between pr-1.5">
         <span
-          className={`${isActive ? "text-foreground" : "text-muted-foreground group-hover:text-foreground"} text-sm font-normal flex items-center gap-2`}
+          className={`${isActive ? "text-foreground" : "text-muted-foreground group-hover:text-foreground"} flex items-center gap-2 text-sm font-normal`}
         >
           {label}
           {badge && badge.count > 0 && (
             <span
-              className={`inline-flex items-center justify-center rounded-full h-2 w-2 ${
+              className={`inline-flex h-2 w-2 items-center justify-center rounded-full ${
                 badge.type === "error"
                   ? "bg-destructive"
                   : badge.type === "warning"
-                  ? "bg-yellow-500"
-                  : "bg-blue-500"
+                    ? "bg-yellow-500"
+                    : "bg-blue-500"
               }`}
-              title={`${badge.count} ${badge.type}${badge.count > 1 ? 's' : ''}`}
+              title={`${badge.count} ${badge.type}${badge.count > 1 ? "s" : ""}`}
             />
           )}
         </span>
@@ -405,15 +404,15 @@ interface DisabledNavLinkProps {
 
 const DisabledNavLink = ({ icon, label }: DisabledNavLinkProps) => {
   return (
-    <div className="z-10 flex items-center gap-2 rounded-md p-0.5 border border-transparent opacity-60 cursor-not-allowed select-none">
-      <div className="flex items-center justify-center rounded-sm border border-transparent p-1.5 text-muted-foreground">
+    <div className="z-10 flex cursor-not-allowed items-center gap-2 rounded-md border border-transparent p-0.5 opacity-60 select-none">
+      <div className="text-muted-foreground flex items-center justify-center rounded-sm border border-transparent p-1.5">
         {icon}
       </div>
       <div className="flex w-full items-center justify-between pr-0.5">
-        <span className="text-muted-foreground text-sm pr-1 font-normal flex items-center gap-1.5">
+        <span className="text-muted-foreground flex items-center gap-1.5 pr-1 text-sm font-normal">
           {label}
         </span>
-        <Badge variant="default" className="text-[10px] px-1 py-0 h-3.5 shrink-0">
+        <Badge variant="default" className="h-3.5 shrink-0 px-1 py-0 text-[10px]">
           Coming Soon
         </Badge>
       </div>

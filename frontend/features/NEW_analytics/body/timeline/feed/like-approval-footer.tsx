@@ -1,19 +1,4 @@
-
-
-import { useState } from "react"
 import { Button } from "@/components/ui/button"
-import { InferSelectModel, actionsTable, TwitterLikeData } from "@squib/db"
-import { Textarea } from "@/components/ui/textarea"
-import { toast } from "@/utils/toast"
-import {
-  AGENT_ACTION_APPROVE_URL,
-  AGENT_ACTION_FLAG_URL,
-  AGENT_ACTION_REJECT_URL,
-} from "@/constants/api"
-import { fetchWithAuthClient } from "@/lib/fetches/fetchWithAuthClient"
-import { useAgentAnalytics } from "@/features/NEW_analytics/analytics-provider"
-import { trackError } from "@/lib/posthog-events"
-import { trackContentInteraction } from "@/lib/posthog-product-events"
 import {
   Dialog,
   DialogContent,
@@ -24,7 +9,15 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog"
 import { Label } from "@/components/ui/label"
+import { Textarea } from "@/components/ui/textarea"
+import { useAgentAnalytics } from "@/features/NEW_analytics/analytics-provider"
+import { trackError } from "@/lib/posthog-events"
+import { trackContentInteraction } from "@/lib/posthog-product-events"
+import { trpc } from "@/lib/trpc/react"
+import { toast } from "@/utils/toast"
+import { actionsTable, InferSelectModel, TwitterLikeData } from "@squib/db"
 import { FlagIcon } from "lucide-react"
+import { useState } from "react"
 import FlaggedBanner from "./flagged-banner"
 
 interface LikeApprovalFooterProps {
@@ -32,10 +25,7 @@ interface LikeApprovalFooterProps {
   onSuccess?: () => void
 }
 
-export default function LikeApprovalFooter({
-  action,
-  onSuccess,
-}: LikeApprovalFooterProps) {
+export default function LikeApprovalFooter({ action, onSuccess }: LikeApprovalFooterProps) {
   const { setActions } = useAgentAnalytics()
   const [isApproving, setIsApproving] = useState(false)
   const [isRejecting, setIsRejecting] = useState(false)
@@ -44,6 +34,10 @@ export default function LikeApprovalFooter({
   const [isFlagDialogOpen, setIsFlagDialogOpen] = useState(false)
   const [flagReason, setFlagReason] = useState("")
 
+  const flagMutation = trpc.actions.flag.useMutation()
+  const approveMutation = trpc.actions.approve.useMutation()
+  const rejectMutation = trpc.actions.reject.useMutation()
+
   // Get the liked tweet data
   const likedTweet = (action.data as any).likedTweet
 
@@ -51,13 +45,10 @@ export default function LikeApprovalFooter({
     const trimmedReason = flagReason.trim()
     setIsApproving(true)
     try {
-      const res = await fetchWithAuthClient(AGENT_ACTION_FLAG_URL(action.id), {
-        method: "POST",
-        body: JSON.stringify({ reason: trimmedReason || undefined }),
+      await flagMutation.mutateAsync({
+        id: action.id,
+        reason: trimmedReason || undefined,
       })
-      if (!res.ok) {
-        throw new Error(await res.text())
-      }
 
       trackContentInteraction("flagged", "like", action.agentId)
       setActions((prev) => prev.filter((a) => a.id !== action.id))
@@ -65,11 +56,10 @@ export default function LikeApprovalFooter({
       setFlagReason("")
       toast({
         title: "Flagged for admin review",
-        description: "We’ll notify the admin team to review this like.",
+        description: "We'll notify the admin team to review this like.",
       })
     } catch (error) {
-      const message =
-        error instanceof Error ? error.message : "Failed to flag this action"
+      const message = error instanceof Error ? error.message : "Failed to flag this action"
       trackError("content_flag_failed", "Failed to flag like", {
         agent_id: action.agentId,
         action_id: action.id,
@@ -88,33 +78,16 @@ export default function LikeApprovalFooter({
   const handleApprove = async () => {
     // Optimistically update the UI
     setActions((prev) =>
-      prev.map((a) =>
-        a.id === action.id ? { ...a, status: "approved" as const } : a
-      )
+      prev.map((a) => (a.id === action.id ? { ...a, status: "approved" as const } : a)),
     )
 
     setIsApproving(true)
 
     try {
-      const res = await fetchWithAuthClient(AGENT_ACTION_APPROVE_URL(action.id), {
-        method: "POST",
-        body: JSON.stringify({
-          time: "instant", // Likes are always instant, never scheduled
-        }),
+      await approveMutation.mutateAsync({
+        id: action.id,
+        time: "instant", // Likes are always instant, never scheduled
       })
-
-      if (!res.ok) {
-        let errorMessage = "Failed to approve like"
-        try {
-          const errorData = await res.text()
-          if (errorData) {
-            errorMessage = errorData
-          }
-        } catch (e) {
-          // Use default error message
-        }
-        throw new Error(errorMessage)
-      }
 
       toast({
         title: "Like Approved!",
@@ -125,9 +98,7 @@ export default function LikeApprovalFooter({
     } catch (error) {
       // Revert the optimistic update on error
       setActions((prev) =>
-        prev.map((a) =>
-          a.id === action.id ? { ...a, status: "pending" as const } : a
-        )
+        prev.map((a) => (a.id === action.id ? { ...a, status: "pending" as const } : a)),
       )
 
       trackError("content_approval_failed", "Failed to approve like", {
@@ -160,23 +131,17 @@ export default function LikeApprovalFooter({
       prev.map((a) =>
         a.id === action.id
           ? { ...a, status: "rejected" as const, rejectionReason: rejectReason.trim() }
-          : a
-      )
+          : a,
+      ),
     )
 
     setIsRejecting(true)
 
     try {
-      const res = await fetchWithAuthClient(AGENT_ACTION_REJECT_URL(action.id), {
-        method: "POST",
-        body: JSON.stringify({
-          rejectionReason: rejectReason.trim(),
-        }),
+      await rejectMutation.mutateAsync({
+        id: action.id,
+        rejectionReason: rejectReason.trim(),
       })
-
-      if (!res.ok) {
-        throw new Error("Failed to reject like")
-      }
 
       toast({
         title: "Like Rejected",
@@ -188,8 +153,8 @@ export default function LikeApprovalFooter({
       // Revert the optimistic update on error
       setActions((prev) =>
         prev.map((a) =>
-          a.id === action.id ? { ...a, status: "pending" as const, rejectionReason: null } : a
-        )
+          a.id === action.id ? { ...a, status: "pending" as const, rejectionReason: null } : a,
+        ),
       )
 
       trackError("content_rejection_failed", "Failed to reject like", {
@@ -211,7 +176,7 @@ export default function LikeApprovalFooter({
     return (
       <div className="space-y-3">
         <FlaggedBanner action={action} />
-        <p className="text-xs text-muted-foreground">
+        <p className="text-muted-foreground text-xs">
           This engagement is paused until an admin reviews it.
         </p>
       </div>
@@ -220,7 +185,7 @@ export default function LikeApprovalFooter({
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center justify-between pt-3 border-t">
+      <div className="flex items-center justify-between border-t pt-3">
         <div className="flex gap-2">
           <Button
             size="sm"
@@ -262,7 +227,7 @@ export default function LikeApprovalFooter({
                 loading={isApproving}
                 onClick={() => setIsFlagDialogOpen(true)}
               >
-                <FlagIcon className="size-4 mr-2" />
+                <FlagIcon className="mr-2 size-4" />
                 Flag for Admin
               </Button>
             </DialogTrigger>
@@ -310,7 +275,7 @@ export default function LikeApprovalFooter({
             value={rejectReason}
             onChange={(e) => setRejectReason(e.target.value)}
             placeholder="Why are you rejecting this like? (minimum 10 characters)"
-            className="text-sm min-h-[80px]"
+            className="min-h-[80px] text-sm"
             autoFocus
           />
           <Button
@@ -329,4 +294,3 @@ export default function LikeApprovalFooter({
     </div>
   )
 }
-

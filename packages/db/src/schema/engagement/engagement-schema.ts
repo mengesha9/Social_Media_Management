@@ -1,7 +1,6 @@
-import { pgTable, uuid, text, timestamp, boolean, integer, jsonb } from "drizzle-orm/pg-core"
-import { agentsTable } from "../sigma/sigma-schema"
+import { boolean, integer, jsonb, text, timestamp, uuid } from "drizzle-orm/pg-core"
 import { actionsTable } from "../actions/action-schema"
-import { agentSchema } from "../sigma/sigma-schema"
+import { agentSchema, agentsTable } from "../sigma/sigma-schema"
 
 // Stores incoming replies to agent posts/replies
 export const incomingRepliesTable = agentSchema.table("incoming_replies", {

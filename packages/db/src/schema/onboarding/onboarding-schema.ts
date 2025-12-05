@@ -9,9 +9,9 @@ import {
   timestamp,
   uuid,
 } from "drizzle-orm/pg-core"
-import { usersTable } from "../user/user-schema"
 import { charactersTable } from "../character/character-schema"
 import { agentsTable } from "../sigma/sigma-schema"
+import { usersTable } from "../user/user-schema"
 
 type TwitterCredentials = {
   username: string
@@ -194,10 +194,7 @@ export const onboardingTable = pgTable("onboarding", {
     onDelete: "cascade",
   }),
   generationStatus: generationStatusEnum("generation_status").notNull().default("pending"),
-  generationStepData: jsonb("generation_step_data")
-    .$type<ProgressData>()
-    .notNull()
-    .default([]),
+  generationStepData: jsonb("generation_step_data").$type<ProgressData>().notNull().default([]),
   generationStartedAt: timestamp("generation_started_at"),
   generationCompletedAt: timestamp("generation_completed_at"),
   refinementCount: integer("refinement_count").notNull().default(0),

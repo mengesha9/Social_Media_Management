@@ -1,5 +1,5 @@
-import { NextResponse } from "next/server"
 import { db, eq, flowgladCheckoutsTable } from "@squib/db"
+import { NextResponse } from "next/server"
 
 type StartRequest = {
   action: "start"

@@ -1,43 +1,38 @@
 "use client"
-import React, { useEffect, useRef, useState } from "react"
-import { useAgentAnalytics, type AgentTab } from "../analytics-provider"
-import { trackAnalyticsViewed } from "@/lib/posthog-product-events"
-import * as Tabs from "@radix-ui/react-tabs"
-import {
-  // BrainIcon, // Moved to Knowledge tab
-  ChevronRightIcon,
-  ListIcon,
-  SettingsIcon,
-  MoreVerticalIcon,
-  CalendarIcon,
-  ImageIcon,
-  MessageCircleIcon,
-  // ChartBarIcon, // Temporarily disabled - Analytics tab
-  // UsersIcon, // Moved to main navigation
-} from "lucide-react"
-import AgentSettings from "./settings/agent-settings"
-import AgentTimeline from "./timeline/agent-timeline"
-import AgentTraining from "./training/agent-training"
-import AgentCalendar from "./calendar/agent-calendar"
-import AgentMedia from "./media/agent-media"
-import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
+import { Button } from "@/components/ui/button"
 import {
   Drawer,
   DrawerContent,
-  DrawerTrigger,
+  DrawerDescription,
   DrawerHeader,
   DrawerTitle,
-  DrawerDescription,
+  DrawerTrigger,
 } from "@/components/ui/drawer"
-import { Button } from "@/components/ui/button"
+import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
+import { trackAnalyticsViewed } from "@/lib/posthog-product-events"
+import * as Tabs from "@radix-ui/react-tabs"
+import {
+  CalendarIcon,
+  ImageIcon,
+  ListIcon,
+  MessageCircleIcon,
+  MoreVerticalIcon,
+  SettingsIcon,
+} from "lucide-react"
+import { useEffect, useRef, useState } from "react"
+import { useAgentAnalytics, type AgentTab } from "../analytics-provider"
+import AgentCalendar from "./calendar/agent-calendar"
+import AgentMedia from "./media/agent-media"
+import AgentSettings from "./settings/agent-settings"
+import AgentTimeline from "./timeline/agent-timeline"
+import AgentTraining from "./training/agent-training"
 
-import StartStopButton from "@/features/agent/start-stop-button"
-import MobileStatusBadge from "@/features/agent/agent-card/mobile-status-badge"
-import StatusBadge from "@/features/agent/agent-card/status-badge"
 import { Separator } from "@/components/ui/separator"
+import StatusBadge from "@/features/agent/agent-card/status-badge"
+import StartStopButton from "@/features/agent/start-stop-button"
 import AgentAnalytics from "./analytics/agent-analytics"
-import AgentLeads from "./leads/agent-leads"
 import AgentFeedback from "./feedback/agent-feedback"
+import AgentLeads from "./leads/agent-leads"
 import FilterDropdown from "./timeline/filters/filter-dropdown"
 
 export default function AnalyticsTabSelector() {
@@ -76,7 +71,7 @@ export default function AnalyticsTabSelector() {
               : activeTab === "settings"
                 ? "metrics"
                 : activeTab === "training"
-                    ? "training"
+                  ? "training"
                   : activeTab === "feedback"
                     ? "feedback"
                     : "timeline"
@@ -240,7 +235,6 @@ const MobileTabSelector = () => {
         }`}
       >
         <div className="flex-1" /> {/* Spacer to push menu to the right */}
-        
         {/* Menu button on the right */}
         <DrawerTrigger asChild>
           <Button variant="outline" size="icon" className="h-8 w-8 transition-all duration-200">

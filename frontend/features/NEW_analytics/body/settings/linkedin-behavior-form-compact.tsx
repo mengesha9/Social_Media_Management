@@ -1,9 +1,11 @@
-import { linkedinAgentBehaviorSchema } from "@/schemas/analytics/agent-settings-schema"
-import React from "react"
-import { useAgentAnalytics } from "../../analytics-provider"
-import z from "zod"
-import { useForm, UseFormReturn } from "react-hook-form"
-import { useBilling } from "@flowglad/react"
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 import {
   Form,
   FormControl,
@@ -13,35 +15,31 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form"
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@/components/ui/accordion"
-import {
-  BotIcon,
-  BookOpenIcon,
-  CheckCircleIcon,
-  MessageSquarePlusIcon,
-  XSquareIcon,
-  Users,
-  Info,
-  MessageCircleIcon,
-  HeartIcon,
-  RulerIcon,
-} from "lucide-react"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
+import { Separator } from "@/components/ui/separator"
 import { Slider } from "@/components/ui/slider"
-import { Button } from "@/components/ui/button"
+import { Switch } from "@/components/ui/switch"
 import updateLinkedinAgentBehavior from "@/mutations/agent/settings/updateLinkedInAgentBehavior"
+import { linkedinAgentBehaviorSchema } from "@/schemas/analytics/agent-settings-schema"
 import { toast } from "@/utils/toast"
 import { LinkedinAgentSettings } from "@squib/db"
-import { Switch } from "@/components/ui/switch"
-import { Badge } from "@/components/ui/badge"
-import { Label } from "@/components/ui/label"
-import { Input } from "@/components/ui/input"
-import { Separator } from "@/components/ui/separator"
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
+import {
+  BookOpenIcon,
+  BotIcon,
+  CheckCircleIcon,
+  HeartIcon,
+  MessageCircleIcon,
+  MessageSquarePlusIcon,
+  RulerIcon,
+  Users,
+  XSquareIcon,
+} from "lucide-react"
+import React from "react"
+import { useForm, UseFormReturn } from "react-hook-form"
+import z from "zod"
+import { useAgentAnalytics } from "../../analytics-provider"
 
 // Lorem ipsum text for preview
 const loremArray =
@@ -83,35 +81,24 @@ export const LinkedInAgentBehaviorFormCompact = () => {
   const character = agentData.character
 
   // Determine if agent is engagement-only
-  const { catalog, currentSubscriptions } = useBilling()
-  const subscription = currentSubscriptions?.find((subscription) =>
-    subscription.subscriptionItems?.some(
-      (item) =>
-        !item.expiredAt &&
-        (item.metadata?.agentId === agentData.id ||
-          item.metadata?.agentId1 === agentData.id ||
-          item.metadata?.agentId2 === agentData.id),
-    ),
-  )
-  const priceId = subscription?.priceId
-  const product = catalog?.products?.find((product) => product.defaultPrice.id === priceId)
-  const isAgentLimited =
-    product?.features.some(
-      (feature) =>
-        feature.type === "usage_credit_grant" &&
-        feature.slug?.toLowerCase().includes("engagement_only"),
-    ) ?? false
-  
+  const isAgentLimited = agentData.type === "engagement_only"
+
   // Get current length constraints from character or use defaults (LinkedIn uses larger ranges)
   // Character constraints are stored in CHARACTERS, but form expects WORDS (divide by 5)
-  const currentPostLength = character?.postLengthConstraints 
-    ? [Math.round(character.postLengthConstraints.min / 5), Math.round(character.postLengthConstraints.max / 5)] as [number, number]
-    : [150, 300] as [number, number]
-  
+  const currentPostLength = character?.postLengthConstraints
+    ? ([
+        Math.round(character.postLengthConstraints.min / 5),
+        Math.round(character.postLengthConstraints.max / 5),
+      ] as [number, number])
+    : ([150, 300] as [number, number])
+
   const currentReplyLength = character?.replyLengthConstraints
-    ? [Math.round(character.replyLengthConstraints.min / 5), Math.round(character.replyLengthConstraints.max / 5)] as [number, number]
-    : [20, 120] as [number, number] // Default: 20-120 words = 100-600 chars
-  
+    ? ([
+        Math.round(character.replyLengthConstraints.min / 5),
+        Math.round(character.replyLengthConstraints.max / 5),
+      ] as [number, number])
+    : ([20, 120] as [number, number]) // Default: 20-120 words = 100-600 chars
+
   const knowledgeGrounding = settings.knowledgeGrounding ?? {}
   const autoGrounding = knowledgeGrounding.auto ?? { enabled: true, mode: "loose" as const }
 
@@ -137,11 +124,7 @@ export const LinkedInAgentBehaviorFormCompact = () => {
   const autoGroundingEnabled = form.watch("knowledgeGroundingAutoEnabled")
 
   const onSubmit = async (values: z.infer<typeof linkedinAgentBehaviorSchema>) => {
-    const {
-      knowledgeGroundingAutoEnabled,
-      knowledgeGroundingAutoMode,
-      ...restValues
-    } = values
+    const { knowledgeGroundingAutoEnabled, knowledgeGroundingAutoMode, ...restValues } = values
 
     const { error } = await updateLinkedinAgentBehavior(agentData.id, values)
     if (error) {
@@ -170,15 +153,17 @@ export const LinkedInAgentBehaviorFormCompact = () => {
             },
           },
         },
-        character: prev.character ? {
-          ...prev.character,
-          postLengthConstraints: values.typicalPostLength 
-            ? { min: values.typicalPostLength[0] * 5, max: values.typicalPostLength[1] * 5 }
-            : prev.character.postLengthConstraints,
-          replyLengthConstraints: values.typicalReplyLength
-            ? { min: values.typicalReplyLength[0] * 5, max: values.typicalReplyLength[1] * 5 }
-            : prev.character.replyLengthConstraints,
-        } : prev.character,
+        character: prev.character
+          ? {
+              ...prev.character,
+              postLengthConstraints: values.typicalPostLength
+                ? { min: values.typicalPostLength[0] * 5, max: values.typicalPostLength[1] * 5 }
+                : prev.character.postLengthConstraints,
+              replyLengthConstraints: values.typicalReplyLength
+                ? { min: values.typicalReplyLength[0] * 5, max: values.typicalReplyLength[1] * 5 }
+                : prev.character.replyLengthConstraints,
+            }
+          : prev.character,
       }))
       form.reset(values)
     }
@@ -186,7 +171,10 @@ export const LinkedInAgentBehaviorFormCompact = () => {
 
   return (
     <Form {...form}>
-      <form className="flex flex-col gap-3 max-h-[calc(100vh-12rem)] overflow-y-auto pr-2" onSubmit={form.handleSubmit(onSubmit)}>
+      <form
+        className="flex max-h-[calc(100vh-12rem)] flex-col gap-3 overflow-y-auto pr-2"
+        onSubmit={form.handleSubmit(onSubmit)}
+      >
         {isAgentLimited && (
           <div className="bg-muted/50 text-muted-foreground rounded-md border p-2 text-xs">
             This agent is engagement-only. Posting and replying controls are disabled.
@@ -214,7 +202,7 @@ export const LinkedInAgentBehaviorFormCompact = () => {
               min: 50,
               max: 600,
               step: 10,
-              unit: "words"
+              unit: "words",
             }}
           />
 
@@ -231,7 +219,7 @@ export const LinkedInAgentBehaviorFormCompact = () => {
               min: 15,
               max: 200,
               step: 5,
-              unit: "words"
+              unit: "words",
             }}
           />
 
@@ -245,8 +233,8 @@ export const LinkedInAgentBehaviorFormCompact = () => {
             maxValue={70}
           />
 
-          <AccordionItem value="knowledge-grounding" className="border rounded-lg">
-            <AccordionTrigger className="px-3 py-2.5 text-sm hover:bg-muted/50">
+          <AccordionItem value="knowledge-grounding" className="rounded-lg border">
+            <AccordionTrigger className="hover:bg-muted/50 px-3 py-2.5 text-sm">
               <div className="flex items-center gap-2">
                 <BookOpenIcon className="size-3.5" />
                 <span className="font-medium">Knowledge base</span>
@@ -277,7 +265,9 @@ export const LinkedInAgentBehaviorFormCompact = () => {
                   name="knowledgeGroundingAutoMode"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="text-xs uppercase text-muted-foreground">Auto mode</FormLabel>
+                      <FormLabel className="text-muted-foreground text-xs uppercase">
+                        Auto mode
+                      </FormLabel>
                       <FormControl>
                         <RadioGroup
                           onValueChange={field.onChange}
@@ -378,7 +368,7 @@ const CompactSettingsItem = ({
             render={({ field }) => (
               <FormItem>
                 <FormControl>
-                  <div className="grid grid-cols-2 bg-muted/30 gap-2 rounded-lg p-1">
+                  <div className="bg-muted/30 grid grid-cols-2 gap-2 rounded-lg p-1">
                     <Button
                       type="button"
                       variant="ghost"
@@ -455,7 +445,7 @@ const CompactSettingsItem = ({
               </FormItem>
             )}
           />
-          
+
           {lengthControl && (
             <FormField
               control={form.control}
@@ -463,12 +453,14 @@ const CompactSettingsItem = ({
               render={({ field }) => (
                 <FormItem className="flex flex-col gap-3">
                   <div className="flex items-center justify-between">
-                    <FormLabel className="text-xs flex items-center gap-1.5">
-                      <RulerIcon className="size-3 text-muted-foreground" />
+                    <FormLabel className="flex items-center gap-1.5 text-xs">
+                      <RulerIcon className="text-muted-foreground size-3" />
                       Post Length ({lengthControl.unit})
                     </FormLabel>
-                    <span className="text-xs text-muted-foreground">
-                      {field.value ? `${field.value[0]}-${field.value[1]}` : `${lengthControl.min}-${lengthControl.max}`}
+                    <span className="text-muted-foreground text-xs">
+                      {field.value
+                        ? `${field.value[0]}-${field.value[1]}`
+                        : `${lengthControl.min}-${lengthControl.max}`}
                     </span>
                   </div>
                   <FormControl>
@@ -478,7 +470,11 @@ const CompactSettingsItem = ({
                       step={lengthControl.step}
                       minStepsBetweenThumbs={1}
                       twoThumbs
-                      value={field.value ? [field.value[0], field.value[1]] : [lengthControl.min, lengthControl.max]}
+                      value={
+                        field.value
+                          ? [field.value[0], field.value[1]]
+                          : [lengthControl.min, lengthControl.max]
+                      }
                       onValueChange={(value) => {
                         field.onChange([value[0], value[1]])
                       }}
@@ -489,12 +485,11 @@ const CompactSettingsItem = ({
                   <FormMessage />
                   <div className="flex flex-col rounded-md border p-2 pb-4">
                     <div className="flex items-center justify-between gap-2">
-                      <p className="text-muted-foreground text-xs">
-                        Post preview
-                      </p>
+                      <p className="text-muted-foreground text-xs">Post preview</p>
                       <div className="flex items-center gap-3 text-xs">
                         <span className="text-muted-foreground/75 flex items-center gap-1.5">
-                          <div className="bg-muted-foreground/75 h-1.5 w-1.5 rounded-full" /> Maximum
+                          <div className="bg-muted-foreground/75 h-1.5 w-1.5 rounded-full" />{" "}
+                          Maximum
                         </span>
                         <span className="flex items-center gap-1.5">
                           <div className="bg-foreground h-1.5 w-1.5 rounded-full" /> Minimum
@@ -504,13 +499,13 @@ const CompactSettingsItem = ({
                     <Separator className="my-2" />
                     {/* for box positioning */}
                     <div className="relative max-h-32 overflow-auto">
-                      <p className="pointer-events-none break-words whitespace-pre-wrap opacity-0 select-none text-xs">
-                        Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor
-                        incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud
-                        exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute
-                        irure dolor in reprehenderit in voluptate
+                      <p className="pointer-events-none text-xs break-words whitespace-pre-wrap opacity-0 select-none">
+                        Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod
+                        tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam,
+                        quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo
+                        consequat. Duis aute irure dolor in reprehenderit in voluptate
                       </p>
-                      <div className="absolute top-0 right-0 left-0 break-words whitespace-pre-wrap text-xs">
+                      <div className="absolute top-0 right-0 left-0 text-xs break-words whitespace-pre-wrap">
                         {field.value
                           ? loremIpsumUpTo(field.value[0], field.value[1])
                           : loremIpsumUpTo(lengthControl.min, lengthControl.max)}

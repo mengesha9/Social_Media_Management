@@ -1,8 +1,8 @@
 "use client"
 
-import { CadenceSnapshot } from "@squib/db"
-import { fetchWithAuthClient } from "@/lib/fetches/fetchWithAuthClient"
 import { AGENT_CADENCE_RECOMPUTE_URL, AGENT_CADENCE_URL } from "@/constants/api"
+import { fetchWithAuthClient } from "@/lib/fetches/fetchWithAuthClient"
+import { CadenceSnapshot } from "@squib/db"
 
 type CadenceResponse = {
   snapshot: CadenceSnapshot
@@ -10,7 +10,10 @@ type CadenceResponse = {
   confidenceScore?: number
 }
 
-export async function getCadenceSnapshot(agentId: string, platform: string): Promise<CadenceSnapshot | null> {
+export async function getCadenceSnapshot(
+  agentId: string,
+  platform: string,
+): Promise<CadenceSnapshot | null> {
   // Validate inputs to prevent invalid URLs
   if (!agentId || !platform) {
     throw new Error("agentId and platform are required")
@@ -70,4 +73,3 @@ async function safeReadText(res: Response): Promise<string | null> {
     return null
   }
 }
-

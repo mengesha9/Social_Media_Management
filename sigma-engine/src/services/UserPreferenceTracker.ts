@@ -1,11 +1,4 @@
-import {
-  db,
-  eq,
-  and,
-  gte,
-  userEngagementPreferencesTable,
-  incomingRepliesTable,
-} from "@squib/db"
+import { and, db, eq, gte, incomingRepliesTable, userEngagementPreferencesTable } from "@squib/db"
 import logger from "@squib/logger"
 
 export class UserPreferenceTracker {
@@ -22,7 +15,7 @@ export class UserPreferenceTracker {
       const existing = await db.query.userEngagementPreferencesTable.findFirst({
         where: and(
           eq(userEngagementPreferencesTable.agentId, params.agentId),
-          eq(userEngagementPreferencesTable.platformUserId, params.platformUserId)
+          eq(userEngagementPreferencesTable.platformUserId, params.platformUserId),
         ),
       })
 
@@ -44,7 +37,7 @@ export class UserPreferenceTracker {
           .where(eq(userEngagementPreferencesTable.id, existing.id))
 
         logger.info(
-          `Updated engagement preferences for user ${params.platformUsername} (${params.interactionType})`
+          `Updated engagement preferences for user ${params.platformUsername} (${params.interactionType})`,
         )
       } else {
         // Create new
@@ -75,7 +68,7 @@ export class UserPreferenceTracker {
       const prefs = await db.query.userEngagementPreferencesTable.findFirst({
         where: and(
           eq(userEngagementPreferencesTable.agentId, params.agentId),
-          eq(userEngagementPreferencesTable.platformUserId, params.platformUserId)
+          eq(userEngagementPreferencesTable.platformUserId, params.platformUserId),
         ),
       })
 
@@ -100,15 +93,15 @@ export class UserPreferenceTracker {
             eq(incomingRepliesTable.agentId, params.agentId),
             eq(incomingRepliesTable.authorId, params.platformUserId),
             eq(incomingRepliesTable.responseGenerated, true),
-            gte(incomingRepliesTable.createdAt, today)
-          )
+            gte(incomingRepliesTable.createdAt, today),
+          ),
         )
 
       const withinLimit = todayResponses.length < prefs.maxRepliesPerDay
 
       if (!withinLimit) {
         logger.info(
-          `Daily limit reached for user ${prefs.platformUsername} (${todayResponses.length}/${prefs.maxRepliesPerDay})`
+          `Daily limit reached for user ${prefs.platformUsername} (${todayResponses.length}/${prefs.maxRepliesPerDay})`,
         )
       }
 
@@ -127,7 +120,7 @@ export class UserPreferenceTracker {
       const prefs = await db.query.userEngagementPreferencesTable.findFirst({
         where: and(
           eq(userEngagementPreferencesTable.agentId, agentId),
-          eq(userEngagementPreferencesTable.platformUserId, platformUserId)
+          eq(userEngagementPreferencesTable.platformUserId, platformUserId),
         ),
       })
 

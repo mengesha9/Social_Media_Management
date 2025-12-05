@@ -1,7 +1,7 @@
 "use client"
 
-import React, { createContext, useContext, useState, useCallback, useEffect, useRef } from 'react'
-import { useAgentStatus } from '@/context/agent-status/agent-status-provider'
+import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
+import React, { createContext, useCallback, useEffect, useRef, useState } from "react"
 
 // Constants to avoid magic numbers and improve maintainability
 const TIME_CONSTANTS = {
@@ -34,25 +34,25 @@ export const TimeTrackingProvider = ({ children }: TimeTrackingProviderProps) =>
 
   // Initialize accumulated time from localStorage on mount
   useEffect(() => {
-    if (typeof window === 'undefined') return
+    if (typeof window === "undefined") return
 
     try {
-      const stored = localStorage.getItem('agentAccumulatedTime')
-      
+      const stored = localStorage.getItem("agentAccumulatedTime")
+
       if (stored) {
         const parsed = JSON.parse(stored)
-        if (typeof parsed === 'object' && parsed !== null) {
+        if (typeof parsed === "object" && parsed !== null) {
           // Check if data should be reset (older than 7 days)
           const weekAgo = Date.now() - TIME_CONSTANTS.WEEKLY_RESET_THRESHOLD
-          const weeklyData = localStorage.getItem('agentAccumulatedTimeLastReset')
+          const weeklyData = localStorage.getItem("agentAccumulatedTimeLastReset")
           const lastReset = weeklyData ? parseInt(weeklyData) : Date.now()
-          
+
           if (lastReset < weekAgo) {
-            localStorage.setItem('agentAccumulatedTimeLastReset', Date.now().toString())
-            localStorage.removeItem('agentAccumulatedTime')
+            localStorage.setItem("agentAccumulatedTimeLastReset", Date.now().toString())
+            localStorage.removeItem("agentAccumulatedTime")
             // Clean up session data
-            Object.keys(localStorage).forEach(key => {
-              if (key.startsWith('agent-session-')) {
+            Object.keys(localStorage).forEach((key) => {
+              if (key.startsWith("agent-session-")) {
                 localStorage.removeItem(key)
               }
             })
@@ -61,7 +61,11 @@ export const TimeTrackingProvider = ({ children }: TimeTrackingProviderProps) =>
             // Validate and load data
             const validated: Record<string, number> = {}
             for (const [key, value] of Object.entries(parsed)) {
-              if (typeof value === 'number' && value >= 0 && value < TIME_CONSTANTS.MAX_ACCUMULATED_TIME) {
+              if (
+                typeof value === "number" &&
+                value >= 0 &&
+                value < TIME_CONSTANTS.MAX_ACCUMULATED_TIME
+              ) {
                 validated[key] = value
               }
             }
@@ -69,26 +73,26 @@ export const TimeTrackingProvider = ({ children }: TimeTrackingProviderProps) =>
           }
         }
       }
-      
+
       // Set last reset time if not exists
-      if (!localStorage.getItem('agentAccumulatedTimeLastReset')) {
-        localStorage.setItem('agentAccumulatedTimeLastReset', Date.now().toString())
+      if (!localStorage.getItem("agentAccumulatedTimeLastReset")) {
+        localStorage.setItem("agentAccumulatedTimeLastReset", Date.now().toString())
       }
     } catch (error) {
-      localStorage.removeItem('agentAccumulatedTime')
+      localStorage.removeItem("agentAccumulatedTime")
     }
-    
+
     setIsInitialized(true)
   }, [])
 
   // Save accumulated time to localStorage whenever it changes
   const saveToLocalStorage = useCallback((data: Record<string, number>) => {
-    if (typeof window === 'undefined') return
-    
+    if (typeof window === "undefined") return
+
     try {
-      localStorage.setItem('agentAccumulatedTime', JSON.stringify(data))
+      localStorage.setItem("agentAccumulatedTime", JSON.stringify(data))
       // Dispatch event for any external listeners
-      window.dispatchEvent(new CustomEvent('agentAccumulatedTimeUpdated'))
+      window.dispatchEvent(new CustomEvent("agentAccumulatedTimeUpdated"))
     } catch (error) {
       if (process.env.NODE_ENV === "development") {
         console.error("Failed to save accumulated time to localStorage:", error)
@@ -98,13 +102,11 @@ export const TimeTrackingProvider = ({ children }: TimeTrackingProviderProps) =>
 
   // Restore interrupted sessions - called once on initialization
   const restoreInterruptedSessions = useCallback(() => {
-    if (typeof window === 'undefined' || !isInitialized || !agentStatus) return
-    
+    if (typeof window === "undefined" || !isInitialized || !agentStatus) return
+
     // Get all session keys
-    const sessionKeys = Object.keys(localStorage).filter(key => 
-      key.startsWith('agent-session-')
-    )
-    
+    const sessionKeys = Object.keys(localStorage).filter((key) => key.startsWith("agent-session-"))
+
     const recoveryThreshold = Date.now() - TIME_CONSTANTS.SESSION_RECOVERY_THRESHOLD
     let hasUpdates = false
     const updates: Record<string, number> = {}
@@ -116,13 +118,13 @@ export const TimeTrackingProvider = ({ children }: TimeTrackingProviderProps) =>
 
         const parsed = JSON.parse(sessionData)
         const { agentId, startTime, lastSeen } = parsed
-        
+
         if (!agentId || !startTime || !lastSeen) continue
 
         // CRITICAL FIX: Only restore sessions for agents that are NOT currently running
-        const currentAgent = agentStatus.find(agent => agent.id === agentId)
-        const isCurrentlyRunning = currentAgent?.status === 'running'
-        
+        const currentAgent = agentStatus.find((agent) => agent.id === agentId)
+        const isCurrentlyRunning = currentAgent?.status === "running"
+
         if (isCurrentlyRunning) {
           // Keep the session data for the running agent, don't clean it up
           continue
@@ -132,13 +134,13 @@ export const TimeTrackingProvider = ({ children }: TimeTrackingProviderProps) =>
         const lastSeenTime = new Date(lastSeen).getTime()
         if (lastSeenTime > recoveryThreshold) {
           const sessionSeconds = Math.floor((lastSeenTime - new Date(startTime).getTime()) / 1000)
-          
+
           if (sessionSeconds > 0 && sessionSeconds < TIME_CONSTANTS.MAX_SESSION_DURATION) {
             updates[agentId] = (updates[agentId] || 0) + sessionSeconds
             hasUpdates = true
           }
         }
-        
+
         // Clean up session data only for stopped agents
         localStorage.removeItem(sessionKey)
       } catch (error) {
@@ -148,7 +150,7 @@ export const TimeTrackingProvider = ({ children }: TimeTrackingProviderProps) =>
 
     // Apply updates if any
     if (hasUpdates) {
-      setAccumulatedTime(prev => {
+      setAccumulatedTime((prev) => {
         const updated = { ...prev }
         for (const [agentId, additionalSeconds] of Object.entries(updates)) {
           updated[agentId] = (updated[agentId] || 0) + additionalSeconds
@@ -167,59 +169,68 @@ export const TimeTrackingProvider = ({ children }: TimeTrackingProviderProps) =>
   }, [isInitialized, agentStatus, restoreInterruptedSessions])
 
   // Save session time (called when stopping agents)
-  const saveSessionTime = useCallback((agentId: string, sessionSeconds: number) => {
-    if (sessionSeconds <= 0) return
-    
-    setAccumulatedTime(prev => {
-      const updated = {
-        ...prev,
-        [agentId]: (prev[agentId] || 0) + sessionSeconds
-      }
-      saveToLocalStorage(updated)
-      return updated
-    })
-  }, [saveToLocalStorage])
+  const saveSessionTime = useCallback(
+    (agentId: string, sessionSeconds: number) => {
+      if (sessionSeconds <= 0) return
+
+      setAccumulatedTime((prev) => {
+        const updated = {
+          ...prev,
+          [agentId]: (prev[agentId] || 0) + sessionSeconds,
+        }
+        saveToLocalStorage(updated)
+        return updated
+      })
+    },
+    [saveToLocalStorage],
+  )
 
   // Get current session time for an agent
-  const getCurrentSessionTime = useCallback((agentId: string) => {
-    const agent = agentStatus?.find(a => a.id === agentId)
-    
-    if (agent && agent.status === 'running' && agent.lastActivity) {
-      const startTime = new Date(agent.lastActivity)
-      const now = new Date()
-      const diffMs = now.getTime() - startTime.getTime()
+  const getCurrentSessionTime = useCallback(
+    (agentId: string) => {
+      const agent = agentStatus?.find((a) => a.id === agentId)
 
-      const hours = Math.floor(diffMs / (1000 * 60 * 60))
-      const minutes = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60))
-      const seconds = Math.floor((diffMs % (1000 * 60)) / 1000)
-      const totalHours = diffMs / (1000 * 60 * 60)
+      if (agent && agent.status === "running" && agent.lastActivity) {
+        const startTime = new Date(agent.lastActivity)
+        const now = new Date()
+        const diffMs = now.getTime() - startTime.getTime()
 
-      const timeString = `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`
-      
-      return { time: timeString, hours: totalHours }
-    }
+        const hours = Math.floor(diffMs / (1000 * 60 * 60))
+        const minutes = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60))
+        const seconds = Math.floor((diffMs % (1000 * 60)) / 1000)
+        const totalHours = diffMs / (1000 * 60 * 60)
 
-    return { time: '00:00:00', hours: 0 }
-  }, [agentStatus])
+        const timeString = `${hours.toString().padStart(2, "0")}:${minutes.toString().padStart(2, "0")}:${seconds.toString().padStart(2, "0")}`
+
+        return { time: timeString, hours: totalHours }
+      }
+
+      return { time: "00:00:00", hours: 0 }
+    },
+    [agentStatus],
+  )
 
   // Get weekly hours for an agent (accumulated + current session)
-  const getWeeklyHours = useCallback((agentId: string) => {
-    const accumulatedSeconds = accumulatedTime[agentId] || 0
-    const accumulatedHours = accumulatedSeconds / 3600
-    
-    // Add current session if running
-    const agent = agentStatus?.find(a => a.id === agentId)
-    if (agent && agent.status === 'running' && agent.lastActivity) {
-      const startTime = new Date(agent.lastActivity)
-      const now = new Date()
-      const sessionHours = (now.getTime() - startTime.getTime()) / (1000 * 60 * 60)
-      const total = accumulatedHours + sessionHours
-      
-      return Math.max(0.01, total)
-    }
-    
-    return accumulatedHours > 0 ? accumulatedHours : 0
-  }, [accumulatedTime, agentStatus])
+  const getWeeklyHours = useCallback(
+    (agentId: string) => {
+      const accumulatedSeconds = accumulatedTime[agentId] || 0
+      const accumulatedHours = accumulatedSeconds / 3600
+
+      // Add current session if running
+      const agent = agentStatus?.find((a) => a.id === agentId)
+      if (agent && agent.status === "running" && agent.lastActivity) {
+        const startTime = new Date(agent.lastActivity)
+        const now = new Date()
+        const sessionHours = (now.getTime() - startTime.getTime()) / (1000 * 60 * 60)
+        const total = accumulatedHours + sessionHours
+
+        return Math.max(0.01, total)
+      }
+
+      return accumulatedHours > 0 ? accumulatedHours : 0
+    },
+    [accumulatedTime, agentStatus],
+  )
 
   // Save session data periodically for running agents - FIXED: Removed accumulatedTime dependency
   useEffect(() => {
@@ -231,21 +242,21 @@ export const TimeTrackingProvider = ({ children }: TimeTrackingProviderProps) =>
     }
 
     const saveSessionData = () => {
-      const runningAgents = agentStatus.filter(agent => 
-        agent.status === 'running' && agent.lastActivity
+      const runningAgents = agentStatus.filter(
+        (agent) => agent.status === "running" && agent.lastActivity,
       )
 
       for (const agent of runningAgents) {
         // Get current accumulated time from state at time of save
         const currentAccumulated = accumulatedTime[agent.id] || 0
-        
+
         const sessionData = {
           agentId: agent.id,
           startTime: agent.lastActivity,
           lastSeen: new Date().toISOString(),
-          accumulatedTime: currentAccumulated
+          accumulatedTime: currentAccumulated,
         }
-        
+
         try {
           localStorage.setItem(`agent-session-${agent.id}`, JSON.stringify(sessionData))
         } catch (error) {
@@ -256,10 +267,10 @@ export const TimeTrackingProvider = ({ children }: TimeTrackingProviderProps) =>
       }
 
       // Clean up session data for stopped agents
-      Object.keys(localStorage).forEach(key => {
-        if (key.startsWith('agent-session-')) {
-          const agentId = key.replace('agent-session-', '')
-          const isRunning = runningAgents.some(agent => agent.id === agentId)
+      Object.keys(localStorage).forEach((key) => {
+        if (key.startsWith("agent-session-")) {
+          const agentId = key.replace("agent-session-", "")
+          const isRunning = runningAgents.some((agent) => agent.id === agentId)
           if (!isRunning) {
             localStorage.removeItem(key)
           }
@@ -270,7 +281,7 @@ export const TimeTrackingProvider = ({ children }: TimeTrackingProviderProps) =>
     // Save immediately and then every 5 seconds
     saveSessionData()
     saveIntervalRef.current = setInterval(saveSessionData, TIME_CONSTANTS.SESSION_SAVE_INTERVAL)
-    
+
     return () => {
       if (saveIntervalRef.current) {
         clearInterval(saveIntervalRef.current)
@@ -285,14 +296,14 @@ export const TimeTrackingProvider = ({ children }: TimeTrackingProviderProps) =>
     // It doesn't create intervals, just updates the session data if needed
     if (!agentStatus) return
 
-    const runningAgents = agentStatus.filter(agent => 
-      agent.status === 'running' && agent.lastActivity
+    const runningAgents = agentStatus.filter(
+      (agent) => agent.status === "running" && agent.lastActivity,
     )
 
     // Update session data for running agents with new accumulated time
     for (const agent of runningAgents) {
       const currentAccumulated = accumulatedTime[agent.id] || 0
-      
+
       try {
         const existingData = localStorage.getItem(`agent-session-${agent.id}`)
         if (existingData) {
@@ -300,7 +311,7 @@ export const TimeTrackingProvider = ({ children }: TimeTrackingProviderProps) =>
           const updatedData = {
             ...parsed,
             accumulatedTime: currentAccumulated,
-            lastSeen: new Date().toISOString()
+            lastSeen: new Date().toISOString(),
           }
           localStorage.setItem(`agent-session-${agent.id}`, JSON.stringify(updatedData))
         }
@@ -314,16 +325,16 @@ export const TimeTrackingProvider = ({ children }: TimeTrackingProviderProps) =>
 
   // Debug utilities (available in development)
   useEffect(() => {
-    if (typeof window !== 'undefined' && process.env.NODE_ENV === 'development') {
+    if (typeof window !== "undefined" && process.env.NODE_ENV === "development") {
       // @ts-ignore - Make function available in development
-      
+
       // @ts-ignore - Make function available in development
       window.resetTimeTracking = () => {
         setAccumulatedTime({})
-        localStorage.removeItem('agentAccumulatedTime')
-        localStorage.setItem('agentAccumulatedTimeLastReset', Date.now().toString())
-        Object.keys(localStorage).forEach(key => {
-          if (key.startsWith('agent-session-')) {
+        localStorage.removeItem("agentAccumulatedTime")
+        localStorage.setItem("agentAccumulatedTimeLastReset", Date.now().toString())
+        Object.keys(localStorage).forEach((key) => {
+          if (key.startsWith("agent-session-")) {
             localStorage.removeItem(key)
           }
         })
@@ -335,12 +346,10 @@ export const TimeTrackingProvider = ({ children }: TimeTrackingProviderProps) =>
     getWeeklyHours,
     getCurrentSessionTime,
     saveSessionTime,
-    restoreInterruptedSessions
+    restoreInterruptedSessions,
   }
 
   return (
-    <TimeTrackingContext.Provider value={contextValue}>
-      {children}
-    </TimeTrackingContext.Provider>
+    <TimeTrackingContext.Provider value={contextValue}>{children}</TimeTrackingContext.Provider>
   )
-} 
+}

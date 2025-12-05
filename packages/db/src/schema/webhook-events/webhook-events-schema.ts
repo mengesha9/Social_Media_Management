@@ -1,4 +1,4 @@
-import { pgTable, uuid, text, timestamp, index } from "drizzle-orm/pg-core"
+import { index, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core"
 
 export const webhookEventsTable = pgTable(
   "webhook_events",
@@ -15,5 +15,5 @@ export const webhookEventsTable = pgTable(
       eventIdIdx: index("webhook_events_event_id_idx").on(table.eventId),
       processedAtIdx: index("webhook_events_processed_at_idx").on(table.processedAt),
     }
-  }
+  },
 )

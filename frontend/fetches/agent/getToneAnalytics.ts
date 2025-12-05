@@ -1,9 +1,16 @@
 "use server"
 
-import { db, toneAnalyticsTable, eq, gte, desc } from "@squib/db"
+import { db, desc, eq, toneAnalyticsTable } from "@squib/db"
 import { getUserInfo } from "../user/getUserInfo"
 
-type ToneLabel = "professional" | "conversational" | "inspirational" | "educational" | "playful" | "philosophical" | "tactical"
+type ToneLabel =
+  | "professional"
+  | "conversational"
+  | "inspirational"
+  | "educational"
+  | "playful"
+  | "philosophical"
+  | "tactical"
 
 type ToneDistribution = Partial<Record<ToneLabel, number>>
 
@@ -72,7 +79,8 @@ export async function getToneAnalytics(agentId: string, timeframe: "week" | "mon
       const publishedCount = records.filter((r: any) => r.wasPublished).length
       const selectionRate = generatedCount > 0 ? selectedCount / generatedCount : 0
       const publishRate = selectedCount > 0 ? publishedCount / selectedCount : 0
-      const avgEngagement = records.reduce((sum: number, r: any) => sum + (r.engagementScore || 0), 0) / records.length
+      const avgEngagement =
+        records.reduce((sum: number, r: any) => sum + (r.engagementScore || 0), 0) / records.length
 
       statistics[tone] = {
         generatedCount,
@@ -87,9 +95,11 @@ export async function getToneAnalytics(agentId: string, timeframe: "week" | "mon
     // Simple recommendations: favor tones with higher selection rates
     const currentWeights: ToneDistribution = {}
     const recommendedWeights: ToneDistribution = {}
-    
+
     Object.entries(statistics).forEach(([tone, stats]: any) => {
-      currentWeights[tone as ToneLabel] = Math.round((stats.generatedCount / analytics.length) * 100)
+      currentWeights[tone as ToneLabel] = Math.round(
+        (stats.generatedCount / analytics.length) * 100,
+      )
       // Recommend based on selection rate
       const score = stats.selectionRate * 0.6 + stats.avgEngagement * 0.4
       recommendedWeights[tone as ToneLabel] = Math.round(score * 100)
@@ -113,5 +123,3 @@ export async function getToneAnalytics(agentId: string, timeframe: "week" | "mon
     return { data: null, error: "Failed to fetch tone analytics" }
   }
 }
-
-

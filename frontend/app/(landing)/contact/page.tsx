@@ -2,7 +2,6 @@
 
 import SectionContact from "@/features/landing/section-contact"
 import SectionQuestions from "@/features/landing/section-questions"
-import React from "react"
 
 const ContactPage = () => {
   return (

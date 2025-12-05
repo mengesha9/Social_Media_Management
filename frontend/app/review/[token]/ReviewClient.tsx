@@ -1,16 +1,20 @@
-'use client'
+"use client"
 
-import { useMemo, useState } from "react"
-import { format } from "date-fns"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
-import { Textarea } from "@/components/ui/textarea"
 import { Input } from "@/components/ui/input"
 import { Separator } from "@/components/ui/separator"
+import { Textarea } from "@/components/ui/textarea"
+import {
+  getActionMediaReferences,
+  getActionTitleFromData,
+  getPrimaryActionText,
+} from "@/lib/review/action-utils"
 import { toast } from "@/utils/toast"
-import { getActionMediaReferences, getActionTitleFromData, getPrimaryActionText } from "@/lib/review/action-utils"
 import type { Action } from "@squib/db"
+import { format } from "date-fns"
+import { useMemo, useState } from "react"
 
 type ReviewAction = {
   id: string
@@ -68,7 +72,9 @@ export function ReviewClient({ token, initialReviewLink }: Props) {
   const [generalSubmitting, setGeneralSubmitting] = useState(false)
 
   const sortedActions = useMemo(() => {
-    return [...actions].sort((a, b) => a.sortOrder - b.sortOrder || a.createdAt.localeCompare(b.createdAt))
+    return [...actions].sort(
+      (a, b) => a.sortOrder - b.sortOrder || a.createdAt.localeCompare(b.createdAt),
+    )
   }, [actions])
 
   const agentName = initialReviewLink.agent?.name ?? "Your AI agent"
@@ -89,7 +95,11 @@ export function ReviewClient({ token, initialReviewLink }: Props) {
 
   const updateActionStatus = (actionId: string, status: ReviewAction["status"]) => {
     setActions((prev) =>
-      prev.map((action) => (action.id === actionId ? { ...action, status, updatedAt: new Date().toISOString() } : action)),
+      prev.map((action) =>
+        action.id === actionId
+          ? { ...action, status, updatedAt: new Date().toISOString() }
+          : action,
+      ),
     )
   }
 
@@ -335,23 +345,25 @@ export function ReviewClient({ token, initialReviewLink }: Props) {
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-8 px-4 py-10">
       <header className="flex flex-col gap-3 text-center">
-        <h1 className="text-3xl font-semibold tracking-tight text-foreground">
+        <h1 className="text-foreground text-3xl font-semibold tracking-tight">
           Review content from {agentName}
         </h1>
         {initialReviewLink.notes && (
-          <p className="text-sm text-muted-foreground">{initialReviewLink.notes}</p>
+          <p className="text-muted-foreground text-sm">{initialReviewLink.notes}</p>
         )}
-        <div className="flex flex-col gap-2 rounded-lg border border-border bg-muted/40 p-4 text-sm text-muted-foreground">
-          <p>Decisions apply immediately—approving a post will schedule or publish it right away.</p>
+        <div className="border-border bg-muted/40 text-muted-foreground flex flex-col gap-2 rounded-lg border p-4 text-sm">
+          <p>
+            Decisions apply immediately—approving a post will schedule or publish it right away.
+          </p>
           <p>You're welcome to leave comments alongside approvals or rejections.</p>
         </div>
       </header>
 
-      <section className="grid gap-4 rounded-lg border border-border bg-background/60 p-6 shadow-sm">
-        <h2 className="text-lg font-medium text-foreground">How can we reach you?</h2>
+      <section className="border-border bg-background/60 grid gap-4 rounded-lg border p-6 shadow-sm">
+        <h2 className="text-foreground text-lg font-medium">How can we reach you?</h2>
         <div className="grid gap-4 md:grid-cols-3">
           <div className="grid gap-2">
-            <label className="text-sm font-medium text-muted-foreground" htmlFor="contact-name">
+            <label className="text-muted-foreground text-sm font-medium" htmlFor="contact-name">
               Your name
             </label>
             <Input
@@ -362,7 +374,7 @@ export function ReviewClient({ token, initialReviewLink }: Props) {
             />
           </div>
           <div className="grid gap-2">
-            <label className="text-sm font-medium text-muted-foreground" htmlFor="contact-email">
+            <label className="text-muted-foreground text-sm font-medium" htmlFor="contact-email">
               Email
             </label>
             <Input
@@ -374,7 +386,7 @@ export function ReviewClient({ token, initialReviewLink }: Props) {
             />
           </div>
           <div className="grid gap-2">
-            <label className="text-sm font-medium text-muted-foreground" htmlFor="contact-phone">
+            <label className="text-muted-foreground text-sm font-medium" htmlFor="contact-phone">
               Phone
             </label>
             <Input
@@ -409,22 +421,22 @@ export function ReviewClient({ token, initialReviewLink }: Props) {
             <Card key={action.id} className="border-border/80 bg-background/80 shadow-sm">
               <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex flex-col gap-1">
-                  <CardTitle className="text-xl font-semibold text-foreground">
+                  <CardTitle className="text-foreground text-xl font-semibold">
                     {actionTitle}
                   </CardTitle>
-                  <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
+                  <div className="text-muted-foreground flex flex-wrap items-center gap-3 text-sm">
                     <span className="flex items-center gap-1">
                       <Badge variant={statusVariant as any} className="capitalize">
                         {action.status}
                       </Badge>
                     </span>
                     <span className="flex items-center gap-1">
-                      <strong className="font-medium text-foreground">Created:</strong>{" "}
+                      <strong className="text-foreground font-medium">Created:</strong>{" "}
                       {format(new Date(action.createdAt), "MMM d, yyyy • h:mm a")}
                     </span>
                     {action.postAt && (
                       <span className="flex items-center gap-1">
-                        <strong className="font-medium text-foreground">Scheduled:</strong>{" "}
+                        <strong className="text-foreground font-medium">Scheduled:</strong>{" "}
                         {format(new Date(action.postAt), "MMM d, yyyy • h:mm a")}
                       </span>
                     )}
@@ -433,17 +445,17 @@ export function ReviewClient({ token, initialReviewLink }: Props) {
               </CardHeader>
               <CardContent className="grid gap-6">
                 <div className="grid gap-2">
-                  <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+                  <h3 className="text-muted-foreground text-sm font-semibold tracking-wide uppercase">
                     Draft content
                   </h3>
-                  <div className="rounded-md border border-border bg-muted/40 p-4 text-sm leading-relaxed text-foreground">
+                  <div className="border-border bg-muted/40 text-foreground rounded-md border p-4 text-sm leading-relaxed">
                     <p className="whitespace-pre-wrap">{actionText}</p>
                   </div>
                 </div>
 
                 {media.length > 0 && (
                   <div className="grid gap-2">
-                    <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+                    <h3 className="text-muted-foreground text-sm font-semibold tracking-wide uppercase">
                       Attached media
                     </h3>
                     <div className="flex flex-wrap gap-3">
@@ -453,7 +465,7 @@ export function ReviewClient({ token, initialReviewLink }: Props) {
                           href={item.url}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex items-center rounded-md border border-border bg-muted/40 px-3 py-2 text-sm text-foreground transition-colors hover:bg-muted"
+                          className="border-border bg-muted/40 text-foreground hover:bg-muted inline-flex items-center rounded-md border px-3 py-2 text-sm transition-colors"
                         >
                           {item.url}
                         </a>
@@ -463,26 +475,29 @@ export function ReviewClient({ token, initialReviewLink }: Props) {
                 )}
 
                 <div className="grid gap-2">
-                  <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+                  <h3 className="text-muted-foreground text-sm font-semibold tracking-wide uppercase">
                     Your feedback
                   </h3>
                   {getActionFeedback(action.id).length === 0 ? (
-                    <p className="rounded-md border border-dashed border-border/70 bg-background/60 p-3 text-sm text-muted-foreground">
+                    <p className="border-border/70 bg-background/60 text-muted-foreground rounded-md border border-dashed p-3 text-sm">
                       No comments yet. Share a note to guide revisions.
                     </p>
                   ) : (
-                    <div className="grid gap-3 rounded-md border border-border bg-background/50 p-3">
+                    <div className="border-border bg-background/50 grid gap-3 rounded-md border p-3">
                       {getActionFeedback(action.id).map((entry) => (
                         <div key={entry.id} className="grid gap-1 text-sm">
                           <div className="flex items-center gap-2">
-                            <Badge variant={badgeVariantForFeedback(entry.feedbackType)} className="capitalize">
+                            <Badge
+                              variant={badgeVariantForFeedback(entry.feedbackType)}
+                              className="capitalize"
+                            >
                               {entry.feedbackType === "comment"
                                 ? "Comment"
                                 : entry.feedbackType === "approved"
                                   ? "Approved"
                                   : "Changes requested"}
                             </Badge>
-                            <span className="text-xs text-muted-foreground">
+                            <span className="text-muted-foreground text-xs">
                               {format(new Date(entry.submittedAt), "MMM d, yyyy • h:mm a")}
                             </span>
                           </div>
@@ -533,9 +548,9 @@ export function ReviewClient({ token, initialReviewLink }: Props) {
         })}
       </section>
 
-      <section className="grid gap-4 rounded-lg border border-border bg-background/60 p-6 shadow-sm">
-        <h2 className="text-lg font-medium text-foreground">General feedback</h2>
-        <p className="text-sm text-muted-foreground">
+      <section className="border-border bg-background/60 grid gap-4 rounded-lg border p-6 shadow-sm">
+        <h2 className="text-foreground text-lg font-medium">General feedback</h2>
+        <p className="text-muted-foreground text-sm">
           Have broader notes or questions? Share them here and the team will follow up.
         </p>
         <Textarea
@@ -546,7 +561,10 @@ export function ReviewClient({ token, initialReviewLink }: Props) {
           disabled={generalSubmitting}
         />
         <div>
-          <Button onClick={handleGeneralFeedback} disabled={generalSubmitting || !generalComment.trim()}>
+          <Button
+            onClick={handleGeneralFeedback}
+            disabled={generalSubmitting || !generalComment.trim()}
+          >
             {generalSubmitting ? "Sending…" : "Send general feedback"}
           </Button>
         </div>
@@ -566,4 +584,3 @@ function badgeVariantForFeedback(
       return "secondary"
   }
 }
-

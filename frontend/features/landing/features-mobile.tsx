@@ -1,12 +1,12 @@
+import {
+  CheckCircleIcon,
+  ClipboardIcon,
+  MagnifyingGlassIcon,
+  WindowIcon,
+} from "@heroicons/react/24/outline"
+import { Bot, UserSearchIcon } from "lucide-react"
 import React, { useState } from "react"
 import HeaderButton from "./ui/header-button"
-import {
-  ClipboardIcon,
-  WindowIcon,
-  MagnifyingGlassIcon,
-  CheckCircleIcon,
-} from "@heroicons/react/24/outline"
-import { UserSearchIcon, Bot } from "lucide-react"
 
 const content: {
   icon: React.ElementType
@@ -69,9 +69,7 @@ const FeaturesMobile = () => {
                   className: "w-5 h-5 stroke-[1.5] text-foreground",
                 })}
               </div>
-              <h6 className="text-md text-foreground font-medium">
-                {item.title}
-              </h6>
+              <h6 className="text-md text-foreground font-medium">{item.title}</h6>
             </div>
             <p className="text-muted-foreground text-sm">{item.description}</p>
           </div>

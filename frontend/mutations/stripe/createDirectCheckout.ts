@@ -3,9 +3,9 @@
 import { PRICE_IDS } from "@/constants/stripe"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { getPrivateEnv } from "@/utils/getPrivateEnv"
+import logger from "@squib/logger"
 import { headers } from "next/headers"
 import Stripe from "stripe"
-import logger from "@squib/logger"
 
 export const createDirectCheckout = async (
   planType: "standard" | "pro" = "pro",
@@ -39,7 +39,7 @@ export const createDirectCheckout = async (
 
   try {
     // Create success URL based on whether there's a pending agent type
-    const successUrl = pendingAgentType 
+    const successUrl = pendingAgentType
       ? `${APP_URL}/dashboard/overview?checkout=success&createAgent=${pendingAgentType}`
       : `${APP_URL}/dashboard/overview?checkout=success`
 
@@ -78,9 +78,9 @@ export const createDirectCheckout = async (
       pendingAgentType,
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
     })
-    
+
     return { error: "Failed to create checkout session" }
   }
 }

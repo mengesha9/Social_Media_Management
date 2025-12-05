@@ -1,7 +1,7 @@
 import checkIsAdmin from "@/fetches/checkIsAdmin"
+import { getFlaggedActions } from "@/lib/server/flagged-actions"
 import { FlaggedActionRecord } from "@/types/flagged-action"
 import { NextRequest, NextResponse } from "next/server"
-import { getFlaggedActions } from "@/lib/server/flagged-actions"
 
 export async function GET(request: NextRequest) {
   const isAdmin = await checkIsAdmin()
@@ -13,16 +13,25 @@ export async function GET(request: NextRequest) {
   const searchParams = request.nextUrl.searchParams
   const page = Number.parseInt(searchParams.get("page") ?? "", 10)
   const pageSize = Number.parseInt(searchParams.get("pageSize") ?? "", 10)
-  const client = (searchParams.get("client") ?? undefined) as FlaggedActionRecord["agentClient"] | undefined
+  const client = (searchParams.get("client") ?? undefined) as
+    | FlaggedActionRecord["agentClient"]
+    | undefined
   const typesParam = searchParams.get("type")
   const types = typesParam
     ? (typesParam
         .split(",")
         .map((value) => value.trim())
-        .filter((value): value is FlaggedActionRecord["type"] => value.length > 0) as FlaggedActionRecord["type"][])
+        .filter(
+          (value): value is FlaggedActionRecord["type"] => value.length > 0,
+        ) as FlaggedActionRecord["type"][])
     : undefined
 
-  const { actions, totalCount, page: normalizedPage, pageSize: normalizedPageSize } = await getFlaggedActions({
+  const {
+    actions,
+    totalCount,
+    page: normalizedPage,
+    pageSize: normalizedPageSize,
+  } = await getFlaggedActions({
     page,
     pageSize,
     client,
@@ -38,4 +47,3 @@ export async function GET(request: NextRequest) {
     },
   })
 }
-
