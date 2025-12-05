@@ -37,8 +37,6 @@ func (s *Scheduler) runScheduler() {
 	s.checkRetentionEmails()
 
 	analyticsTicker := time.NewTicker(24 * time.Hour)
-	crmTicker := time.NewTicker(5 * time.Minute)                     // every 5 mins
-	hubspotSyncTicker := time.NewTicker(5 * time.Minute)             // every 5 mins
 	trialExpirationTicker := time.NewTicker(1 * time.Hour)           // check hourly for expired trials
 	retentionEmailTicker := time.NewTicker(1 * time.Hour)            // check hourly for retention emails to catch users at exact thresholds
 	firstActionNotificationTicker := time.NewTicker(5 * time.Minute) // check every 5 minutes for first actions
@@ -47,10 +45,7 @@ func (s *Scheduler) runScheduler() {
 	twitterAnalyticsTicker := time.NewTicker(6 * time.Hour)        // update twitter analytics every 6 hours
 	agentLimitEnforcementTicker := time.NewTicker(5 * time.Minute) // check every 5 minutes for agent limit enforcement
 	communityEngagementTicker := time.NewTicker(5 * time.Minute)   // check every 5 minutes for community engagement
-	// twitterAnalyticsTicker := time.NewTicker(6 * time.Hour)          // update twitter analytics every 6 hours
 	defer analyticsTicker.Stop()
-	defer crmTicker.Stop()
-	defer hubspotSyncTicker.Stop()
 	defer trialExpirationTicker.Stop()
 	defer retentionEmailTicker.Stop()
 	defer firstActionNotificationTicker.Stop()
@@ -63,10 +58,6 @@ func (s *Scheduler) runScheduler() {
 		select {
 		case <-analyticsTicker.C:
 			s.collectHourlyAnalytics()
-		case <-crmTicker.C:
-			s.triggerCRMTaskCheck()
-		case <-hubspotSyncTicker.C:
-			s.syncHubspotData()
 		case <-trialExpirationTicker.C:
 			s.checkExpiredTrials()
 		case <-retentionEmailTicker.C:
@@ -121,68 +112,7 @@ func (s *Scheduler) updateTwitterAnalytics() {
 	}
 }
 
-func (s *Scheduler) triggerCRMTaskCheck() {
-	// Clean up URL to prevent double slashes
-	baseUrl := strings.TrimRight(s.expressApiUrl, "/")
-	endpoint := "/crm/tasks/check-and-notify"
-	fullUrl := baseUrl + endpoint
-
-	req, err := http.NewRequest("POST", fullUrl, nil)
-	if err != nil {
-		log.Printf("Error creating CRM task check request: %v", err)
-		return
-	}
-	req.Header.Set("X-Express-Secret", s.expressSecret)
-
-	client := &http.Client{Timeout: 30 * time.Second}
-	resp, err := client.Do(req)
-	if err != nil {
-		log.Printf("Error triggering CRM task check: %v", err)
-		return
-	}
-	defer resp.Body.Close()
-
-	if resp.StatusCode != http.StatusOK {
-		bodyBytes, _ := io.ReadAll(resp.Body)
-		bodyString := string(bodyBytes)
-		log.Printf("⚠️ CRM task check returned status: %d", resp.StatusCode)
-		log.Printf("📝 Response body: %s", bodyString)
-	}
-}
-
-// Pull current contacts and companies from Hubspot and sync to db
-func (s *Scheduler) syncHubspotData() {
-
-	baseUrl := strings.TrimRight(s.expressApiUrl, "/")
-	endpoint := "/crm/sync"
-	fullUrl := baseUrl + endpoint
-
-	// Use incremental sync for scheduled runs to be more efficient
-	requestBody := strings.NewReader(`{"syncType": "incremental", "includeActivities": false}`)
-
-	req, err := http.NewRequest("POST", fullUrl, requestBody)
-	if err != nil {
-		log.Printf("Error creating HubSpot sync request: %v", err)
-		return
-	}
-	req.Header.Set("X-Express-Secret", s.expressSecret)
-	req.Header.Set("Content-Type", "application/json")
-
-	client := &http.Client{Timeout: 15 * time.Minute}
-	resp, err := client.Do(req)
-	if err != nil {
-		log.Printf("Error triggering HubSpot sync: %v", err)
-		return
-	}
-	defer resp.Body.Close()
-
-	bodyBytes, _ := io.ReadAll(resp.Body)
-	bodyString := string(bodyBytes)
-
-	if resp.StatusCode != 200 {
-		log.Printf("❌ HubSpot sync failed with status %d: %s", resp.StatusCode, bodyString)
-	}
-}
+// HubSpot-related scheduler functions removed
 
 func (s *Scheduler) checkExpiredTrials() {
 	baseUrl := strings.TrimRight(s.expressApiUrl, "/")
