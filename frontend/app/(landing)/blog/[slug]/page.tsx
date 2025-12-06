@@ -1,4 +1,3 @@
-import { TableOfContents } from "@/app/(landing)/blog/[slug]/table-of-contents"
 import { getBlogPost } from "@/fetches/blog/blog-fetches"
 import "@/styles/blog.css"
 import { ArrowRightIcon } from "lucide-react"
@@ -221,12 +220,12 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
 
-      <div className="bg-background min-h-screen">
+      <div className="bg-background-secondary min-h-screen">
         <div className="mx-auto max-w-7xl px-4 py-8 pt-16">
           {/* Main Layout Container */}
-          <div className="mx-auto flex max-w-7xl gap-12">
-            {/* Left Column - Header, Image, and Article Content */}
-            <div className="max-w-4xl flex-1">
+          <div className="mx-auto max-w-4xl">
+            {/* Main Content - Header, Image, and Article Content */}
+            <div className="w-full">
               {/* Header Section */}
               <Link
                 href="/blog"
@@ -336,13 +335,6 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
                 </div>
               </main>
             </div>
-
-            {/* Right Column - Sticky Table of Contents */}
-            <aside className="hidden w-72 flex-shrink-0 lg:block">
-              <div className="sticky top-32">
-                <TableOfContents content={processedContent} />
-              </div>
-            </aside>
           </div>
         </div>
       </div>
