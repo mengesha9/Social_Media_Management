@@ -126,6 +126,7 @@ const ThemeSwitcher = () => {
             ? "bg-background text-foreground scale-105 shadow-sm"
             : "text-muted-foreground hover:text-foreground hover:bg-muted/20"
         }`}
+        aria-label="Light theme"
         title="Light theme"
       >
         <svg
@@ -156,6 +157,7 @@ const ThemeSwitcher = () => {
             ? "bg-background text-foreground scale-105 shadow-sm"
             : "text-muted-foreground hover:text-foreground hover:bg-muted/20"
         }`}
+        aria-label="System theme"
         title="System theme"
       >
         <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor">
@@ -182,6 +184,7 @@ const ThemeSwitcher = () => {
             ? "bg-background text-foreground scale-105 shadow-sm"
             : "text-muted-foreground hover:text-foreground hover:bg-muted/20"
         }`}
+        aria-label="Dark theme"
         title="Dark theme"
       >
         <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor">
@@ -215,7 +218,7 @@ const LandingFooter = memo(() => {
         <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
           {/* Logo - Mobile only, centered */}
           <div className="mb-10 flex items-center justify-center md:hidden">
-            <Link href="/" className="text-foreground">
+            <Link href="/" className="text-foreground" aria-label="Squib home">
               <SquibIcon className="w-24" />
             </Link>
           </div>
@@ -304,7 +307,7 @@ const LandingFooter = memo(() => {
 
             {/* Logo - Desktop only */}
             <div className="order-5 hidden items-start justify-end md:flex">
-              <Link href="/" className="text-foreground">
+              <Link href="/" className="text-foreground" aria-label="Squib home">
                 <SquibIcon className="w-20" />
               </Link>
             </div>

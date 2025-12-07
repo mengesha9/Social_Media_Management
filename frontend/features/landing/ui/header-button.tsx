@@ -15,6 +15,7 @@ const HeaderButton = ({
   shadowEffect = true,
   insetBorder = false,
   className,
+  ariaLabel,
 }: {
   children: React.ReactNode
   variant: "primary" | "outline"
@@ -28,6 +29,7 @@ const HeaderButton = ({
   shadowEffect?: boolean
   insetBorder?: boolean
   className?: string
+  ariaLabel?: string
 }) => {
   const variantClasses = {
     primary:
@@ -86,9 +88,11 @@ const HeaderButton = ({
 
   return (
     <button
+      type="button"
       className={`${buttonClasses} ${disabled ? "pointer-events-none" : ""}`}
       onClick={onClick}
       disabled={disabled}
+      aria-label={ariaLabel || (typeof children === "string" ? children : undefined)}
     >
       <span className={fontSizeClasses[size]}>{children}</span>
       {icon && React.createElement(icon, { className: "w-5 h-5 stroke-[1.5]" })}

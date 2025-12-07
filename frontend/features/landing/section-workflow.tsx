@@ -3,7 +3,7 @@
 import { cn } from "@/utils/ui/utils"
 import { CircleCheckBigIcon } from "lucide-react"
 import { motion } from "motion/react"
-import React, { memo, useEffect, useMemo, useState } from "react"
+import React, { memo, useEffect, useState } from "react"
 
 const WorkflowCard = memo(
   ({
@@ -101,43 +101,18 @@ const Connector = memo(
 Connector.displayName = "Connector"
 
 const DotPattern = memo(() => {
-  const dots = useMemo(() => {
-    const result = []
-    const spacing = 16
-    const rows = 100
-    const cols = 200 // Increased columns for wider screens
-
-    for (let row = 0; row < rows; row++) {
-      for (let col = 0; col < cols; col++) {
-        result.push(
-          <circle
-            key={`${row}-${col}`}
-            cx={1 + col * spacing}
-            cy={1 + row * spacing}
-            r="1"
-            fill="currentColor"
-            className="text-neutral-400/80"
-          />,
-        )
-      }
-    }
-    return result
-  }, [])
-
   return (
     <svg
       aria-hidden="true"
-      className="pointer-events-none absolute inset-0 z-[-10] h-full w-full"
-      viewBox={`0 0 ${200 * 16} ${100 * 16}`}
+      className="pointer-events-none absolute inset-0 z-[-10] h-full w-full text-neutral-400/80"
       preserveAspectRatio="xMidYMid slice"
     >
       <defs>
-        <radialGradient id="workflow-gradient">
-          <stop offset="0%" stopColor="currentColor" stopOpacity="1" />
-          <stop offset="100%" stopColor="currentColor" stopOpacity="0" />
-        </radialGradient>
+        <pattern id="dot-pattern" x="0" y="0" width="16" height="16" patternUnits="userSpaceOnUse">
+          <circle cx="1" cy="1" r="1" fill="currentColor" />
+        </pattern>
       </defs>
-      {dots}
+      <rect width="100%" height="100%" fill="url(#dot-pattern)" />
     </svg>
   )
 })
@@ -154,8 +129,11 @@ const PlatformSelector = () => {
         Select Client Platform
       </label>
       <div className="grid grid-cols-2 gap-2">
-        <div
+        <button
+          type="button"
           onClick={() => setSelectedPlatform("twitter")}
+          aria-label="Select Twitter platform"
+          aria-pressed={selectedPlatform === "twitter"}
           className={`cursor-pointer rounded-lg border px-2 py-2.5 text-center transition-all sm:px-3 sm:py-3 ${
             selectedPlatform === "twitter"
               ? "border-primary bg-primary/5 hover:bg-primary/10"
@@ -178,9 +156,12 @@ const PlatformSelector = () => {
           >
             Twitter
           </div>
-        </div>
-        <div
+        </button>
+        <button
+          type="button"
           onClick={() => setSelectedPlatform("linkedin")}
+          aria-label="Select LinkedIn platform"
+          aria-pressed={selectedPlatform === "linkedin"}
           className={`cursor-pointer rounded-lg border px-2 py-2.5 text-center transition-all sm:px-3 sm:py-3 ${
             selectedPlatform === "linkedin"
               ? "border-primary bg-primary/5 hover:bg-primary/10"
@@ -203,7 +184,7 @@ const PlatformSelector = () => {
           >
             LinkedIn
           </div>
-        </div>
+        </button>
       </div>
     </div>
   )

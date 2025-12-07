@@ -69,7 +69,7 @@ export default function DarkModeToggle({
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         {size === "icon" && (
-          <Button variant="outline" size="icon" className={className}>
+          <Button variant="outline" size="icon" className={className} aria-label="Toggle theme">
             {actualTheme === "light" ? (
               <SunIcon className="size-4" />
             ) : (

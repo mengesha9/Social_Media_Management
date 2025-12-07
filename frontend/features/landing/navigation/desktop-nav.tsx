@@ -56,7 +56,7 @@ const DesktopNav = memo(function DesktopNav() {
     >
       <nav className="relative mx-auto flex w-full max-w-screen-2xl items-center justify-between px-8 py-4">
         <div className="flex items-center gap-8">
-          <Link href="/" className="flex items-center">
+          <Link href="/" className="flex items-center" aria-label="Squib home">
             <SquibIcon className="w-24" />
           </Link>
 

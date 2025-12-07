@@ -1,12 +1,10 @@
 "use client"
 
 import { Button } from "@/components/ui/button"
-import WordListSwap from "@/features/landing/components/word-list-swap"
+import WordListSwapLazy from "@/features/landing/components/word-list-swap-lazy"
 import Header from "@/features/landing/header/header"
-import "@/styles/rotating-text-box.css"
 import { ArrowRightIcon } from "@heroicons/react/24/outline"
 import { User } from "@supabase/supabase-js"
-import { LayoutGroup } from "motion/react"
 import { useRouter } from "next/navigation"
 import React, { memo } from "react"
 
@@ -38,32 +36,30 @@ const LandingHeaderClient: React.FC<LandingHeaderClientProps> = memo(({ initialU
         {/* main title + rotating */}
         <Header
           title={
-            <LayoutGroup>
-              <div className="flex w-full flex-col">
-                <div className="text-foreground mb-2 flex w-full justify-start overflow-hidden text-left text-[clamp(1.5rem,5vw,3rem)] leading-tight font-medium tracking-tight sm:mb-3 sm:justify-center sm:text-center sm:text-[clamp(2rem,6vw,3.5rem)]">
-                  The Agency Platform for Client Management
-                </div>
-                <div className="font-white flex w-full flex-wrap items-center justify-start gap-2 overflow-hidden text-left text-[clamp(1.25rem,5vw,2.5rem)] leading-tight sm:flex-nowrap sm:justify-center sm:gap-3 sm:text-center sm:text-[clamp(1.75rem,6vw,3rem)]">
-                  <WordListSwap
-                    texts={textContent.rotatingTexts}
-                    mainClassName="px-2 sm:px-3 md:px-4 bg-primary text-white overflow-hidden py-1 sm:py-1.5 md:py-2 justify-center rounded-md sm:rounded-lg smooth-width-transition z-10"
-                    staggerFrom="last"
-                    loop
-                    auto
-                    splitBy="characters"
-                    animatePresenceInitial
-                    initial={{ y: "100%" }}
-                    animate={{ y: 0 }}
-                    exit={{ y: "-120%" }}
-                    staggerDuration={0.04}
-                    splitLevelClassName="overflow-hidden pb-0"
-                    elementLevelClassName="overflow-hidden pb-0"
-                    transition={{ type: "tween", duration: 0.2 }}
-                    rotationInterval={3500}
-                  />
-                </div>
+            <div className="flex w-full flex-col">
+              <div className="text-foreground mb-2 flex w-full justify-start overflow-hidden text-left text-[clamp(1.5rem,5vw,3rem)] leading-tight font-medium tracking-tight sm:mb-3 sm:justify-center sm:text-center sm:text-[clamp(2rem,6vw,3.5rem)]">
+                The Agency Platform for Client Management
               </div>
-            </LayoutGroup>
+              <div className="font-white flex w-full flex-wrap items-center justify-start gap-2 overflow-hidden text-left text-[clamp(1.25rem,5vw,2.5rem)] leading-tight sm:flex-nowrap sm:justify-center sm:gap-3 sm:text-center sm:text-[clamp(1.75rem,6vw,3rem)]">
+                <WordListSwapLazy
+                  texts={textContent.rotatingTexts}
+                  mainClassName="px-2 sm:px-3 md:px-4 bg-primary text-white overflow-hidden py-1 sm:py-1.5 md:py-2 justify-center rounded-md sm:rounded-lg smooth-width-transition z-10"
+                  staggerFrom="last"
+                  loop
+                  auto
+                  splitBy="characters"
+                  animatePresenceInitial
+                  initial={{ y: "100%" }}
+                  animate={{ y: 0 }}
+                  exit={{ y: "-120%" }}
+                  staggerDuration={0.04}
+                  splitLevelClassName="overflow-hidden pb-0"
+                  elementLevelClassName="overflow-hidden pb-0"
+                  transition={{ type: "tween", duration: 0.2 }}
+                  rotationInterval={3500}
+                />
+              </div>
+            </div>
           }
           subtitle={textContent.subtitle}
           subtitleClassName="pt-3 sm:pt-8 text-left sm:text-center text-sm sm:text-base md:text-lg"

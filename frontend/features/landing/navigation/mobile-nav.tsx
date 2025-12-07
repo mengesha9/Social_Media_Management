@@ -43,7 +43,7 @@ export default function MobileNav({ children }: { children: React.ReactNode }) {
   return (
     <div className="bg-background border-border fixed top-0 z-50 w-full border-b shadow-sm transition-colors duration-100">
       <nav className="relative mx-auto flex w-full max-w-screen-xl items-center justify-between px-4 py-3">
-        <Link href="/#hero" onClick={() => setIsOpen(false)}>
+        <Link href="/#hero" onClick={() => setIsOpen(false)} aria-label="Squib home">
           <SquibIcon className="w-25" isOpen={isOpen} />
         </Link>
 
@@ -53,6 +53,7 @@ export default function MobileNav({ children }: { children: React.ReactNode }) {
           hoverEffect={false}
           shadowEffect={false}
           onClick={() => setIsOpen(!isOpen)}
+          aria-label={isOpen ? "Close menu" : "Open menu"}
         >
           <AnimatedHamburger
             isOpen={isOpen}

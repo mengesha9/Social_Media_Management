@@ -14,7 +14,7 @@ const carouselItems = [
     heading: "Manage multiple client personas from one dashboard",
     description:
       "Deploy, monitor, and control AI personas across client accounts and platforms. Built for agencies managing portfolios at scale.",
-    image: "/branding/internal/landing/manage-section.png",
+    image: "/branding/internal/landing/manage-section.webp",
   },
   {
     id: "schedule",
@@ -50,15 +50,20 @@ const CarouselNavButton = memo(function CarouselNavButton({
   return (
     <button
       onClick={onClick}
+      role="tab"
+      aria-selected={isActive}
+      aria-label={`${item.title}`}
+      aria-controls={`carousel-panel-${item.id}`}
+      tabIndex={isActive ? 0 : -1}
       className={cn(
-        "flex min-w-0 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-lg px-2 py-1.5 transition-all duration-200 sm:px-2.5",
+        "flex min-w-0 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-lg px-2.5 py-2 transition-all duration-200 sm:px-3",
         isActive
-          ? "bg-primary/10 text-primary"
-          : "hover:bg-muted/50 text-muted-foreground hover:text-foreground",
+          ? "bg-primary text-white shadow-sm"
+          : "hover:bg-muted text-foreground hover:text-foreground",
       )}
     >
       <item.icon className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true" />
-      <p className="text-[11px] font-medium whitespace-nowrap sm:text-xs">{item.title}</p>
+      <span className="text-xs font-bold whitespace-nowrap sm:text-sm">{item.title}</span>
     </button>
   )
 })
@@ -66,42 +71,11 @@ const CarouselNavButton = memo(function CarouselNavButton({
 export default function SectionCarouselProgressive() {
   const [activeIndex, setActiveIndex] = useState(0)
   const [isAutoPlaying, setIsAutoPlaying] = useState(true)
-  const [isVisible, setIsVisible] = useState(false)
-  const [imagesLoaded, setImagesLoaded] = useState(false)
-  const [textVisible, setTextVisible] = useState(false)
+  // Load immediately for LCP optimization - no lazy loading for hero images
+  const isVisible = true
+  const imagesLoaded = true
+  const textVisible = true
   const containerRef = useRef<HTMLDivElement>(null)
-  const observerRef = useRef<IntersectionObserver | null>(null)
-
-  // Show text immediately when component mounts
-  useEffect(() => {
-    setTextVisible(true)
-  }, [])
-
-  // Use Intersection Observer for visibility
-  useEffect(() => {
-    observerRef.current = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            setIsVisible(true)
-            // Start loading images after a brief delay
-            setTimeout(() => setImagesLoaded(true), 150)
-          }
-        })
-      },
-      { threshold: 0.1 },
-    )
-
-    if (containerRef.current) {
-      observerRef.current.observe(containerRef.current)
-    }
-
-    return () => {
-      if (observerRef.current) {
-        observerRef.current.disconnect()
-      }
-    }
-  }, [])
 
   // Auto-play only when visible
   useEffect(() => {
@@ -118,8 +92,6 @@ export default function SectionCarouselProgressive() {
     setActiveIndex(index)
     setIsAutoPlaying(false)
   }, [])
-
-  const currentItem = carouselItems[activeIndex]
 
   return (
     <section
@@ -152,9 +124,11 @@ export default function SectionCarouselProgressive() {
                   {carouselItems.map((item, index) => (
                     <div
                       key={item.id}
+                      id={`carousel-panel-${item.id}`}
                       className="min-w-full shrink-0 grow-0 basis-full"
-                      role="group"
-                      aria-roledescription="slide"
+                      role="tabpanel"
+                      aria-label={item.heading}
+                      aria-hidden={index !== activeIndex}
                     >
                       <div className="relative flex h-full flex-col items-center gap-0 p-0">
                         <div className="relative flex h-[200px] w-full overflow-hidden border shadow-xl sm:h-[350px] md:h-[462px]">
@@ -162,13 +136,14 @@ export default function SectionCarouselProgressive() {
                             <Image
                               alt={item.heading}
                               loading={index === 0 ? "eager" : "lazy"}
+                              fetchPriority={index === 0 ? "high" : "auto"}
                               width={2160}
                               height={1440}
                               className="h-full w-full object-cover object-top"
                               src={item.image}
                               priority={index === 0}
-                              quality={index === 0 ? 90 : 75}
-                              sizes="(max-width: 768px) 100vw, (max-width: 1200px) 80vw, 1200px"
+                              quality={index === 0 ? 75 : 60}
+                              sizes="(max-width: 640px) 640px, (max-width: 1024px) 1024px, 1400px"
                               placeholder="blur"
                               blurDataURL="data:image/jpeg;base64,/9j/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj/2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj/wAARCAABAAEDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAf/xAAhEAACAQMDBQAAAAAAAAAAAAABAgMABAUGIWEREiMxUf/EABUBAQEAAAAAAAAAAAAAAAAAAAMF/8QAGhEAAgIDAAAAAAAAAAAAAAAAAAECEgMRkf/aAAwDAQACEQMRAD8AltJagyeH0AthI5xdrLcNM91BF5pX2HaH9bcfaSXWGaRmknyJckliyjqTzSlT54b6bk+h0R//2Q=="
                             />
@@ -186,8 +161,10 @@ export default function SectionCarouselProgressive() {
                   textVisible ? "scale-100 opacity-100" : "scale-95 opacity-0"
                 }`}
                 style={{ transitionDelay: "400ms" }}
+                role="tablist"
+                aria-label="Carousel navigation"
               >
-                <div className="bg-background/95 border-border/50 inline-flex items-center justify-center gap-1 rounded-xl border px-2 py-1.5 shadow-2xl backdrop-blur-sm sm:gap-1.5 sm:px-2.5 sm:py-2">
+                <div className="bg-background border-border inline-flex items-center justify-center gap-1 rounded-xl border px-2 py-1.5 shadow-2xl backdrop-blur-sm sm:gap-1.5 sm:px-2.5 sm:py-2">
                   {carouselItems.map((navItem, navIndex) => (
                     <CarouselNavButton
                       key={navItem.id}
