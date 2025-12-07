@@ -18,6 +18,7 @@ import {
   MessageCircleIcon,
   MoreVerticalIcon,
   SettingsIcon,
+  TrendingUpIcon,
 } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { useAgentAnalytics, type AgentTab } from "../analytics-provider"
@@ -32,6 +33,7 @@ import StatusBadge from "@/features/agent/agent-card/status-badge"
 import StartStopButton from "@/features/agent/start-stop-button"
 import AgentAnalytics from "./analytics/agent-analytics"
 import AgentFeedback from "./feedback/agent-feedback"
+import AgentGrowth from "./growth/agent-growth"
 import AgentLeads from "./leads/agent-leads"
 import FilterDropdown from "./timeline/filters/filter-dropdown"
 
@@ -107,6 +109,14 @@ export default function AnalyticsTabSelector() {
             Calendar
           </span>
         </Tabs.Trigger>
+        {agentData.client === "twitter" && (
+          <Tabs.Trigger value="growth" asChild>
+            <span className="data-[state=active]:text-foreground text-muted-foreground hover:text-foreground relative z-10 flex cursor-pointer items-center gap-1 px-4 py-2 text-lg font-medium">
+              <TrendingUpIcon className="size-5" />
+              Growth
+            </span>
+          </Tabs.Trigger>
+        )}
         <Tabs.Trigger value="media" asChild>
           <span className="data-[state=active]:text-foreground text-muted-foreground hover:text-foreground relative z-10 flex cursor-pointer items-center gap-1 px-4 py-2 text-lg font-medium">
             <ImageIcon className="size-5" />
@@ -172,6 +182,9 @@ export default function AnalyticsTabSelector() {
       <Tabs.Content value="media">
         <AgentMedia />
       </Tabs.Content>
+      <Tabs.Content value="growth">
+        <AgentGrowth />
+      </Tabs.Content>
       <Tabs.Content value="feedback">
         <AgentFeedback />
       </Tabs.Content>
@@ -187,6 +200,7 @@ const tabMap = {
   analytics: "Analytics",
   leads: "Leads",
   media: "Media",
+  growth: "Growth",
   feedback: "Feedback",
   errors: "Errors",
   knowledge: "Knowledge",
@@ -301,6 +315,25 @@ const MobileTabSelector = () => {
             <CalendarIcon className="size-5" />
             <span className="font-medium">Calendar</span>
           </button>
+          {agentData.client === "twitter" && (
+            <button
+              onClick={() => {
+                setActiveTab("growth")
+                setIsDrawerOpen(false)
+              }}
+              className={`animate-pop-up-in flex items-center gap-3 rounded-md px-4 py-3 text-left transition-colors ${
+                activeTab === "growth"
+                  ? "bg-muted text-foreground"
+                  : "text-muted-foreground hover:bg-muted/50 hover:text-foreground"
+              }`}
+              style={{
+                animationDelay: "0.165s",
+              }}
+            >
+              <TrendingUpIcon className="size-5" />
+              <span className="font-medium">Growth</span>
+            </button>
+          )}
           <button
             onClick={() => {
               setActiveTab("media")
