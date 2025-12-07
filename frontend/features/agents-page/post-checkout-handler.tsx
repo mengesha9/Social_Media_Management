@@ -110,7 +110,7 @@ export default function PostCheckoutHandler() {
               toast({
                 title: "Error",
                 description:
-                  "Failed to create agent. Please try again from the Build new Agent button.",
+                  "Failed to create agent. Please try again from the Build New Agent button.",
                 variant: "destructive",
               })
               // Remove the query params

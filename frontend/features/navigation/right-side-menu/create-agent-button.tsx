@@ -20,6 +20,7 @@ interface CreateAgentButtonProps {
 export default function CreateAgentButton({ client, user }: CreateAgentButtonProps) {
   const { currentSubscriptions } = useBilling()
   const [isLoading, setIsLoading] = useState<"engagement_only" | "full_access" | null>(null)
+  const [open, setOpen] = useState(false)
   const router = useRouter()
 
   const engagementAgentLimit =
@@ -35,9 +36,54 @@ export default function CreateAgentButton({ client, user }: CreateAgentButtonPro
   const existingFullAccessAgents =
     user.agents.filter((agent) => agent.type === "full_access").length ?? 0
 
+    const handleRedirectToCheckout = () => {
+      if (process.env.NEXT_PUBLIC_USE_FLOWGLAD === "true") {
+        router.push("/dashboard/agents/checkout-new")
+      } else {
+        router.push("/dashboard/agents/checkout")
+      }
+    }
+
   const handleCreateAgent = async (agentType: "engagement_only" | "full_access") => {
+    console.log("[CreateAgentButton] handleCreateAgent called:", {
+      agentType,
+      client,
+      existingEngagementOnlyAgents,
+      engagementAgentLimit,
+      existingFullAccessAgents,
+      fullAccessAgentLimit,
+      currentSubscriptions,
+      userPlan: user.plan,
+    })
+
+  
+    const needsToPurchase =
+      agentType === "engagement_only"
+        ? engagementAgentLimit === 0
+        : fullAccessAgentLimit === 0
+    
+    const isAtLimit =
+      agentType === "engagement_only"
+        ? existingEngagementOnlyAgents >= engagementAgentLimit && engagementAgentLimit > 0
+        : existingFullAccessAgents >= fullAccessAgentLimit && fullAccessAgentLimit > 0
+
+    console.log("[CreateAgentButton] Limit check:", {
+      needsToPurchase,
+      isAtLimit,
+      limit: agentType === "engagement_only" ? engagementAgentLimit : fullAccessAgentLimit,
+      existing: agentType === "engagement_only" ? existingEngagementOnlyAgents : existingFullAccessAgents,
+    })
+
+    if (needsToPurchase || isAtLimit) {
+      console.log("[CreateAgentButton] User needs to purchase or is at limit, redirecting to checkout")
+      setOpen(false) // Close the popover
+      handleRedirectToCheckout()
+      return
+    }
+
     try {
       setIsLoading(agentType)
+      setOpen(false) // Close the popover when creating agent
       const { data, error } = await createNewAgent(client, agentType)
       if (error || !data) {
         toast({
@@ -61,7 +107,7 @@ export default function CreateAgentButton({ client, user }: CreateAgentButtonPro
   }
 
   return (
-    <Popover>
+    <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <Button
           variant="outline"
@@ -87,13 +133,11 @@ export default function CreateAgentButton({ client, user }: CreateAgentButtonPro
             <Button
               onClick={() => handleCreateAgent("engagement_only")}
               loading={isLoading === "engagement_only"}
-              disabled={
-                existingEngagementOnlyAgents >= engagementAgentLimit || isLoading === "full_access"
-              }
+              disabled={isLoading === "full_access"}
               variant="outline"
-              className="flex h-12 items-center justify-start gap-2"
+              className="flex h-16 items-center justify-start gap-3"
             >
-              <Zap className="h-4 w-4" />
+              <Zap className="h-5 w-5" />
               <div className="flex flex-col items-start">
                 <span className="text-sm font-medium">
                   Engagement Only ({existingEngagementOnlyAgents}/{engagementAgentLimit} used)
@@ -104,13 +148,11 @@ export default function CreateAgentButton({ client, user }: CreateAgentButtonPro
             <Button
               onClick={() => handleCreateAgent("full_access")}
               loading={isLoading === "full_access"}
-              disabled={
-                existingFullAccessAgents >= fullAccessAgentLimit || isLoading === "engagement_only"
-              }
+              disabled={isLoading === "engagement_only"}
               variant="outline"
-              className="flex h-12 items-center justify-start gap-2"
+              className="flex h-16 items-center justify-start gap-3"
             >
-              <Sparkles className="h-4 w-4" />
+              <Sparkles className="h-5 w-5" />
               <div className="flex flex-col items-start">
                 <span className="text-sm font-medium">
                   Full Access ({existingFullAccessAgents}/{fullAccessAgentLimit} used)

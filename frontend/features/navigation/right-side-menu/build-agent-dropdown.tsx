@@ -51,7 +51,7 @@ async function BuildAgentDropdownInner() {
     <Popover>
       <PopoverTrigger asChild>
         <Button className="group/popover">
-          Build new Agent
+          Build New Agent
           <ChevronRightIcon className="h-4 w-4 transition-transform duration-150 group-data-[state=open]/popover:rotate-90" />
         </Button>
       </PopoverTrigger>
@@ -98,7 +98,7 @@ const EmailNotVerifiedBuild = () => {
     <Tooltip>
       <TooltipTrigger asChild>
         <Button disabled>
-          Build new Agent
+          Build New Agent
           <ChevronRightIcon className="h-4 w-4" />
         </Button>
       </TooltipTrigger>
@@ -112,7 +112,7 @@ const EmailNotVerifiedBuild = () => {
 const BuildAgentDropdownLoading = () => {
   return (
     <Button disabled>
-      Build new Agent
+      Build New Agent
       <ChevronRightIcon className="h-4 w-4" />
     </Button>
   )

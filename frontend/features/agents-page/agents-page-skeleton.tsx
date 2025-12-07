@@ -22,7 +22,7 @@ export default function AgentsPageFullSkeleton() {
             leftIconElement={MagnifyingGlassIcon}
           />
           <Button disabled>
-            Build new Agent
+            Build New Agent
             <ChevronRightIcon className="h-4 w-4" />
           </Button>
         </div>
