@@ -10,6 +10,7 @@ import { cn } from "@/utils/ui/utils"
 import { PricingModelDetailsRecord } from "@flowglad/node/resources/shared"
 import { useBilling } from "@flowglad/react"
 import { Brain, CheckCircle, Image, InfoIcon, Loader2, Sparkles, X } from "lucide-react"
+import { useSearchParams } from "next/navigation"
 import { useEffect, useState } from "react"
 
 type Feature = {
@@ -33,11 +34,16 @@ type AgentTrialCheckoutNewProps = {
 }
 
 export default function AgentTrialCheckoutNew({ user }: AgentTrialCheckoutNewProps) {
+  const searchParams = useSearchParams()
+  const planFromUrl = searchParams?.get("plan") as "standard" | "premium" | "agency" | null
+  
   const { catalog, subscriptions, createCheckoutSession, loaded, reload } = useBilling()
   const [pricing, setPricing] = useState<PricingModelDetailsRecord | null>(null)
   const [isLoading, setIsLoading] = useState<"standard" | "premium" | "agency" | null>(null)
   const [reloaded, setReloaded] = useState(false)
-  const [selectedPlan, setSelectedPlan] = useState<"standard" | "premium" | "agency">("premium")
+  const [selectedPlan, setSelectedPlan] = useState<"standard" | "premium" | "agency">(
+    planFromUrl || "premium"
+  )
   const [pendingAgentType, setPendingAgentType] = useState<"twitter" | "linkedin" | "reddit">()
   const billingInterval = "monthly"
 
@@ -315,7 +321,7 @@ export default function AgentTrialCheckoutNew({ user }: AgentTrialCheckoutNewPro
                           .filter((f) => f.included)
                           .map((feature, idx) => (
                             <li key={idx} className="flex items-start gap-1">
-                              <CheckCircle className="mt-0.5 h-3 w-3 flex-shrink-0 text-green-500" />
+                              <CheckCircle className="mt-0.5 h-3 w-3 shrink-0 text-green-500" />
                               <span>{feature.text}</span>
                             </li>
                           ))}
@@ -343,9 +349,9 @@ export default function AgentTrialCheckoutNew({ user }: AgentTrialCheckoutNewPro
                 {plan.features.map((feature, idx) => (
                   <div key={idx} className="flex items-start gap-2">
                     {feature.included ? (
-                      <CheckCircle className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-green-500 sm:h-4 sm:w-4 lg:h-5 lg:w-5" />
+                      <CheckCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-green-500 sm:h-4 sm:w-4 lg:h-5 lg:w-5" />
                     ) : (
-                      <X className="text-muted-foreground mt-0.5 h-3.5 w-3.5 flex-shrink-0 sm:h-4 sm:w-4 lg:h-5 lg:w-5" />
+                      <X className="text-muted-foreground mt-0.5 h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4 lg:h-5 lg:w-5" />
                     )}
                     <span
                       className={cn(
@@ -402,7 +408,7 @@ export default function AgentTrialCheckoutNew({ user }: AgentTrialCheckoutNewPro
         <div className="flex justify-center">
           <div className="grid max-w-4xl grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="flex items-start gap-2 sm:gap-3">
-              <Brain className="text-primary mt-0.5 h-4 w-4 flex-shrink-0 sm:h-5 sm:w-5" />
+              <Brain className="text-primary mt-0.5 h-4 w-4 shrink-0 sm:h-5 sm:w-5" />
               <div className="min-w-0">
                 <p className="text-sm font-medium sm:text-base">Digital Twin Technology</p>
                 <p className="text-muted-foreground text-xs leading-relaxed sm:text-sm">
@@ -411,7 +417,7 @@ export default function AgentTrialCheckoutNew({ user }: AgentTrialCheckoutNewPro
               </div>
             </div>
             <div className="flex items-start gap-2 sm:gap-3">
-              <Sparkles className="text-primary mt-0.5 h-4 w-4 flex-shrink-0 sm:h-5 sm:w-5" />
+              <Sparkles className="text-primary mt-0.5 h-4 w-4 shrink-0 sm:h-5 sm:w-5" />
               <div className="min-w-0">
                 <p className="text-sm font-medium sm:text-base">Full Customization</p>
                 <p className="text-muted-foreground text-xs leading-relaxed sm:text-sm">

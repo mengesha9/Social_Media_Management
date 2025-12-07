@@ -9,7 +9,23 @@ import LandingNav from "@/features/landing/navigation/landing-navigation"
 import { toast } from "@/utils/toast"
 import { cn } from "@/utils/ui/utils"
 import { PricingModelDetailsRecord } from "@flowglad/node/resources/shared"
-import { Brain, CheckCircle, Image, InfoIcon, Loader2, Sparkles, X } from "lucide-react"
+import {
+  Brain,
+  Building,
+  Calendar,
+  CheckCircle,
+  HeadphonesIcon,
+  Image,
+  InfoIcon,
+  Loader2,
+  Palette,
+  Rocket,
+  Shield,
+  Sparkles,
+  Users,
+  X,
+  Zap,
+} from "lucide-react"
 import { useEffect, useState } from "react"
 
 type Feature = {
@@ -40,8 +56,8 @@ export default function PricingPageNew() {
         if (!response.ok) {
           throw new Error("Failed to fetch pricing")
         }
-        const data = await response.json()
-        setPricing(data)
+          const data = await response.json()
+          setPricing(data)
       } catch (error) {
         setPricing(null)
       } finally {
@@ -52,6 +68,7 @@ export default function PricingPageNew() {
   }, [])
 
   const billingInterval = "monthly"
+  
   const handleSignup = async (planType: "standard" | "premium" | "agency") => {
     try {
       setIsLoading(planType)
@@ -92,11 +109,44 @@ export default function PricingPageNew() {
     )
   }
 
+  const allProducts = (pricing as any).pricingModel?.products || []
+  
   const filteredPlans: PricingModelDetailsRecord.Product[] =
-    pricing.products?.filter(
-      (plan: PricingModelDetailsRecord.Product) =>
-        plan.defaultPrice.unitPrice > 0 && !plan.name.includes("(no trial)"),
-    ) || []
+      allProducts.filter(
+        (plan: PricingModelDetailsRecord.Product) => {
+          return (
+            plan.defaultPrice.unitPrice > 0 &&
+            !plan.name.includes("(no trial)") &&
+            plan.name.toLowerCase() !== "agency plan" // Exclude duplicate agency plan
+          )
+        },
+      ) || []
+
+  const stringifyPrice = (price: number) => {
+    return "$" + (price / 100).toFixed(2).toString()
+  }
+  const capitalize = (str: string) => {
+    return str.replace(
+      /\w\S*/g,
+      (txt) => txt.charAt(0).toUpperCase() + txt.substring(1).toLowerCase(),
+    )
+  }
+  // Icon mapping for different feature types
+  const getFeatureIcon = (featureName: string) => {
+    const name = featureName.toLowerCase()
+    if (name.includes("agent") || name.includes("user")) return Users
+    if (name.includes("platform") || name.includes("rocket")) return Rocket
+    if (name.includes("dashboard") || name.includes("admin")) return Shield
+    if (name.includes("white label") || name.includes("brand")) return Palette
+    if (name.includes("support") || name.includes("help")) return HeadphonesIcon
+    if (name.includes("integration") || name.includes("custom")) return Building
+    if (name.includes("image") || name.includes("photo")) return Image
+    if (name.includes("schedule") || name.includes("calendar")) return Calendar
+    if (name.includes("action") || name.includes("unlimited")) return Zap
+    if (name.includes("twin") || name.includes("ai")) return Brain
+    if (name.includes("customization") || name.includes("personalize")) return Sparkles
+    return CheckCircle
+  }
 
   const getPlanId = (plan: PricingModelDetailsRecord.Product) => {
     if (plan.name.toLowerCase().includes("engagement only")) {
@@ -108,28 +158,24 @@ export default function PricingPageNew() {
     }
     return null
   }
-  const stringifyPrice = (price: number) => {
-    return "$" + (price / 100).toFixed(2).toString()
-  }
-  const capitalize = (str: string) => {
-    return str.replace(
-      /\w\S*/g,
-      (txt) => txt.charAt(0).toUpperCase() + txt.substring(1).toLowerCase(),
-    )
-  }
+
   const plans: Plan[] = filteredPlans.map(
-    (plan: PricingModelDetailsRecord.Product): Plan => ({
-      id: getPlanId(plan) || "",
-      name: capitalize(plan.name),
-      price: stringifyPrice(plan.defaultPrice.unitPrice),
-      trialPeriodDays: plan.defaultPrice.trialPeriodDays ?? undefined,
-      description: plan.description || "",
-      features: plan.features.map((feature: any) => ({
-        text: feature.name,
-        included: true,
-        icon: Image,
-      })),
-    }),
+    (plan: PricingModelDetailsRecord.Product): Plan => {
+      const planId = getPlanId(plan) || ""
+      return {
+        id: planId,
+        name: capitalize(plan.name),
+        price: stringifyPrice(plan.defaultPrice.unitPrice),
+        trialPeriodDays: plan.defaultPrice.trialPeriodDays ?? undefined,
+        badge: planId === "premium" ? "Most Popular" : undefined,
+        description: plan.description || "",
+        features: plan.features.map((feature: any) => ({
+          text: feature.name,
+          included: true,
+          icon: getFeatureIcon(feature.name),
+        })),
+      }
+    },
   )
 
   return (
@@ -184,7 +230,7 @@ export default function PricingPageNew() {
                               .filter((f) => f.included)
                               .map((feature, idx) => (
                                 <li key={idx} className="flex items-start gap-1">
-                                  <CheckCircle className="mt-0.5 h-3 w-3 flex-shrink-0 text-green-500" />
+                                  <CheckCircle className="mt-0.5 h-3 w-3 shrink-0 text-green-500" />
                                   <span>{feature.text}</span>
                                 </li>
                               ))}
@@ -212,9 +258,9 @@ export default function PricingPageNew() {
                     {plan.features.map((feature, idx) => (
                       <div key={idx} className="flex items-center gap-2 sm:gap-3">
                         {feature.included ? (
-                          <CheckCircle className="h-4 w-4 flex-shrink-0 text-green-500 sm:h-5 sm:w-5" />
+                          <CheckCircle className="h-4 w-4 shrink-0 text-green-500 sm:h-5 sm:w-5" />
                         ) : (
-                          <X className="text-muted-foreground h-4 w-4 flex-shrink-0 sm:h-5 sm:w-5" />
+                          <X className="text-muted-foreground h-4 w-4 shrink-0 sm:h-5 sm:w-5" />
                         )}
                         <span
                           className={cn(
@@ -265,7 +311,7 @@ export default function PricingPageNew() {
             <div className="flex justify-center">
               <div className="grid max-w-4xl grid-cols-1 gap-4 sm:gap-6 md:grid-cols-2">
                 <div className="flex items-start gap-3">
-                  <Brain className="text-primary mt-0.5 h-4 w-4 flex-shrink-0 sm:h-5 sm:w-5" />
+                  <Brain className="text-primary mt-0.5 h-4 w-4 shrink-0 sm:h-5 sm:w-5" />
                   <div>
                     <p className="text-sm font-medium sm:text-base">Digital Twin Technology</p>
                     <p className="text-muted-foreground text-xs sm:text-sm">
@@ -274,7 +320,7 @@ export default function PricingPageNew() {
                   </div>
                 </div>
                 <div className="flex items-start gap-3">
-                  <Sparkles className="text-primary mt-0.5 h-4 w-4 flex-shrink-0 sm:h-5 sm:w-5" />
+                  <Sparkles className="text-primary mt-0.5 h-4 w-4 shrink-0 sm:h-5 sm:w-5" />
                   <div>
                     <p className="text-sm font-medium sm:text-base">Full Customization</p>
                     <p className="text-muted-foreground text-xs sm:text-sm">
