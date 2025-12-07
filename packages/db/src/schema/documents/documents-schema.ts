@@ -1,5 +1,5 @@
 import { relations } from "drizzle-orm"
-import { boolean, integer, jsonb, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core"
+import { boolean, index, integer, jsonb, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core"
 import { agentsTable } from "../sigma/sigma-schema"
 
 export type DocumentSummary = {
@@ -61,23 +61,30 @@ export type DocumentSummary = {
   contact_info: string[] | null
 }
 
-export const documentUploadsTable = pgTable("document_uploads", {
-  id: uuid("id").primaryKey().notNull().defaultRandom(),
-  agentId: uuid("agent_id").references(() => agentsTable.id, {
-    onDelete: "cascade",
-  }),
-  name: text("name").notNull(),
-  path: text("path").notNull(),
-  parsedPath: text("parsed_path"), // Path to the parsed text file
-  size: integer("size").notNull(),
-  mimeType: text("mime_type").notNull(), // e.g., "application/pdf", "text/plain", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-  ai_summary: jsonb("ai_summary").$type<DocumentSummary>(),
-  canUse: boolean("can_use").notNull().default(true),
-  isParsed: boolean("is_parsed").notNull().default(false),
-  parseError: text("parse_error"), // Store any parsing errors
-  created_at: timestamp("created_at").notNull().defaultNow(),
-  updated_at: timestamp("updated_at").notNull().defaultNow(),
-})
+export const documentUploadsTable = pgTable(
+  "document_uploads",
+  {
+    id: uuid("id").primaryKey().notNull().defaultRandom(),
+    agentId: uuid("agent_id").references(() => agentsTable.id, {
+      onDelete: "cascade",
+    }),
+    name: text("name").notNull(),
+    path: text("path").notNull(),
+    parsedPath: text("parsed_path"), // Path to the parsed text file
+    size: integer("size").notNull(),
+    mimeType: text("mime_type").notNull(), // e.g., "application/pdf", "text/plain", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+    ai_summary: jsonb("ai_summary").$type<DocumentSummary>(),
+    canUse: boolean("can_use").notNull().default(true),
+    isParsed: boolean("is_parsed").notNull().default(false),
+    parseError: text("parse_error"), // Store any parsing errors
+    created_at: timestamp("created_at").notNull().defaultNow(),
+    updated_at: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (table) => [
+    // Index Advisor recommendation - improves agent data joins 8x
+    index("document_uploads_agent_id_idx").on(table.agentId),
+  ],
+)
 
 export const documentRelations = relations(documentUploadsTable, ({ one }) => ({
   agent: one(agentsTable, {

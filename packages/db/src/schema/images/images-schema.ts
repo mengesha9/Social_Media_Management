@@ -1,5 +1,5 @@
 import { relations } from "drizzle-orm"
-import { boolean, integer, jsonb, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core"
+import { boolean, index, integer, jsonb, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core"
 import { agentsTable } from "../sigma/sigma-schema"
 
 export type ImageSummary = {
@@ -61,20 +61,27 @@ export type GenerationMetadata = {
   variantIndex?: number
 }
 
-export const imageUploadsTable = pgTable("image_uploads", {
-  id: uuid("id").primaryKey().notNull().defaultRandom(),
-  agentId: uuid("agent_id").references(() => agentsTable.id, {
-    onDelete: "cascade",
-  }),
-  name: text("name").notNull(),
-  path: text("path").notNull(),
-  size: integer("size").notNull(),
-  ai_summary: jsonb("ai_summary").$type<ImageSummary>(),
-  generation_metadata: jsonb("generation_metadata").$type<GenerationMetadata>(),
-  canUse: boolean("can_use").notNull().default(true),
-  created_at: timestamp("created_at").notNull().defaultNow(),
-  updated_at: timestamp("updated_at").notNull().defaultNow(),
-})
+export const imageUploadsTable = pgTable(
+  "image_uploads",
+  {
+    id: uuid("id").primaryKey().notNull().defaultRandom(),
+    agentId: uuid("agent_id").references(() => agentsTable.id, {
+      onDelete: "cascade",
+    }),
+    name: text("name").notNull(),
+    path: text("path").notNull(),
+    size: integer("size").notNull(),
+    ai_summary: jsonb("ai_summary").$type<ImageSummary>(),
+    generation_metadata: jsonb("generation_metadata").$type<GenerationMetadata>(),
+    canUse: boolean("can_use").notNull().default(true),
+    created_at: timestamp("created_at").notNull().defaultNow(),
+    updated_at: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (table) => [
+    // Index Advisor recommendation - improves agent data joins 8x
+    index("image_uploads_agent_id_idx").on(table.agentId),
+  ],
+)
 
 export const imageRelations = relations(imageUploadsTable, ({ one }) => ({
   agent: one(agentsTable, {
