@@ -207,6 +207,7 @@ app.post("/create-post", async (req, res) => {
       knowledgeGroundingEnabled,
       knowledgeGroundingMode = "loose",
       ephemeralContext,
+      urlContext,
     } = req.body
 
     logger.info("[API] /create-post request received", {
@@ -224,6 +225,8 @@ app.post("/create-post", async (req, res) => {
       ephemeralContextPreview: ephemeralContext
         ? ephemeralContext.substring(0, 50) + "..."
         : "none",
+      hasUrlContext: !!urlContext,
+      urlContextLength: urlContext ? urlContext.length : 0,
     })
 
     if (!agentId) {
@@ -264,6 +267,7 @@ app.post("/create-post", async (req, res) => {
       knowledgeGroundingEnabled,
       knowledgeGroundingMode,
       ephemeralContext,
+      urlContext,
     )
 
     // If variations were requested and generated, include them in the response

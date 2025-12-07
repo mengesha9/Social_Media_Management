@@ -1672,6 +1672,7 @@ ${docKnowledge}
     knowledgeGroundingEnabled?: boolean,
     knowledgeGroundingMode: KnowledgeGroundingMode = "loose",
     ephemeralContext?: string,
+    urlContext?: string,
   ): Promise<{ actionId: string; variations?: any[]; post: string } | null> {
     this.ensureAuthenticated()
 
@@ -1706,6 +1707,7 @@ ${docKnowledge}
         knowledgeGroundingEnabled,
         knowledgeGroundingMode,
         hasEphemeralContext: !!ephemeralContext,
+        hasUrlContext: !!urlContext,
       })
 
       logger.debug("sending to handleCreatePost with context: ", userContent)
@@ -1715,13 +1717,16 @@ ${docKnowledge}
         mode: knowledgeGroundingMode,
       }
 
+      // Combine ephemeral context and URL context
+      const combinedContext = [ephemeralContext, urlContext].filter(Boolean).join("\n\n")
+
       const { post, memoryId, variations, thought, knowledgeCitations, imageData } =
         await this.handleCreatePost(
           userContent,
           generateVariations,
           analyzeImages,
           manualGroundingOverride,
-          ephemeralContext,
+          combinedContext || undefined,
         )
 
       if (imageData && imageData.length > 0) {

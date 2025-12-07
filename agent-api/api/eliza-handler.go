@@ -841,6 +841,7 @@ func (h *ElizaHandler) CreatePost(w http.ResponseWriter, r *http.Request) {
 		KnowledgeGroundingEnabled *bool    `json:"knowledgeGroundingEnabled"`
 		KnowledgeGroundingMode    string   `json:"knowledgeGroundingMode"`
 		EphemeralContext          string   `json:"ephemeralContext"`
+		UrlContext                string   `json:"urlContext"`
 	}
 
 	if len(body) > 0 {
@@ -854,6 +855,10 @@ func (h *ElizaHandler) CreatePost(w http.ResponseWriter, r *http.Request) {
 		// Log ephemeral context if present
 		if requestData.EphemeralContext != "" {
 			fmt.Printf("[CreatePost] Received ephemeral context: %s\n", requestData.EphemeralContext)
+		}
+		// Log URL context if present
+		if requestData.UrlContext != "" {
+			fmt.Printf("[CreatePost] Received URL context (length: %d)\n", len(requestData.UrlContext))
 		}
 	}
 
@@ -871,6 +876,7 @@ func (h *ElizaHandler) CreatePost(w http.ResponseWriter, r *http.Request) {
 		requestData.KnowledgeGroundingEnabled,
 		requestData.KnowledgeGroundingMode,
 		requestData.EphemeralContext,
+		requestData.UrlContext,
 	)
 	if err != nil {
 		fmt.Println("Failed to create post: ", err)

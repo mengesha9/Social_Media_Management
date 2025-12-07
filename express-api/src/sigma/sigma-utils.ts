@@ -437,6 +437,7 @@ export async function createPost(input: z.infer<typeof createPostSchema>, ctx: T
     knowledgeGroundingEnabled,
     knowledgeGroundingMode,
     ephemeralContext,
+    urlContext,
   } = input
 
   if (!ctx.userId) {
@@ -483,6 +484,10 @@ export async function createPost(input: z.infer<typeof createPostSchema>, ctx: T
     if (ephemeralContext) {
       logger.info(`[createPost] Forwarding ephemeral context to Sigma: ${ephemeralContext}`)
       requestBody.ephemeralContext = ephemeralContext
+    }
+    if (urlContext) {
+      logger.info(`[createPost] Forwarding URL context to Sigma (length: ${urlContext.length})`)
+      requestBody.urlContext = urlContext
     }
 
     const response = await fetch(`${sigmaUrl}/create-post`, {

@@ -619,15 +619,19 @@ export class RedditClient extends PlatformClient {
     analyzeImages?: boolean,
     subreddit?: string,
     ephemeralContext?: string,
+    urlContext?: string,
   ): Promise<InferSelectModel<typeof actionsTable>> {
     try {
       // For Reddit, images are not supported for posting – ignore any provided images and analysis flags
+      // Combine ephemeral context and URL context
+      const combinedContext = [ephemeralContext, urlContext].filter(Boolean).join("\n\n")
+      
       const generatedPost = await this.postClient.generatePost(
         context,
         [],
         false,
         subreddit,
-        ephemeralContext,
+        combinedContext || undefined,
       )
 
       // Create the action

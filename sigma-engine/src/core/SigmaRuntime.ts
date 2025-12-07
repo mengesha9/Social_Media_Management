@@ -90,6 +90,7 @@ export class SigmaRuntime {
     knowledgeGroundingEnabled?: boolean,
     knowledgeGroundingMode: "loose" | "strict" = "loose",
     ephemeralContext?: string,
+    urlContext?: string,
   ) {
     try {
       const client = this.platformClient as TwitterClient | LinkedInClient | RedditClient
@@ -97,7 +98,7 @@ export class SigmaRuntime {
       let post
       if (client instanceof TwitterClient) {
         logger.info(
-          `Creating Twitter post for agent ${this.agentData.id} with context: ${context}, imageIds: ${imageIds}, generateVariations: ${generateVariations}, analyzeImages: ${analyzeImages}, generateAIImages: ${generateAIImages}, knowledgeGroundingEnabled: ${knowledgeGroundingEnabled}, knowledgeGroundingMode: ${knowledgeGroundingMode}, hasEphemeralContext: ${!!ephemeralContext}`,
+          `Creating Twitter post for agent ${this.agentData.id} with context: ${context}, imageIds: ${imageIds}, generateVariations: ${generateVariations}, analyzeImages: ${analyzeImages}, generateAIImages: ${generateAIImages}, knowledgeGroundingEnabled: ${knowledgeGroundingEnabled}, knowledgeGroundingMode: ${knowledgeGroundingMode}, hasEphemeralContext: ${!!ephemeralContext}, hasUrlContext: ${!!urlContext}`,
         )
         post = await client.createPost(
           context,
@@ -112,10 +113,11 @@ export class SigmaRuntime {
           knowledgeGroundingEnabled,
           knowledgeGroundingMode,
           ephemeralContext,
+          urlContext,
         )
       } else if (client instanceof LinkedInClient) {
         logger.info(
-          `Creating LinkedIn post for agent ${this.agentData.id} with context: ${context}, imageIds: ${imageIds}, generateVariations: ${generateVariations}, analyzeImages: ${analyzeImages}, actionId: ${actionId}, generateAIImages: ${generateAIImages}, knowledgeGroundingEnabled: ${knowledgeGroundingEnabled}, knowledgeGroundingMode: ${knowledgeGroundingMode}, hasEphemeralContext: ${!!ephemeralContext}`,
+          `Creating LinkedIn post for agent ${this.agentData.id} with context: ${context}, imageIds: ${imageIds}, generateVariations: ${generateVariations}, analyzeImages: ${analyzeImages}, actionId: ${actionId}, generateAIImages: ${generateAIImages}, knowledgeGroundingEnabled: ${knowledgeGroundingEnabled}, knowledgeGroundingMode: ${knowledgeGroundingMode}, hasEphemeralContext: ${!!ephemeralContext}, hasUrlContext: ${!!urlContext}`,
         )
         post = await client.manualCreatePost(
           context,
@@ -130,10 +132,11 @@ export class SigmaRuntime {
           knowledgeGroundingEnabled,
           knowledgeGroundingMode,
           ephemeralContext,
+          urlContext,
         )
       } else if (client instanceof RedditClient) {
         logger.info(
-          `Creating Reddit post for agent ${this.agentData.id} with context: ${context}, imageIds: ${imageIds}, analyzeImages: ${analyzeImages}, subreddit: ${subreddit}, hasEphemeralContext: ${!!ephemeralContext}`,
+          `Creating Reddit post for agent ${this.agentData.id} with context: ${context}, imageIds: ${imageIds}, analyzeImages: ${analyzeImages}, subreddit: ${subreddit}, hasEphemeralContext: ${!!ephemeralContext}, hasUrlContext: ${!!urlContext}`,
         )
         // Reddit doesn't support AI image generation, so we only pass the basic parameters
         post = await client.manualCreatePost(
@@ -142,6 +145,7 @@ export class SigmaRuntime {
           analyzeImages,
           subreddit,
           ephemeralContext,
+          urlContext,
         )
       } else {
         throw new Error(`Unsupported platform client: ${client}`)

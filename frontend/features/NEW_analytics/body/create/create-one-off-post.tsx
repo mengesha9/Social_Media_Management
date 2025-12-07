@@ -170,6 +170,35 @@ export default function CreateOneOffPost() {
     expiresAt: string
   } | null>(null)
 
+  // URL context state
+  const [detectedUrl, setDetectedUrl] = useState<string | null>(null)
+  const [showUrlInput, setShowUrlInput] = useState(false)
+  const [manualUrl, setManualUrl] = useState("")
+  const [isParsingUrl, setIsParsingUrl] = useState(false)
+  const [parsedUrlContent, setParsedUrlContent] = useState<{
+    title: string
+    content: string
+    url: string
+  } | null>(null)
+
+  // Detect URLs in the text field
+  const detectUrlInText = (text: string): string | null => {
+    const urlRegex = /(https?:\/\/[^\s]+)/g
+    const matches = text.match(urlRegex)
+    return matches ? matches[0] : null
+  }
+
+  // Watch for URLs in the text field
+  const textValue = form.watch("text")
+  React.useEffect(() => {
+    const url = detectUrlInText(textValue)
+    if (url && url !== parsedUrlContent?.url) {
+      setDetectedUrl(url)
+    } else if (!url) {
+      setDetectedUrl(null)
+    }
+  }, [textValue, parsedUrlContent?.url])
+
   const hasInitialisedKnowledgeGrounding = React.useRef(false)
 
   React.useEffect(() => {
@@ -348,6 +377,65 @@ export default function CreateOneOffPost() {
     }
   }
 
+  const handleParseUrl = async (url?: string) => {
+    const urlToParse = url || detectedUrl
+    if (!urlToParse) {
+      toast({
+        title: "No URL detected",
+        description: "Please include a URL in your post instructions",
+        variant: "destructive",
+      })
+      return
+    }
+
+    // Basic URL validation
+    try {
+      new URL(urlToParse)
+    } catch {
+      toast({
+        title: "Invalid URL",
+        description: "Please enter a valid URL",
+        variant: "destructive",
+      })
+      return
+    }
+
+    setIsParsingUrl(true)
+
+    try {
+      const response = await fetch("/api/parse-url", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url: urlToParse }),
+      })
+
+      if (!response.ok) {
+        const error = await response.json()
+        throw new Error(error.error || "Failed to parse URL")
+      }
+
+      const data = await response.json()
+      setParsedUrlContent({
+        title: data.title,
+        content: data.content,
+        url: urlToParse,
+      })
+
+      toast({
+        title: "Article loaded successfully",
+        description: `Using "${data.title}" as context`,
+      })
+    } catch (error) {
+      toast({
+        title: "Couldn't load article",
+        description: error instanceof Error ? error.message : "Failed to load article content",
+        variant: "destructive",
+      })
+    } finally {
+      setIsParsingUrl(false)
+    }
+  }
+
   const handleSubmit = () => {
     // Only proceed if text is not empty
     const text = form.getValues("text").trim()
@@ -419,6 +507,11 @@ export default function CreateOneOffPost() {
     // If user uploaded custom images, don't generate AI images
     const shouldGenerateAIImages = uploadedImages.length > 0 ? false : generateAIImages
 
+    // Prepare URL context if available
+    const urlContext = parsedUrlContent
+      ? `Article: "${parsedUrlContent.title}" (${parsedUrlContent.url})\n\n${parsedUrlContent.content}`
+      : undefined
+
     // now start the job to create the post
     const { data: createData, error: createError } = await createPost(
       { ...formValues, images: imagesToPass },
@@ -432,6 +525,7 @@ export default function CreateOneOffPost() {
       useKnowledgeGrounding,
       knowledgeGroundingMode,
       additionalContext.trim() || undefined, // Pass additional context as ephemeral context
+      urlContext, // Pass URL context
     )
     if (createError || !createData) {
       toast({
@@ -462,6 +556,9 @@ export default function CreateOneOffPost() {
         setRememberContext(false)
         setContextDuration(7)
       }
+      // Reset URL context
+      setParsedUrlContent(null)
+      setShowUrlInput(false)
     }
     setIsSubmitting(false)
     setIsDialogOpen(false)
@@ -510,14 +607,120 @@ export default function CreateOneOffPost() {
                         <TextareaWithLimit
                           className="min-h-[120px] w-full resize-none"
                           maxLength={1000}
-                          placeholder="Example: Share insights about the latest tech trends, or discuss your thoughts on productivity..."
+                          placeholder="Example: Share insights about the latest tech trends, or discuss your thoughts on productivity... (Paste a URL to use as context)"
                           {...field}
                         />
                       </FormControl>
                       <FormMessage />
+                      
+                      {/* Auto-detected URL */}
+                      {detectedUrl && !parsedUrlContent && (
+                        <div className="bg-muted/50 flex items-center justify-between gap-2 rounded-md border p-2">
+                          <div className="flex items-center gap-2">
+                            <Info className="text-primary size-4 shrink-0" />
+                            <span className="text-sm">
+                              Article link detected - use it as context?
+                            </span>
+                          </div>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="secondary"
+                            onClick={() => handleParseUrl()}
+                            loading={isParsingUrl}
+                          >
+                            Use Article
+                          </Button>
+                        </div>
+                      )}
+                      
+                      {/* Parsed content preview */}
+                      {parsedUrlContent && (
+                        <div className="bg-muted/50 border-border flex items-start gap-3 rounded-md border p-3 text-sm">
+                          <div className="bg-muted rounded p-1.5">
+                            <BookOpenIcon className="text-foreground size-4" />
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <p className="text-muted-foreground text-xs font-medium">Article Context Added</p>
+                            <p className="text-foreground mt-0.5 truncate text-sm font-semibold">
+                              {parsedUrlContent.title}
+                            </p>
+                            <p className="text-muted-foreground mt-1 text-xs">
+                              {parsedUrlContent.content.length.toLocaleString()} characters • Will be used as context
+                            </p>
+                          </div>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            className="h-6 w-6 shrink-0"
+                            onClick={() => setParsedUrlContent(null)}
+                          >
+                            <XIcon className="size-3.5" />
+                          </Button>
+                        </div>
+                      )}
                     </FormItem>
                   )}
                 />
+
+                {/* URL Input Section */}
+                <div className="flex flex-col gap-3">
+                  <div className="flex items-center gap-2">
+                    <Checkbox
+                      id="showUrlInput"
+                      checked={showUrlInput}
+                      onCheckedChange={(checked) => {
+                        setShowUrlInput(checked as boolean)
+                        if (!checked) {
+                          setParsedUrlContent(null)
+                        }
+                      }}
+                    />
+                    <label
+                      htmlFor="showUrlInput"
+                      className="cursor-pointer text-sm leading-none font-medium"
+                    >
+                      Manually add article URL
+                    </label>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Info className="text-muted-foreground size-3.5 cursor-help" />
+                      </TooltipTrigger>
+                      <TooltipContent className="max-w-xs">
+                        <p className="text-xs">
+                          Or just paste a URL directly in the Post Instructions field above for automatic detection
+                        </p>
+                      </TooltipContent>
+                    </Tooltip>
+                  </div>
+
+                  {showUrlInput && (
+                    <div className="border-border/50 bg-muted/30 flex flex-col gap-3 rounded-lg border p-4">
+                      <div className="flex flex-col gap-2">
+                        <label className="text-sm font-medium">Article URL</label>
+                        <div className="flex gap-2">
+                          <input
+                            type="url"
+                            placeholder="https://example.com/article"
+                            value={manualUrl}
+                            onChange={(e) => setManualUrl(e.target.value)}
+                            className="bg-background border-input focus:ring-ring flex-1 rounded-md border px-3 py-2 text-sm focus:outline-none focus:ring-2"
+                          />
+                          <Button
+                            type="button"
+                            onClick={() => handleParseUrl(manualUrl)}
+                            disabled={!manualUrl.trim() || isParsingUrl}
+                            loading={isParsingUrl}
+                            variant="secondary"
+                          >
+                            Load Article
+                          </Button>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
 
                 {/* Additional Context Section */}
                 <div className="flex flex-col gap-3">
@@ -666,10 +869,10 @@ export default function CreateOneOffPost() {
                         </FormLabel>
                         <div className="flex flex-col gap-4 md:grid md:grid-cols-3 md:gap-2">
                           <div className="flex flex-col gap-1">
-                            <FormControl className="flex-grow">
+                            <FormControl className="grow">
                               <div
                                 {...getRootProps()}
-                                className={`flex min-h-[120px] flex-grow cursor-pointer items-center rounded-lg border-2 border-dashed p-4 text-center transition-colors ${
+                                className={`flex min-h-[120px] grow cursor-pointer items-center rounded-lg border-2 border-dashed p-4 text-center transition-colors ${
                                   isDragActive
                                     ? "border-primary bg-primary/5"
                                     : "border-muted-foreground/25 hover:border-primary/50"
@@ -771,7 +974,7 @@ export default function CreateOneOffPost() {
                     >
                       <label
                         htmlFor="attach"
-                        className={`hover:bg-muted/50 flex min-h-[2.5rem] cursor-pointer items-center space-x-3 rounded-lg border p-4 transition-colors ${
+                        className={`hover:bg-muted/50 flex min-h-10 cursor-pointer items-center space-x-3 rounded-lg border p-4 transition-colors ${
                           mediaUsage === "attach" ? "border-primary bg-primary/5" : ""
                         }`}
                       >
@@ -788,7 +991,7 @@ export default function CreateOneOffPost() {
 
                       <label
                         htmlFor="analyze"
-                        className={`hover:bg-muted/50 flex min-h-[2.5rem] cursor-pointer items-center space-x-3 rounded-lg border p-4 transition-colors ${
+                        className={`hover:bg-muted/50 flex min-h-10 cursor-pointer items-center space-x-3 rounded-lg border p-4 transition-colors ${
                           mediaUsage === "analyze" ? "border-primary bg-primary/5" : ""
                         }`}
                       >
@@ -805,7 +1008,7 @@ export default function CreateOneOffPost() {
 
                       <label
                         htmlFor="both"
-                        className={`hover:bg-muted/50 flex min-h-[2.5rem] cursor-pointer items-center space-x-3 rounded-lg border p-4 transition-colors ${
+                        className={`hover:bg-muted/50 flex min-h-10 cursor-pointer items-center space-x-3 rounded-lg border p-4 transition-colors ${
                           mediaUsage === "both" ? "border-primary bg-primary/5" : ""
                         }`}
                       >
@@ -1101,14 +1304,14 @@ const FilePreview = ({ name, filePath, fileSize, onRemove }: FilePreviewProps) =
       </div>
 
       <div className="flex w-full items-center justify-between text-xs">
-        <div className="flex flex-grow flex-col">
+        <div className="flex grow flex-col">
           <p className="text-foreground line-clamp-1 font-medium">{fileName}</p>
           <span className="flex items-center gap-2">
             <p className="text-muted-foreground">{fileSize}</p>
             <p className="text-muted-foreground">.{fileExtension.toUpperCase()}</p>
           </span>
         </div>
-        <Button variant="ghost" size="icon" className="flex-shrink-0" onClick={onRemove}>
+        <Button variant="ghost" size="icon" className="shrink-0" onClick={onRemove}>
           <XIcon className="text-muted-foreground hover:text-destructive size-4" />
         </Button>
       </div>

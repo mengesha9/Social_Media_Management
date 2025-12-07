@@ -836,6 +836,7 @@ export class TwitterClient extends PlatformClient {
     knowledgeGroundingEnabled?: boolean,
     knowledgeGroundingMode: "loose" | "strict" = "loose",
     ephemeralContext?: string,
+    urlContext?: string,
   ): Promise<{ actionId: string; variations?: any[]; post: string } | null> {
     // Use the AI-powered post client for manual post creation
     return await this.postClient.manualCreatePost(
@@ -851,6 +852,7 @@ export class TwitterClient extends PlatformClient {
       knowledgeGroundingEnabled,
       knowledgeGroundingMode,
       ephemeralContext,
+      urlContext,
     )
   }
 

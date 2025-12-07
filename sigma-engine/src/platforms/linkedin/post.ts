@@ -572,6 +572,7 @@ export class LinkedInPostClient {
     knowledgeGroundingEnabled?: boolean,
     knowledgeGroundingMode: "loose" | "strict" = "loose",
     ephemeralContext?: string,
+    urlContext?: string,
   ): Promise<any> {
     this.ensureAuthenticated()
 
@@ -860,6 +861,10 @@ export class LinkedInPostClient {
             }
 
       logger.debug("Sending to handleCreatePost with context: ", userContent)
+      
+      // Combine ephemeral context and URL context
+      const combinedContext = [ephemeralContext, urlContext].filter(Boolean).join("\n\n")
+      
       const { post, memoryId, variations, thought, knowledgeCitations, imageData } =
         await this.handleCreatePost(
           userContent,
@@ -870,7 +875,7 @@ export class LinkedInPostClient {
             enabled: knowledgeGroundingEnabled,
             mode: knowledgeGroundingMode,
           },
-          ephemeralContext,
+          combinedContext || undefined,
         )
 
       // Create the appropriate content type

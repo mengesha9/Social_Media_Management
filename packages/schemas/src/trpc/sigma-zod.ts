@@ -38,6 +38,7 @@ export const createPostSchema = z.object({
   knowledgeGroundingEnabled: z.boolean().optional(),
   knowledgeGroundingMode: z.string().optional(),
   ephemeralContext: z.string().optional(),
+  urlContext: z.string().optional(),
 })
 
 export const generateReplyVariationsSchema = z.object({

@@ -18,6 +18,7 @@ export async function createPost(
   knowledgeGroundingEnabled?: boolean,
   knowledgeGroundingMode: "loose" | "strict" = "loose",
   ephemeralContext?: string,
+  urlContext?: string,
 ) {
   const validatedData = await createOneOffPostSchema.safeParseAsync(data)
   if (!validatedData.success) {
@@ -80,6 +81,7 @@ export async function createPost(
     knowledgeGroundingEnabled,
     knowledgeGroundingMode,
     ephemeralContext,
+    urlContext,
   )
 
   if (!jobResult.success) {
@@ -116,6 +118,7 @@ const startPostCreationJob = async (
   knowledgeGroundingEnabled?: boolean,
   knowledgeGroundingMode: "loose" | "strict" = "loose",
   ephemeralContext?: string,
+  urlContext?: string,
 ): Promise<{ success: true } | { success: false; error?: string }> => {
   if (process.env.NODE_ENV === "development") {
     // eslint-disable-next-line no-console
@@ -124,6 +127,8 @@ const startPostCreationJob = async (
       knowledgeGroundingMode,
       hasEphemeralContext: !!ephemeralContext,
       ephemeralContextPreview: ephemeralContext ? ephemeralContext.substring(0, 50) : "none",
+      hasUrlContext: !!urlContext,
+      urlContextPreview: urlContext ? urlContext.substring(0, 50) : "none",
     })
   }
 
@@ -156,6 +161,7 @@ const startPostCreationJob = async (
       knowledgeGroundingMode,
       ephemeralContext:
         ephemeralContext && ephemeralContext.trim() ? ephemeralContext.trim() : undefined,
+      urlContext: urlContext && urlContext.trim() ? urlContext.trim() : undefined,
     })
 
     return { success: true }
