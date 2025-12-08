@@ -5,6 +5,7 @@ import { Metadata } from "next"
 import Image from "next/image"
 import Link from "next/link"
 import { notFound } from "next/navigation"
+import { TableOfContents } from "./table-of-contents"
 
 type BlogPostPageProps = {
   params: Promise<{ slug: string }>
@@ -220,39 +221,39 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
 
-      <div className="bg-background-secondary min-h-screen">
-        <div className="mx-auto max-w-7xl px-4 py-8 pt-16">
+      <div className="bg-background flex min-h-[calc(100vh-4rem)] justify-center">
+        <div className="w-full max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
           {/* Main Layout Container */}
-          <div className="mx-auto max-w-4xl">
-            {/* Main Content - Header, Image, and Article Content */}
-            <div className="w-full">
+          <div className="flex gap-8 lg:gap-12">
+            {/* Left Column - Header, Image, and Article Content */}
+            <div className="max-w-4xl flex-1">
               {/* Header Section */}
               <Link
                 href="/blog"
-                className="text-muted-foreground hover:text-muted-less mb-4 inline-flex items-center lg:mb-8"
+                className="text-muted-foreground hover:text-foreground group mb-6 inline-flex items-center gap-2 font-medium transition-colors lg:mb-10"
               >
-                <ArrowRightIcon className="mr-2 h-4 w-4 rotate-180" />
+                <ArrowRightIcon className="h-4 w-4 rotate-180 transition-transform group-hover:-translate-x-1" />
                 Back to Blogs
               </Link>
-              <header className="mb-12">
+              <header className="mb-12 sm:mb-16">
                 {post.category && (
-                  <span className="mb-4 inline-block rounded-full bg-[#9153C5]/10 px-4 py-2 text-sm font-medium text-[#9153C5]">
+                  <span className="bg-primary/10 text-primary border-primary/20 mb-6 inline-block rounded-full border px-4 py-2 text-sm font-medium">
                     {post.category}
                   </span>
                 )}
 
-                <h1 className="text-foreground mb-6 text-4xl leading-tight font-bold md:text-5xl">
+                <h1 className="text-foreground mb-6 text-4xl leading-tight font-bold tracking-tight sm:mb-8 sm:text-5xl lg:text-6xl">
                   {post.title}
                 </h1>
 
                 {post.excerpt && (
-                  <p className="text-muted-foreground mb-6 max-w-3xl text-xl leading-relaxed">
+                  <p className="text-muted-foreground mb-8 max-w-3xl text-lg leading-relaxed sm:text-xl">
                     {post.excerpt}
                   </p>
                 )}
 
-                <div className="text-muted-foreground flex flex-wrap items-center gap-4 text-sm">
-                  <time dateTime={post.publishedAt?.toISOString()}>
+                <div className="text-muted-foreground flex flex-wrap items-center gap-4 text-sm sm:text-base">
+                  <time dateTime={post.publishedAt?.toISOString()} className="font-medium">
                     {post.publishedAt?.toLocaleDateString("en-US", {
                       year: "numeric",
                       month: "long",
@@ -260,18 +261,32 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
                     })}
                   </time>
 
-                  <span>•</span>
-                  <span>5 min read</span>
+                  <span className="text-border">•</span>
+                  <div className="flex items-center gap-2">
+                    <svg
+                      className="h-4 w-4"
+                      fill="currentColor"
+                      viewBox="0 0 20 20"
+                      aria-hidden="true"
+                    >
+                      <path
+                        fillRule="evenodd"
+                        d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z"
+                        clipRule="evenodd"
+                      />
+                    </svg>
+                    <span>5 min read</span>
+                  </div>
 
                   {post.tags && (
-                    <div className="flex flex-wrap gap-2">
+                    <div className="mt-2 flex w-full flex-wrap gap-2 sm:mt-0 sm:w-auto">
                       {post.tags
                         .split(",")
                         .slice(0, 3)
                         .map((tag) => (
                           <span
                             key={tag}
-                            className="bg-muted text-muted-foreground rounded-md border border-gray-300 px-3 py-2 text-sm transition-colors"
+                            className="bg-muted text-muted-foreground border-border hover:bg-muted-less rounded-md border px-3 py-1.5 text-sm font-medium transition-colors"
                           >
                             {tag.trim()}
                           </span>
@@ -283,15 +298,15 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
 
               {/* Featured Image */}
               {post.featuredImage && (
-                <div className="mb-12">
-                  <div className="relative w-full">
+                <div className="mb-12 sm:mb-16">
+                  <div className="relative w-full overflow-hidden rounded-xl shadow-lg">
                     <div className="hidden lg:block lg:h-100">
                       <Image
                         src={post.featuredImage}
                         alt={post.featuredImageAlt || post.title}
                         width={896}
                         height={400}
-                        className="h-full w-auto max-w-full rounded-lg object-contain object-left"
+                        className="h-full w-auto max-w-full rounded-xl object-contain object-left"
                         priority
                         sizes="(max-width: 1280px) 896px, 896px"
                       />
@@ -302,7 +317,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
                         alt={post.featuredImageAlt || post.title}
                         width={800}
                         height={600}
-                        className="h-auto w-full rounded-lg"
+                        className="h-auto w-full rounded-xl"
                         priority
                         sizes="100vw"
                       />
@@ -315,7 +330,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
               <main>
                 <article
                   id="article-content"
-                  className="blog-content prose prose-lg prose-headings:text-foreground prose-p:text-foreground prose-strong:text-foreground prose-code:text-foreground prose-li:text-foreground prose-blockquote:text-muted-foreground prose-a:text-[#9153C5] hover:prose-a:text-[#9153C5]/80 prose-img:max-w-full prose-img:h-auto prose-img:rounded-lg prose-img:my-6 max-w-none"
+                  className="blog-content prose prose-lg prose-headings:text-foreground prose-p:text-foreground prose-strong:text-foreground prose-code:text-foreground prose-li:text-foreground prose-blockquote:text-muted-foreground prose-a:text-primary hover:prose-a:text-primary/80 prose-img:max-w-full prose-img:h-auto prose-img:rounded-lg prose-img:my-6 max-w-none"
                 >
                   <div
                     dangerouslySetInnerHTML={{ __html: processedContent }}
@@ -324,17 +339,24 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
                 </article>
 
                 {/* Back to Blog */}
-                <div className="mt-12 pt-8 text-center">
+                <div className="border-border mt-16 border-t pt-8 text-center sm:mt-20">
                   <Link
                     href="/blog"
-                    className="inline-flex cursor-pointer items-center rounded-lg bg-[#9153C5] px-6 py-3 text-white transition-colors hover:bg-[#9153C5]/90"
+                    className="bg-primary hover:bg-primary/90 inline-flex cursor-pointer items-center gap-3 rounded-lg px-6 py-3 font-medium text-white transition-all will-change-transform hover:-translate-y-0.5 hover:shadow-lg sm:px-8 sm:py-4"
                   >
                     Read More Articles
-                    <ArrowRightIcon className="ml-4 h-4 w-4" />
+                    <ArrowRightIcon className="h-5 w-5" />
                   </Link>
                 </div>
               </main>
             </div>
+
+            {/* Right Column - Sticky Table of Contents */}
+            <aside className="hidden w-80 flex-shrink-0 lg:block">
+              <div className="sticky top-32">
+                <TableOfContents content={processedContent} />
+              </div>
+            </aside>
           </div>
         </div>
       </div>

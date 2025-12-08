@@ -147,48 +147,67 @@ export function TableOfContents({ content }: TableOfContentsProps) {
 
   if (headings.length === 0) {
     return (
-      <div className="rounded-lg bg-white/10 p-6 backdrop-blur-sm">
+      <div className="bg-background-secondary border-border/50 rounded-lg border p-6 shadow-sm">
         <h3 className="text-foreground mb-4 text-sm font-semibold tracking-wide uppercase">
           Table of Contents
         </h3>
-        <p className="text-muted-foreground text-sm">Loading...</p>
+        <div className="text-muted-foreground flex items-center gap-2 text-sm">
+          <div className="border-primary h-4 w-4 animate-spin rounded-full border-2 border-t-transparent" />
+          <p>Loading...</p>
+        </div>
       </div>
     )
   }
 
   return (
-    <div className="rounded-lg bg-white/10 p-6 backdrop-blur-sm">
-      <h3 className="text-foreground mb-4 text-sm font-semibold tracking-wide uppercase">
+    <div className="bg-background-secondary border-border/50 rounded-lg border p-6 shadow-sm">
+      <h3 className="text-foreground mb-6 flex items-center gap-2 text-sm font-semibold tracking-wide uppercase">
+        <svg
+          className="text-primary h-4 w-4"
+          fill="none"
+          stroke="currentColor"
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+        >
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth={2}
+            d="M4 6h16M4 12h16M4 18h7"
+          />
+        </svg>
         Table of Contents
       </h3>
 
-      <nav>
+      <nav aria-label="Table of contents">
         <ul className="space-y-1">
           {headings.map(({ id, text, level }) => (
             <li key={id} className="relative">
               {/* Line for each section */}
               <div
-                className={`absolute left-0 h-full w-0.5 rounded-full transition-all duration-200 ${
-                  debouncedActiveId === id ? "bg-primary" : "bg-muted"
+                className={`absolute left-0 h-full w-0.5 rounded-full transition-all duration-300 ${
+                  debouncedActiveId === id ? "bg-primary shadow-sm" : "bg-border"
                 }`}
                 style={{
                   top: 0,
                   bottom: 0,
                 }}
+                aria-hidden="true"
               />
 
               <button
                 onClick={() => handleClick(id)}
-                className={`group relative z-10 block w-full cursor-pointer rounded px-3 py-1.5 text-left text-sm transition-all duration-200 ${
+                className={`group relative z-10 block w-full cursor-pointer rounded-md px-3 py-2 text-left text-sm transition-all duration-300 ${
                   debouncedActiveId === id
-                    ? "text-foreground font-medium"
-                    : "text-muted-foreground hover:text-foreground"
+                    ? "text-foreground bg-primary/5 font-semibold"
+                    : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
                 }`}
                 style={{
                   paddingLeft: `${0.75 + (level - 1) * 0.75}rem`,
                 }}
+                aria-current={debouncedActiveId === id ? "location" : undefined}
               >
-                <span className="relative z-10">{text}</span>
+                <span className="relative z-10 leading-relaxed">{text}</span>
               </button>
             </li>
           ))}

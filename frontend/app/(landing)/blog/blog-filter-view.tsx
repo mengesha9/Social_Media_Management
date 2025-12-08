@@ -120,10 +120,14 @@ export function BlogFilterView({ initialPosts }: BlogFilterViewProps) {
         onMouseEnter={() => prefetchOnHover(post.slug)}
       >
         {/* Desktop Horizontal Layout */}
-        <div className="border-border hover:bg-background-elevated hidden overflow-hidden border-b border-dotted transition-all duration-300 md:block">
-          <div className="flex gap-6 p-6">
+        <div className="border-border hover:bg-muted/50 hover:border-primary/20 relative hidden overflow-hidden border-b border-dotted transition-all duration-300 ease-out will-change-transform hover:shadow-lg md:block">
+          <div
+            className="from-primary/5 pointer-events-none absolute inset-0 bg-gradient-to-br via-transparent to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+            aria-hidden="true"
+          />
+          <div className="relative z-10 flex gap-8 p-6">
             <div className="flex-1">
-              <time className="text-muted-foreground mb-2 block text-sm">
+              <time className="text-muted-foreground mb-3 block text-sm font-medium">
                 {post.publishedAt?.toLocaleDateString("en-US", {
                   year: "numeric",
                   month: "long",
@@ -131,19 +135,24 @@ export function BlogFilterView({ initialPosts }: BlogFilterViewProps) {
                 })}
               </time>
 
-              <h2 className="text-foreground group-hover:text-primary mb-3 text-2xl font-bold transition-colors">
+              <h2 className="text-foreground group-hover:text-primary mb-4 text-2xl leading-tight font-bold transition-colors duration-300 sm:text-3xl">
                 {post.title}
               </h2>
 
               {post.excerpt && (
-                <p className="text-muted-foreground mb-4 line-clamp-2 leading-relaxed">
+                <p className="text-muted-foreground mb-6 line-clamp-2 text-base leading-relaxed">
                   {post.excerpt}
                 </p>
               )}
 
               <div className="text-muted-foreground flex items-center justify-between text-sm">
-                <div className="flex items-center gap-1">
-                  <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 20 20">
+                <div className="flex items-center gap-2">
+                  <svg
+                    className="h-4 w-4"
+                    fill="currentColor"
+                    viewBox="0 0 20 20"
+                    aria-hidden="true"
+                  >
                     <path
                       fillRule="evenodd"
                       d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z"
@@ -161,7 +170,7 @@ export function BlogFilterView({ initialPosts }: BlogFilterViewProps) {
                       .map((tag, index) => (
                         <span
                           key={index}
-                          className="text-muted-foreground bg-muted rounded px-2 py-1 text-xs"
+                          className="text-muted-foreground bg-muted border-border/50 rounded-md border px-3 py-1.5 text-xs font-medium"
                         >
                           {tag.trim()}
                         </span>
@@ -172,26 +181,30 @@ export function BlogFilterView({ initialPosts }: BlogFilterViewProps) {
             </div>
 
             {post.featuredImage ? (
-              <div className="relative h-40 w-60 flex-shrink-0 overflow-hidden rounded-lg">
+              <div className="relative h-48 w-72 flex-shrink-0 overflow-hidden rounded-lg">
                 <Image
                   src={post.featuredImage}
                   alt={post.featuredImageAlt || post.title}
                   fill
-                  className="object-cover transition-transform duration-300 group-hover:scale-105"
+                  className="object-cover transition-transform duration-300 will-change-transform group-hover:scale-105"
                 />
               </div>
             ) : (
-              <div className="from-primary/20 to-primary/50 flex h-40 w-60 flex-shrink-0 items-center justify-center rounded-lg bg-gradient-to-br">
-                <div className="text-primary text-xl font-bold">Squib</div>
+              <div className="from-primary/20 to-primary/50 flex h-48 w-72 flex-shrink-0 items-center justify-center rounded-lg bg-gradient-to-br shadow-sm">
+                <div className="text-primary text-2xl font-bold">Squib</div>
               </div>
             )}
           </div>
         </div>
 
         {/* Mobile Vertical Layout */}
-        <div className="border-border bg-muted/20 hover:border-border-hover hover:bg-muted/40 overflow-hidden rounded-lg border transition-all duration-300 md:hidden">
+        <div className="border-border bg-background-secondary hover:border-primary/20 hover:bg-muted/50 relative overflow-hidden rounded-lg border shadow-sm transition-all duration-300 ease-out will-change-transform hover:shadow-xl md:hidden">
+          <div
+            className="from-primary/5 pointer-events-none absolute inset-0 bg-gradient-to-br via-transparent to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+            aria-hidden="true"
+          />
           {post.featuredImage ? (
-            <div className="relative h-48">
+            <div className="relative h-56">
               <Image
                 src={post.featuredImage}
                 alt={post.featuredImageAlt || post.title}
@@ -200,28 +213,30 @@ export function BlogFilterView({ initialPosts }: BlogFilterViewProps) {
               />
             </div>
           ) : (
-            <div className="from-primary/20 to-primary/50 flex h-48 items-center justify-center bg-gradient-to-br">
-              <div className="text-primary text-2xl font-bold">Squib</div>
+            <div className="from-primary/20 to-primary/50 flex h-56 items-center justify-center bg-gradient-to-br">
+              <div className="text-primary text-3xl font-bold">Squib</div>
             </div>
           )}
 
-          <div className="p-6">
+          <div className="relative z-10 p-6">
             {post.category && (
-              <span className="border-primary/30 bg-primary/10 text-primary mb-3 inline-block rounded-full border px-3 py-1 text-sm">
+              <span className="border-primary/30 bg-primary/10 text-primary mb-3 inline-block rounded-full border px-4 py-1.5 text-sm font-medium">
                 {post.category}
               </span>
             )}
 
-            <h2 className="text-foreground mb-3 line-clamp-2 text-xl font-semibold">
+            <h2 className="text-foreground mb-3 line-clamp-2 text-xl leading-tight font-bold sm:text-2xl">
               {post.title}
             </h2>
 
             {post.excerpt && (
-              <p className="text-muted-foreground mb-4 line-clamp-3">{post.excerpt}</p>
+              <p className="text-muted-foreground mb-5 line-clamp-3 text-base leading-relaxed">
+                {post.excerpt}
+              </p>
             )}
 
             <div className="text-muted-foreground flex items-center justify-between text-sm">
-              <time dateTime={post.publishedAt?.toISOString()}>
+              <time dateTime={post.publishedAt?.toISOString()} className="font-medium">
                 {post.publishedAt?.toLocaleDateString("en-US", {
                   year: "numeric",
                   month: "long",
@@ -230,7 +245,9 @@ export function BlogFilterView({ initialPosts }: BlogFilterViewProps) {
               </time>
 
               {post.tags && (
-                <span className="text-xs">{post.tags.split(",").slice(0, 2).join(", ")}</span>
+                <span className="text-xs font-medium">
+                  {post.tags.split(",").slice(0, 2).join(", ")}
+                </span>
               )}
             </div>
           </div>
@@ -240,16 +257,19 @@ export function BlogFilterView({ initialPosts }: BlogFilterViewProps) {
   }
 
   return (
-    <div className="space-y-8">
-      {/* Search Bar */}
-      <div className="relative mx-auto flex w-full justify-center">
-        <div className="relative w-3/4 max-w-lg">
-          <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
+    <div className="space-y-8 lg:space-y-12">
+      <div className="max-w-2xl">
+        <label htmlFor="blog-search" className="text-foreground mb-2 block text-sm font-semibold">
+          Search articles
+        </label>
+        <div className="relative">
+          <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-4">
             <svg
               className="text-muted-foreground h-5 w-5"
               fill="none"
               stroke="currentColor"
               viewBox="0 0 24 24"
+              aria-hidden="true"
             >
               <path
                 strokeLinecap="round"
@@ -260,30 +280,84 @@ export function BlogFilterView({ initialPosts }: BlogFilterViewProps) {
             </svg>
           </div>
           <input
+            id="blog-search"
             type="text"
-            placeholder="Search blog posts..."
+            placeholder="Search by title or topic..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="text-foreground placeholder-muted-foreground border-border bg-input focus:border-border focus:ring-primary w-full rounded-lg border py-3 pr-4 pl-10 transition-all focus:ring-2 focus:outline-none"
+            className="text-foreground placeholder-muted-foreground border-border bg-background hover:border-border-hover focus:border-primary focus:ring-primary w-full rounded-lg border py-3 pr-12 pl-12 text-base shadow-sm transition-all focus:ring-2 focus:outline-none"
+            aria-label="Search blog posts"
           />
           {searchQuery && (
             <button
               onClick={() => setSearchQuery("")}
-              className="text-muted-foreground hover:text-foreground absolute inset-y-0 right-0 flex items-center pr-3 transition-colors"
+              className="text-muted-foreground hover:text-foreground absolute inset-y-0 right-0 flex items-center pr-4 transition-colors"
+              aria-label="Clear search"
             >
               <X className="h-5 w-5" />
             </button>
           )}
         </div>
+        {searchQuery && (
+          <p className="text-muted-foreground mt-2 text-sm">
+            {filteredPosts.length} {filteredPosts.length === 1 ? "result" : "results"} found
+          </p>
+        )}
       </div>
 
-      <div className="flex flex-col gap-8 lg:flex-row">
-        {/* Filters Sidebar */}
-        <div className="w-full lg:order-2 lg:w-80">
-          <div className="bg-card/50 space-y-6 rounded-lg p-6 backdrop-blur-sm lg:sticky lg:top-8">
-            {/* Sort by Time/Views */}
+      <div className="flex flex-col gap-8 lg:flex-row lg:gap-12">
+        <div className="flex-1">
+          {filteredPosts.length === 0 ? (
+            <div className="py-12 text-center sm:py-16">
+              <svg
+                className="text-muted-foreground mx-auto mb-6 h-16 w-16"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={1.5}
+                  d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                />
+              </svg>
+              <h2 className="text-foreground mb-3 text-2xl font-semibold">
+                {searchQuery.trim() || selectedTags.length > 0
+                  ? "No blog posts match your filters"
+                  : "No blog posts found"}
+              </h2>
+              <p className="text-muted-foreground mx-auto mb-6 max-w-md">
+                {searchQuery.trim() || selectedTags.length > 0
+                  ? "Try adjusting your search or filters to find what you're looking for."
+                  : "Check back soon for new content."}
+              </p>
+              {(searchQuery.trim() || selectedTags.length > 0) && (
+                <button
+                  onClick={clearFilters}
+                  className="text-primary hover:text-primary/90 font-medium underline underline-offset-2 transition-colors"
+                >
+                  Clear all filters
+                </button>
+              )}
+            </div>
+          ) : (
+            <div className="space-y-8 lg:space-y-10">
+              {filteredPosts.map((post, index) => (
+                <BlogPostItem key={post.id} post={post} index={index} />
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="w-full lg:w-80 lg:flex-shrink-0">
+          <label className="text-foreground mb-2 block text-sm font-semibold lg:hidden">
+            Filters
+          </label>
+          <div className="bg-background-secondary border-border/50 space-y-6 rounded-lg border p-6 shadow-sm lg:sticky lg:top-32">
             <div>
-              <label className="text-foreground mb-3 block text-sm font-medium">Sort by</label>
+              <label className="text-foreground mb-3 block text-sm font-semibold">Sort by</label>
               <Select value={sortBy} onValueChange={(value: SortBy) => setSortBy(value)}>
                 <SelectTrigger className="w-full">
                   <SelectValue placeholder="Select sort order" />
@@ -295,9 +369,8 @@ export function BlogFilterView({ initialPosts }: BlogFilterViewProps) {
               </Select>
             </div>
 
-            {/* Read Time Filter */}
             <div>
-              <label className="text-foreground mb-3 block text-sm font-medium">Read time</label>
+              <label className="text-foreground mb-3 block text-sm font-semibold">Read time</label>
               <Select
                 value={readFilter}
                 onValueChange={(value: ReadFilter) => setReadFilter(value)}
@@ -314,9 +387,8 @@ export function BlogFilterView({ initialPosts }: BlogFilterViewProps) {
               </Select>
             </div>
 
-            {/* Tags Filter */}
             <div>
-              <label className="text-foreground mb-3 block text-sm font-medium">
+              <label className="text-foreground mb-3 block text-sm font-semibold">
                 Choose topics
               </label>
               <div className="flex flex-wrap gap-2">
@@ -324,11 +396,12 @@ export function BlogFilterView({ initialPosts }: BlogFilterViewProps) {
                   <button
                     key={tag}
                     onClick={() => handleTagClick(tag)}
-                    className={`rounded-md px-3 py-2 text-sm transition-colors ${
+                    className={`rounded-md px-3 py-2 text-sm font-medium transition-all duration-200 ${
                       selectedTags.includes(tag)
-                        ? "bg-primary text-primary-foreground"
-                        : "border-border bg-muted text-foreground hover:bg-muted/10 cursor-pointer border"
+                        ? "bg-primary text-primary-foreground shadow-sm"
+                        : "border-border bg-muted text-foreground hover:bg-muted-less hover:border-border-hover cursor-pointer border"
                     }`}
+                    aria-pressed={selectedTags.includes(tag)}
                   >
                     {tag}
                   </button>
@@ -336,33 +409,6 @@ export function BlogFilterView({ initialPosts }: BlogFilterViewProps) {
               </div>
             </div>
           </div>
-        </div>
-
-        {/* Main Content */}
-        <div className="flex-1 lg:order-1">
-          {filteredPosts.length === 0 ? (
-            <div className="py-12 text-center">
-              <p className="text-muted-foreground mb-4">
-                {searchQuery.trim() || selectedTags.length > 0
-                  ? "No blog posts match your current filters."
-                  : "No blog posts found."}
-              </p>
-              {(searchQuery.trim() || selectedTags.length > 0) && (
-                <button
-                  onClick={clearFilters}
-                  className="text-primary hover:text-primary-hover underline"
-                >
-                  Clear filters
-                </button>
-              )}
-            </div>
-          ) : (
-            <div className="space-y-6">
-              {filteredPosts.map((post, index) => (
-                <BlogPostItem key={post.id} post={post} index={index} />
-              ))}
-            </div>
-          )}
         </div>
       </div>
     </div>
