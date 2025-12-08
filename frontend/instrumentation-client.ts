@@ -22,6 +22,8 @@ if (!IS_DEV) {
       /chrome.*runtime.*getURL/i,
       /chrome is not defined/i,
       /extension.*error/i,
+      // Common undefined variable errors from extensions/third-party scripts
+      /options is not defined/i,
       // PostHog and timeout errors
       "WrappedError: Timeout",
       /Timeout/,

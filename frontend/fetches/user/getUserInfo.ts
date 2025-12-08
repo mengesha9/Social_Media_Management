@@ -130,4 +130,3 @@ export async function getUserInfo(
 
   return { data: returnedUser as any, error: null }
 }
-;``
