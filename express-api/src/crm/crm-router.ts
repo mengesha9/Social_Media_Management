@@ -1,40 +1,13 @@
 import logger from "@squib/logger"
 import { Router } from "express"
-import ClaudeService from "./claude/claude-service"
 import { ContactLinkingService } from "./contact-linking/contact-linking-service"
 import assignmentRouter from "./meeting-assignment/assignment-router"
 import { MeetingAssignmentService } from "./meeting-assignment/meeting-assignment-service"
-import { MeetingStorageService } from "./meeting-assignment/meeting-storage-service"
-import { SlackService } from "./slack/slack-service"
 
 const router = Router()
 
-// Middleware for parsing Slack form-encoded payloads
-router.use("/slack/interactive", (req, res, next) => {
-  // Slack sends interactive payloads as application/x-www-form-urlencoded
-  // Express urlencoded middleware should handle this, but we ensure it's available
-  if (req.headers["content-type"]?.includes("application/x-www-form-urlencoded")) {
-    next()
-  } else {
-    res.status(400).json({ error: "Invalid content type for Slack interactive endpoint" })
-  }
-})
-
-const claudeService = new ClaudeService()
 const meetingAssignmentService = new MeetingAssignmentService()
-const meetingStorageService = new MeetingStorageService()
 const contactLinkingService = new ContactLinkingService()
-
-// Initialize Slack service with error handling
-let slackService: SlackService | null = null
-try {
-  slackService = new SlackService()
-} catch (error) {
-  logger.warn("⚠️ Slack service initialization failed:", error)
-  logger.warn("Internal meetings will not be sent to Slack")
-}
-
-// All HubSpot-related endpoints have been removed
 
 // Contact Linking Endpoints
 
