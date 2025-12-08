@@ -38,7 +38,6 @@ async function seedMeetingAssignments() {
         ],
         duration: 45,
         date: new Date().toISOString().split("T")[0],
-        transcriptUrl: "https://fireflies.ai/transcript/test1",
       },
       {
         // Meeting 2: Multiple external participants
@@ -52,7 +51,6 @@ async function seedMeetingAssignments() {
         ],
         duration: 60,
         date: new Date(Date.now() - 86400000).toISOString().split("T")[0], // Yesterday
-        transcriptUrl: "https://fireflies.ai/transcript/test2",
       },
       {
         // Meeting 3: Only external unmatched participants - should create pending assignment
@@ -66,7 +64,6 @@ async function seedMeetingAssignments() {
         ],
         duration: 30,
         date: new Date(Date.now() - 172800000).toISOString().split("T")[0], // 2 days ago
-        transcriptUrl: "https://fireflies.ai/transcript/test3",
       },
       {
         // Meeting 4: Only internal participants - no assignments should be created
@@ -76,7 +73,6 @@ async function seedMeetingAssignments() {
         participantEmails: ["team1@heysquib.com", "team2@squiblabs.ai", "alec@heysquib.com"],
         duration: 30,
         date: new Date().toISOString().split("T")[0],
-        transcriptUrl: "https://fireflies.ai/transcript/test4",
       },
       {
         // Meeting 5: Large meeting with mix of participants
@@ -93,7 +89,6 @@ async function seedMeetingAssignments() {
         ],
         duration: 90,
         date: new Date(Date.now() - 604800000).toISOString().split("T")[0], // 7 days ago
-        transcriptUrl: "https://fireflies.ai/transcript/test5",
       },
       // Additional meetings for more volume
       {
@@ -108,7 +103,6 @@ async function seedMeetingAssignments() {
         ],
         duration: 75,
         date: new Date(Date.now() - 259200000).toISOString().split("T")[0], // 3 days ago
-        transcriptUrl: "https://fireflies.ai/transcript/test6",
       },
       {
         id: uuidv4(),
@@ -121,7 +115,6 @@ async function seedMeetingAssignments() {
         ],
         duration: 45,
         date: new Date(Date.now() - 345600000).toISOString().split("T")[0], // 4 days ago
-        transcriptUrl: "https://fireflies.ai/transcript/test7",
       },
       {
         id: uuidv4(),
@@ -135,7 +128,6 @@ async function seedMeetingAssignments() {
         ],
         duration: 60,
         date: new Date(Date.now() - 432000000).toISOString().split("T")[0], // 5 days ago
-        transcriptUrl: "https://fireflies.ai/transcript/test8",
       },
       {
         id: uuidv4(),
@@ -149,7 +141,6 @@ async function seedMeetingAssignments() {
         ],
         duration: 90,
         date: new Date(Date.now() - 518400000).toISOString().split("T")[0], // 6 days ago
-        transcriptUrl: "https://fireflies.ai/transcript/test9",
       },
       {
         id: uuidv4(),
@@ -164,7 +155,6 @@ async function seedMeetingAssignments() {
         ],
         duration: 120,
         date: new Date(Date.now() - 604800000).toISOString().split("T")[0], // 7 days ago
-        transcriptUrl: "https://fireflies.ai/transcript/test10",
       },
       {
         id: uuidv4(),
@@ -178,7 +168,6 @@ async function seedMeetingAssignments() {
         ],
         duration: 180,
         date: new Date(Date.now() - 691200000).toISOString().split("T")[0], // 8 days ago
-        transcriptUrl: "https://fireflies.ai/transcript/test11",
       },
       {
         id: uuidv4(),
@@ -192,7 +181,6 @@ async function seedMeetingAssignments() {
         ],
         duration: 60,
         date: new Date(Date.now() - 777600000).toISOString().split("T")[0], // 9 days ago
-        transcriptUrl: "https://fireflies.ai/transcript/test12",
       },
       {
         id: uuidv4(),
@@ -206,7 +194,6 @@ async function seedMeetingAssignments() {
         ],
         duration: 90,
         date: new Date(Date.now() - 864000000).toISOString().split("T")[0], // 10 days ago
-        transcriptUrl: "https://fireflies.ai/transcript/test13",
       },
       {
         id: uuidv4(),
@@ -215,7 +202,6 @@ async function seedMeetingAssignments() {
         participantEmails: ["hr.director@company.com", "benefits@provider.com", "hr@heysquib.com"],
         duration: 45,
         date: new Date(Date.now() - 950400000).toISOString().split("T")[0], // 11 days ago
-        transcriptUrl: "https://fireflies.ai/transcript/test14",
       },
       {
         id: uuidv4(),
@@ -229,7 +215,6 @@ async function seedMeetingAssignments() {
         ],
         duration: 75,
         date: new Date(Date.now() - 1036800000).toISOString().split("T")[0], // 12 days ago
-        transcriptUrl: "https://fireflies.ai/transcript/test15",
       },
       {
         id: uuidv4(),
@@ -242,7 +227,6 @@ async function seedMeetingAssignments() {
         ],
         duration: 60,
         date: new Date(Date.now() - 1123200000).toISOString().split("T")[0], // 13 days ago
-        transcriptUrl: "https://fireflies.ai/transcript/test16",
       },
       {
         id: uuidv4(),
@@ -256,7 +240,6 @@ async function seedMeetingAssignments() {
         ],
         duration: 90,
         date: new Date(Date.now() - 1209600000).toISOString().split("T")[0], // 14 days ago
-        transcriptUrl: "https://fireflies.ai/transcript/test17",
       },
       {
         id: uuidv4(),
@@ -270,7 +253,6 @@ async function seedMeetingAssignments() {
         ],
         duration: 120,
         date: new Date(Date.now() - 1296000000).toISOString().split("T")[0], // 15 days ago
-        transcriptUrl: "https://fireflies.ai/transcript/test18",
       },
       {
         id: uuidv4(),
@@ -284,7 +266,6 @@ async function seedMeetingAssignments() {
         ],
         duration: 75,
         date: new Date(Date.now() - 1382400000).toISOString().split("T")[0], // 16 days ago
-        transcriptUrl: "https://fireflies.ai/transcript/test19",
       },
       {
         id: uuidv4(),
@@ -297,7 +278,6 @@ async function seedMeetingAssignments() {
         ],
         duration: 60,
         date: new Date(Date.now() - 1468800000).toISOString().split("T")[0], // 17 days ago
-        transcriptUrl: "https://fireflies.ai/transcript/test20",
       },
       {
         id: uuidv4(),
@@ -311,7 +291,6 @@ async function seedMeetingAssignments() {
         ],
         duration: 90,
         date: new Date(Date.now() - 1555200000).toISOString().split("T")[0], // 18 days ago
-        transcriptUrl: "https://fireflies.ai/transcript/test21",
       },
       {
         id: uuidv4(),
@@ -325,7 +304,6 @@ async function seedMeetingAssignments() {
         ],
         duration: 60,
         date: new Date(Date.now() - 1641600000).toISOString().split("T")[0], // 19 days ago
-        transcriptUrl: "https://fireflies.ai/transcript/test22",
       },
       {
         id: uuidv4(),
@@ -339,7 +317,6 @@ async function seedMeetingAssignments() {
         ],
         duration: 90,
         date: new Date(Date.now() - 1728000000).toISOString().split("T")[0], // 20 days ago
-        transcriptUrl: "https://fireflies.ai/transcript/test23",
       },
       {
         id: uuidv4(),
@@ -353,7 +330,6 @@ async function seedMeetingAssignments() {
         ],
         duration: 45,
         date: new Date(Date.now() - 1814400000).toISOString().split("T")[0], // 21 days ago
-        transcriptUrl: "https://fireflies.ai/transcript/test24",
       },
       {
         id: uuidv4(),
@@ -367,7 +343,6 @@ async function seedMeetingAssignments() {
         ],
         duration: 120,
         date: new Date(Date.now() - 1900800000).toISOString().split("T")[0], // 22 days ago
-        transcriptUrl: "https://fireflies.ai/transcript/test25",
       },
     ]
 

@@ -390,7 +390,6 @@ services:
       - CHARACTER_GEN_ANTHROPIC_KEY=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
       - SLACK_CRM_WEBHOOK_URL=https://hooks.slack.com/services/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
       - SLACK_WEBHOOK_URL=https://hooks.slack.com/services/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
-      - FIREFLIES_API_KEY=2c9f12d7-e7f7-4d16-8575-239bef3b9207
     depends_on:
       - manager
     logging:
