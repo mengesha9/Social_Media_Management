@@ -32,6 +32,13 @@ interface RetentionEmailData {
   unsubscribeToken?: string
 }
 
+interface EducationEmailData {
+  userId: string
+  email: string
+  fullName: string
+  unsubscribeToken?: string
+}
+
 interface DraftRetentionEmailData {
   userId: string
   email: string
@@ -48,10 +55,16 @@ export async function checkAndSendRetentionEmails(force: boolean = false) {
   )
 
   try {
-    // Check for two types of retention scenarios
+    // Check for multiple retention scenarios
     let totalSuccessCount = 0
     let totalErrorCount = 0
     let totalUsersContacted = 0
+
+    // 0. Send education emails to users who signed up 2 days ago (early value delivery)
+    const educationResults = await sendEducationEmails(force)
+    totalSuccessCount += educationResults.successCount
+    totalErrorCount += educationResults.errorCount
+    totalUsersContacted += educationResults.usersContacted
 
     // 1. Find users who created account 5+ days ago and have not created any agents
     const fiveDaysAgo = new Date()
@@ -288,6 +301,7 @@ export async function checkAndSendRetentionEmails(force: boolean = false) {
       successCount: totalSuccessCount,
       errorCount: totalErrorCount,
       details: {
+        educationEmails: educationResults.usersContacted,
         usersWithoutAgents: usersWithoutAgents.length,
         incompleteDrafts: incompleteDrafts.length,
       },
@@ -633,4 +647,303 @@ function getDraftRetentionEmailHtml(data: DraftRetentionEmailData): string {
       </p>
     </div>
   `
+}
+
+// Education & Value Email - Sent on Day 2 of signup
+async function sendEducationEmails(force: boolean = false) {
+  let successCount = 0
+  let errorCount = 0
+  let usersContacted = 0
+
+  // Find users who signed up 2 days ago (early value delivery)
+  const twoDaysAgo = new Date()
+  twoDaysAgo.setDate(twoDaysAgo.getDate() - 2)
+  const threeDaysAgo = new Date()
+  threeDaysAgo.setDate(threeDaysAgo.getDate() - 3)
+
+  const userQuery = force
+    ? {
+        where: and(isNotNull(usersTable.email), ne(usersTable.email, "")),
+      }
+    : {
+        where: and(
+          // Users who signed up between 2-3 days ago
+          lte(usersTable.createdAt, twoDaysAgo),
+          gte(usersTable.createdAt, threeDaysAgo),
+          isNotNull(usersTable.email),
+          ne(usersTable.email, ""),
+        ),
+      }
+
+  const eligibleUsers = await db.query.usersTable.findMany(userQuery)
+
+  logger.info(
+    `[sendEducationEmails] Found ${eligibleUsers.length} users eligible for education email`,
+  )
+
+  for (const user of eligibleUsers) {
+    if (!user.email || !user.email.includes("@")) continue
+
+    // Check email preferences
+    if (!force) {
+      const emailPrefs = (user.emailPreferences as any) || { retention: true }
+      if (!emailPrefs.retention) {
+        logger.info(
+          `[sendEducationEmails] Skipping user ${user.id} - opted out of retention emails`,
+        )
+        continue
+      }
+
+      // Check if we've already sent this email type
+      const existingEmail = await db.query.retentionEmailsTable.findFirst({
+        where: and(
+          eq(retentionEmailsTable.userId, user.id),
+          eq(retentionEmailsTable.emailType, "education_value_day2"),
+        ),
+      })
+
+      if (existingEmail) {
+        logger.info(
+          `[sendEducationEmails] Skipping user ${user.id} - already sent education_value_day2 email`,
+        )
+        continue
+      }
+    }
+
+    try {
+      const result = await sendEducationEmail({
+        userId: user.id,
+        email: user.email,
+        fullName: formatFirstName(user.fullName),
+        unsubscribeToken: user.unsubscribeToken || undefined,
+      })
+
+      if (result.success) {
+        successCount++
+      } else {
+        errorCount++
+      }
+      usersContacted++
+    } catch (error) {
+      logger.error(`[sendEducationEmails] Error sending email to user ${user.id}:`, error)
+      errorCount++
+      usersContacted++
+    }
+
+    await new Promise((resolve) => setTimeout(resolve, 100))
+  }
+
+  return { successCount, errorCount, usersContacted }
+}
+
+async function sendEducationEmail(data: EducationEmailData) {
+  const apiKey = process.env.SENDGRID_API_KEY
+  if (!apiKey) {
+    logger.error("[sendEducationEmail] SENDGRID_API_KEY is not set")
+    return { success: false, error: "Email service not configured" }
+  }
+
+  try {
+    const subject = "📚 Your Guide to Getting the Most Out of Squib"
+    const htmlContent = getEducationEmailHtml(data)
+
+    const response = await fetch("https://api.sendgrid.com/v3/mail/send", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        personalizations: [
+          {
+            to: [{ email: data.email, name: data.fullName }],
+            subject: subject,
+          },
+        ],
+        from: {
+          email: "matt@heysquib.com",
+          name: "Squib Labs",
+        },
+        content: [
+          {
+            type: "text/html",
+            value: htmlContent,
+          },
+        ],
+      }),
+    })
+
+    if (!response.ok) {
+      logger.error(
+        `[sendEducationEmail] Failed to send email to ${data.email}: ${response.statusText}`,
+      )
+      await db.insert(retentionEmailsTable).values({
+        userId: data.userId,
+        emailType: "education_value_day2",
+        success: false,
+        error: response.statusText,
+      })
+      return { success: false, error: `Failed to send email: ${response.statusText}` }
+    }
+
+    await db.insert(retentionEmailsTable).values({
+      userId: data.userId,
+      emailType: "education_value_day2",
+      success: true,
+    })
+
+    logger.info(`[sendEducationEmail] Successfully sent education email to ${data.email}`)
+    return { success: true }
+  } catch (error) {
+    logger.error("[sendEducationEmail] Error:", error)
+    return { success: false, error: "Failed to send education email" }
+  }
+}
+
+function getEducationEmailHtml(data: EducationEmailData): string {
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://heysquib.com"
+
+  const content = `
+    <h1 style="color: #1a1a1a; font-size: 28px; margin-bottom: 20px;">
+      Hey ${escape(data.fullName)}, let's set you up for success 🎯
+    </h1>
+    
+    <p style="color: #1a1a1a; font-size: 16px; line-height: 1.6;">
+      Welcome to the Squib family! I wanted to personally share some resources to help you 
+      get the most out of your AI agent and hit the ground running.
+    </p>
+    
+    <div style="background-color: #f0fdf4; border-left: 4px solid #10b981; padding: 20px; margin: 25px 0;">
+      <p style="color: #065f46; font-size: 16px; margin: 0;">
+        <strong>💡 Quick Win:</strong> Most users see their first AI-generated content within 
+        <strong>10 minutes</strong> of completing their agent setup. Let's get you there!
+      </p>
+    </div>
+    
+    <h2 style="color: #1a1a1a; font-size: 22px; margin: 30px 0 20px 0;">
+      🎓 Essential Resources
+    </h2>
+    
+    <div style="background-color: #f3f4f6; border-radius: 8px; padding: 20px; margin: 20px 0;">
+      <table style="width: 100%;" cellpadding="0" cellspacing="0">
+        <tr style="margin-bottom: 15px;">
+          <td style="width: 40px; vertical-align: top; padding-bottom: 20px;">
+            <div style="background-color: #8b5cf6; color: white; border-radius: 50%; width: 32px; height: 32px; text-align: center; line-height: 32px; font-size: 16px;">📖</div>
+          </td>
+          <td style="vertical-align: top; padding-bottom: 20px;">
+            <a href="${appUrl}/docs/getting-started" style="color: #8b5cf6; text-decoration: none; font-weight: bold; display: block; margin-bottom: 4px;">Getting Started Guide</a>
+            <span style="color: #6b7280; font-size: 14px;">
+              Step-by-step walkthrough of the onboarding process and key features
+            </span>
+          </td>
+        </tr>
+        <tr style="margin-bottom: 15px;">
+          <td style="width: 40px; vertical-align: top; padding-bottom: 20px;">
+            <div style="background-color: #8b5cf6; color: white; border-radius: 50%; width: 32px; height: 32px; text-align: center; line-height: 32px; font-size: 16px;">🎮</div>
+          </td>
+          <td style="vertical-align: top; padding-bottom: 20px;">
+            <a href="${appUrl}/docs/platform-guide" style="color: #8b5cf6; text-decoration: none; font-weight: bold; display: block; margin-bottom: 4px;">Platform Guide</a>
+            <span style="color: #6b7280; font-size: 14px;">
+              Master the dashboard, approvals, analytics, and agent management
+            </span>
+          </td>
+        </tr>
+        <tr>
+          <td style="width: 40px; vertical-align: top;">
+            <div style="background-color: #8b5cf6; color: white; border-radius: 50%; width: 32px; height: 32px; text-align: center; line-height: 32px; font-size: 16px;">❓</div>
+          </td>
+          <td style="vertical-align: top;">
+            <a href="${appUrl}/docs/faq" style="color: #8b5cf6; text-decoration: none; font-weight: bold; display: block; margin-bottom: 4px;">FAQ</a>
+            <span style="color: #6b7280; font-size: 14px;">
+              Common questions answered - from pricing to content authenticity
+            </span>
+          </td>
+        </tr>
+      </table>
+    </div>
+    
+    <h2 style="color: #1a1a1a; font-size: 22px; margin: 30px 0 20px 0;">
+      🚀 Tips from Successful Users
+    </h2>
+    
+    <div style="background-color: #f3f4f6; border-radius: 8px; padding: 20px; margin: 20px 0;">
+      <table style="width: 100%;" cellpadding="0" cellspacing="0">
+        <tr style="margin-bottom: 15px;">
+          <td style="width: 40px; vertical-align: top; padding-bottom: 15px;">
+            <div style="background-color: #10b981; color: white; border-radius: 50%; width: 32px; height: 32px; text-align: center; line-height: 32px; font-weight: bold;">1</div>
+          </td>
+          <td style="vertical-align: top; padding-bottom: 15px;">
+            <strong style="color: #1a1a1a; display: block; margin-bottom: 4px;">Stay Engaged the First Week</strong>
+            <span style="color: #6b7280; font-size: 14px;">
+              Your feedback accelerates training. Review posts and provide input - your agent learns from every interaction.
+            </span>
+          </td>
+        </tr>
+        <tr style="margin-bottom: 15px;">
+          <td style="width: 40px; vertical-align: top; padding-bottom: 15px;">
+            <div style="background-color: #10b981; color: white; border-radius: 50%; width: 32px; height: 32px; text-align: center; line-height: 32px; font-weight: bold;">2</div>
+          </td>
+          <td style="vertical-align: top; padding-bottom: 15px;">
+            <strong style="color: #1a1a1a; display: block; margin-bottom: 4px;">Use the Approval Queue</strong>
+            <span style="color: #6b7280; font-size: 14px;">
+              Start with manual approvals to ensure every post matches your voice. Switch to auto mode once you're confident.
+            </span>
+          </td>
+        </tr>
+        <tr>
+          <td style="width: 40px; vertical-align: top;">
+            <div style="background-color: #10b981; color: white; border-radius: 50%; width: 32px; height: 32px; text-align: center; line-height: 32px; font-weight: bold;">3</div>
+          </td>
+          <td style="vertical-align: top;">
+            <strong style="color: #1a1a1a; display: block; margin-bottom: 4px;">Check Analytics Weekly</strong>
+            <span style="color: #6b7280; font-size: 14px;">
+              Track what's working - engagement trends, top posts, and audience growth help optimize your strategy.
+            </span>
+          </td>
+        </tr>
+      </table>
+    </div>
+    
+    <div style="background-color: #f9fafb; border-left: 4px solid #8b5cf6; padding: 15px; margin: 25px 0;">
+      <p style="color: #1a1a1a; font-size: 15px; font-style: italic; margin: 0;">
+        "I went from spending 2 hours daily on social media to just 15 minutes a week. My engagement has tripled!" 
+        <span style="color: #6b7280;">- Sarah, Marketing Consultant</span>
+      </p>
+    </div>
+    
+    <div style="background-color: #ede9fe; border-radius: 8px; padding: 20px; margin: 25px 0; text-align: center;">
+      <h3 style="color: #1a1a1a; margin-top: 0; margin-bottom: 10px;">
+        📊 Real Results
+      </h3>
+      <p style="color: #1a1a1a; font-size: 16px; margin-bottom: 5px;">
+        One startup grew from <strong>6 to 1,200 followers</strong> in 3 weeks
+      </p>
+      <p style="color: #6b7280; font-size: 14px; margin: 0;">
+        and generated <strong>$2.5M in pipeline</strong> value
+      </p>
+    </div>
+    
+    ${ctaButton("Complete My Agent Setup", `${appUrl}/dashboard/overview`, "primary")}
+    
+    <p style="color: #1a1a1a; font-size: 16px; line-height: 1.6; margin-top: 30px;">
+      Have questions? Just reply to this email - I read every message and am here to help you succeed.
+    </p>
+    
+    <p style="color: #6b7280; font-size: 14px; text-align: center; margin-top: 30px;">
+      Here to help you grow,<br>
+      Matt & The Squib Team
+    </p>
+  `
+
+  return baseEmailTemplate({
+    appUrl,
+    title: "Your Guide to Getting the Most Out of Squib",
+    content,
+    footerLinks: [
+      { text: "Documentation", url: `${appUrl}/docs` },
+      { text: "Blog", url: `${appUrl}/blog` },
+      { text: "heysquib.com", url: "https://heysquib.com" },
+    ],
+    unsubscribeUrl: `${appUrl}/unsubscribe?userId=${data.userId}&email=${encodeURIComponent(data.email)}`,
+  })
 }
