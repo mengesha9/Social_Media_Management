@@ -77,48 +77,24 @@ export default function DashboardNavLinks() {
   // Fetch error count for all agents
   useEffect(() => {
     const fetchErrorCount = async () => {
-      const supabase = createClient()
-      const { data: userData } = await supabase.auth.getUser()
+      try {
+        const url = new URL("/api/errors", window.location.origin)
+        url.searchParams.set("errorCount", "true")
 
-      if (userData?.user) {
-        // Get all agents for the user
-        const { data: agents } = await supabase
-          .from("agents")
-          .select("id")
-          .eq("user_id", userData.user.id)
-
-        if (agents && agents.length > 0) {
-          // Fetch error count from each agent's logs using the API
-          let totalErrors = 0
-
-          for (const agent of agents) {
-            try {
-              const url = new URL("/api/errors", window.location.origin)
-              url.searchParams.set("agentId", agent.id)
-              url.searchParams.set("severity", "error")
-              url.searchParams.set("errorCount", "true")
-
-              const res = await fetch(url, { method: "GET" })
-              if (res.ok) {
-                const { data } = await res.json()
-                if (data?.errorCount) {
-                  totalErrors += data.errorCount
-                }
-              }
-            } catch (err) {
-              console.error("Error fetching error count for agent:", agent.id, err)
-            }
-          }
-
-          setErrorCount(totalErrors)
+        const res = await fetch(url, { method: "GET" })
+        if (res.ok) {
+          const { data } = await res.json()
+          setErrorCount(data?.errorCount || 0)
         }
+      } catch (err) {
+        console.error("Error fetching error count:", err)
       }
     }
 
     fetchErrorCount()
 
     // Set up interval to refresh error count
-    const interval = setInterval(fetchErrorCount, 60000) // Refresh every 60 seconds (less frequent to avoid too many API calls)
+    const interval = setInterval(fetchErrorCount, 60000)
 
     return () => clearInterval(interval)
   }, [])

@@ -26,17 +26,6 @@ export async function GET(request: NextRequest) {
     const warningCount = searchParams.get("warningCount")
     const infoCount = searchParams.get("infoCount")
 
-    if (!agentId) {
-      const { data: userData } = await getUserInfo().catch(() => ({ data: null }))
-      logger.error("Agent ID is required for errors API", {
-        endpoint: "/api/errors",
-        method: "GET",
-        userId: userData?.id || "unknown",
-        userEmail: userData?.email || "unknown",
-        timestamp: new Date().toISOString(),
-      })
-      return NextResponse.json({ data: null, error: "Agent ID is required" }, { status: 400 })
-    }
     const { data: user, error: userError } = await getUserInfo({ withAgents: true })
     if (userError || !user) {
       logger.error("User not found for errors API", {
@@ -47,7 +36,31 @@ export async function GET(request: NextRequest) {
       })
       return NextResponse.json({ data: null, error: "User not found" }, { status: 401 })
     }
-    if (!user.agents.some((agent: InferSelectModel<typeof agentsTable>) => agent.id === agentId)) {
+
+    // Get agent IDs for the user
+    const userAgentIds = user.agents.map((agent: InferSelectModel<typeof agentsTable>) => agent.id)
+
+    // If no agentId provided, return total error count for all user's agents
+    if (!agentId) {
+      if (errorCount && userAgentIds.length > 0) {
+        const [dbErrorCount] = await db
+          .select({ count: count() })
+          .from(agentUserLogsTable)
+          .where(
+            and(
+              inArray(agentUserLogsTable.agentId, userAgentIds),
+              eq(agentUserLogsTable.level, "error"),
+            ),
+          )
+        return NextResponse.json({
+          data: { errorCount: dbErrorCount.count || 0 },
+          error: null,
+        })
+      }
+      return NextResponse.json({ data: { errorCount: 0 }, error: null })
+    }
+
+    if (!userAgentIds.includes(agentId)) {
       logger.error("User unauthorized to access agent", {
         endpoint: "/api/errors",
         method: "GET",
