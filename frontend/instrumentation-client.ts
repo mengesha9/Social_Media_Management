@@ -17,13 +17,14 @@ if (!IS_DEV) {
 
     // Ignore errors from browser extensions, PostHog injected scripts, and common noise
     ignoreErrors: [
-      // Browser extension errors
-      "Cannot access 'Ws' before initialization",
-      "Cannot access 'js' before initialization",
-      "chrome?.runtime?.getURL is not a function",
+      // Browser extension errors (use regex for flexible matching)
+      /Cannot access '.*' before initialization/,
+      /chrome.*runtime.*getURL/i,
+      /chrome is not defined/i,
+      /extension.*error/i,
       // PostHog and timeout errors
       "WrappedError: Timeout",
-      "Timeout",
+      /Timeout/,
       "Non-Error promise rejection captured",
       "ResizeObserver loop limit exceeded",
       "ResizeObserver loop completed with undelivered notifications",
@@ -50,14 +51,17 @@ if (!IS_DEV) {
     // Additional filtering via beforeSend for more robust detection
     beforeSend(event) {
       // Check if error is from a browser extension
+      const extensionErrorPatterns = [
+        /Cannot access '.*' before initialization/,
+        /chrome.*runtime.*getURL/i,
+        /chrome is not defined/i,
+        /runtime\.sendMessage/i,
+      ]
+
       const isExtensionError =
-        // Check error messages
+        // Check error messages with regex patterns
         event.exception?.values?.some((ex) =>
-          [
-            "Cannot access 'Ws' before initialization",
-            "Cannot access 'js' before initialization",
-            "chrome?.runtime?.getURL is not a function",
-          ].some((msg) => ex.value?.includes(msg)),
+          extensionErrorPatterns.some((pattern) => pattern.test(ex.value || "")),
         ) ||
         // Check stack frames for extension markers
         event.exception?.values?.some((ex) =>
@@ -68,6 +72,7 @@ if (!IS_DEV) {
               "moz-extension://",
               "safari-extension://",
               "app:///assets/js/",
+              "content-script",
             ].some((marker) => frame.filename?.includes(marker)),
           ),
         )
