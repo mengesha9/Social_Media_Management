@@ -158,6 +158,8 @@ services:
 
   express-api:
     image: magacek/staging-express-api:latest
+    ports:
+      - "127.0.0.1:8081:8081" # Expose to localhost for nginx
     networks:
       backend:
         aliases:
