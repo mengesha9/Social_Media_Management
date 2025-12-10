@@ -1,12 +1,16 @@
 "use server"
 
 import { getUserInfo } from "@/fetches/user/getUserInfo"
+import { createClient } from "@/lib/supabase/server"
 import { UserInfo } from "@/types/user"
-import { agencyJoinRequestsTable, db, eq, usersTable } from "@squib/db"
+import { agencyJoinRequestsTable, agencyUserRolesTable, db, eq, usersTable } from "@squib/db"
 
 export default async function approveJoinRequest(requestId: string) {
   try {
-    const { data: user, error } = await getUserInfo({ withOrganization: true })
+    const [{ data: user, error }, supabase] = await Promise.all([
+      getUserInfo({ withOrganization: true }),
+      createClient(),
+    ])
     if (error || !user) {
       console.error("User not found")
       return { error: "User not found" }
@@ -36,6 +40,14 @@ export default async function approveJoinRequest(requestId: string) {
         .set({ agencyId: request.agencyId })
         .where(eq(usersTable.id, request.userId))
         .returning(),
+      db
+        .insert(agencyUserRolesTable)
+        .values({ userId: request.userId, agencyId: request.agencyId, role: "member" }),
+      supabase.auth.admin.updateUserById(request.userId, {
+        user_metadata: {
+          agency_id: request.agencyId,
+        },
+      }),
     ])
     return { error: null, data: updatedUser as UserInfo }
   } catch (error) {

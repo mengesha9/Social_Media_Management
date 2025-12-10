@@ -3,6 +3,7 @@
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import requestWithOrganizationJoinCode from "@/mutations/agency/requestWithOrganizationJoinCode"
+import { scrambleJoinCode } from "@/utils/joinCodes"
 import { useRouter } from "next/navigation"
 import { useState } from "react"
 import { toast } from "sonner"
@@ -15,7 +16,7 @@ export default function JoinOrgClient({ code }: { code?: string }) {
   const handleJoin = async () => {
     if (!currentCode) return
     setIsLoading(true)
-    const { error } = await requestWithOrganizationJoinCode(currentCode)
+    const { error } = await requestWithOrganizationJoinCode(scrambleJoinCode(currentCode))
     setIsLoading(false)
     if (error) {
       toast.error(error)

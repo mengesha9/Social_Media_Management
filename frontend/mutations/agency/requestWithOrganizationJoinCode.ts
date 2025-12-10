@@ -8,9 +8,11 @@ export default async function requestWithOrganizationJoinCode(joinCode: string) 
   try {
     const { data: user, error } = await getUserInfo({ withOrganization: true })
     if (error || !user) {
+      console.error("User not found", error)
       return { error: "User not found" }
     }
     if (user.agencyId) {
+      console.error("User is already a member of an organization", user.agencyId)
       return { error: "You are already a member of an organization" }
     }
 
@@ -29,6 +31,7 @@ export default async function requestWithOrganizationJoinCode(joinCode: string) 
       }
     }
     if (!existingOrganization) {
+      console.error("Invalid join code or organization", unscrambledCode)
       return { error: "Invalid join code or organization" }
     }
     await db.insert(agencyJoinRequestsTable).values({
@@ -38,6 +41,7 @@ export default async function requestWithOrganizationJoinCode(joinCode: string) 
 
     return { error: null }
   } catch (error) {
+    console.error("Failed to join organization", error)
     return { error: "Failed to join organization" }
   }
 }

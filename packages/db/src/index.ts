@@ -231,6 +231,7 @@ export const {
   agencyBucketsTable,
   agencyJoinRequestsTable,
   bucketToUsersTable,
+  agencyUserRolesTable,
 } = schema
 
 // Direct export of actionClassificationsTable to ensure it's available
