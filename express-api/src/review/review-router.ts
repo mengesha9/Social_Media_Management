@@ -848,11 +848,26 @@ router.post("/token/:token/reject", async (req, res) => {
   }
 })
 
+const getAgentReviewLinksSchema = z.object({
+  agentId: z.string().uuid(),
+})
+
 router.get("/agents/:agentId/links", async (req, res) => {
   const { agentId } = req.params
 
-  if (!agentId) {
-    return res.status(400).json({ success: false, error: "Agent ID is required" })
+  const validation = getAgentReviewLinksSchema.safeParse({ agentId })
+
+  if (!validation.success) {
+    logger.warn("Invalid agentId format in review links request", {
+      agentId,
+      errors: validation.error.flatten(),
+      path: req.path,
+    })
+    return res.status(400).json({
+      success: false,
+      error: "Invalid agent ID format",
+      details: validation.error.flatten(),
+    })
   }
 
   try {
@@ -884,7 +899,20 @@ router.get("/agents/:agentId/links", async (req, res) => {
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
       agentId,
+      agentIdType: typeof agentId,
+      agentIdLength: agentId?.length,
     })
+
+    const errorMessage = error instanceof Error ? error.message : String(error)
+    if (
+      errorMessage.includes("invalid input syntax for type uuid") ||
+      errorMessage.includes("pattern")
+    ) {
+      return res.status(400).json({
+        success: false,
+        error: "Invalid agent ID format",
+      })
+    }
 
     return res.status(500).json({
       success: false,
