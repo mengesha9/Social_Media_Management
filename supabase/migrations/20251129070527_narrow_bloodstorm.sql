@@ -80,7 +80,7 @@ CREATE TABLE "agents"."cadence_snapshots" (
 	CONSTRAINT "cadence_snapshots_agent_platform_idx" UNIQUE("agent_id","platform")
 );
 --> statement-breakpoint
--- ALTER TABLE "characters" ADD COLUMN "ephemeral_context" jsonb DEFAULT 'null'::jsonb;--> statement-breakpoint
+ALTER TABLE "characters" ADD COLUMN "ephemeral_context" jsonb DEFAULT 'null'::jsonb;--> statement-breakpoint
 ALTER TABLE "action_classifications" ADD CONSTRAINT "action_classifications_action_id_actions_id_fk" FOREIGN KEY ("action_id") REFERENCES "public"."actions"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "action_classifications" ADD CONSTRAINT "action_classifications_agent_id_agents_id_fk" FOREIGN KEY ("agent_id") REFERENCES "agents"."agents"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "agents"."incoming_replies" ADD CONSTRAINT "incoming_replies_agent_id_agents_id_fk" FOREIGN KEY ("agent_id") REFERENCES "agents"."agents"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
