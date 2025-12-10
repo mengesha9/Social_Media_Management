@@ -83,7 +83,7 @@ export default function GenerationCheckClient({
       try {
         const controller = new AbortController()
         const timeoutId = setTimeout(() => controller.abort(), 10000) // 10 second timeout
-        
+
         const response = await fetch(`/api/generation/status?agentId=${onboarding.agentId}`, {
           method: "GET",
           signal: controller.signal,
@@ -92,7 +92,7 @@ export default function GenerationCheckClient({
           clearTimeout(timeoutId)
           throw fetchError
         })
-        
+
         clearTimeout(timeoutId)
         if (!response.ok) {
           if (response.status === 404) {
@@ -144,15 +144,15 @@ export default function GenerationCheckClient({
       } catch (error) {
         // Network errors (like during server restart, timeouts, or Safari connection issues)
         // Silently retry with exponential backoff
-        const isAbortError = error instanceof Error && error.name === 'AbortError'
-        const errorMessage = error instanceof Error ? error.message : 'Unknown error'
-        
+        const isAbortError = error instanceof Error && error.name === "AbortError"
+        const errorMessage = error instanceof Error ? error.message : "Unknown error"
+
         if (isAbortError) {
           console.warn("Generation status request timed out, retrying...")
         } else {
           console.warn("Network error fetching generation status:", errorMessage)
         }
-        
+
         // Retry with longer interval (5 seconds) to avoid hammering the server
         timeoutRef.current = setTimeout(checkIfGenerationExists, 5000)
         return

@@ -8,10 +8,7 @@ type ExpressResponse<T> = {
   body: T | null
 }
 
-async function callExpress<T>(
-  path: string,
-  init?: RequestInit,
-): Promise<ExpressResponse<T>> {
+async function callExpress<T>(path: string, init?: RequestInit): Promise<ExpressResponse<T>> {
   const expressApiUrl = getPrivateEnv("EXPRESS_API_URL")
   const expressSecret = getPrivateEnv("EXPRESS_SECRET")
 
@@ -76,11 +73,17 @@ export async function getFollowSettings(agentId: string) {
   )
 }
 
-export async function updateFollowSettings(payload: { agentId: string; patch: Record<string, any> }) {
-  return callExpress<{ success: boolean; settings: any; error?: string }>(`/growth/follow-settings/update`, {
-    method: "POST",
-    body: JSON.stringify(payload),
-  })
+export async function updateFollowSettings(payload: {
+  agentId: string
+  patch: Record<string, any>
+}) {
+  return callExpress<{ success: boolean; settings: any; error?: string }>(
+    `/growth/follow-settings/update`,
+    {
+      method: "POST",
+      body: JSON.stringify(payload),
+    },
+  )
 }
 
 export async function setWhitelist(payload: {

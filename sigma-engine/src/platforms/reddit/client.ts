@@ -625,7 +625,7 @@ export class RedditClient extends PlatformClient {
       // For Reddit, images are not supported for posting – ignore any provided images and analysis flags
       // Combine ephemeral context and URL context
       const combinedContext = [ephemeralContext, urlContext].filter(Boolean).join("\n\n")
-      
+
       const generatedPost = await this.postClient.generatePost(
         context,
         [],

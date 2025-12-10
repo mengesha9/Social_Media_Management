@@ -36,13 +36,13 @@ export default function CreateAgentButton({ client, user }: CreateAgentButtonPro
   const existingFullAccessAgents =
     user.agents.filter((agent) => agent.type === "full_access").length ?? 0
 
-    const handleRedirectToCheckout = () => {
-      if (process.env.NEXT_PUBLIC_USE_FLOWGLAD === "true") {
-        router.push("/dashboard/agents/checkout-new")
-      } else {
-        router.push("/dashboard/agents/checkout")
-      }
+  const handleRedirectToCheckout = () => {
+    if (process.env.NEXT_PUBLIC_USE_FLOWGLAD === "true") {
+      router.push("/dashboard/agents/checkout-new")
+    } else {
+      router.push("/dashboard/agents/checkout")
     }
+  }
 
   const handleCreateAgent = async (agentType: "engagement_only" | "full_access") => {
     console.log("[CreateAgentButton] handleCreateAgent called:", {
@@ -56,12 +56,9 @@ export default function CreateAgentButton({ client, user }: CreateAgentButtonPro
       userPlan: user.plan,
     })
 
-  
     const needsToPurchase =
-      agentType === "engagement_only"
-        ? engagementAgentLimit === 0
-        : fullAccessAgentLimit === 0
-    
+      agentType === "engagement_only" ? engagementAgentLimit === 0 : fullAccessAgentLimit === 0
+
     const isAtLimit =
       agentType === "engagement_only"
         ? existingEngagementOnlyAgents >= engagementAgentLimit && engagementAgentLimit > 0
@@ -71,11 +68,14 @@ export default function CreateAgentButton({ client, user }: CreateAgentButtonPro
       needsToPurchase,
       isAtLimit,
       limit: agentType === "engagement_only" ? engagementAgentLimit : fullAccessAgentLimit,
-      existing: agentType === "engagement_only" ? existingEngagementOnlyAgents : existingFullAccessAgents,
+      existing:
+        agentType === "engagement_only" ? existingEngagementOnlyAgents : existingFullAccessAgents,
     })
 
     if (needsToPurchase || isAtLimit) {
-      console.log("[CreateAgentButton] User needs to purchase or is at limit, redirecting to checkout")
+      console.log(
+        "[CreateAgentButton] User needs to purchase or is at limit, redirecting to checkout",
+      )
       setOpen(false) // Close the popover
       handleRedirectToCheckout()
       return

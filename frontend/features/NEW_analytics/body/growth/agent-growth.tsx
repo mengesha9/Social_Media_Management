@@ -1,12 +1,12 @@
 "use client"
 
-import * as React from "react"
-import { useAgentAnalytics } from "../../analytics-provider"
-import ManualUploadModal from "@/features/settings/growth/manual-upload-modal"
-import WhitelistToggle from "@/features/settings/growth/whitelist-toggle"
 import FollowSettingsPanel from "@/features/settings/growth/follow-settings-panel"
 import { getFollowSettings, updateFollowSettings } from "@/features/settings/growth/growth-actions"
+import ManualUploadModal from "@/features/settings/growth/manual-upload-modal"
+import WhitelistToggle from "@/features/settings/growth/whitelist-toggle"
 import { toast } from "@/utils/toast"
+import * as React from "react"
+import { useAgentAnalytics } from "../../analytics-provider"
 
 type FollowSettings = {
   agentId: string
@@ -16,7 +16,12 @@ type FollowSettings = {
   dailyUnfollowLimit: number
   minDelaySeconds: number
   maxDelaySeconds: number
-  unfollowPolicy: "unfollow_all_after_grace" | "keep_mutual_engagers" | "non_reciprocators_only" | "retain_whitelist_only" | string
+  unfollowPolicy:
+    | "unfollow_all_after_grace"
+    | "keep_mutual_engagers"
+    | "non_reciprocators_only"
+    | "retain_whitelist_only"
+    | string
   gracePeriodDays: number
   minRelevanceScore: number
   pauseOnRateLimit: boolean
@@ -32,7 +37,7 @@ export default function AgentGrowth() {
   React.useEffect(() => {
     async function fetchSettings() {
       if (!agentData?.id) return
-      
+
       setLoading(true)
       try {
         const res = await getFollowSettings(agentData.id)
@@ -86,7 +91,7 @@ export default function AgentGrowth() {
   if (loading) {
     return (
       <div className="flex items-center justify-center p-8">
-        <div className="text-sm text-muted-foreground">Loading growth settings...</div>
+        <div className="text-muted-foreground text-sm">Loading growth settings...</div>
       </div>
     )
   }
@@ -95,24 +100,24 @@ export default function AgentGrowth() {
     <div className="space-y-8 p-4">
       <div>
         <h1 className="text-2xl font-semibold">Follower Farming</h1>
-        <p className="text-sm text-muted-foreground mt-1">
+        <p className="text-muted-foreground mt-1 text-sm">
           Manage automated follow/unfollow settings and curated target accounts
         </p>
       </div>
 
       {settings ? (
-        <FollowSettingsPanel 
-          agentId={agentData.id} 
-          initial={settings} 
+        <FollowSettingsPanel
+          agentId={agentData.id}
+          initial={settings}
           onSave={handleSaveSettings}
         />
       ) : (
-        <div className="text-sm text-muted-foreground">No settings found</div>
+        <div className="text-muted-foreground text-sm">No settings found</div>
       )}
 
       <div className="space-y-3">
         <h2 className="text-xl font-medium">Manual follow candidates</h2>
-        <p className="text-sm text-muted-foreground">
+        <p className="text-muted-foreground text-sm">
           Paste handles or upload a CSV to add curated Twitter accounts for this agent.
         </p>
         <ManualUploadModal agentId={agentData.id} />
@@ -120,7 +125,7 @@ export default function AgentGrowth() {
 
       <div className="space-y-3">
         <h2 className="text-xl font-medium">Whitelist management</h2>
-        <p className="text-sm text-muted-foreground">
+        <p className="text-muted-foreground text-sm">
           Mark specific accounts as whitelisted so they will not be unfollowed during cycles.
         </p>
         <WhitelistToggle agentId={agentData.id} />

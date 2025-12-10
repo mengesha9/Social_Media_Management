@@ -36,13 +36,13 @@ type AgentTrialCheckoutNewProps = {
 export default function AgentTrialCheckoutNew({ user }: AgentTrialCheckoutNewProps) {
   const searchParams = useSearchParams()
   const planFromUrl = searchParams?.get("plan") as "standard" | "premium" | "agency" | null
-  
+
   const { catalog, subscriptions, createCheckoutSession, loaded, reload } = useBilling()
   const [pricing, setPricing] = useState<PricingModelDetailsRecord | null>(null)
   const [isLoading, setIsLoading] = useState<"standard" | "premium" | "agency" | null>(null)
   const [reloaded, setReloaded] = useState(false)
   const [selectedPlan, setSelectedPlan] = useState<"standard" | "premium" | "agency">(
-    planFromUrl || "premium"
+    planFromUrl || "premium",
   )
   const [pendingAgentType, setPendingAgentType] = useState<"twitter" | "linkedin" | "reddit">()
   const billingInterval = "monthly"

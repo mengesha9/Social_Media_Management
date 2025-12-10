@@ -5,7 +5,6 @@ import { createClient } from "@/lib/supabase/client"
 import { ActionInfo, AgentErrorInfo, AgentInfo } from "@/types/agent"
 import { UserInfo } from "@/types/user"
 import { toast } from "@/utils/toast"
-import { useSearchParams } from "next/navigation"
 import type { Action } from "@squib/db"
 import {
   agentMetricsTable,
@@ -14,6 +13,7 @@ import {
   imageUploadsTable,
   InferSelectModel,
 } from "@squib/db"
+import { useSearchParams } from "next/navigation"
 import {
   createContext,
   Dispatch,
@@ -290,8 +290,24 @@ export default function AnalyticsProvider({
 }) {
   const searchParams = useSearchParams()
   const tabFromUrl = searchParams?.get("tab") as AgentTab | null
-  const initialTab = (tabFromUrl && ["actions", "settings", "errors", "training", "knowledge", "calendar", "analytics", "leads", "media", "growth", "feedback"].includes(tabFromUrl)) ? tabFromUrl : "actions"
-  
+  const initialTab =
+    tabFromUrl &&
+    [
+      "actions",
+      "settings",
+      "errors",
+      "training",
+      "knowledge",
+      "calendar",
+      "analytics",
+      "leads",
+      "media",
+      "growth",
+      "feedback",
+    ].includes(tabFromUrl)
+      ? tabFromUrl
+      : "actions"
+
   const [actions, setActions] = useState<ActionInfo[]>([])
   const [agentData, setAgentData] = useState<AnalyticsAgentInfo>(agentInfo)
   const [activeTab, setActiveTab] = useState<AgentTab>(initialTab)

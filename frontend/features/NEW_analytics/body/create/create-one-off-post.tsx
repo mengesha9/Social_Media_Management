@@ -612,7 +612,7 @@ export default function CreateOneOffPost() {
                         />
                       </FormControl>
                       <FormMessage />
-                      
+
                       {/* Auto-detected URL */}
                       {detectedUrl && !parsedUrlContent && (
                         <div className="bg-muted/50 flex items-center justify-between gap-2 rounded-md border p-2">
@@ -633,20 +633,23 @@ export default function CreateOneOffPost() {
                           </Button>
                         </div>
                       )}
-                      
+
                       {/* Parsed content preview */}
                       {parsedUrlContent && (
                         <div className="bg-muted/50 border-border flex items-start gap-3 rounded-md border p-3 text-sm">
                           <div className="bg-muted rounded p-1.5">
                             <BookOpenIcon className="text-foreground size-4" />
                           </div>
-                          <div className="flex-1 min-w-0">
-                            <p className="text-muted-foreground text-xs font-medium">Article Context Added</p>
+                          <div className="min-w-0 flex-1">
+                            <p className="text-muted-foreground text-xs font-medium">
+                              Article Context Added
+                            </p>
                             <p className="text-foreground mt-0.5 truncate text-sm font-semibold">
                               {parsedUrlContent.title}
                             </p>
                             <p className="text-muted-foreground mt-1 text-xs">
-                              {parsedUrlContent.content.length.toLocaleString()} characters • Will be used as context
+                              {parsedUrlContent.content.length.toLocaleString()} characters • Will
+                              be used as context
                             </p>
                           </div>
                           <Button
@@ -689,7 +692,8 @@ export default function CreateOneOffPost() {
                       </TooltipTrigger>
                       <TooltipContent className="max-w-xs">
                         <p className="text-xs">
-                          Or just paste a URL directly in the Post Instructions field above for automatic detection
+                          Or just paste a URL directly in the Post Instructions field above for
+                          automatic detection
                         </p>
                       </TooltipContent>
                     </Tooltip>
@@ -705,7 +709,7 @@ export default function CreateOneOffPost() {
                             placeholder="https://example.com/article"
                             value={manualUrl}
                             onChange={(e) => setManualUrl(e.target.value)}
-                            className="bg-background border-input focus:ring-ring flex-1 rounded-md border px-3 py-2 text-sm focus:outline-none focus:ring-2"
+                            className="bg-background border-input focus:ring-ring flex-1 rounded-md border px-3 py-2 text-sm focus:ring-2 focus:outline-none"
                           />
                           <Button
                             type="button"

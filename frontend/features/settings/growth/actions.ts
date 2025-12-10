@@ -5,7 +5,7 @@
 //   uploadManualFollowCandidates,
 // } from "@/lib/growth/express-client"
 
-import { uploadManualFollowCandidates, setWhitelist as _setWhitelist } from "./growth-actions"
+import { setWhitelist as _setWhitelist, uploadManualFollowCandidates } from "./growth-actions"
 
 export async function uploadManualCandidatesAction(payload: {
   agentId: string

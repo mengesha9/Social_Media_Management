@@ -861,10 +861,10 @@ export class LinkedInPostClient {
             }
 
       logger.debug("Sending to handleCreatePost with context: ", userContent)
-      
+
       // Combine ephemeral context and URL context
       const combinedContext = [ephemeralContext, urlContext].filter(Boolean).join("\n\n")
-      
+
       const { post, memoryId, variations, thought, knowledgeCitations, imageData } =
         await this.handleCreatePost(
           userContent,

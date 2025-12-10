@@ -205,3 +205,5 @@ Dockerfile
 *.mp4
 *.mp3
 *.pdf
+
+FileScopeMCP-tree.json

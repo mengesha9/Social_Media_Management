@@ -56,8 +56,8 @@ export default function PricingPageNew() {
         if (!response.ok) {
           throw new Error("Failed to fetch pricing")
         }
-          const data = await response.json()
-          setPricing(data)
+        const data = await response.json()
+        setPricing(data)
       } catch (error) {
         setPricing(null)
       } finally {
@@ -68,7 +68,7 @@ export default function PricingPageNew() {
   }, [])
 
   const billingInterval = "monthly"
-  
+
   const handleSignup = async (planType: "standard" | "premium" | "agency") => {
     try {
       setIsLoading(planType)
@@ -110,17 +110,15 @@ export default function PricingPageNew() {
   }
 
   const allProducts = (pricing as any).pricingModel?.products || []
-  
+
   const filteredPlans: PricingModelDetailsRecord.Product[] =
-      allProducts.filter(
-        (plan: PricingModelDetailsRecord.Product) => {
-          return (
-            plan.defaultPrice.unitPrice > 0 &&
-            !plan.name.includes("(no trial)") &&
-            plan.name.toLowerCase() !== "agency plan" // Exclude duplicate agency plan
-          )
-        },
-      ) || []
+    allProducts.filter((plan: PricingModelDetailsRecord.Product) => {
+      return (
+        plan.defaultPrice.unitPrice > 0 &&
+        !plan.name.includes("(no trial)") &&
+        plan.name.toLowerCase() !== "agency plan" // Exclude duplicate agency plan
+      )
+    }) || []
 
   const stringifyPrice = (price: number) => {
     return "$" + (price / 100).toFixed(2).toString()
@@ -159,24 +157,22 @@ export default function PricingPageNew() {
     return null
   }
 
-  const plans: Plan[] = filteredPlans.map(
-    (plan: PricingModelDetailsRecord.Product): Plan => {
-      const planId = getPlanId(plan) || ""
-      return {
-        id: planId,
-        name: capitalize(plan.name),
-        price: stringifyPrice(plan.defaultPrice.unitPrice),
-        trialPeriodDays: plan.defaultPrice.trialPeriodDays ?? undefined,
-        badge: planId === "premium" ? "Most Popular" : undefined,
-        description: plan.description || "",
-        features: plan.features.map((feature: any) => ({
-          text: feature.name,
-          included: true,
-          icon: getFeatureIcon(feature.name),
-        })),
-      }
-    },
-  )
+  const plans: Plan[] = filteredPlans.map((plan: PricingModelDetailsRecord.Product): Plan => {
+    const planId = getPlanId(plan) || ""
+    return {
+      id: planId,
+      name: capitalize(plan.name),
+      price: stringifyPrice(plan.defaultPrice.unitPrice),
+      trialPeriodDays: plan.defaultPrice.trialPeriodDays ?? undefined,
+      badge: planId === "premium" ? "Most Popular" : undefined,
+      description: plan.description || "",
+      features: plan.features.map((feature: any) => ({
+        text: feature.name,
+        included: true,
+        icon: getFeatureIcon(feature.name),
+      })),
+    }
+  })
 
   return (
     <>
