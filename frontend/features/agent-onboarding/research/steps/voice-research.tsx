@@ -497,7 +497,7 @@ const SliderInputWithPreview = ({
             </div>
             <Separator className="my-2" />
             {/* for box positioning */}
-            <div className="relative max-h-40 overflow-auto">
+            <div className="relative max-h-64 min-h-[120px] overflow-auto">
               <p className="pointer-events-none break-words whitespace-pre-wrap opacity-0 select-none">
                 Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor
                 incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud

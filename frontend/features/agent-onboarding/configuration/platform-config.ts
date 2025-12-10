@@ -242,14 +242,14 @@ export const platformConfigs: Record<PlatformType, PlatformConfig> = {
           show: true,
           label: "How do you want to communicate?",
           placeholder:
-            "I want to be a thought leader who provides advice on tachtical entrepreneurship and ...",
+            "I want to be a thought leader who provides advice on tactical entrepreneurship and ...",
           description: "How do you prefer to communicate professionally?",
         },
         professionalTone: {
           show: true,
           label: "What tone do you want to maintain in your professional communications?",
           placeholder:
-            "I want to be a thought leader who provides advice on tachtical entrepreneurship and ...",
+            "I want to be a thought leader who provides advice on tactical entrepreneurship and ...",
           description: "What tone do you want to maintain in your professional communications?",
         },
         contentTypes: {
