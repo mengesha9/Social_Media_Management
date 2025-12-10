@@ -1275,7 +1275,6 @@ export default function CreateOneOffPost() {
           </AccordionContent>
         </AccordionItem>
       </Accordion>
-      <Separator />
     </div>
   )
 }
