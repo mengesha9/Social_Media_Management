@@ -82,7 +82,7 @@ const LandingHeaderClient: React.FC<LandingHeaderClientProps> = memo(({ initialU
                   }
                 }}
               >
-                <span className="sm:text-md text-sm font-normal text-white">
+                <span className="text-sm font-normal text-white sm:text-base">
                   {initialUser ? "Go to Dashboard" : textContent.buttonText}
                 </span>
                 <ArrowRightIcon className="h-4 w-4 stroke-[1.5] text-white sm:h-5 sm:w-5" />
@@ -93,7 +93,7 @@ const LandingHeaderClient: React.FC<LandingHeaderClientProps> = memo(({ initialU
                 className="bg-accent-background hover:bg-accent w-full border px-4 transition-colors duration-100 sm:w-auto sm:px-6"
                 onClick={() => router.push("/contact")}
               >
-                <span className="text-sm sm:text-base">Contact Sales</span>
+                <span className="text-sm font-normal sm:text-base">Contact Sales</span>
                 <ArrowRightIcon className="h-4 w-4 sm:h-5 sm:w-5" />
               </Button>
             </div>
