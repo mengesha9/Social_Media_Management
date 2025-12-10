@@ -80,6 +80,7 @@ services:
       - NODE_ENV=${NODE_ENV}
       - BRIGHTDATA_CUSTOMER_ID=${BRIGHTDATA_CUSTOMER_ID}
       - TWITTER_CLIENT_SECRET=${TWITTER_CLIENT_SECRET}
+      - NEWSAPI_KEY=${NEWSAPI_KEY}
     deploy:
       labels:
         com.app.deploy.timestamp: "20250705223305"
