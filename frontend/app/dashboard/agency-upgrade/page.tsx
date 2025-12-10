@@ -2,7 +2,7 @@ import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { flowgladServer } from "@/lib/flowglad"
 import { createClient } from "@/lib/supabase/server"
 import { agentsTable, and, db, eq, or } from "@squib/db"
-import { redirect } from "next/navigation"
+import { notFound, redirect } from "next/navigation"
 
 // TODO: clean this up
 
@@ -16,7 +16,7 @@ export default async function page({
   if (checkout === "success") {
     const { data, error } = await getUserInfo()
     if (error || !data) {
-      return { error: "User not found" }
+      return notFound()
     }
 
     try {

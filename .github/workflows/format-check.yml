@@ -36,28 +36,25 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Get changed files
-        id: changed-files
+      - name: Check formatting on changed files
         run: |
           # Get the list of changed files in this PR
           git fetch origin ${{ github.base_ref }}
-          CHANGED_FILES=$(git diff --name-only --diff-filter=ACMR origin/${{ github.base_ref }}...HEAD | tr '\n' ' ')
-          echo "files=$CHANGED_FILES" >> $GITHUB_OUTPUT
-          echo "Changed files: $CHANGED_FILES"
 
-      - name: Check formatting on changed files
-        if: steps.changed-files.outputs.files != ''
-        run: |
-          FILES="${{ steps.changed-files.outputs.files }}"
-          if [ -z "$FILES" ]; then
+          # Use NUL separator to handle filenames with spaces
+          git diff --name-only --diff-filter=ACMR -z origin/${{ github.base_ref }}...HEAD > /tmp/changed_files.txt
+
+          if [ ! -s /tmp/changed_files.txt ]; then
             echo "No files to check"
             exit 0
           fi
 
-          echo "Checking formatting for: $FILES"
+          echo "Changed files:"
+          cat /tmp/changed_files.txt | tr '\0' '\n'
+          echo ""
 
-          # Run prettier check on the changed files
-          if ! pnpm exec prettier --check $FILES; then
+          # Run prettier check using xargs with NUL separator to handle spaces in filenames
+          if ! cat /tmp/changed_files.txt | xargs -0 pnpm exec prettier --check; then
             echo "❌ Formatting check failed!"
             echo ""
             echo "Some files are not formatted correctly."
