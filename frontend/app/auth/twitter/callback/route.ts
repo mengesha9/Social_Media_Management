@@ -1,3 +1,4 @@
+import { getUserInfo as getDbUserInfo } from "@/fetches/user/getUserInfo"
 import { createClient } from "@/lib/supabase/server"
 import { autoMapCredentials } from "@/mutations/credentials/autoMapCredentials"
 import { updateTwitterOAuthCredentials } from "@/mutations/credentials/updateTwitterOAuthCredentials"
@@ -9,6 +10,16 @@ import {
 } from "@squib/twitter-oauth"
 import { NextRequest, NextResponse } from "next/server"
 
+// Helper to clear all OAuth cookies
+function clearOAuthCookies(response: NextResponse) {
+  response.cookies.delete("twitter_oauth_state")
+  response.cookies.delete("twitter_oauth_code_verifier")
+  response.cookies.delete("twitter_oauth_credentials_id")
+  response.cookies.delete("twitter_oauth_return_url")
+  response.cookies.delete("twitter_oauth_migration")
+  response.cookies.delete("twitter_oauth_context")
+}
+
 export async function GET(request: NextRequest) {
   const supabase = await createClient()
 
@@ -18,9 +29,15 @@ export async function GET(request: NextRequest) {
     const state = searchParams.get("state")
     const error = searchParams.get("error")
 
-    // Get return URL from cookies for potential error redirects
-    const returnUrl =
-      request.cookies.get("twitter_oauth_return_url")?.value || "/dashboard/settings/platforms"
+    // Get context and return URL from cookies
+    const oauthContext = request.cookies.get("twitter_oauth_context")?.value as
+      | "organization"
+      | undefined
+    const defaultReturnUrl =
+      oauthContext === "organization"
+        ? "/dashboard/organization/platforms"
+        : "/dashboard/settings/platforms"
+    const returnUrl = request.cookies.get("twitter_oauth_return_url")?.value || defaultReturnUrl
 
     // Handle OAuth error
     if (error) {
@@ -28,11 +45,7 @@ export async function GET(request: NextRequest) {
       const response = NextResponse.redirect(
         new URL(`${returnUrl}?error=oauth_denied`, request.url),
       )
-      // Clear cookies on error
-      response.cookies.delete("twitter_oauth_state")
-      response.cookies.delete("twitter_oauth_code_verifier")
-      response.cookies.delete("twitter_oauth_credentials_id")
-      response.cookies.delete("twitter_oauth_return_url")
+      clearOAuthCookies(response)
       return response
     }
 
@@ -42,11 +55,7 @@ export async function GET(request: NextRequest) {
       const response = NextResponse.redirect(
         new URL(`${returnUrl}?error=invalid_callback`, request.url),
       )
-      // Clear cookies on error
-      response.cookies.delete("twitter_oauth_state")
-      response.cookies.delete("twitter_oauth_code_verifier")
-      response.cookies.delete("twitter_oauth_credentials_id")
-      response.cookies.delete("twitter_oauth_return_url")
+      clearOAuthCookies(response)
       return response
     }
 
@@ -62,6 +71,31 @@ export async function GET(request: NextRequest) {
       )
     }
 
+    // For organization context, verify user has permission
+    if (oauthContext === "organization") {
+      const { data: dbUser } = await getDbUserInfo({
+        withOrganization: true,
+        withAgencyRole: true,
+      })
+      if (!dbUser?.agencyId) {
+        console.error("User is not part of an organization")
+        const response = NextResponse.redirect(
+          new URL(`${returnUrl}?error=no_organization`, request.url),
+        )
+        clearOAuthCookies(response)
+        return response
+      }
+      const userRole = dbUser.agencyRole?.role
+      if (userRole !== "owner" && userRole !== "admin") {
+        console.error("User does not have permission to manage organization credentials")
+        const response = NextResponse.redirect(
+          new URL(`${returnUrl}?error=insufficient_permissions`, request.url),
+        )
+        clearOAuthCookies(response)
+        return response
+      }
+    }
+
     // Verify state parameter from cookies
     const storedState = request.cookies.get("twitter_oauth_state")?.value
     if (state !== storedState) {
@@ -69,10 +103,7 @@ export async function GET(request: NextRequest) {
       const response = NextResponse.redirect(
         new URL(`${returnUrl}?error=invalid_state`, request.url),
       )
-      response.cookies.delete("twitter_oauth_state")
-      response.cookies.delete("twitter_oauth_code_verifier")
-      response.cookies.delete("twitter_oauth_credentials_id")
-      response.cookies.delete("twitter_oauth_return_url")
+      clearOAuthCookies(response)
       return response
     }
 
@@ -83,10 +114,7 @@ export async function GET(request: NextRequest) {
       const response = NextResponse.redirect(
         new URL(`${returnUrl}?error=missing_verifier`, request.url),
       )
-      response.cookies.delete("twitter_oauth_state")
-      response.cookies.delete("twitter_oauth_code_verifier")
-      response.cookies.delete("twitter_oauth_credentials_id")
-      response.cookies.delete("twitter_oauth_return_url")
+      clearOAuthCookies(response)
       return response
     }
 
@@ -110,23 +138,40 @@ export async function GET(request: NextRequest) {
 
     // Check for duplicate account (only for new accounts, not re-authentication)
     if (!credentialsId) {
-      const existingCredentials = await db
-        .select()
-        .from(credentialsTable)
-        .where(and(eq(credentialsTable.userId, user.id), eq(credentialsTable.client, "twitter")))
+      // For organization context, check organization credentials; for user context, check user credentials
+      type CredentialRow = typeof credentialsTable.$inferSelect
+      let existingCredentials: CredentialRow[] = []
+      if (oauthContext === "organization") {
+        const { data: dbUser } = await getDbUserInfo({ withOrganization: true })
+        if (dbUser?.agencyId) {
+          existingCredentials = await db
+            .select()
+            .from(credentialsTable)
+            .where(
+              and(
+                eq(credentialsTable.agencyId, dbUser.agencyId),
+                eq(credentialsTable.client, "twitter"),
+              ),
+            )
+        }
+      } else {
+        existingCredentials = await db
+          .select()
+          .from(credentialsTable)
+          .where(and(eq(credentialsTable.userId, user.id), eq(credentialsTable.client, "twitter")))
+      }
 
       for (const existingCredential of existingCredentials) {
-        const existingData = existingCredential.data as any
+        const existingData = existingCredential.data as {
+          oauthData?: { userId: string }
+          username?: string
+        }
 
         if (existingData?.oauthData?.userId === userInfo.data.id) {
           const response = NextResponse.redirect(
             new URL(`${returnUrl}?error=duplicate_account`, request.url),
           )
-          response.cookies.delete("twitter_oauth_state")
-          response.cookies.delete("twitter_oauth_code_verifier")
-          response.cookies.delete("twitter_oauth_credentials_id")
-          response.cookies.delete("twitter_oauth_return_url")
-          response.cookies.delete("twitter_oauth_migration")
+          clearOAuthCookies(response)
           return response
         }
 
@@ -137,11 +182,7 @@ export async function GET(request: NextRequest) {
           const response = NextResponse.redirect(
             new URL(`${returnUrl}?error=duplicate_account`, request.url),
           )
-          response.cookies.delete("twitter_oauth_state")
-          response.cookies.delete("twitter_oauth_code_verifier")
-          response.cookies.delete("twitter_oauth_credentials_id")
-          response.cookies.delete("twitter_oauth_return_url")
-          response.cookies.delete("twitter_oauth_migration")
+          clearOAuthCookies(response)
           return response
         }
       }
@@ -167,19 +208,17 @@ export async function GET(request: NextRequest) {
       },
     }
 
-    // Save OAuth credentials using the new function, passing credentials ID if available
+    // Save OAuth credentials using the new function, passing credentials ID and context if available
     const { data: newCredentials, error: saveError } = await updateTwitterOAuthCredentials(
       credentialsData,
       credentialsId,
+      oauthContext,
     )
 
     if (saveError || !newCredentials) {
       console.error("Failed to save OAuth credentials:", saveError)
       const response = NextResponse.redirect(new URL(`${returnUrl}?error=save_failed`, request.url))
-      response.cookies.delete("twitter_oauth_state")
-      response.cookies.delete("twitter_oauth_code_verifier")
-      response.cookies.delete("twitter_oauth_credentials_id")
-      response.cookies.delete("twitter_oauth_return_url")
+      clearOAuthCookies(response)
       return response
     }
 
@@ -283,28 +322,25 @@ export async function GET(request: NextRequest) {
     }
 
     const response = NextResponse.redirect(new URL(redirectUrl, request.url))
-    response.cookies.delete("twitter_oauth_state")
-    response.cookies.delete("twitter_oauth_code_verifier")
-    response.cookies.delete("twitter_oauth_credentials_id")
-    response.cookies.delete("twitter_oauth_return_url")
-    response.cookies.delete("twitter_oauth_migration")
+    clearOAuthCookies(response)
 
     return response
   } catch (error) {
     console.error("OAuth callback error:", error)
-    // Get return URL from cookies for error case
-    const returnUrl =
-      request.cookies.get("twitter_oauth_return_url")?.value || "/dashboard/settings/platforms"
+    // Get context and return URL from cookies for error case
+    const errorOauthContext = request.cookies.get("twitter_oauth_context")?.value
+    const errorDefaultReturnUrl =
+      errorOauthContext === "organization"
+        ? "/dashboard/organization/platforms"
+        : "/dashboard/settings/platforms"
+    const errorReturnUrl =
+      request.cookies.get("twitter_oauth_return_url")?.value || errorDefaultReturnUrl
 
     // Create error response and clear cookies
     const response = NextResponse.redirect(
-      new URL(`${returnUrl}?error=connection_failed`, request.url),
+      new URL(`${errorReturnUrl}?error=connection_failed`, request.url),
     )
-    response.cookies.delete("twitter_oauth_state")
-    response.cookies.delete("twitter_oauth_code_verifier")
-    response.cookies.delete("twitter_oauth_credentials_id")
-    response.cookies.delete("twitter_oauth_return_url")
-    response.cookies.delete("twitter_oauth_migration")
+    clearOAuthCookies(response)
 
     return response
   }

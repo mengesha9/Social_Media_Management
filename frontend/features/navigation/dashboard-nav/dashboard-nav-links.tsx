@@ -13,7 +13,9 @@ import { createClient } from "@/lib/supabase/client"
 import {
   AppWindowMac,
   BotIcon,
+  BriefcaseIcon,
   BringToFront,
+  Building2Icon,
   ChevronRight,
   Ellipsis,
   Layers,
@@ -35,18 +37,47 @@ export default function DashboardNavLinks() {
   const selectorRef = useRef<HTMLDivElement>(null)
   const [errorCount, setErrorCount] = useState(0)
   const [isAdmin, setIsAdmin] = useState(false)
+  const [isInOrganization, setIsInOrganization] = useState(false)
+  const organizationContentRef = useRef<HTMLDivElement>(null)
+  const agentsContentRef = useRef<HTMLDivElement>(null)
+  // Determine which accordions should be forced open based on current path
+  const isOnOrganizationPage = pathname?.startsWith("/dashboard/organization")
+  const isOnAgentsPage =
+    pathname?.startsWith("/dashboard/agents") ||
+    pathname?.startsWith("/dashboard/knowledge") ||
+    pathname?.startsWith("/dashboard/logs")
+  const isOnSettingsPage = pathname?.startsWith("/dashboard/settings")
 
-  useEffect(() => {
-    if (!containerRef.current) return
-    if (!selectorRef.current) return
+  const repositionSelector = (yOffset?: number) => {
+    if (!containerRef.current || !selectorRef.current) return
     const activeLink = containerRef.current.querySelector(`#active-link`) as HTMLAnchorElement
     if (!activeLink) return
+    if (yOffset) {
+      selectorRef.current.style.top = `${activeLink.offsetTop + yOffset}px`
+      return
+    }
     selectorRef.current.style.opacity = "1"
     selectorRef.current.style.width = `${activeLink.offsetWidth}px`
     selectorRef.current.style.height = `${activeLink.offsetHeight}px`
     selectorRef.current.style.left = `${activeLink.offsetLeft}px`
     selectorRef.current.style.top = `${activeLink.offsetTop}px`
-  }, [pathname])
+  }
+  // Check if user is in organization
+  useEffect(() => {
+    const checkUserOrganization = async () => {
+      const supabase = createClient()
+      const { data: userData } = await supabase.auth.getUser()
+      if (!userData?.user) {
+        return
+      }
+      if (!userData.user.user_metadata.agency_id) {
+        setIsInOrganization(false)
+      } else {
+        setIsInOrganization(true)
+      }
+    }
+    checkUserOrganization()
+  }, [])
 
   // for window resize, debounced by 150ms
   useEffect(() => {
@@ -54,17 +85,7 @@ export default function DashboardNavLinks() {
 
     const handleResize = () => {
       if (timeout) clearTimeout(timeout)
-      timeout = setTimeout(() => {
-        if (!containerRef.current) return
-        if (!selectorRef.current) return
-        const activeLink = containerRef.current.querySelector(`#active-link`) as HTMLAnchorElement
-        if (!activeLink) return
-        selectorRef.current.style.opacity = "1"
-        selectorRef.current.style.width = `${activeLink.offsetWidth}px`
-        selectorRef.current.style.height = `${activeLink.offsetHeight}px`
-        selectorRef.current.style.left = `${activeLink.offsetLeft}px`
-        selectorRef.current.style.top = `${activeLink.offsetTop}px`
-      }, 150)
+      timeout = setTimeout(repositionSelector, 150)
     }
 
     window.addEventListener("resize", handleResize)
@@ -73,6 +94,10 @@ export default function DashboardNavLinks() {
       window.removeEventListener("resize", handleResize)
     }
   }, [])
+
+  useEffect(() => {
+    repositionSelector()
+  }, [pathname])
 
   // Fetch error count for all agents
   useEffect(() => {
@@ -148,29 +173,98 @@ export default function DashboardNavLinks() {
           label="Overview"
           pathname={pathname}
         />
+        {isInOrganization && (
+          <Accordion
+            onValueChange={(value) => {
+              if (isOnOrganizationPage && !value) return
+              if (isOnAgentsPage || isOnSettingsPage) {
+                if (value) {
+                  repositionSelector(organizationContentRef.current?.scrollHeight || 0)
+                } else {
+                  repositionSelector(-1 * (organizationContentRef.current?.scrollHeight || 0))
+                }
+              }
+            }}
+            type="single"
+            collapsible={!isOnOrganizationPage}
+            className=""
+            value={isOnOrganizationPage ? "organization" : undefined}
+          >
+            <AccordionItem value="organization" className="group/accordion border-none">
+              <AccordionTrigger
+                className={`p-0 ${isOnOrganizationPage ? "pointer-events-none" : ""}`}
+              >
+                <div
+                  id={isOnOrganizationPage ? "active-link" : ""}
+                  className={`group z-10 flex w-full cursor-pointer items-center gap-2 rounded-md border p-0.5 transition-colors duration-75 select-none ${isOnOrganizationPage ? "border-border/60" : "hover:bg-muted/50 border-transparent"}`}
+                >
+                  <div
+                    className={`group-hover:text-foreground text-muted-foreground flex items-center justify-center rounded-sm border border-transparent p-1.5 transition-colors duration-75`}
+                  >
+                    <Building2Icon className="h-5 w-5" />
+                  </div>
+                  <div className="flex w-full items-center justify-between pr-1.5">
+                    <span
+                      className={`text-muted-foreground group-hover:text-foreground text-sm font-normal`}
+                    >
+                      Organization
+                    </span>
+                    <ChevronRight className="h-3.5 w-3.5 transition-transform duration-150 group-data-[state=open]/accordion:rotate-90" />
+                  </div>
+                </div>
+              </AccordionTrigger>
+              <AccordionContent ref={organizationContentRef}>
+                <div className="flex items-stretch gap-1 pt-0.5 pl-1">
+                  <div className="bg-border/50 my-1.5 w-px flex-shrink-0 rounded" />
+                  <div className="flex flex-grow flex-col">
+                    <DashboardNavLink
+                      href="/dashboard/organization/clients"
+                      icon={<BriefcaseIcon className="h-4 w-4" />}
+                      label="Clients"
+                      pathname={pathname}
+                      overrideActive
+                    />
+                    <DashboardNavLink
+                      href="/dashboard/organization/platforms"
+                      icon={<AppWindowMac className="h-4 w-4" />}
+                      label="Platforms"
+                      pathname={pathname}
+                      overrideActive
+                    />
+                    <DashboardNavLink
+                      href="/dashboard/organization/settings"
+                      icon={<Settings className="h-4 w-4" />}
+                      label="Settings"
+                      pathname={pathname}
+                      overrideActive
+                    />
+                  </div>
+                </div>
+              </AccordionContent>
+            </AccordionItem>
+          </Accordion>
+        )}
         <Accordion
-          defaultValue={
-            pathname?.startsWith("/dashboard/agents") ||
-            pathname?.startsWith("/dashboard/knowledge") ||
-            pathname?.startsWith("/dashboard/logs")
-              ? "agents"
-              : undefined
-          }
+          onValueChange={(value) => {
+            if (isOnAgentsPage && !value) return
+            if (isOnSettingsPage) {
+              if (value) {
+                repositionSelector(agentsContentRef.current?.scrollHeight || 0)
+              } else {
+                repositionSelector(-1 * (agentsContentRef.current?.scrollHeight || 0))
+              }
+            }
+          }}
           type="single"
-          collapsible
+          value={isOnAgentsPage ? "agents" : undefined}
+          collapsible={!isOnAgentsPage}
           className=""
         >
           <AccordionItem value="agents" className="group/accordion border-none">
-            <AccordionTrigger className="p-0">
+            <AccordionTrigger className={`p-0 ${isOnAgentsPage ? "pointer-events-none" : ""}`}>
               <div
-                id={
-                  pathname?.startsWith("/dashboard/agents") ||
-                  pathname?.startsWith("/dashboard/knowledge") ||
-                  pathname?.startsWith("/dashboard/logs")
-                    ? "active-link"
-                    : ""
-                }
-                className={`group z-10 flex w-full cursor-pointer items-center gap-2 rounded-md border p-0.5 transition-colors duration-75 select-none ${pathname?.startsWith("/dashboard/agents") || pathname?.startsWith("/dashboard/knowledge") || pathname?.startsWith("/dashboard/logs") ? "border-border/60" : "hover:bg-muted/50 border-transparent"}`}
+                id={isOnAgentsPage ? "active-link" : ""}
+                className={`group z-10 flex w-full cursor-pointer items-center gap-2 rounded-md border p-0.5 transition-colors duration-75 select-none ${isOnAgentsPage ? "border-border/60" : "hover:bg-muted/50 border-transparent"}`}
               >
                 <div
                   className={`group-hover:text-foreground text-muted-foreground flex items-center justify-center rounded-sm border border-transparent p-1.5 transition-colors duration-75`}
@@ -187,7 +281,7 @@ export default function DashboardNavLinks() {
                 </div>
               </div>
             </AccordionTrigger>
-            <AccordionContent>
+            <AccordionContent ref={agentsContentRef}>
               <div className="flex items-stretch gap-1 pt-0.5 pl-1">
                 <div className="bg-border/50 my-1.5 w-px flex-shrink-0 rounded" />
                 <div className="flex flex-grow flex-col">
@@ -219,16 +313,16 @@ export default function DashboardNavLinks() {
           </AccordionItem>
         </Accordion>
         <Accordion
-          defaultValue={pathname?.startsWith("/dashboard/settings") ? "settings" : undefined}
           type="single"
-          collapsible
+          value={isOnSettingsPage ? "settings" : undefined}
+          collapsible={!isOnSettingsPage}
           className=""
         >
           <AccordionItem value="settings" className="group/accordion border-none">
-            <AccordionTrigger className="p-0">
+            <AccordionTrigger className={`p-0 ${isOnSettingsPage ? "pointer-events-none" : ""}`}>
               <div
-                id={pathname?.startsWith("/dashboard/settings") ? "active-link" : ""}
-                className={`group z-10 flex w-full cursor-pointer items-center gap-2 rounded-md border p-0.5 transition-colors duration-75 select-none ${pathname?.startsWith("/dashboard/settings") ? "border-border/60" : "hover:bg-muted/50 border-transparent"}`}
+                id={isOnSettingsPage ? "active-link" : ""}
+                className={`group z-10 flex w-full cursor-pointer items-center gap-2 rounded-md border p-0.5 transition-colors duration-75 select-none ${isOnSettingsPage ? "border-border/60" : "hover:bg-muted/50 border-transparent"}`}
               >
                 <div
                   className={`group-hover:text-foreground text-muted-foreground flex items-center justify-center rounded-sm border border-transparent p-1.5 transition-colors duration-75`}
@@ -263,13 +357,15 @@ export default function DashboardNavLinks() {
                     pathname={pathname}
                     overrideActive
                   />
-                  <DashboardNavLink
-                    href="/dashboard/settings/platforms"
-                    icon={<AppWindowMac className="h-4 w-4" />}
-                    label="Platforms"
-                    pathname={pathname}
-                    overrideActive
-                  />
+                  {!isInOrganization && (
+                    <DashboardNavLink
+                      href="/dashboard/settings/platforms"
+                      icon={<AppWindowMac className="h-4 w-4" />}
+                      label="Platforms"
+                      pathname={pathname}
+                      overrideActive
+                    />
+                  )}
                 </div>
               </div>
             </AccordionContent>

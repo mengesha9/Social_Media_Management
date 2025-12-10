@@ -14,11 +14,30 @@ import logger from "@squib/logger"
 export async function updateRedditOAuthCredentials(
   credentials: RedditCredentialsOAuth,
   credentialsId?: string,
+  context?: "user" | "organization",
 ) {
   try {
-    const { data, error } = await getUserInfo()
+    const { data, error } = await getUserInfo({
+      withOrganization: context === "organization",
+      withAgencyRole: context === "organization",
+    })
     if (!data || error) {
       return { data: null, error: "User not found" }
+    }
+
+    // If organization context, verify user has permission
+    if (context === "organization") {
+      if (!data.agencyId) {
+        return { data: null, error: "User is not part of an organization" }
+      }
+      const userRole =
+        "agencyRole" in data ? (data.agencyRole as { role: string } | null)?.role : null
+      if (userRole !== "owner" && userRole !== "admin") {
+        return {
+          data: null,
+          error: "You do not have permission to manage organization credentials",
+        }
+      }
     }
 
     // Use transaction to ensure all operations succeed or fail together
@@ -41,7 +60,17 @@ export async function updateRedditOAuthCredentials(
                 expiresAt: new Date(0),
                 scope: credentials.oauthData.scope,
               },
-            } as any,
+            } as {
+              client: "reddit"
+              username: string
+              userId: string
+              oauthData: {
+                accessToken: string
+                refreshToken: string
+                expiresAt: Date
+                scope: string
+              }
+            },
             lastError: null,
             updatedAt: new Date(),
           })
@@ -65,11 +94,13 @@ export async function updateRedditOAuthCredentials(
         })
       } else {
         // Insert new credentials (basic info only, not tokens)
+        // If organization context, set agencyId instead of userId
         const [newCredentials] = await tx
           .insert(credentialsTable)
           .values({
             client: "reddit",
-            userId: data.id,
+            userId: context === "organization" ? null : data.id,
+            agencyId: context === "organization" ? data.agencyId : null,
             data: {
               client: credentials.client,
               username: credentials.username,
@@ -81,7 +112,17 @@ export async function updateRedditOAuthCredentials(
                 expiresAt: new Date(0),
                 scope: credentials.oauthData.scope,
               },
-            } as any,
+            } as {
+              client: "reddit"
+              username: string
+              userId: string
+              oauthData: {
+                accessToken: string
+                refreshToken: string
+                expiresAt: Date
+                scope: string
+              }
+            },
           })
           .returning()
 

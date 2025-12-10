@@ -390,7 +390,7 @@ export async function POST(request: NextRequest) {
   logger.info(`[${new Date().toISOString()}] [RequestID: ${requestId}] POST /api/files started`)
 
   try {
-    const { data: user, error: authError } = await getUserInfo()
+    const { data: user, error: authError } = await getUserInfo({ withOnboarding: true })
     if (authError || !user) {
       const duration = Date.now() - startTime
       logger.error(

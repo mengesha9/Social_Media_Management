@@ -4,41 +4,63 @@ import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { flowgladServer } from "@/lib/flowglad"
 import { AgentInfo } from "@/types/agent"
 import type { AgentSettings } from "@squib/db"
-import { agentSettingsTable, agentsTable, db } from "@squib/db"
+import { agencyBucketsTable, agentSettingsTable, agentsTable, db, eq } from "@squib/db"
 
 // TODO: see where this is being called besides create-button-new.tsx
 export default async function createNewAgent(
   client: "twitter" | "linkedin" | "reddit",
-  type: "engagement_only" | "full_access",
+  type: "engagement_only" | "full_access" | "agency",
+  agencyBucketId?: string,
 ) {
   try {
+    if (type === "agency" && !agencyBucketId) {
+      throw new Error("Agency bucket ID is required when creating an agency agent")
+    }
     const { data: user, error } = await getUserInfo({ withAgents: true })
     if (!user || error) {
       throw new Error("User not found")
     }
     const { currentSubscriptions } = await flowgladServer.getBilling()
     // validate that user can create the agent
-    const existingCount = user.agents.filter((agent: AgentInfo) => agent.type === type).length ?? 0
-    const totalLimit =
-      currentSubscriptions?.reduce((acc, subscription) => {
-        return (
-          acc +
-          subscription.subscriptionItems.reduce((subAcc, item) => {
-            const slug = item.price?.slug ?? ""
-            if (slug.includes("agency") && type === "full_access") {
-              return subAcc + 3
-            } else if (slug.includes("full_access") && type === "full_access") {
-              return subAcc + 1
-            } else if (slug.includes("engagement_only") && type === "engagement_only") {
-              return subAcc + 1
-            }
-            return subAcc
-          }, 0)
-        )
-      }, 0) ?? 0
+    if (type === "agency") {
+      // make sure bucket exists
+      const bucket = await db.query.agencyBucketsTable.findFirst({
+        where: eq(agencyBucketsTable.id, agencyBucketId!),
+        with: {
+          agents: true,
+        },
+      })
+      if (!bucket) {
+        throw new Error("Agency bucket not found")
+      }
+      // make sure the bucket doesn't already have an agent of this type
+      if (bucket.agents.some((agent) => agent.client === client)) {
+        throw new Error("Agency bucket already has an agent of this type")
+      }
+    } else {
+      const existingCount =
+        user.agents.filter((agent: AgentInfo) => agent.type === type).length ?? 0
+      const totalLimit =
+        currentSubscriptions?.reduce((acc, subscription) => {
+          return (
+            acc +
+            subscription.subscriptionItems.reduce((subAcc, item) => {
+              const slug = item.price?.slug ?? ""
+              if (slug.includes("agency") && type === "full_access") {
+                return subAcc + 3
+              } else if (slug.includes("full_access") && type === "full_access") {
+                return subAcc + 1
+              } else if (slug.includes("engagement_only") && type === "engagement_only") {
+                return subAcc + 1
+              }
+              return subAcc
+            }, 0)
+          )
+        }, 0) ?? 0
 
-    if (existingCount >= totalLimit) {
-      throw new Error("You have reached your agent limit")
+      if (existingCount >= totalLimit) {
+        throw new Error("You have reached your agent limit")
+      }
     }
 
     const [agentId] = await db
@@ -50,6 +72,7 @@ export default async function createNewAgent(
         isDraft: true,
         userId: user.id,
         client: client as any,
+        agencyBucketId: type === "agency" ? agencyBucketId! : undefined,
       })
       .returning({ id: agentsTable.id })
 

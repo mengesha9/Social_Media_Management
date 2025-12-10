@@ -146,12 +146,22 @@ export default function StartStopButton({
     return (
       <Tooltip>
         <TooltipTrigger asChild>
-          <div className={className}>
-            <Button className={`w-full ${size === "sm" ? "h-9" : ""}`} disabled size={size}>
-              <PlayIcon className={size === "sm" ? "h-3.5 w-3.5" : "h-4 w-4"} />
-              Start
-            </Button>
-          </div>
+          {dropdownButtons ? (
+            <div>
+              <DropdownMenuItem disabled asChild>
+                <span className="text-success! flex w-full cursor-pointer items-center justify-between gap-6 rounded px-1.5 py-1 text-sm transition-colors duration-75">
+                  Start agent
+                </span>
+              </DropdownMenuItem>
+            </div>
+          ) : (
+            <div className={className}>
+              <Button className={`w-full ${size === "sm" ? "h-9" : ""}`} disabled size={size}>
+                <PlayIcon className={size === "sm" ? "h-3.5 w-3.5" : "h-4 w-4"} />
+                Start
+              </Button>
+            </div>
+          )}
         </TooltipTrigger>
         <TooltipContent variant="outline" className="max-w-xs">
           <div className="space-y-1 text-center">

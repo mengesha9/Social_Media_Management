@@ -13,11 +13,30 @@ import {
 export async function updateTwitterOAuthCredentials(
   credentials: TwitterCredentialsOAuth,
   credentialsId?: string,
+  context?: "user" | "organization",
 ) {
   try {
-    const { data, error } = await getUserInfo()
+    const { data, error } = await getUserInfo({
+      withOrganization: context === "organization",
+      withAgencyRole: context === "organization",
+    })
     if (!data || error) {
       return { data: null, error: "User not found" }
+    }
+
+    // If organization context, verify user has permission
+    if (context === "organization") {
+      if (!data.agencyId) {
+        return { data: null, error: "User is not part of an organization" }
+      }
+      const userRole =
+        "agencyRole" in data ? (data.agencyRole as { role: string } | null)?.role : null
+      if (userRole !== "owner" && userRole !== "admin") {
+        return {
+          data: null,
+          error: "You do not have permission to manage organization credentials",
+        }
+      }
     }
 
     // Use transaction to ensure all operations succeed or fail together
@@ -64,11 +83,13 @@ export async function updateTwitterOAuthCredentials(
           .where(eq(oauthTokensTable.credentialsId, credentialsId))
       } else {
         // Insert new credentials (basic info only, not tokens)
+        // If organization context, set agencyId instead of userId
         const [newCredentials] = await tx
           .insert(credentialsTable)
           .values({
             client: "twitter",
-            userId: data.id,
+            userId: context === "organization" ? null : data.id,
+            agencyId: context === "organization" ? data.agencyId : null,
             data: {
               client: credentials.client,
               username: credentials.username,
@@ -105,7 +126,7 @@ export async function updateTwitterOAuthCredentials(
       return credentials_result
     })
     return { data: updatedCredentials, error: null }
-  } catch (error) {
+  } catch {
     return { data: null, error: "Failed to update Twitter OAuth credentials" }
   }
 }

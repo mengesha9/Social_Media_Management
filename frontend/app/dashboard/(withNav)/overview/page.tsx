@@ -1,6 +1,8 @@
 import PageHeader from "@/components/interface/page-header"
 import { OAuthMigrationProvider } from "@/components/oauth-migration-provider"
 import EmailAlert from "@/features/accounts/email-verify-alert/email-alert"
+import AgencyOnboardingSteps from "@/features/overview/agency/agency-onboarding-steps"
+import AgencyOverview from "@/features/overview/agency/agency-overview"
 import OverviewAgentList from "@/features/overview/overview-agent-list"
 import OverviewDataView from "@/features/overview/overview-data-view"
 import PostCheckoutHandler from "@/features/overview/post-checkout-handler"
@@ -15,7 +17,11 @@ export const dynamic = "force-dynamic"
 
 // Main overview content component
 async function OverviewContent() {
-  const { data, error } = await getUserInfo({ withAgents: true, withCredentials: true })
+  const { data, error } = await getUserInfo({
+    withAgents: true,
+    withCredentials: true,
+    withOrganization: true,
+  })
 
   const slackInvitation = data
     ? await db.query.slackConnectInvitationsTable.findFirst({
@@ -64,12 +70,27 @@ async function OverviewContent() {
 
             {data.plan === "pro" && shouldShowSlackCard && <SlackConnectCard userId={data.id} />}
 
-            <OverviewDataView
-              user={data as unknown as UserInfo<{ withAgents: true; withCredentials: true }>}
-            />
-            <OverviewAgentList
-              user={data as unknown as UserInfo<{ withAgents: true; withCredentials: true }>}
-            />
+            {data.organization ? (
+              <>
+                <AgencyOnboardingSteps user={data} />
+                <AgencyOverview user={data} />
+              </>
+            ) : (
+              <>
+                <OverviewDataView
+                  user={
+                    data as unknown as UserInfo<{
+                      withAgents: true
+                      withCredentials: true
+                      withOrganization: true
+                    }>
+                  }
+                />
+                <OverviewAgentList
+                  user={data as unknown as UserInfo<{ withAgents: true; withCredentials: true }>}
+                />
+              </>
+            )}
           </div>
         </div>
       </div>

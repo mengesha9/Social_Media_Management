@@ -16,8 +16,12 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "Authorization code not found." }, { status: 400 })
   }
 
-  // Parse state to determine action
-  let state = { action: "add" as "add" | "update", credentialId: undefined as string | undefined }
+  // Parse state to determine action and context
+  let state = {
+    action: "add" as "add" | "update",
+    credentialId: undefined as string | undefined,
+    context: undefined as "organization" | undefined,
+  }
   if (stateParam) {
     try {
       state = JSON.parse(decodeURIComponent(stateParam))
@@ -34,6 +38,11 @@ export async function GET(req: NextRequest) {
       })
     }
   }
+
+  const defaultReturnUrl =
+    state.context === "organization"
+      ? "/dashboard/organization/platforms"
+      : "/dashboard/settings/platforms"
 
   try {
     let redirectUrl = "http://localhost:3001"
@@ -141,9 +150,27 @@ export async function GET(req: NextRequest) {
 
     // add this data to the linkedin credentials table for the user
 
-    const { data: dbUser, error: userError } = await getUserInfo({ withCredentials: true })
+    const { data: dbUser, error: userError } = await getUserInfo({
+      withCredentials: true,
+      withOrganization: state.context === "organization",
+      withAgencyRole: state.context === "organization",
+    })
     if (userError || !dbUser) {
       return NextResponse.json({ error: "Failed to get user info" }, { status: 500 })
+    }
+
+    // For organization context, verify user has permission
+    if (state.context === "organization") {
+      if (!dbUser.agencyId) {
+        return NextResponse.redirect(new URL(`${defaultReturnUrl}?error=no_organization`, req.url))
+      }
+      const userRole =
+        "agencyRole" in dbUser ? (dbUser.agencyRole as { role: string } | null)?.role : null
+      if (userRole !== "owner" && userRole !== "admin") {
+        return NextResponse.redirect(
+          new URL(`${defaultReturnUrl}?error=insufficient_permissions`, req.url),
+        )
+      }
     }
 
     const encryptedAccessToken = encryptToken(access_token)
@@ -186,26 +213,40 @@ export async function GET(req: NextRequest) {
         )
     } else {
       // Check for duplicate LinkedIn account
-      const existingAccount = await db.query.credentialsTable.findFirst({
-        where: and(
-          eq(credentialsTable.userId, dbUser.id),
-          eq(credentialsTable.client, "linkedin"),
-          sql`data->>'linkedinId' = ${profile.id}`,
-        ),
-      })
+      // For organization context, check organization credentials; otherwise check user credentials
+      let existingAccount
+      if (state.context === "organization" && dbUser.agencyId) {
+        existingAccount = await db.query.credentialsTable.findFirst({
+          where: and(
+            eq(credentialsTable.agencyId, dbUser.agencyId),
+            eq(credentialsTable.client, "linkedin"),
+            sql`data->>'linkedinId' = ${profile.id}`,
+          ),
+        })
+      } else {
+        existingAccount = await db.query.credentialsTable.findFirst({
+          where: and(
+            eq(credentialsTable.userId, dbUser.id),
+            eq(credentialsTable.client, "linkedin"),
+            sql`data->>'linkedinId' = ${profile.id}`,
+          ),
+        })
+      }
 
       if (existingAccount) {
         // Handle duplicate - redirect with error
         return NextResponse.redirect(
-          new URL("/dashboard/settings/platforms?error=duplicate_account", req.url),
+          new URL(`${defaultReturnUrl}?error=duplicate_account`, req.url),
         )
       }
 
       // Create new credential
+      // For organization context, set agencyId instead of userId
       const [newCredential] = await db
         .insert(credentialsTable)
         .values({
-          userId: dbUser.id,
+          userId: state.context === "organization" ? null : dbUser.id,
+          agencyId: state.context === "organization" ? dbUser.agencyId : null,
           client: "linkedin",
           data: {
             client: "linkedin",
@@ -225,8 +266,8 @@ export async function GET(req: NextRequest) {
 
       newCredentialId = newCredential.id
 
-      // Attempt auto-mapping for new credentials
-      if (newCredentialId) {
+      // Attempt auto-mapping for new credentials (only for user context)
+      if (newCredentialId && state.context !== "organization") {
         const autoMapResult = await autoMapCredentials(dbUser.id, newCredentialId, "linkedin")
         if (autoMapResult.mapped) {
           autoMappedAgentName = autoMapResult.agentName
@@ -235,9 +276,12 @@ export async function GET(req: NextRequest) {
     }
 
     revalidatePath("/dashboard/settings/platforms")
+    if (state.context === "organization") {
+      revalidatePath("/dashboard/organization/platforms")
+    }
 
     // Build redirect URL with auto-mapping parameters if applicable
-    let settingsRedirectPath = "/dashboard/settings/platforms"
+    let settingsRedirectPath = defaultReturnUrl
     if (autoMappedAgentName) {
       settingsRedirectPath += `?autoMapped=true&agent=${encodeURIComponent(autoMappedAgentName)}`
     }

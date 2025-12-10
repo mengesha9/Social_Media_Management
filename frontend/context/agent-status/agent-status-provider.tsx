@@ -12,7 +12,7 @@ import TwoFactorAlert from "./two-factor-alert"
 export type AgentStatus = {
   id: string
   client: "twitter" | "linkedin" | "reddit"
-  type: "engagement_only" | "full_access"
+  type: "engagement_only" | "full_access" | "agency"
   status: "running" | "starting" | "stopped"
   lastActivity: Date | null
   statusReason: string | null

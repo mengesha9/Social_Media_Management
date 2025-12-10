@@ -183,3 +183,9 @@ supabase/.env.*.local
 
 *.md
 supabase/migrations/meta/
+
+*.sql
+robots.txt
+.gitattributes
+.gitignore
+Dockerfile

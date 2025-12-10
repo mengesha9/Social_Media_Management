@@ -14,6 +14,7 @@ import {
   vector,
 } from "drizzle-orm/pg-core"
 import { actionsTable } from "../actions/action-schema"
+import { agencyBucketsTable, agencyTable } from "../agency/agency-schema"
 import { charactersTable } from "../character/character-schema"
 import { documentUploadsTable } from "../documents/documents-schema"
 import { imageUploadsTable } from "../images/images-schema"
@@ -291,7 +292,7 @@ export type MemoryAction =
 
 export type MemoryStatus = "pending" | "approved" | "rejected" | "executed"
 
-export const agentTypeEnum = pgEnum("agent_type", ["engagement_only", "full_access"])
+export const agentTypeEnum = pgEnum("agent_type", ["engagement_only", "full_access", "agency"])
 
 export type MemoryFeedback = {
   score: number // -1 to 1, negative for poor feedback, positive for good
@@ -320,6 +321,9 @@ export const agentsTable = agentSchema.table("agents", {
   credentialsId: uuid("credentials_id").references(() => credentialsTable.id, {
     onDelete: "set null",
   }),
+  agencyBucketId: uuid("agency_bucket_id").references(() => agencyBucketsTable.id, {
+    onDelete: "cascade",
+  }),
   isDraft: boolean("is_draft").notNull().default(false),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 })
@@ -346,12 +350,19 @@ export const agentRelations = relations(agentsTable, ({ many, one }) => ({
   actions: many(actionsTable),
   images: many(imageUploadsTable),
   documents: many(documentUploadsTable),
+  agencyBucket: one(agencyBucketsTable, {
+    fields: [agentsTable.agencyBucketId],
+    references: [agencyBucketsTable.id],
+  }),
 }))
 
 // ik this is shitty but i just want ts and to get this done quickly
 export const credentialsTable = agentSchema.table("credentials", {
   id: uuid("id").primaryKey().defaultRandom().notNull(),
   userId: uuid("user_id").references(() => usersTable.id, {
+    onDelete: "cascade",
+  }),
+  agencyId: uuid("agency_id").references(() => agencyTable.id, {
     onDelete: "cascade",
   }),
   client: agentClientEnum("client").notNull(),
@@ -365,6 +376,10 @@ export const credentialsRelations = relations(credentialsTable, ({ one, many }) 
   user: one(usersTable, {
     fields: [credentialsTable.userId],
     references: [usersTable.id],
+  }),
+  agency: one(agencyTable, {
+    fields: [credentialsTable.agencyId],
+    references: [agencyTable.id],
   }),
   agent: one(agentsTable, {
     fields: [credentialsTable.id],

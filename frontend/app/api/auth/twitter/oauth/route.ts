@@ -13,9 +13,9 @@ const OAUTH_COOKIE_MAX_AGE = 10 * 60 // 10 minutes in seconds
 
 export async function POST(request: NextRequest) {
   try {
-    // Parse request body to get optional credentials ID, return URL, migration flag, and forceLogin
+    // Parse request body to get optional credentials ID, return URL, migration flag, forceLogin, and context
     const body = await request.json().catch(() => ({}))
-    const { credentialsId, returnUrl, migration, forceLogin } = body
+    const { credentialsId, returnUrl, migration, forceLogin, context } = body
 
     // Generate PKCE parameters
     const codeVerifier = generateCodeVerifier()
@@ -78,6 +78,17 @@ export async function POST(request: NextRequest) {
 
     if (migration) {
       response.cookies.set("twitter_oauth_migration", "true", {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "lax",
+        maxAge: OAUTH_COOKIE_MAX_AGE,
+        path: "/",
+      })
+    }
+
+    // Store context (user or organization) if provided
+    if (context === "organization") {
+      response.cookies.set("twitter_oauth_context", "organization", {
         httpOnly: true,
         secure: process.env.NODE_ENV === "production",
         sameSite: "lax",

@@ -233,6 +233,7 @@
 
 .font-display {
   font-family: "InterDisplay", "Inter", Helvetica, sans-serif;
+  letter-spacing: 0.01em;
 }
 
 :root {

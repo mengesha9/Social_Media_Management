@@ -1,0 +1,441 @@
+"use client"
+import LinkedinIcon from "@/components/interface/brand-icons/linkedin-icon"
+import RedditIcon from "@/components/interface/brand-icons/reddit-icon"
+import TwitterIcon from "@/components/interface/brand-icons/twitter-icon"
+import { Alert, AlertDescription } from "@/components/ui/alert"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+import { Input } from "@/components/ui/input"
+import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
+import StartStopButton from "@/features/agent/start-stop-button"
+import {
+  OrganizationAgent,
+  OrganizationCredential,
+} from "@/fetches/organization/getOrganizationCredentials"
+import { format } from "date-fns"
+import { ExternalLinkIcon, Eye, InfoIcon, PlusIcon, SearchIcon } from "lucide-react"
+import { useRouter, useSearchParams } from "next/navigation"
+import { useEffect, useMemo, useState } from "react"
+import { toast } from "sonner"
+import OrgAddTwitterAccountDialog from "./org-add-twitter-account-dialog"
+import OrgAgentCredentialSelector from "./org-agent-credential-selector"
+import OrgDeleteCredentialDialog from "./org-delete-credential-dialog"
+import { OrgLinkedInConnectionModal } from "./org-linkedin-connection-modal"
+import { OrgTwitterAccountSwitchModal } from "./org-twitter-account-switch-modal"
+
+export default function OrgCredentialsSettings({
+  credentials: initialCredentials,
+  agents,
+  canManageCredentials,
+}: {
+  credentials: OrganizationCredential[]
+  agents: OrganizationAgent[]
+  canManageCredentials: boolean
+}) {
+  const [credentials, setCredentials] = useState(initialCredentials)
+  const [searchQuery, setSearchQuery] = useState("")
+  const router = useRouter()
+  const { agentStatus } = useAgentStatus()
+  const searchParams = useSearchParams()
+  const [isAddLinkedinAccountDialogOpen, setIsAddLinkedinAccountDialogOpen] = useState(false)
+  const [isAddTwitterAccountDialogOpen, setIsAddTwitterAccountDialogOpen] = useState(false)
+  const [showTwitterAccountSwitchModal, setShowTwitterAccountSwitchModal] = useState(false)
+
+  // Check if org has LinkedIn credentials
+  const hasLinkedInCredentials = credentials.some((cred) => cred.client === "linkedin")
+  // Check if org has Reddit credentials
+  const hasRedditCredentials = credentials.some((cred) => cred.client === "reddit")
+
+  useEffect(() => {
+    const error = searchParams?.get("error")
+    const autoMapped = searchParams?.get("autoMapped")
+    const agentName = searchParams?.get("agent")
+
+    if (error === "duplicate_account") {
+      toast.error("This account is already connected to the organization")
+      const newUrl = new URL(window.location.href)
+      newUrl.searchParams.delete("error")
+      router.replace(newUrl.pathname + newUrl.search)
+    }
+
+    if (autoMapped === "true" && agentName) {
+      toast.success(`Credentials automatically linked to ${agentName}`)
+      const newUrl = new URL(window.location.href)
+      newUrl.searchParams.delete("autoMapped")
+      newUrl.searchParams.delete("agent")
+      router.replace(newUrl.pathname + newUrl.search)
+    }
+  }, [searchParams, router])
+
+  const clientId = process.env.NEXT_PUBLIC_LINKEDIN_CLIENT_ID!
+  let redirectUrl = "http://localhost:3001"
+  if (process.env.NEXT_PUBLIC_APP_URL) {
+    redirectUrl = process.env.NEXT_PUBLIC_APP_URL
+  }
+
+  const redirectUri = `${redirectUrl}/api/linkedin/callback`
+  const scope = "r_basicprofile w_member_social"
+  const createLinkedinAuthUrl = (action: "add" | "update", credentialId?: string) => {
+    const state = JSON.stringify({ action, credentialId, context: "organization" })
+    return `https://www.linkedin.com/oauth/v2/authorization?response_type=code&client_id=${clientId}&redirect_uri=${encodeURIComponent(redirectUri)}&scope=${encodeURIComponent(scope)}&state=${encodeURIComponent(state)}`
+  }
+
+  const proceedWithTwitterOAuth = async () => {
+    try {
+      const response = await fetch("/api/auth/twitter/oauth", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ context: "organization" }),
+      })
+
+      if (!response.ok) {
+        throw new Error("Failed to initiate OAuth flow")
+      }
+
+      const { authUrl } = await response.json()
+      window.location.href = authUrl
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to start OAuth flow")
+    }
+  }
+
+  const handleTwitterOAuth = () => {
+    const hasExistingTwitterCredentials = credentials.some((cred) => {
+      return cred.data.client === "twitter"
+    })
+
+    if (hasExistingTwitterCredentials) {
+      setShowTwitterAccountSwitchModal(true)
+      return
+    }
+
+    setIsAddTwitterAccountDialogOpen(true)
+  }
+
+  const handleRedditOAuth = async () => {
+    try {
+      if (hasRedditCredentials) {
+        toast.error(
+          "The organization already has a Reddit account connected. Reddit only allows one account.",
+        )
+        return
+      }
+
+      const response = await fetch("/api/auth/reddit/oauth", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          returnUrl: "/dashboard/organization/platforms",
+          credentialsId: undefined,
+          context: "organization",
+        }),
+      })
+
+      if (!response.ok) {
+        throw new Error("Failed to initiate Reddit OAuth flow")
+      }
+
+      const { authUrl } = await response.json()
+      window.location.href = authUrl
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to start Reddit OAuth flow")
+    }
+  }
+
+  const hasAgents = agents && agents.length > 0
+
+  const filteredCredentials = useMemo(() => {
+    if (!searchQuery) return credentials
+
+    const query = searchQuery.toLowerCase()
+    return credentials.filter((credential) => {
+      const platformName =
+        credential.client === "twitter"
+          ? "x"
+          : credential.client === "linkedin"
+            ? "linkedin"
+            : "reddit"
+      const accountName =
+        credential.data.client === "twitter"
+          ? credential.data.username
+          : credential.data.client === "linkedin"
+            ? credential.data.name
+            : credential.data.client === "reddit"
+              ? credential.data.username
+              : ""
+      const email = credential.data.client === "reddit" ? "" : credential.data.email || ""
+
+      return (
+        platformName.includes(query) ||
+        accountName?.toLowerCase().includes(query) ||
+        email.toLowerCase().includes(query)
+      )
+    })
+  }, [credentials, searchQuery])
+
+  return (
+    <div className="space-y-6">
+      <OrgLinkedInConnectionModal
+        open={isAddLinkedinAccountDialogOpen}
+        onOpenChange={setIsAddLinkedinAccountDialogOpen}
+      />
+
+      <OrgAddTwitterAccountDialog
+        updateCredentials={setCredentials}
+        existingCredentials={credentials}
+        isOpen={isAddTwitterAccountDialogOpen}
+        setIsOpen={setIsAddTwitterAccountDialogOpen}
+      />
+
+      <OrgTwitterAccountSwitchModal
+        open={showTwitterAccountSwitchModal}
+        onOpenChange={setShowTwitterAccountSwitchModal}
+        onProceedWithOAuth={proceedWithTwitterOAuth}
+      />
+
+      {/* Header Section */}
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="relative max-w-md flex-1">
+          <SearchIcon className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
+          <Input
+            placeholder="Search platforms..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="pl-10"
+          />
+        </div>
+        {canManageCredentials && (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button size="sm" className="gap-2">
+                <PlusIcon className="h-4 w-4" />
+                Add organization account
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent>
+              <DropdownMenuItem onClick={handleTwitterOAuth}>
+                <TwitterIcon className="h-4 w-4" />
+                Twitter / X
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                onClick={() => {
+                  if (hasLinkedInCredentials) {
+                    setIsAddLinkedinAccountDialogOpen(true)
+                  } else {
+                    router.push(createLinkedinAuthUrl("add"))
+                  }
+                }}
+              >
+                <LinkedinIcon className="h-4 w-4" />
+                LinkedIn
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={handleRedditOAuth} disabled={hasRedditCredentials}>
+                <RedditIcon className="h-4 w-4" />
+                Reddit {hasRedditCredentials && "(1 account limit)"}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
+      </div>
+
+      {/* Alert for no agents */}
+      {!hasAgents && (
+        <Alert className="border-muted-foreground/20">
+          <div className="flex items-center justify-center gap-3">
+            <InfoIcon className="h-4 w-4 flex-shrink-0" />
+            <AlertDescription className="text-center">
+              No agents found in organization buckets. Create agents in buckets first to assign
+              platform accounts.
+            </AlertDescription>
+          </div>
+        </Alert>
+      )}
+
+      {/* Platforms Grid/List */}
+      {filteredCredentials.length === 0 ? (
+        <div className="bg-muted/20 rounded-lg border border-dashed p-12 text-center">
+          <div className="bg-muted mx-auto flex h-16 w-16 items-center justify-center rounded-full">
+            <SearchIcon className="text-muted-foreground h-8 w-8" />
+          </div>
+          <div className="mt-4 space-y-2">
+            <h3 className="text-lg font-medium">
+              {credentials.length === 0
+                ? "No organization platform accounts connected"
+                : "No platforms found"}
+            </h3>
+            <p className="text-muted-foreground text-sm">
+              {credentials.length === 0
+                ? "Connect Twitter, LinkedIn, or Reddit accounts for your organization"
+                : "Try adjusting your search terms or add a new account"}
+            </p>
+          </div>
+          {credentials.length === 0 && canManageCredentials && (
+            <div className="mt-6 flex justify-center gap-2">
+              <Button variant="outline" size="sm" onClick={handleTwitterOAuth} className="gap-2">
+                <TwitterIcon className="h-4 w-4" />
+                Add Twitter
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => router.push(createLinkedinAuthUrl("add"))}
+                className="gap-2"
+              >
+                <LinkedinIcon className="h-4 w-4" />
+                Add LinkedIn
+              </Button>
+              <Button variant="outline" size="sm" onClick={handleRedditOAuth} className="gap-2">
+                <RedditIcon className="h-4 w-4" />
+                Add Reddit
+              </Button>
+            </div>
+          )}
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {filteredCredentials.map((credential) => {
+            const connectedAgents = hasAgents
+              ? agents.filter((agent) => agent.credentialsId === credential.id)
+              : []
+            const activeAgent = connectedAgents.find(
+              (agent) => agentStatus?.find((s) => s.id === agent.id)?.status === "running",
+            )
+            const agentForButton = activeAgent || connectedAgents[0]
+
+            return (
+              <div
+                key={credential.id}
+                className="bg-card hover:bg-muted/20 rounded-lg border p-4 transition-colors sm:p-6"
+              >
+                <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+                  {/* Platform Info */}
+                  <div className="flex items-start gap-3 sm:items-center sm:gap-4">
+                    <div className="bg-muted flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-lg border sm:h-12 sm:w-12">
+                      {credential.client === "twitter" ? (
+                        <TwitterIcon className="h-5 w-5 sm:h-6 sm:w-6" />
+                      ) : credential.client === "linkedin" ? (
+                        <LinkedinIcon className="h-5 w-5 sm:h-6 sm:w-6" />
+                      ) : (
+                        <RedditIcon className="h-5 w-5 sm:h-6 sm:w-6" />
+                      )}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-2">
+                        <h3 className="text-base font-semibold sm:text-base">
+                          {credential.client === "twitter"
+                            ? "X (Twitter)"
+                            : credential.client === "linkedin"
+                              ? "LinkedIn"
+                              : "Reddit"}
+                        </h3>
+                        {activeAgent && (
+                          <Badge
+                            variant="default"
+                            className="h-5 w-fit bg-green-600 text-xs hover:bg-green-700"
+                          >
+                            Active
+                          </Badge>
+                        )}
+                      </div>
+                      <div className="mt-1 space-y-1 sm:space-y-0">
+                        <div className="flex items-center">
+                          {credential.data.client === "twitter" ? (
+                            <a
+                              href={`https://x.com/${credential.data.username}`}
+                              className="text-foreground hover:text-primary group flex items-center gap-1 font-medium transition-colors"
+                              target="_blank"
+                              rel="noopener noreferrer"
+                            >
+                              @{credential.data.username}
+                              <ExternalLinkIcon className="h-3 w-3 opacity-0 transition-opacity group-hover:opacity-100" />
+                            </a>
+                          ) : credential.data.client === "reddit" ? (
+                            <a
+                              href={`https://reddit.com/u/${credential.data.username}`}
+                              className="text-foreground hover:text-primary group flex items-center gap-1 font-medium transition-colors"
+                              target="_blank"
+                              rel="noopener noreferrer"
+                            >
+                              u/{credential.data.username}
+                              <ExternalLinkIcon className="h-3 w-3 opacity-0 transition-opacity group-hover:opacity-100" />
+                            </a>
+                          ) : (
+                            <span className="text-foreground font-medium">
+                              {credential.data.client === "linkedin" ? credential.data.name : ""}
+                            </span>
+                          )}
+                        </div>
+                        <div className="text-muted-foreground flex flex-col gap-1 text-sm sm:flex-row sm:items-center sm:gap-4">
+                          {credential.data.client !== "reddit" && credential.data.email && (
+                            <>
+                              <span>{credential.data.email}</span>
+                              <span className="hidden sm:inline">-</span>
+                            </>
+                          )}
+                          <span>Added {format(credential.createdAt, "MMM d, yyyy")}</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Actions */}
+                  <div className="flex items-center gap-2">
+                    {/* Agent Selector */}
+                    {hasAgents && canManageCredentials && (
+                      <OrgAgentCredentialSelector
+                        credential={credential}
+                        agents={agents.filter((agent) => agent.client === credential.client)}
+                        connectedAgents={connectedAgents}
+                        onAgentUpdate={async () => {
+                          router.refresh()
+                          window.location.reload()
+                        }}
+                      />
+                    )}
+
+                    {/* Start/Stop Button */}
+                    {agentForButton && <StartStopButton agent={agentForButton} size="sm" />}
+
+                    {/* View Button */}
+                    {connectedAgents.length > 0 && !connectedAgents[0].isDraft && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() =>
+                          router.push(`/dashboard/agents/${connectedAgents[0].id}/analytics`)
+                        }
+                        className="h-9 min-w-[80px]"
+                      >
+                        <Eye className="mr-1 h-3.5 w-3.5" />
+                        View
+                      </Button>
+                    )}
+
+                    {/* Delete Button */}
+                    {canManageCredentials && (
+                      <OrgDeleteCredentialDialog
+                        credId={credential.id}
+                        setCredentials={setCredentials}
+                        agents={agents}
+                      />
+                    )}
+                  </div>
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      )}
+    </div>
+  )
+}

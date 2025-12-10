@@ -8,26 +8,26 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog"
 import { updateAgentCredentials } from "@/mutations/credentials/updateAgentCredentials"
 import { AgentInfo } from "@/types/agent"
 import { UserInfo } from "@/types/user"
 import { toast } from "@/utils/toast"
-import { AlertCircle, LinkIcon, MailIcon, UserIcon } from "lucide-react"
+import { AlertCircle, MailIcon, UserIcon } from "lucide-react"
 import { useRouter } from "next/navigation"
-import React, { useState } from "react"
+import { useState } from "react"
 
 export default function RelinkCredentialsDialog({
+  isOpen,
+  setIsOpen,
   agent,
   user,
-  children,
 }: {
+  isOpen: boolean
+  setIsOpen: (isOpen: boolean) => void
   agent: AgentInfo<{ withCredentials: true }>
   user: UserInfo<{ withCredentials: true }>
-  children?: React.ReactNode
 }) {
-  const [isOpen, setIsOpen] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
   const [selectedCredentialId, setSelectedCredentialId] = useState<string | null>(null)
   const router = useRouter()
@@ -68,16 +68,8 @@ export default function RelinkCredentialsDialog({
     setIsLoading(false)
   }
 
-  const triggerButton = children || (
-    <Button variant="outline" size="sm" className="gap-2">
-      <LinkIcon className="h-4 w-4" />
-      Link Credentials
-    </Button>
-  )
-
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
-      <DialogTrigger asChild>{triggerButton}</DialogTrigger>
       <DialogContent className="sm:max-w-[500px]">
         <DialogHeader>
           <DialogTitle>Link Credentials to Agent</DialogTitle>

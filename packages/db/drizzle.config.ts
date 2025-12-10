@@ -56,6 +56,7 @@ const SCHEMA_ROUTES = [
   "./src/schema/user/user-media-schema.ts",
   "./src/schema/tone/tone-schema.ts",
   "./src/schema/tone/tone-relations.ts",
+  "./src/schema/agency/agency-schema.ts",
 ]
 
 export default defineConfig({

@@ -9,7 +9,7 @@ import { addWeeks, endOfWeek, startOfWeek } from "date-fns"
 import { OverviewDataViewClient } from "./overview-data-view-client"
 
 interface OverviewDataViewProps {
-  user: UserInfo<{ withAgents: true; withCredentials: true }>
+  user: UserInfo<{ withAgents: true; withCredentials: true; withOrganization: true }>
 }
 
 export default async function OverviewDataView({ user }: OverviewDataViewProps) {

@@ -1,8 +1,25 @@
 import "server-only"
 // Gets complete info of user
 
+// TODO: This file has become a mess of ai generated shit, need to clean it up as its important this is good.
+
 import { createClient } from "@/lib/supabase/server"
-import { credentialsTable, db, eq, InferSelectModel, userPreferences, usersTable } from "@squib/db"
+import {
+  agencyJoinRequestsTable,
+  agencyTable,
+  agentsTable,
+  charactersTable,
+  credentialsTable,
+  db,
+  eq,
+  InferSelectModel,
+  onboardingTable,
+  postFeedbackDisplayTable,
+  userMetadataTable,
+  userPreferences,
+  usersTable,
+} from "@squib/db"
+import { agencyUserRolesTable } from "@squib/db/dist/schema/agency/agency-schema"
 
 export type SupabaseUserMetadata = {
   sub: string
@@ -16,6 +33,8 @@ export type SupabaseUserMetadata = {
   onboard_complete: boolean
   stripe_customer_id: string
   we_verified_email: boolean
+  is_agency: boolean
+  agency_id: string
 }
 
 // for users that existed before we added this to the db, we will remove this later once all users have preferences
@@ -35,21 +54,98 @@ const createUserPreferences = async (
       })
       .returning()
     return newPreferences
-  } catch (error) {
+  } catch {
     return undefined
   }
 }
 
-export async function getUserInfo(
-  optionalProperties: {
-    withOnboarding?: boolean
-    withCredentials?: boolean
-    withPostFeedbackDisplay?: boolean
-    withPreferences?: boolean
-    withAgents?: boolean
-    withCharacters?: boolean
-    withMetadata?: boolean
-  } = {
+// Base user type from the users table
+type BaseUser = InferSelectModel<typeof usersTable>
+
+// Related types
+type Agent = InferSelectModel<typeof agentsTable>
+type AgentWithCredentials = Agent & {
+  credentials: InferSelectModel<typeof credentialsTable> | null
+}
+type Onboarding = InferSelectModel<typeof onboardingTable>
+type Credential = InferSelectModel<typeof credentialsTable>
+type PostFeedbackDisplay = InferSelectModel<typeof postFeedbackDisplayTable>
+type Preferences = InferSelectModel<typeof userPreferences>
+type Character = InferSelectModel<typeof charactersTable>
+type UserMetadata = InferSelectModel<typeof userMetadataTable>
+type Organization = InferSelectModel<typeof agencyTable>
+type JoinRequestWithAgency = InferSelectModel<typeof agencyJoinRequestsTable> & {
+  agency: Organization
+}
+type AgencyRole = InferSelectModel<typeof agencyUserRolesTable>
+
+// Options type for getUserInfo
+export type GetUserInfoOptions = {
+  withOnboarding?: boolean
+  withCredentials?: boolean
+  withPostFeedbackDisplay?: boolean
+  withPreferences?: boolean
+  withAgents?: boolean
+  withCharacters?: boolean
+  withMetadata?: boolean
+  withOrganization?: boolean
+  withJoinRequests?: boolean
+  withAgencyRole?: boolean
+}
+
+// Export related types for use in other files
+export type {
+  Agent,
+  AgentWithCredentials,
+  BaseUser,
+  Character,
+  Credential,
+  JoinRequestWithAgency,
+  Onboarding,
+  Organization,
+  PostFeedbackDisplay,
+  Preferences,
+  UserMetadata,
+}
+
+// Conditional type to build the user type based on options
+export type UserWithRelations<T extends GetUserInfoOptions> = BaseUser & {
+  supabaseMetadata: SupabaseUserMetadata
+} & (T["withAgents"] extends true
+    ? T["withCredentials"] extends true
+      ? { agents: AgentWithCredentials[] }
+      : { agents: Agent[] }
+    : object) &
+  (T["withOnboarding"] extends true ? { onboarding: Onboarding[] } : object) &
+  (T["withCredentials"] extends true ? { credentials: Credential[] } : object) &
+  (T["withPostFeedbackDisplay"] extends true
+    ? { postFeedbackDisplay: PostFeedbackDisplay[] }
+    : object) &
+  (T["withPreferences"] extends true ? { preferences: Preferences } : object) &
+  (T["withCharacters"] extends true ? { characters: Character[] } : object) &
+  (T["withMetadata"] extends true ? { metadata: UserMetadata | null } : object) &
+  (T["withOrganization"] extends true ? { organization: Organization | null } : object) &
+  (T["withJoinRequests"] extends true ? { joinRequests: JoinRequestWithAgency[] } : object) &
+  (T["withAgencyRole"] extends true ? { agencyRole: AgencyRole | null } : object)
+// Success result type
+export type GetUserInfoSuccess<T extends GetUserInfoOptions> = {
+  data: UserWithRelations<T>
+  error: null
+}
+
+// Error result type
+export type GetUserInfoError = {
+  data: null
+  error: string
+}
+
+// Combined result type
+export type GetUserInfoResult<T extends GetUserInfoOptions> =
+  | GetUserInfoSuccess<T>
+  | GetUserInfoError
+
+export async function getUserInfo<T extends GetUserInfoOptions>(
+  optionalProperties: T = {
     withOnboarding: false,
     withCredentials: false,
     withPostFeedbackDisplay: false,
@@ -57,8 +153,11 @@ export async function getUserInfo(
     withAgents: false,
     withCharacters: false,
     withMetadata: false,
-  },
-) {
+    withOrganization: false,
+    withJoinRequests: false,
+    withAgencyRole: false,
+  } as T,
+): Promise<GetUserInfoResult<T>> {
   let client
   try {
     client = await createClient()
@@ -90,6 +189,15 @@ export async function getUserInfo(
       preferences: optionalProperties.withPreferences ? true : undefined,
       characters: optionalProperties.withCharacters ? true : undefined,
       metadata: optionalProperties.withMetadata ? true : undefined,
+      organization: optionalProperties.withOrganization ? true : undefined,
+      joinRequests: optionalProperties.withJoinRequests
+        ? {
+            with: {
+              agency: true,
+            },
+          }
+        : undefined,
+      agencyRole: optionalProperties.withAgencyRole ? true : undefined,
     },
   })
 
@@ -97,36 +205,32 @@ export async function getUserInfo(
     return { data: null, error: "User not found" }
   }
 
-  let returnedUser: any = {
+  // Build the result object with proper typing
+  // Using a mutable record to allow dynamic property assignment
+  const returnedUser: Record<string, unknown> = {
     ...user,
     supabaseMetadata: data.user.user_metadata as SupabaseUserMetadata,
   }
 
-  if (returnedUser.credentials) {
-    returnedUser.credentials = returnedUser.credentials.map(
-      (credential: InferSelectModel<typeof credentialsTable>) => {
-        if (credential.data.client === "twitter") {
-          return {
-            ...credential,
-            data: {
-              ...credential.data,
-              password: "",
-            },
-          }
+  if (optionalProperties.withCredentials && "credentials" in user && user.credentials) {
+    returnedUser.credentials = (user.credentials as Credential[]).map((credential) => {
+      if (credential.data.client === "twitter" && "password" in credential.data) {
+        return {
+          ...credential,
+          data: {
+            ...credential.data,
+            password: "",
+          },
         }
-        return credential
-      },
-    )
+      }
+      return credential
+    })
   }
 
-  if (!returnedUser.preferences && optionalProperties.withPreferences) {
+  if (optionalProperties.withPreferences && !("preferences" in user && user.preferences)) {
     const newPreferences = await createUserPreferences(data.user.id)
-    if (newPreferences) {
-      returnedUser.preferences = newPreferences
-    } else {
-      returnedUser.preferences = defaultPreferences
-    }
+    returnedUser.preferences = newPreferences ?? defaultPreferences
   }
 
-  return { data: returnedUser as any, error: null }
+  return { data: returnedUser as UserWithRelations<T>, error: null }
 }

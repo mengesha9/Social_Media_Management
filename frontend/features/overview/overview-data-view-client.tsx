@@ -18,7 +18,7 @@ import {
 } from "./components/skeleton-cards"
 
 interface OverviewDataViewInnerProps {
-  user: UserInfo<{ withAgents: true; withCredentials: true }>
+  user: UserInfo<{ withAgents: true; withCredentials: true; withOrganization: true }>
   recentActions: { thisPeriod: ActionInfo[]; lastPeriod: ActionInfo[] }
   userWithAgents?: UserInfo<{ withAgents: true; withCredentials: true }> | null
   calendarEvents?: Array<{

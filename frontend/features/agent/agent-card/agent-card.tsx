@@ -17,6 +17,7 @@ import deleteAgent from "@/mutations/agent/settings/deleteAgent"
 import { AgentInfo } from "@/types/agent"
 import { UserInfo } from "@/types/user"
 import { toast } from "@/utils/toast"
+import { cn } from "@/utils/ui/utils"
 import {
   AlertCircle,
   ChartBarIcon,
@@ -70,16 +71,19 @@ const getResumeStep = async (agent: AgentInfo<{ withCredentials: true; withIsDra
   return "setup"
 }
 
-export default function AgentCard({
+export default function AgencyBucketPopover({
   agent,
   user,
+  inBucket = false,
 }: {
+  inBucket?: boolean
   agent: AgentInfo<{ withCredentials: true; withIsDraft: true }>
   user: UserInfo<{ withCredentials: true }>
 }) {
   const { agentStatus, handleStartAgent, handleStopAgent } = useAgentStatus()
   const router = useRouter()
   const [deleteModalOpen, setDeleteModalOpen] = useState(false)
+  const [isRelinkingCredentialsOpen, setIsRelinkingCredentialsOpen] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
 
   const status: "starting" | "running" | "stopped" =
@@ -128,34 +132,64 @@ export default function AgentCard({
   return (
     <>
       <div
-        className={`bg-background-elevated flex h-full flex-col rounded-md border p-3.5 xl:p-4 ${agent.isDraft ? "background-muted-less border-3 border-dashed grayscale-50" : ""}`}
+        className={`bg-background-elevated flex h-full flex-col rounded-md border p-3.5 xl:p-4 ${agent.isDraft ? "background-muted-less border-dashed grayscale-50" : ""} ${inBucket ? "p-1.5 xl:p-2" : "border-3 p-3.5 xl:p-4"}`}
       >
-        <div className="flex flex-1 flex-row items-start justify-between gap-3">
-          <div className="flex min-w-0 flex-1 flex-col gap-1.5 xl:gap-2">
+        <div
+          className={cn(
+            "flex flex-1 flex-row items-start justify-between gap-3",
+            inBucket ? "gap-1.5 xl:gap-2" : "gap-3",
+          )}
+        >
+          <div
+            className={cn("flex min-w-0 flex-1 flex-col", inBucket ? "gap-1" : "gap-1.5 xl:gap-2")}
+          >
             <div className="bg-background dark:bg-background-secondary flex w-fit items-center justify-center rounded-md border p-1.5 xl:p-2">
               {agent.client === "twitter" && (
-                <TwitterIcon className="animate-fade-in text-foreground dark:text-muted-foreground h-5.5 w-5.5 xl:h-7 xl:w-7" />
+                <TwitterIcon
+                  className={cn(
+                    "animate-fade-in text-foreground dark:text-muted-foreground",
+                    inBucket ? "size-5" : "size-5.5 xl:size-7",
+                  )}
+                />
               )}
               {agent.client === "linkedin" && (
-                <LinkedInIcon className="animate-fade-in text-foreground dark:text-muted-foreground h-5.5 w-5.5 xl:h-7 xl:w-7" />
+                <LinkedInIcon
+                  className={cn(
+                    "animate-fade-in text-foreground dark:text-muted-foreground",
+                    inBucket ? "size-5" : "size-5.5 xl:size-7",
+                  )}
+                />
               )}
               {(agent.client as string) === "reddit" && (
-                <RedditIcon className="animate-fade-in text-foreground dark:text-muted-foreground h-5.5 w-5.5 xl:h-7 xl:w-7" />
+                <RedditIcon
+                  className={cn(
+                    "animate-fade-in text-foreground dark:text-muted-foreground",
+                    inBucket ? "size-5" : "size-5.5 xl:size-7",
+                  )}
+                />
               )}
             </div>
-            <div className="flex min-w-0 flex-col items-start gap-1.5 xl:gap-2">
+            <div
+              className={cn(
+                "flex min-w-0 flex-col items-start",
+                inBucket ? "gap-1" : "gap-1.5 xl:gap-2",
+              )}
+            >
               <h3
-                className="animate-fade-in line-clamp-2 w-full text-xl font-medium xl:text-2xl"
+                className={cn(
+                  "animate-fade-in font-display line-clamp-2 w-full font-medium",
+                  inBucket ? "text-base xl:text-lg" : "text-xl xl:text-2xl",
+                )}
                 title={agent.name}
               >
                 {agent.name}
               </h3>
-              <div className="flex items-center gap-2">
-                <>
+              <div className={cn("flex items-center gap-2", inBucket ? "gap-1" : "gap-2")}>
+                {!inBucket && (
                   <Badge className="gap-1 text-xs">
                     {agent.type === "engagement_only" ? "Engagement only" : "Full access"}
                   </Badge>
-                </>
+                )}
                 {agent.isDraft ? (
                   <span className="text-foreground bg-primary-background/30 border-primary-border/30 flex items-center gap-1 rounded-sm border px-1.25 py-0.5 text-xs md:rounded-md xl:px-1.75 xl:py-0.75">
                     Draft
@@ -174,6 +208,7 @@ export default function AgentCard({
               </div>
             </div>
           </div>
+
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline" size="icon">
@@ -185,12 +220,16 @@ export default function AgentCard({
               {!agent.credentials && !agent.isDraft && (
                 <>
                   <DropdownMenuItem asChild>
-                    <RelinkCredentialsDialog agent={agent} user={user}>
-                      <button className="flex w-full items-center justify-between gap-6 px-1.5 py-1 text-sm font-medium">
-                        Link Credentials
-                        <LinkIcon className="h-4 w-4" />
-                      </button>
-                    </RelinkCredentialsDialog>
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        setIsRelinkingCredentialsOpen(true)
+                      }}
+                      className="flex w-full cursor-pointer items-center justify-between gap-6"
+                    >
+                      Link Credentials
+                      <LinkIcon className="h-4 w-4" />
+                    </button>
                   </DropdownMenuItem>
                 </>
               )}
@@ -202,7 +241,7 @@ export default function AgentCard({
                     setDeleteModalOpen(true)
                   }}
                   disabled={status === "starting"}
-                  className="hover:!bg-destructive-background group text-destructive flex w-full cursor-pointer items-center justify-between gap-6 rounded px-1.5 py-1 text-sm font-medium transition-colors duration-75 disabled:pointer-events-none disabled:cursor-default disabled:opacity-50"
+                  className="hover:bg-destructive-background! group text-destructive flex w-full cursor-pointer items-center justify-between gap-6 rounded px-1.5 py-1 text-sm font-medium transition-colors duration-75 disabled:pointer-events-none disabled:cursor-default disabled:opacity-50"
                 >
                   Delete agent
                   {status === "starting" ? (
@@ -216,7 +255,7 @@ export default function AgentCard({
           </DropdownMenu>
         </div>
         <div
-          className={`mt-auto grid grid-cols-1 gap-2 pt-8 ${agent.isDraft ? "" : "xl:grid-cols-2"}`}
+          className={`mt-auto grid grid-cols-1 gap-2 ${inBucket ? "pt-4" : "pt-8"} ${agent.isDraft ? "" : "xl:grid-cols-2"}`}
         >
           {agent.isDraft ? (
             <Button
@@ -232,7 +271,7 @@ export default function AgentCard({
                 className={buttonVariants({ variant: "outline" })}
                 href={`/dashboard/agents/${agent.id}/analytics`}
               >
-                Manage <ChartBarIcon className="h-4 w-4" />
+                Manage {!inBucket && <ChartBarIcon className="h-4 w-4" />}
               </Link>
               <StartStopButton agent={agent} />
             </>
@@ -247,6 +286,14 @@ export default function AgentCard({
         onConfirm={handleDelete}
         isDeleting={isDeleting}
       />
+      {!agent.credentials && !agent.isDraft && (
+        <RelinkCredentialsDialog
+          isOpen={isRelinkingCredentialsOpen}
+          setIsOpen={setIsRelinkingCredentialsOpen}
+          agent={agent}
+          user={user}
+        />
+      )}
     </>
   )
 }

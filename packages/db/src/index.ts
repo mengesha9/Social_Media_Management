@@ -225,6 +225,12 @@ export const {
   // Tone Variant System
   tonePresetsTable,
   toneAnalyticsTable,
+
+  // Agency
+  agencyTable,
+  agencyBucketsTable,
+  agencyJoinRequestsTable,
+  bucketToUsersTable,
 } = schema
 
 // Direct export of actionClassificationsTable to ensure it's available

@@ -2,8 +2,6 @@ import SquibIcon from "@/components/interface/squib-icon"
 import Link from "next/link"
 import DashboardNavLinks from "./dashboard-nav-links"
 
-// rlly like pinching ms, but wanna maximize ssred html bc this is on all pages
-
 export default async function DashboardNav() {
   return (
     <div className="3xl:w-72 sticky top-0 w-48 shrink-0 p-2 lg:w-52 xl:w-60">

@@ -2,13 +2,11 @@
 
 import { createClient } from "@/lib/supabase/server"
 import { signUpSchema } from "@/schemas/accounts/sign-up-schema"
-import { getPrivateEnv } from "@/utils/getPrivateEnv"
 import { sendVerificationEmailOnSignup } from "@/utils/sendVerificationEmailOnSignup"
 import { sendWelcomeEmail } from "@/utils/sendWelcomeEmail"
 import { sendRegisterMessage } from "@/utils/slack/sendRegisterMessage"
 import { db, userMetadataTable } from "@squib/db"
 import logger from "@squib/logger"
-import Stripe from "stripe"
 import { z } from "zod"
 
 type RegistrationData = z.infer<typeof signUpSchema>
@@ -26,19 +24,6 @@ export default async function register(
   locationData: LocationData | null,
 ) {
   logger.info("Starting registration", { email: values.email })
-  const stripeSk = getPrivateEnv("STRIPE_SK")
-  if (!stripeSk) {
-    logger.error("STRIPE_SK is not set")
-    return { data: null, error: "STRIPE_SK is not set" }
-  }
-
-  const stripe = new Stripe(stripeSk, {
-    apiVersion: "2025-02-24.acacia",
-  })
-
-  if (!stripe) {
-    return { data: null, error: "Failed to create stripe" }
-  }
 
   const validationResult = signUpSchema.safeParse(values)
   if (!validationResult.success) {
@@ -50,20 +35,7 @@ export default async function register(
 
   const userData = validationResult.data
 
-  let customer: Stripe.Customer | null = null
   try {
-    logger.info("Creating Stripe customer", { email: userData.email })
-    customer = await stripe.customers.create({
-      email: userData.email,
-      name: userData.fullName,
-    })
-    if (!customer) {
-      logger.error("Failed to create Stripe customer")
-      return { data: null, error: "Failed to create stripe customer" }
-    }
-    logger.info("Stripe customer created", { customerId: customer.id })
-
-    logger.info("Signing up user with Supabase")
     const response = await supabase.auth.signUp({
       email: userData.email,
       password: userData.password,
@@ -71,8 +43,8 @@ export default async function register(
         data: {
           full_name: userData.fullName,
           email: userData.email,
-          stripe_customer_id: customer.id,
           pending_access: 1,
+          stripe_customer_id: "",
           onboard_complete: false,
           we_verified_email: false,
         },
@@ -134,17 +106,7 @@ export default async function register(
     logger.error("Registration failed with error", {
       error: error instanceof Error ? error.message : String(error),
     })
-    if (customer) {
-      logger.info("Cleaning up Stripe customer", { customerId: customer.id })
-      // cleanup
-      try {
-        await stripe.customers.del(customer.id)
-      } catch (cleanupError) {
-        logger.error("Failed to cleanup Stripe customer", {
-          error: cleanupError instanceof Error ? cleanupError.message : String(cleanupError),
-        })
-      }
-    }
+
     if (error instanceof Error) {
       // Provide a user-friendly error message for common issues
       if (error.message.includes("Expired API Key") || error.message.includes("api_key_expired")) {

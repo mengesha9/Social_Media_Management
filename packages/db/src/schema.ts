@@ -80,3 +80,5 @@ export * from "./schema/timeline/timeline-pool-schema"
 
 export * from "./schema/tone/tone-relations"
 export * from "./schema/tone/tone-schema"
+
+export * from "./schema/agency/agency-schema"

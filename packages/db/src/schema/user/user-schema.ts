@@ -9,6 +9,7 @@ import {
   timestamp,
   uuid,
 } from "drizzle-orm/pg-core"
+import { agencyTable } from "../agency/agency-schema"
 
 const authSchema = pgSchema("auth")
 export const users = authSchema.table("users", {
@@ -45,6 +46,7 @@ export const usersTable = pgTable("users", {
   hasUsedTrial: boolean("has_used_trial").notNull().default(false),
   trialAvailability: boolean("trial_availability").notNull().default(true),
   billingInterval: billingIntervals("billing_interval").notNull().default("monthly"),
+  agencyId: uuid("agency_id").references(() => agencyTable.id, { onDelete: "set null" }),
   emailPreferences: jsonb("email_preferences")
     .$type<{
       retention?: boolean

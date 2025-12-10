@@ -74,6 +74,7 @@ export async function middleware(request: NextRequest) {
     "brand-audit",
     "pricing-new",
     "review",
+    "join-organization",
   ]
 
   // only signed out can access these routes
@@ -81,7 +82,10 @@ export async function middleware(request: NextRequest) {
 
   // if the route is public, allow access
 
-  if (publicRoutes.includes(request.nextUrl.pathname.split("/")[1] || "")) {
+  if (
+    publicRoutes.includes(request.nextUrl.pathname.split("/")[1] || "") ||
+    request.nextUrl.pathname.startsWith("/accounts/join-organization")
+  ) {
     redirectLog("public route, letting through", request)
 
     return response
@@ -131,12 +135,25 @@ export async function middleware(request: NextRequest) {
       new URL("/accounts/sign-in?redirectTo=" + request.url, request.url),
     )
   } else {
+    // user is signed in
     if (
       user.data.user?.email?.endsWith("@heysquib.com") &&
       user.data.user?.user_metadata?.we_verified_email === true
     ) {
       fullLog("Admin user, letting through", request)
       return response
+    }
+    if (
+      request.nextUrl.pathname.startsWith("/dashboard") &&
+      !request.nextUrl.pathname.startsWith("/dashboard/create-organization") &&
+      user.data.user?.user_metadata?.is_agency &&
+      !user.data.user?.user_metadata?.agency_id
+    ) {
+      redirectLog(
+        "user is an agency but has no organization, redirecting to create organization",
+        request,
+      )
+      return NextResponse.redirect(new URL("/dashboard/create-organization", request.url))
     }
   }
   fullLog("Base case, letting through", request)
