@@ -7,6 +7,7 @@ import { twitterAgentBehaviorSchema } from "@/schemas/analytics/agent-settings-s
 import {
   agentSettingsTable,
   agentsTable,
+  bucketToUsersTable,
   charactersTable,
   db,
   eq,
@@ -23,7 +24,7 @@ export default async function updateTwitterAgentBehavior(
     `twitter-settings-${agentId}`,
     async () => {
       try {
-        const { data: user, error } = await getUserInfo({ withAgents: true })
+        const { data: user, error } = await getUserInfo({ withAgents: true, withAgencyRole: true })
         if (error || !user) {
           return { error: "Could not get user info" }
         }
@@ -33,6 +34,39 @@ export default async function updateTwitterAgentBehavior(
         )
         if (!agent) {
           return { error: "Agent not found" }
+        }
+
+        // Agency permission validation
+        if (agent.agencyBucketId) {
+          const userRole = user.agencyRole?.role
+
+          // Users without an agency role cannot modify agency agents
+          if (!userRole) {
+            return { error: "You do not have permission to modify this agent's settings" }
+          }
+
+          // Viewers cannot modify settings
+          if (userRole === "viewer") {
+            return { error: "Viewers do not have permission to modify agent settings" }
+          }
+
+          // Admins and members must be in the agent's bucket (owners can modify any)
+          if (userRole !== "owner") {
+            const userBucketMemberships = await db.query.bucketToUsersTable.findMany({
+              where: eq(bucketToUsersTable.userId, user.id),
+              columns: { bucketId: true },
+            })
+
+            const isUserInBucket = userBucketMemberships.some(
+              (membership) => membership.bucketId === agent.agencyBucketId,
+            )
+
+            if (!isUserInBucket) {
+              return {
+                error: "You must be a member of this bucket to modify this agent's settings",
+              }
+            }
+          }
         }
 
         const agentSettings = (await db.query.agentsTable.findFirst({

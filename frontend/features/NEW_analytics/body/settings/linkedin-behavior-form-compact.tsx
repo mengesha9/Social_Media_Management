@@ -21,6 +21,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Separator } from "@/components/ui/separator"
 import { Slider } from "@/components/ui/slider"
 import { Switch } from "@/components/ui/switch"
+import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
 import updateLinkedinAgentBehavior from "@/mutations/agent/settings/updateLinkedInAgentBehavior"
 import { linkedinAgentBehaviorSchema } from "@/schemas/analytics/agent-settings-schema"
 import { toast } from "@/utils/toast"
@@ -73,6 +74,7 @@ const loremIpsumUpTo = (minWords: number, maxWords: number) => {
 
 export const LinkedInAgentBehaviorFormCompact = () => {
   const { agentData, setAgentData } = useAgentAnalytics()
+  const { user } = useAgentStatus()
   const settings = agentData.settings?.settings as LinkedinAgentSettings & {
     knowledgeGrounding?: {
       auto?: { enabled?: boolean; mode?: "loose" | "strict" }
@@ -82,6 +84,27 @@ export const LinkedInAgentBehaviorFormCompact = () => {
 
   // Determine if agent is engagement-only
   const isAgentLimited = agentData.type === "engagement_only"
+
+  // Agency permission checks
+  const userRole = user.agencyRole?.role
+  const isAgencyAgent = !!agentData.agencyBucketId
+  const isUserInBucket = agentData.agencyBucket?.users?.some((u) => u.userId === user.id) ?? false
+
+  // Determine if user has permission to modify settings
+  // Viewers cannot modify, admin/member must be in bucket, owners can modify any
+  let hasAgencyEditPermission = true
+  if (isAgencyAgent) {
+    if (!userRole) {
+      hasAgencyEditPermission = false
+    } else if (userRole === "viewer") {
+      hasAgencyEditPermission = false
+    } else if (userRole !== "owner" && !isUserInBucket) {
+      hasAgencyEditPermission = false
+    }
+  }
+
+  // Combined disabled state for agency viewers
+  const isDisabledByAgency = isAgencyAgent && !hasAgencyEditPermission
 
   // Get current length constraints from character or use defaults (LinkedIn uses larger ranges)
   // Character constraints are stored in CHARACTERS, but form expects WORDS (divide by 5)
@@ -175,7 +198,13 @@ export const LinkedInAgentBehaviorFormCompact = () => {
         className="flex max-h-[calc(100vh-12rem)] flex-col gap-3 overflow-y-auto pr-2"
         onSubmit={form.handleSubmit(onSubmit)}
       >
-        {isAgentLimited && (
+        {isDisabledByAgency && (
+          <div className="bg-muted/50 text-muted-foreground rounded-md border p-2 text-xs">
+            You do not have permission to modify this agent's settings.
+          </div>
+        )}
+
+        {isAgentLimited && !isDisabledByAgency && (
           <div className="bg-muted/50 text-muted-foreground rounded-md border p-2 text-xs">
             This agent is engagement-only. Posting and replying controls are disabled.
           </div>
@@ -185,7 +214,7 @@ export const LinkedInAgentBehaviorFormCompact = () => {
           {/* Community Engagement - Full Access Feature (at the top) */}
           <CompactCommunityEngagementItem
             form={form}
-            disabled={isAgentLimited}
+            disabled={isAgentLimited || isDisabledByAgency}
             isFullAccess={!isAgentLimited}
             onSubmit={onSubmit}
           />
@@ -196,7 +225,7 @@ export const LinkedInAgentBehaviorFormCompact = () => {
             sliderName="maxPostsPerWeek"
             icon={<MessageSquarePlusIcon className="size-3.5" />}
             label="Posts"
-            disabled={isAgentLimited}
+            disabled={isAgentLimited || isDisabledByAgency}
             lengthControl={{
               name: "typicalPostLength",
               min: 50,
@@ -212,7 +241,7 @@ export const LinkedInAgentBehaviorFormCompact = () => {
             sliderName="maxRepliesPerWeek"
             icon={<MessageCircleIcon className="size-3.5" />}
             label="Replies"
-            disabled={isAgentLimited}
+            disabled={isAgentLimited || isDisabledByAgency}
             maxValue={21}
             lengthControl={{
               name: "typicalReplyLength",
@@ -229,12 +258,15 @@ export const LinkedInAgentBehaviorFormCompact = () => {
             sliderName="maxReactionsPerWeek"
             icon={<HeartIcon className="size-3.5" />}
             label="Reactions"
-            disabled={false}
+            disabled={isDisabledByAgency}
             maxValue={70}
           />
 
           <AccordionItem value="knowledge-grounding" className="rounded-lg border">
-            <AccordionTrigger className="hover:bg-muted/50 px-3 py-2.5 text-sm">
+            <AccordionTrigger
+              className={`px-3 py-2.5 text-sm ${isDisabledByAgency ? "cursor-not-allowed opacity-50" : "hover:bg-muted/50"}`}
+              disabled={isDisabledByAgency}
+            >
               <div className="flex items-center gap-2">
                 <BookOpenIcon className="size-3.5" />
                 <span className="font-medium">Knowledge base</span>
@@ -254,7 +286,11 @@ export const LinkedInAgentBehaviorFormCompact = () => {
                         </FormDescription>
                       </div>
                       <FormControl>
-                        <Switch checked={field.value} onCheckedChange={field.onChange} />
+                        <Switch
+                          checked={field.value}
+                          onCheckedChange={field.onChange}
+                          disabled={isDisabledByAgency}
+                        />
                       </FormControl>
                     </FormItem>
                   )}
@@ -273,11 +309,14 @@ export const LinkedInAgentBehaviorFormCompact = () => {
                           onValueChange={field.onChange}
                           value={field.value}
                           className="flex flex-col gap-2"
-                          disabled={!autoGroundingEnabled}
+                          disabled={!autoGroundingEnabled || isDisabledByAgency}
                         >
                           <FormItem className="flex items-start gap-2 rounded-md border p-2">
                             <FormControl>
-                              <RadioGroupItem value="loose" disabled={!autoGroundingEnabled} />
+                              <RadioGroupItem
+                                value="loose"
+                                disabled={!autoGroundingEnabled || isDisabledByAgency}
+                              />
                             </FormControl>
                             <div className="space-y-1">
                               <FormLabel className="text-sm font-medium">Flexible</FormLabel>
@@ -288,7 +327,10 @@ export const LinkedInAgentBehaviorFormCompact = () => {
                           </FormItem>
                           <FormItem className="flex items-start gap-2 rounded-md border p-2">
                             <FormControl>
-                              <RadioGroupItem value="strict" disabled={!autoGroundingEnabled} />
+                              <RadioGroupItem
+                                value="strict"
+                                disabled={!autoGroundingEnabled || isDisabledByAgency}
+                              />
                             </FormControl>
                             <div className="space-y-1">
                               <FormLabel className="text-sm font-medium">Strict</FormLabel>
@@ -311,7 +353,7 @@ export const LinkedInAgentBehaviorFormCompact = () => {
         <Button
           type="submit"
           size="sm"
-          disabled={!form.formState.isDirty}
+          disabled={!form.formState.isDirty || isDisabledByAgency}
           loading={form.formState.isSubmitting}
           className="w-full flex-shrink-0"
         >

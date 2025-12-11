@@ -21,6 +21,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Separator } from "@/components/ui/separator"
 import { Slider } from "@/components/ui/slider"
 import { Switch } from "@/components/ui/switch"
+import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
 import updateTwitterAgentBehavior from "@/mutations/agent/settings/updateTwitterAgentBehavior"
 import { twitterAgentBehaviorSchema } from "@/schemas/analytics/agent-settings-schema"
 import { toast } from "@/utils/toast"
@@ -82,10 +83,32 @@ type TwitterSettingsWithGrounding = TwitterAgentSettings & {
 
 export const TwitterAgentBehaviorFormCompact = () => {
   const { agentData, setAgentData } = useAgentAnalytics()
+  const { user } = useAgentStatus()
   const settings = agentData.settings?.settings as TwitterSettingsWithGrounding
   const character = agentData.character
 
   const isAgentLimited = agentData.type === "engagement_only"
+
+  // Agency permission checks
+  const userRole = user.agencyRole?.role
+  const isAgencyAgent = !!agentData.agencyBucketId
+  const isUserInBucket = agentData.agencyBucket?.users?.some((u) => u.userId === user.id) ?? false
+
+  // Determine if user has permission to modify settings
+  // Viewers cannot modify, admin/member must be in bucket, owners can modify any
+  let hasAgencyEditPermission = true
+  if (isAgencyAgent) {
+    if (!userRole) {
+      hasAgencyEditPermission = false
+    } else if (userRole === "viewer") {
+      hasAgencyEditPermission = false
+    } else if (userRole !== "owner" && !isUserInBucket) {
+      hasAgencyEditPermission = false
+    }
+  }
+
+  // Combined disabled state for agency viewers
+  const isDisabledByAgency = isAgencyAgent && !hasAgencyEditPermission
 
   // Get current length constraints from character or use defaults
   // Character constraints are stored in CHARACTERS, but form expects WORDS (divide by 5)
@@ -187,7 +210,13 @@ export const TwitterAgentBehaviorFormCompact = () => {
         className="flex max-h-[calc(100vh-12rem)] flex-col gap-3 overflow-y-auto pr-2"
         onSubmit={form.handleSubmit(onSubmit)}
       >
-        {isAgentLimited && (
+        {isDisabledByAgency && (
+          <div className="bg-muted/50 text-muted-foreground rounded-md border p-2 text-xs">
+            You do not have permission to modify this agent's settings.
+          </div>
+        )}
+
+        {isAgentLimited && !isDisabledByAgency && (
           <div className="bg-muted/50 text-muted-foreground rounded-md border p-2 text-xs">
             This agent is engagement-only. Posting, replying, and quoting controls are disabled.
           </div>
@@ -197,7 +226,7 @@ export const TwitterAgentBehaviorFormCompact = () => {
           {/* Community Engagement - Full Access Feature (at the top) */}
           <CompactCommunityEngagementItem
             form={form}
-            disabled={isAgentLimited}
+            disabled={isAgentLimited || isDisabledByAgency}
             isFullAccess={!isAgentLimited}
             onSubmit={onSubmit}
           />
@@ -208,7 +237,7 @@ export const TwitterAgentBehaviorFormCompact = () => {
             sliderName="maxPostsPerWeek"
             icon={<MessageSquarePlusIcon className="size-3.5" />}
             label="Posts"
-            disabled={isAgentLimited}
+            disabled={isAgentLimited || isDisabledByAgency}
             lengthControl={{
               name: "typicalPostLength",
               min: 8,
@@ -224,7 +253,7 @@ export const TwitterAgentBehaviorFormCompact = () => {
             sliderName="maxRepliesPerWeek"
             icon={<MessagesSquareIcon className="size-3.5" />}
             label="Replies"
-            disabled={isAgentLimited}
+            disabled={isAgentLimited || isDisabledByAgency}
             lengthControl={{
               name: "typicalReplyLength",
               min: 8,
@@ -235,7 +264,10 @@ export const TwitterAgentBehaviorFormCompact = () => {
           />
 
           {/* Auto-Reply Frequency Settings */}
-          <CompactAutoReplyFrequencyItem form={form} disabled={isAgentLimited} />
+          <CompactAutoReplyFrequencyItem
+            form={form}
+            disabled={isAgentLimited || isDisabledByAgency}
+          />
 
           <CompactSettingsItem
             form={form}
@@ -243,7 +275,7 @@ export const TwitterAgentBehaviorFormCompact = () => {
             sliderName="maxRepostsPerWeek"
             icon={<RepeatIcon className="size-3.5" />}
             label="Reposts"
-            disabled={false}
+            disabled={isDisabledByAgency}
           />
 
           <CompactSettingsItem
@@ -252,7 +284,7 @@ export const TwitterAgentBehaviorFormCompact = () => {
             sliderName="maxLikesPerWeek"
             icon={<HeartIcon className="size-3.5" />}
             label="Likes"
-            disabled={false}
+            disabled={isDisabledByAgency}
           />
 
           <CompactSettingsItem
@@ -261,11 +293,14 @@ export const TwitterAgentBehaviorFormCompact = () => {
             sliderName="maxQuotesPerWeek"
             icon={<MessageSquareQuoteIcon className="size-3.5" />}
             label="Quotes"
-            disabled={isAgentLimited}
+            disabled={isAgentLimited || isDisabledByAgency}
           />
 
           <AccordionItem value="knowledge-grounding" className="rounded-lg border">
-            <AccordionTrigger className="hover:bg-muted/50 px-3 py-2.5 text-sm">
+            <AccordionTrigger
+              className={`px-3 py-2.5 text-sm ${isDisabledByAgency ? "cursor-not-allowed opacity-50" : "hover:bg-muted/50"}`}
+              disabled={isDisabledByAgency}
+            >
               <div className="flex items-center gap-2">
                 <BookOpenIcon className="size-3.5" />
                 <span className="font-medium">Knowledge base</span>
@@ -285,7 +320,11 @@ export const TwitterAgentBehaviorFormCompact = () => {
                         </FormDescription>
                       </div>
                       <FormControl>
-                        <Switch checked={field.value} onCheckedChange={field.onChange} />
+                        <Switch
+                          checked={field.value}
+                          onCheckedChange={field.onChange}
+                          disabled={isDisabledByAgency}
+                        />
                       </FormControl>
                     </FormItem>
                   )}
@@ -304,11 +343,14 @@ export const TwitterAgentBehaviorFormCompact = () => {
                           onValueChange={field.onChange}
                           value={field.value}
                           className="flex flex-col gap-2"
-                          disabled={!autoGroundingEnabled}
+                          disabled={!autoGroundingEnabled || isDisabledByAgency}
                         >
                           <FormItem className="flex items-start gap-2 rounded-md border p-2">
                             <FormControl>
-                              <RadioGroupItem value="loose" disabled={!autoGroundingEnabled} />
+                              <RadioGroupItem
+                                value="loose"
+                                disabled={!autoGroundingEnabled || isDisabledByAgency}
+                              />
                             </FormControl>
                             <div className="space-y-1">
                               <FormLabel className="text-sm font-medium">Flexible</FormLabel>
@@ -319,7 +361,10 @@ export const TwitterAgentBehaviorFormCompact = () => {
                           </FormItem>
                           <FormItem className="flex items-start gap-2 rounded-md border p-2">
                             <FormControl>
-                              <RadioGroupItem value="strict" disabled={!autoGroundingEnabled} />
+                              <RadioGroupItem
+                                value="strict"
+                                disabled={!autoGroundingEnabled || isDisabledByAgency}
+                              />
                             </FormControl>
                             <div className="space-y-1">
                               <FormLabel className="text-sm font-medium">Strict</FormLabel>
@@ -342,7 +387,7 @@ export const TwitterAgentBehaviorFormCompact = () => {
         <Button
           type="submit"
           size="sm"
-          disabled={!form.formState.isDirty}
+          disabled={!form.formState.isDirty || isDisabledByAgency}
           loading={form.formState.isSubmitting}
           className="w-full flex-shrink-0"
         >

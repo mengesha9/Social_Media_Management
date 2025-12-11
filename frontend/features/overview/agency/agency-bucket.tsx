@@ -50,7 +50,7 @@ export default function AgencyBucket({
           </Link>
         </div>
       </PopoverTrigger>
-      <PopoverContent className="w-3xl!">
+      <PopoverContent side="right" className="w-3xl!">
         <AgencyBucketPopover bucket={bucket} user={user} />
       </PopoverContent>
     </Popover>

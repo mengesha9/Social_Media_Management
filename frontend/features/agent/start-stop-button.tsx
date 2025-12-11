@@ -11,13 +11,17 @@ import { Loader2, PlayIcon } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 
+type AgentWithOptionalBucket = AgentInfo<{ withCredentials: true }> & {
+  agencyBucket?: AgentInfo<{ withBucket: true }>["agencyBucket"]
+}
+
 export default function StartStopButton({
   agent,
   size = "default",
   className,
   dropdownButtons = false,
 }: {
-  agent: AgentInfo<{ withCredentials: true }>
+  agent: AgentWithOptionalBucket
   size?: "sm" | "default" | "lg"
   className?: string
   dropdownButtons?: boolean
@@ -28,6 +32,7 @@ export default function StartStopButton({
     agentStatus,
     concurrencyLimitDialogOpen,
     setConcurrencyLimitDialogOpen,
+    user,
   } = useAgentStatus()
   const { currentSubscriptions } = useBilling()
   const router = useRouter()
@@ -38,6 +43,31 @@ export default function StartStopButton({
 
   // Check if OAuth re-authentication is required
   const needsOAuthReauth = statusReason?.includes("OAuth re-authentication required")
+
+  // Check agency permissions for agency bucket agents
+  const userRole = user.agencyRole?.role
+  const isAgencyAgent = !!agent.agencyBucketId
+  const isUserInBucket = agent.agencyBucket?.users?.some((u) => u.userId === user.id) ?? false
+
+  // Determine if user has permission to control this agent
+  let hasAgencyPermission = true
+  let agencyPermissionReason = ""
+
+  if (isAgencyAgent) {
+    if (!userRole) {
+      // User has no role in this agency
+      hasAgencyPermission = false
+      agencyPermissionReason = "You do not have permission to access this agent"
+    } else if (userRole === "viewer") {
+      // Viewers cannot start/stop agents
+      hasAgencyPermission = false
+      agencyPermissionReason = "Viewers do not have permission to control agents"
+    } else if (userRole !== "owner" && !isUserInBucket) {
+      // Non-owners must be members of the bucket
+      hasAgencyPermission = false
+      agencyPermissionReason = "You must be a member of this bucket to control this agent"
+    }
+  }
 
   const handleOAuthReauth = async () => {
     try {
@@ -200,6 +230,37 @@ export default function StartStopButton({
             ) : (
               <p className="text-muted-foreground">Your account has expired or is not connected.</p>
             )}
+          </div>
+        </TooltipContent>
+      </Tooltip>
+    )
+  }
+
+  // Check if user lacks agency permission
+  if (!hasAgencyPermission) {
+    return (
+      <Tooltip>
+        <TooltipTrigger asChild>
+          {dropdownButtons ? (
+            <div>
+              <DropdownMenuItem disabled asChild>
+                <span className="text-success! flex w-full cursor-pointer items-center justify-between gap-6 rounded px-1.5 py-1 text-sm transition-colors duration-75">
+                  Start agent
+                </span>
+              </DropdownMenuItem>
+            </div>
+          ) : (
+            <div className={className}>
+              <Button className={`w-full ${size === "sm" ? "h-9" : ""}`} disabled size={size}>
+                <PlayIcon className={size === "sm" ? "h-3.5 w-3.5" : "h-4 w-4"} />
+                Start
+              </Button>
+            </div>
+          )}
+        </TooltipTrigger>
+        <TooltipContent variant="outline" className="max-w-xs">
+          <div className="space-y-1 text-center">
+            <p className="text-muted-foreground">{agencyPermissionReason}</p>
           </div>
         </TooltipContent>
       </Tooltip>

@@ -1,10 +1,12 @@
 import {
   actionClassificationsTable,
   actionsTable,
+  agencyBucketsTable,
   agentLogsTable,
   agentSettingsTable,
   agentsTable,
   agentUserLogsTable,
+  bucketToUsersTable,
   charactersTable,
   credentialsTable,
   documentUploadsTable,
@@ -25,6 +27,7 @@ export interface AgentInfoParams {
   withCharacter?: boolean
   withImages?: boolean
   withDocuments?: boolean
+  withBucket?: boolean
 }
 
 export type AgentInfo<T extends AgentInfoParams = {}> = BaseAgentInfo &
@@ -43,6 +46,15 @@ export type AgentInfo<T extends AgentInfoParams = {}> = BaseAgentInfo &
   (T extends { withImages: true } ? { images: InferSelectModel<typeof imageUploadsTable>[] } : {}) &
   (T extends { withDocuments: true }
     ? { documents: InferSelectModel<typeof documentUploadsTable>[] }
+    : {}) &
+  (T extends { withBucket: true }
+    ? {
+        agencyBucket:
+          | (InferSelectModel<typeof agencyBucketsTable> & {
+              users: InferSelectModel<typeof bucketToUsersTable>[]
+            })
+          | null
+      }
     : {})
 
 export type ActionInfo = InferSelectModel<typeof actionsTable> & {

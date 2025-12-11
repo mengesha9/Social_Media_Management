@@ -17,12 +17,16 @@ export const metadata: Metadata = {
 }
 
 export default async function layout({ children }: { children: React.ReactNode }) {
-  const { data: user } = await getUserInfo({ withMetadata: true })
+  const { data: user } = await getUserInfo({ withMetadata: true, withAgencyRole: true })
+
+  if (!user) {
+    return <div>Error loading user info</div>
+  }
 
   return (
     <>
       <TimezoneCache timezone={user?.metadata?.timezone} />
-      <AgentStatusProvider>
+      <AgentStatusProvider userInfo={user}>
         <TimeTrackingProvider>
           <div className="max-md:pb-8">{children}</div>
         </TimeTrackingProvider>

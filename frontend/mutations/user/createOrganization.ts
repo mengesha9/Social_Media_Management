@@ -3,7 +3,7 @@
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { createClient } from "@/lib/supabase/server"
 import { createOrganizationSchema } from "@/schemas/accounts/organization-schemas"
-import { agencyTable, db, eq, usersTable } from "@squib/db"
+import { agencyTable, agencyUserRolesTable, db, eq, usersTable } from "@squib/db"
 import { z } from "zod"
 
 export async function createOrganization(values: z.infer<typeof createOrganizationSchema>) {
@@ -36,6 +36,11 @@ export async function createOrganization(values: z.infer<typeof createOrganizati
       joinCode: joinCode,
     })
     .returning({ id: agencyTable.id })
+  await db.insert(agencyUserRolesTable).values({
+    userId: user.id,
+    agencyId: newOrganization.id,
+    role: "owner",
+  })
   if (!newOrganization) {
     return { error: "Failed to create organization" }
   }

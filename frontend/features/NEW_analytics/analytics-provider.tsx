@@ -85,6 +85,7 @@ type AnalyticsAgentInfo = AgentInfo<{
   withCharacter: true
   withImages: true
   withDocuments: true
+  withBucket: true
 }> & {
   images: ImageUpload[]
   documents: DocumentUpload[]

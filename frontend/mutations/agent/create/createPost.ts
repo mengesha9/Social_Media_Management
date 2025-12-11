@@ -3,7 +3,7 @@
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { createServerTRPCClient } from "@/lib/trpc/server"
 import { createOneOffPostSchema, uploadedFileSchema } from "@/schemas/create/upload-schema"
-import { agentsTable, InferSelectModel } from "@squib/db"
+import { agentsTable, bucketToUsersTable, db, eq, InferSelectModel } from "@squib/db"
 import z from "zod"
 
 export async function createPost(
@@ -45,7 +45,10 @@ export async function createPost(
     }
   }
 
-  const { data: userData, error: userError } = await getUserInfo({ withAgents: true })
+  const { data: userData, error: userError } = await getUserInfo({
+    withAgents: true,
+    withAgencyRole: true,
+  })
   if (userError || !userData) {
     return {
       data: null,
@@ -60,6 +63,46 @@ export async function createPost(
     return {
       data: null,
       error: "Agent not found",
+    }
+  }
+
+  // Agency permission validation for agents in agency buckets
+  if (foundAgent.agencyBucketId) {
+    const userRole = userData.agencyRole?.role
+
+    // Check if user has any agency role
+    if (!userRole) {
+      return {
+        data: null,
+        error: "You do not have permission to create posts for this agent",
+      }
+    }
+
+    // Viewers cannot create posts
+    if (userRole === "viewer") {
+      return {
+        data: null,
+        error: "Viewers cannot create posts",
+      }
+    }
+
+    // Owners can create posts in any bucket in their organization
+    // Admins and members must be in the bucket the agent belongs to
+    if (userRole !== "owner") {
+      // Check if user is a member of the bucket
+      const bucketMembership = await db.query.bucketToUsersTable.findFirst({
+        where: eq(bucketToUsersTable.userId, userData.id),
+      })
+
+      const isUserInBucket =
+        bucketMembership && bucketMembership.bucketId === foundAgent.agencyBucketId
+
+      if (!isUserInBucket) {
+        return {
+          data: null,
+          error: "You must be a member of this bucket to create posts for this agent",
+        }
+      }
     }
   }
 

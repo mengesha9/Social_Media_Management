@@ -18,6 +18,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Slider } from "@/components/ui/slider"
 import { Switch } from "@/components/ui/switch"
+import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
 import updateRedditAgentBehavior from "@/mutations/agent/settings/updateRedditAgentBehavior"
 import { redditAgentBehaviorSchema } from "@/schemas/analytics/agent-settings-schema"
 import { toast } from "@/utils/toast"
@@ -40,10 +41,32 @@ import { RedditSubredditControls } from "../timeline/filters/reddit-subreddit-co
 
 export const RedditAgentBehaviorFormCompact = () => {
   const { agentData, setAgentData } = useAgentAnalytics()
+  const { user } = useAgentStatus()
   const settings = agentData.settings?.settings as RedditAgentSettings
 
   // Determine if agent is engagement-only
   const isAgentLimited = agentData.type === "engagement_only"
+
+  // Agency permission checks
+  const userRole = user.agencyRole?.role
+  const isAgencyAgent = !!agentData.agencyBucketId
+  const isUserInBucket = agentData.agencyBucket?.users?.some((u) => u.userId === user.id) ?? false
+
+  // Determine if user has permission to modify settings
+  // Viewers cannot modify, admin/member must be in bucket, owners can modify any
+  let hasAgencyEditPermission = true
+  if (isAgencyAgent) {
+    if (!userRole) {
+      hasAgencyEditPermission = false
+    } else if (userRole === "viewer") {
+      hasAgencyEditPermission = false
+    } else if (userRole !== "owner" && !isUserInBucket) {
+      hasAgencyEditPermission = false
+    }
+  }
+
+  // Combined disabled state for agency viewers
+  const isDisabledByAgency = isAgencyAgent && !hasAgencyEditPermission
 
   const form = useForm<z.infer<typeof redditAgentBehaviorSchema>>({
     defaultValues: {
@@ -93,14 +116,22 @@ export const RedditAgentBehaviorFormCompact = () => {
         className="flex max-h-[calc(100vh-12rem)] flex-col gap-3 overflow-y-auto pr-2"
         onSubmit={form.handleSubmit(onSubmit)}
       >
-        {isAgentLimited && (
+        {isDisabledByAgency && (
+          <div className="bg-muted/50 text-muted-foreground rounded-md border p-2 text-xs">
+            You do not have permission to modify this agent's settings.
+          </div>
+        )}
+
+        {isAgentLimited && !isDisabledByAgency && (
           <div className="bg-muted/50 text-muted-foreground rounded-md border p-2 text-xs">
             This agent is engagement-only. Posting and commenting controls are disabled.
           </div>
         )}
 
         {/* Subreddit Controls Section - Always visible at top */}
-        <div className="space-y-2 rounded-lg border p-3">
+        <div
+          className={`space-y-2 rounded-lg border p-3 ${isDisabledByAgency ? "pointer-events-none opacity-50" : ""}`}
+        >
           <div className="mb-2 flex items-center gap-2">
             <CompassIcon className="size-3.5" />
             <span className="text-sm font-medium">Discovery Settings</span>
@@ -112,7 +143,7 @@ export const RedditAgentBehaviorFormCompact = () => {
           {/* Community Engagement - Full Access Feature (at the top) */}
           <CompactCommunityEngagementItem
             form={form}
-            disabled={isAgentLimited}
+            disabled={isAgentLimited || isDisabledByAgency}
             isFullAccess={!isAgentLimited}
             onSubmit={onSubmit}
           />
@@ -123,7 +154,7 @@ export const RedditAgentBehaviorFormCompact = () => {
             sliderName="maxPostsPerWeek"
             icon={<MessageSquarePlusIcon className="size-3.5" />}
             label="Posts"
-            disabled={isAgentLimited}
+            disabled={isAgentLimited || isDisabledByAgency}
           />
 
           <CompactSettingsItem
@@ -132,7 +163,7 @@ export const RedditAgentBehaviorFormCompact = () => {
             sliderName="maxCommentsPerWeek"
             icon={<MessageSquareIcon className="size-3.5" />}
             label="Comments"
-            disabled={isAgentLimited}
+            disabled={isAgentLimited || isDisabledByAgency}
           />
 
           <CompactSettingsItem
@@ -141,14 +172,14 @@ export const RedditAgentBehaviorFormCompact = () => {
             sliderName="maxUpvotesPerWeek"
             icon={<ThumbsUpIcon className="size-3.5" />}
             label="Upvotes"
-            disabled={false}
+            disabled={isDisabledByAgency}
           />
         </Accordion>
 
         <Button
           type="submit"
           size="sm"
-          disabled={!form.formState.isDirty}
+          disabled={!form.formState.isDirty || isDisabledByAgency}
           loading={form.formState.isSubmitting}
           className="w-full flex-shrink-0"
         >

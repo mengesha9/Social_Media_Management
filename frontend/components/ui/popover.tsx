@@ -34,7 +34,10 @@ function PopoverContent({
           className,
         )}
         {...props}
-      />
+      >
+        <PopoverPrimitive.Arrow style={{ fill: "var(--border)" }} />
+        {props.children}
+      </PopoverPrimitive.Content>
     </PopoverPrimitive.Portal>
   )
 }

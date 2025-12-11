@@ -97,7 +97,29 @@ type ManualGroundingConfig = {
 
 export default function CreateOneOffPost() {
   const { agentData } = useAgentAnalytics()
-  const { agentStatus } = useAgentStatus()
+  const { agentStatus, user } = useAgentStatus()
+
+  // Check agency permissions
+  const userRole = user.agencyRole?.role
+  const isAgencyAgent = !!agentData.agencyBucketId
+  const isUserInBucket = agentData.agencyBucket?.users?.some((u) => u.userId === user.id) ?? false
+
+  // Determine if user has permission to create posts
+  let hasAgencyPermission = true
+  let agencyPermissionReason = ""
+
+  if (isAgencyAgent) {
+    if (!userRole) {
+      hasAgencyPermission = false
+      agencyPermissionReason = "You do not have permission to access this agent"
+    } else if (userRole === "viewer") {
+      hasAgencyPermission = false
+      agencyPermissionReason = "Viewers cannot create posts"
+    } else if (userRole !== "owner" && !isUserInBucket) {
+      hasAgencyPermission = false
+      agencyPermissionReason = "You must be a member of this bucket to create posts"
+    }
+  }
 
   // Get target subreddits for Reddit agents
   const targetSubreddits =
@@ -249,6 +271,10 @@ export default function CreateOneOffPost() {
 
   const isRunning =
     agentStatus?.find((agent) => agent.id === agentData.id)?.status === "running" || false
+
+  // Disable the form if user doesn't have agency permission
+  const isFormDisabled = isSubmitting || !hasAgencyPermission
+  const canSubmit = isRunning && hasAgencyPermission
 
   const onDrop = async (acceptedFiles: File[], rejectedFiles: FileRejection[]) => {
     // Handle rejected files
@@ -589,6 +615,11 @@ export default function CreateOneOffPost() {
                 minutes, after which the post will automatically appear in your feed.
               </AlertDescription>
             </Alert>
+            {!hasAgencyPermission && (
+              <div className="bg-muted/50 text-muted-foreground mb-4 rounded-md p-3 text-sm">
+                {agencyPermissionReason}
+              </div>
+            )}
             <Form {...form}>
               <form
                 onSubmit={form.handleSubmit(handleSubmit)}
@@ -608,6 +639,7 @@ export default function CreateOneOffPost() {
                           className="min-h-[120px] w-full resize-none"
                           maxLength={1000}
                           placeholder="Example: Share insights about the latest tech trends, or discuss your thoughts on productivity... (Paste a URL to use as context)"
+                          disabled={isFormDisabled}
                           {...field}
                         />
                       </FormControl>
@@ -679,6 +711,7 @@ export default function CreateOneOffPost() {
                           setParsedUrlContent(null)
                         }
                       }}
+                      disabled={isFormDisabled}
                     />
                     <label
                       htmlFor="showUrlInput"
@@ -709,12 +742,13 @@ export default function CreateOneOffPost() {
                             placeholder="https://example.com/article"
                             value={manualUrl}
                             onChange={(e) => setManualUrl(e.target.value)}
-                            className="bg-background border-input focus:ring-ring flex-1 rounded-md border px-3 py-2 text-sm focus:ring-2 focus:outline-none"
+                            disabled={isFormDisabled}
+                            className="bg-background border-input focus:ring-ring flex-1 rounded-md border px-3 py-2 text-sm focus:ring-2 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
                           />
                           <Button
                             type="button"
                             onClick={() => handleParseUrl(manualUrl)}
-                            disabled={!manualUrl.trim() || isParsingUrl}
+                            disabled={!manualUrl.trim() || isParsingUrl || isFormDisabled}
                             loading={isParsingUrl}
                             variant="secondary"
                           >
@@ -734,6 +768,7 @@ export default function CreateOneOffPost() {
                       id="showAdditionalContext"
                       checked={showAdditionalContext}
                       onCheckedChange={(checked) => setShowAdditionalContext(checked as boolean)}
+                      disabled={isFormDisabled}
                     />
                     <label
                       htmlFor="showAdditionalContext"
@@ -1226,7 +1261,7 @@ export default function CreateOneOffPost() {
                 <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
                   <Button
                     variant="ghost"
-                    disabled={isSubmitting}
+                    disabled={isFormDisabled}
                     type="button"
                     onClick={() => {
                       form.reset()
@@ -1244,7 +1279,7 @@ export default function CreateOneOffPost() {
                     onSubmit={handleUpload}
                     isLoading={isSubmitting}
                   />
-                  {isRunning ? (
+                  {canSubmit ? (
                     <Button
                       loading={isSubmitting}
                       type="submit"
@@ -1265,7 +1300,11 @@ export default function CreateOneOffPost() {
                         </div>
                       </TooltipTrigger>
                       <TooltipContent>
-                        <p>Your Persona must be running to create a post.</p>
+                        <p>
+                          {!hasAgencyPermission
+                            ? agencyPermissionReason
+                            : "Your Persona must be running to create a post."}
+                        </p>
                       </TooltipContent>
                     </Tooltip>
                   )}

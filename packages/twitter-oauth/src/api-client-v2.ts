@@ -1,5 +1,5 @@
-import { refreshAccessToken } from "./oauth-flow.js"
-import { TwitterQuotaManager } from "./quota-manager.js"
+import { refreshAccessToken } from "./oauth-flow"
+import { TwitterQuotaManager } from "./quota-manager"
 import {
   CreateTweetResponse,
   FollowResponse,
@@ -12,7 +12,7 @@ import {
   likeResponseSchema,
   timelineResponseSchema,
   unfollowResponseSchema,
-} from "./types.js"
+} from "./types"
 
 // Security utility to redact sensitive tokens in logs
 function redactToken(token: string | undefined): string {

@@ -1,4 +1,4 @@
-import { agentsTable, and, db, eq, or } from "@squib/db"
+import { agencyBucketsTable, agencyUserRolesTable, agentsTable, and, db, eq, or } from "@squib/db"
 import logger from "@squib/logger"
 import {
   createPostSchema,
@@ -16,8 +16,14 @@ import z from "zod"
 import { getFlowgladClient } from "../flowglad"
 
 /**
- * Validates that an agent belongs to the specified user
- * @throws {TRPCError} NOT_FOUND if agent not found or user doesn't own it
+ * Validates that an agent belongs to the specified user or that the user
+ * has appropriate agency permissions to access it.
+ *
+ * For personal agents (no agencyBucketId): user must be the owner
+ * For agency agents: user must have admin, owner, or member role (not viewer)
+ *
+ * @throws {TRPCError} NOT_FOUND if agent not found
+ * @throws {TRPCError} UNAUTHORIZED if user doesn't have permission
  */
 async function validateAgentOwnership(agentId: string, userId: string) {
   const agent = await db.query.agentsTable.findFirst({
@@ -31,6 +37,55 @@ async function validateAgentOwnership(agentId: string, userId: string) {
     })
   }
 
+  // If agent belongs to an agency bucket, check agency permissions
+  if (agent.agencyBucketId) {
+    const bucket = await db.query.agencyBucketsTable.findFirst({
+      where: eq(agencyBucketsTable.id, agent.agencyBucketId),
+      with: {
+        users: true,
+      },
+    })
+
+    if (!bucket) {
+      throw new TRPCError({
+        code: "NOT_FOUND",
+        message: "Agency bucket not found",
+      })
+    }
+
+    const userRole = await db.query.agencyUserRolesTable.findFirst({
+      where: and(
+        eq(agencyUserRolesTable.userId, userId),
+        eq(agencyUserRolesTable.agencyId, bucket.agencyId),
+      ),
+    })
+
+    if (!userRole) {
+      throw new TRPCError({
+        code: "UNAUTHORIZED",
+        message: "You do not have permission to access this agent",
+      })
+    }
+
+    // Viewers cannot start/stop agents
+    if (userRole.role === "viewer") {
+      throw new TRPCError({
+        code: "UNAUTHORIZED",
+        message: "Viewers do not have permission to control agents",
+      })
+    }
+
+    if (userRole.role !== "owner" && !bucket.users.some((u) => u.userId === userId)) {
+      throw new TRPCError({
+        code: "UNAUTHORIZED",
+        message: "You do not have permission to access this agent",
+      })
+    }
+
+    return agent
+  }
+
+  // For non-agency agents, check direct ownership
   if (agent.userId !== userId) {
     throw new TRPCError({
       code: "UNAUTHORIZED",

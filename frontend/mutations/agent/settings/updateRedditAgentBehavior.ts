@@ -1,8 +1,15 @@
 "use server"
 
-import { createClient } from "@/lib/supabase/server"
+import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { redditAgentBehaviorSchema } from "@/schemas/analytics/agent-settings-schema"
-import { agentSettingsTable, db, eq } from "@squib/db"
+import {
+  agentSettingsTable,
+  agentsTable,
+  bucketToUsersTable,
+  db,
+  eq,
+  InferSelectModel,
+} from "@squib/db"
 import logger from "@squib/logger"
 import { z } from "zod"
 
@@ -12,17 +19,50 @@ export default async function updateRedditAgentBehavior(
   agentId: string,
   input: UpdateRedditAgentBehaviorInput,
 ) {
-  const supabase = await createClient()
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-
-  if (!user) {
-    return { error: "Unauthorized" }
-  }
-
   try {
+    const { data: user, error } = await getUserInfo({ withAgents: true, withAgencyRole: true })
+    if (error || !user) {
+      return { error: "Could not get user info" }
+    }
+
+    const agent = user.agents.find(
+      (agent: InferSelectModel<typeof agentsTable>) => agent.id === agentId,
+    )
+    if (!agent) {
+      return { error: "Agent not found" }
+    }
+
+    // Agency permission validation
+    if (agent.agencyBucketId) {
+      const userRole = user.agencyRole?.role
+
+      // Users without an agency role cannot modify agency agents
+      if (!userRole) {
+        return { error: "You do not have permission to modify this agent's settings" }
+      }
+
+      // Viewers cannot modify settings
+      if (userRole === "viewer") {
+        return { error: "Viewers do not have permission to modify agent settings" }
+      }
+
+      // Admins and members must be in the agent's bucket (owners can modify any)
+      if (userRole !== "owner") {
+        const userBucketMemberships = await db.query.bucketToUsersTable.findMany({
+          where: eq(bucketToUsersTable.userId, user.id),
+          columns: { bucketId: true },
+        })
+
+        const isUserInBucket = userBucketMemberships.some(
+          (membership) => membership.bucketId === agent.agencyBucketId,
+        )
+
+        if (!isUserInBucket) {
+          return { error: "You must be a member of this bucket to modify this agent's settings" }
+        }
+      }
+    }
+
     const settings = await db
       .select()
       .from(agentSettingsTable)

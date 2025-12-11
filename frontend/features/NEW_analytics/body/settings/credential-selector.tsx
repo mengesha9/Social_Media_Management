@@ -1,12 +1,24 @@
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
+import {
+  AgentCredentialContext,
+  getAgentCredentialContext,
+} from "@/fetches/agent/getAgentCredentialContext"
 import { updateAgentCredentials } from "@/mutations/credentials/updateAgentCredentials"
 import { toast } from "@/utils/toast"
 import { cn } from "@/utils/ui/utils"
-import { AtSignIcon, CheckCircle2Icon, Loader2Icon, MailIcon, PlusIcon } from "lucide-react"
+import { credentialsTable, InferSelectModel } from "@squib/db"
+import {
+  AtSignIcon,
+  CheckCircle2Icon,
+  Loader2Icon,
+  LockIcon,
+  MailIcon,
+  PlusIcon,
+} from "lucide-react"
 import { usePathname, useRouter } from "next/navigation"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { useAgentAnalytics } from "../../analytics-provider"
 
 export default function CredentialSelector() {
@@ -14,9 +26,37 @@ export default function CredentialSelector() {
   const { agentStatus } = useAgentStatus()
   const router = useRouter()
   const pathname = usePathname()
-  const platformCredentials = user.credentials.filter(
+
+  // State for agency credential context
+  const [credentialContext, setCredentialContext] = useState<AgentCredentialContext | null>(null)
+  const [isLoadingContext, setIsLoadingContext] = useState(true)
+
+  // Fetch credential context on mount
+  useEffect(() => {
+    const fetchContext = async () => {
+      setIsLoadingContext(true)
+      const { data, error } = await getAgentCredentialContext(agentData.id)
+      if (data && !error) {
+        setCredentialContext(data)
+      }
+      setIsLoadingContext(false)
+    }
+    fetchContext()
+  }, [agentData.id])
+
+  // Use agency credentials if agency agent, otherwise use user credentials
+  const availableCredentials: InferSelectModel<typeof credentialsTable>[] = credentialContext
+    ? credentialContext.credentials
+    : user.credentials
+
+  const platformCredentials = availableCredentials.filter(
     (credential) => credential.client === agentData.client,
   )
+
+  // Determine if user can manage credentials
+  const canManageCredentials = credentialContext?.canManageCredentials ?? true
+  const isAgencyAgent = credentialContext?.isAgencyAgent ?? false
+
   const [isLoading, setIsLoading] = useState(false)
   const [selectedId, setSelectedId] = useState(agentData.credentialsId)
   const [isAddingAccount, setIsAddingAccount] = useState(false)
@@ -25,10 +65,22 @@ export default function CredentialSelector() {
     agentStatus?.find((status) => status.id === agentData.id)?.status === "running"
 
   const handleAddAccount = async () => {
+    if (!canManageCredentials) {
+      toast({
+        title: "Permission denied",
+        description: "Only organization owners and admins can add accounts",
+        variant: "destructive",
+      })
+      return
+    }
+
     setIsAddingAccount(true)
 
     // Store current path as return URL
     const returnUrl = pathname
+
+    // Pass organization context if this is an agency agent
+    const context = isAgencyAgent ? "organization" : undefined
 
     try {
       if (agentData.client === "twitter") {
@@ -38,7 +90,7 @@ export default function CredentialSelector() {
           headers: {
             "Content-Type": "application/json",
           },
-          body: JSON.stringify({ returnUrl }),
+          body: JSON.stringify({ returnUrl, context }),
         })
 
         if (!response.ok) {
@@ -58,6 +110,7 @@ export default function CredentialSelector() {
           body: JSON.stringify({
             returnUrl,
             credentialsId: agentData.credentialsId || undefined,
+            context,
           }),
         })
 
@@ -68,9 +121,12 @@ export default function CredentialSelector() {
         const { authUrl } = await response.json()
         window.location.href = authUrl
       } else if (agentData.client === "linkedin") {
-        // For LinkedIn, navigate to the settings page
-        // You can implement LinkedIn OAuth flow similarly if needed
-        router.push("/dashboard/settings/platforms")
+        // For LinkedIn, navigate to the appropriate settings page
+        if (isAgencyAgent) {
+          router.push("/dashboard/organization/platforms")
+        } else {
+          router.push("/dashboard/settings/platforms")
+        }
       }
     } catch (err) {
       console.error("OAuth initiation error:", err)
@@ -86,6 +142,15 @@ export default function CredentialSelector() {
   const handleCredentialSelect = async (credentialId: string) => {
     if (credentialId === agentData.credentialsId || isLoading) return
 
+    if (!canManageCredentials) {
+      toast({
+        title: "Permission denied",
+        description: "Only organization owners and admins can change credentials",
+        variant: "destructive",
+      })
+      return
+    }
+
     setSelectedId(credentialId)
     setIsLoading(true)
 
@@ -94,7 +159,7 @@ export default function CredentialSelector() {
       setSelectedId(agentData.credentialsId)
       toast({
         title: "Error",
-        description: "Failed to update agent credentials",
+        description: error || "Failed to update agent credentials",
         variant: "destructive",
       })
     } else {
@@ -115,6 +180,24 @@ export default function CredentialSelector() {
     setIsLoading(false)
   }
 
+  // Show loading skeleton while fetching context
+  if (isLoadingContext) {
+    return (
+      <div className="bg-card overflow-hidden rounded-xl border">
+        <div className="bg-muted/30 border-b px-6 py-4">
+          <div className="bg-muted h-6 w-32 animate-pulse rounded" />
+          <div className="bg-muted mt-2 h-4 w-48 animate-pulse rounded" />
+        </div>
+        <div className="px-6 py-8">
+          <div className="flex items-center gap-4">
+            <div className="bg-muted h-5 w-5 animate-pulse rounded-full" />
+            <div className="bg-muted h-4 w-40 animate-pulse rounded" />
+          </div>
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className="bg-card overflow-hidden rounded-xl border">
       <div className="bg-muted/30 border-b px-6 py-4">
@@ -133,23 +216,37 @@ export default function CredentialSelector() {
                   {platformCredentials.length === 1 ? "account" : "accounts"}
                 </Badge>
               )}
+              {isAgencyAgent && (
+                <Badge variant="outline" className="font-normal">
+                  Organization
+                </Badge>
+              )}
             </h3>
             <p className="text-muted-foreground mt-0.5 text-sm">
-              Select which account this persona should use
+              {isAgencyAgent && !canManageCredentials
+                ? "Contact an admin to change credentials"
+                : "Select which account this persona should use"}
             </p>
           </div>
           <div className="flex items-center gap-3">
-            <Button
-              onClick={handleAddAccount}
-              disabled={isAddingAccount}
-              loading={isAddingAccount}
-              size="sm"
-              variant="outline"
-              className="gap-2"
-            >
-              <PlusIcon className="h-4 w-4" />
-              Add Account
-            </Button>
+            {canManageCredentials ? (
+              <Button
+                onClick={handleAddAccount}
+                disabled={isAddingAccount}
+                loading={isAddingAccount}
+                size="sm"
+                variant="outline"
+                className="gap-2"
+              >
+                <PlusIcon className="h-4 w-4" />
+                Add Account
+              </Button>
+            ) : (
+              <div className="text-muted-foreground flex items-center gap-2 text-sm">
+                <LockIcon className="h-4 w-4" />
+                <span>View only</span>
+              </div>
+            )}
           </div>
         </div>
       </div>
@@ -163,10 +260,10 @@ export default function CredentialSelector() {
           return (
             <div
               key={credential.id}
-              onClick={() => handleCredentialSelect(credential.id)}
+              onClick={() => canManageCredentials && handleCredentialSelect(credential.id)}
               className={cn(
-                "group relative flex cursor-pointer items-center gap-4 px-6 py-4 transition-all",
-                "hover:bg-muted/50",
+                "group relative flex items-center gap-4 px-6 py-4 transition-all",
+                canManageCredentials ? "hover:bg-muted/50 cursor-pointer" : "cursor-default",
                 isSelected && "bg-primary/5 hover:bg-primary/10",
                 isLoading && credential.id !== selectedId && "cursor-not-allowed opacity-50",
               )}

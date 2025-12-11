@@ -39,6 +39,7 @@ import FilterDropdown from "./timeline/filters/filter-dropdown"
 
 export default function AnalyticsTabSelector() {
   const { activeTab, setActiveTab, agentData } = useAgentAnalytics()
+  const { user } = useAgentStatus()
   const tabContainerRef = useRef<HTMLDivElement>(null)
   const tabIndicatorRef = useRef<HTMLDivElement>(null)
   const [startTime, setStartTime] = useState<number>(Date.now())
@@ -103,26 +104,44 @@ export default function AnalyticsTabSelector() {
             Actions
           </span>
         </Tabs.Trigger>
-        <Tabs.Trigger value="calendar" asChild>
-          <span className="data-[state=active]:text-foreground text-muted-foreground hover:text-foreground relative z-10 flex cursor-pointer items-center gap-1 px-4 py-2 text-lg font-medium">
-            <CalendarIcon className="size-5" />
-            Calendar
-          </span>
-        </Tabs.Trigger>
-        {agentData.client === "twitter" && (
-          <Tabs.Trigger value="growth" asChild>
-            <span className="data-[state=active]:text-foreground text-muted-foreground hover:text-foreground relative z-10 flex cursor-pointer items-center gap-1 px-4 py-2 text-lg font-medium">
-              <TrendingUpIcon className="size-5" />
-              Growth
-            </span>
-          </Tabs.Trigger>
+        {user.agencyRole?.role === "viewer" ? (
+          <></>
+        ) : (
+          <>
+            <Tabs.Trigger value="calendar" asChild>
+              <span className="data-[state=active]:text-foreground text-muted-foreground hover:text-foreground relative z-10 flex cursor-pointer items-center gap-1 px-4 py-2 text-lg font-medium">
+                <CalendarIcon className="size-5" />
+                Calendar
+              </span>
+            </Tabs.Trigger>
+            {agentData.client === "twitter" && (
+              <Tabs.Trigger value="growth" asChild>
+                <span className="data-[state=active]:text-foreground text-muted-foreground hover:text-foreground relative z-10 flex cursor-pointer items-center gap-1 px-4 py-2 text-lg font-medium">
+                  <TrendingUpIcon className="size-5" />
+                  Growth
+                </span>
+              </Tabs.Trigger>
+            )}
+            <Tabs.Trigger value="media" asChild>
+              <span className="data-[state=active]:text-foreground text-muted-foreground hover:text-foreground relative z-10 flex cursor-pointer items-center gap-1 px-4 py-2 text-lg font-medium">
+                <ImageIcon className="size-5" />
+                Media
+              </span>
+            </Tabs.Trigger>
+            <Tabs.Trigger value="feedback" asChild>
+              <span className="data-[state=active]:text-foreground text-muted-foreground hover:text-foreground relative z-10 flex cursor-pointer items-center gap-1 px-4 py-2 text-lg font-medium">
+                <MessageCircleIcon className="size-5" />
+                Feedback
+              </span>
+            </Tabs.Trigger>
+            <Tabs.Trigger value="settings" asChild>
+              <span className="data-[state=active]:text-foreground text-muted-foreground hover:text-foreground relative z-10 flex cursor-pointer items-center gap-1 px-4 py-2 text-lg font-medium">
+                <SettingsIcon className="size-5" />
+                Settings
+              </span>
+            </Tabs.Trigger>
+          </>
         )}
-        <Tabs.Trigger value="media" asChild>
-          <span className="data-[state=active]:text-foreground text-muted-foreground hover:text-foreground relative z-10 flex cursor-pointer items-center gap-1 px-4 py-2 text-lg font-medium">
-            <ImageIcon className="size-5" />
-            Media
-          </span>
-        </Tabs.Trigger>
         {/* Moved to Knowledge tab under Agents */}
         {/* <Tabs.Trigger value="training" asChild>
           <span className="data-[state=active]:text-foreground text-muted-foreground hover:text-foreground relative z-10 flex cursor-pointer items-center gap-1 px-4 py-2 text-lg font-medium">
@@ -144,18 +163,6 @@ export default function AnalyticsTabSelector() {
             Leads
           </span>
         </Tabs.Trigger> */}
-        <Tabs.Trigger value="feedback" asChild>
-          <span className="data-[state=active]:text-foreground text-muted-foreground hover:text-foreground relative z-10 flex cursor-pointer items-center gap-1 px-4 py-2 text-lg font-medium">
-            <MessageCircleIcon className="size-5" />
-            Feedback
-          </span>
-        </Tabs.Trigger>
-        <Tabs.Trigger value="settings" asChild>
-          <span className="data-[state=active]:text-foreground text-muted-foreground hover:text-foreground relative z-10 flex cursor-pointer items-center gap-1 px-4 py-2 text-lg font-medium">
-            <SettingsIcon className="size-5" />
-            Settings
-          </span>
-        </Tabs.Trigger>
         <div className="ml-auto">
           <FilterDropdown />
         </div>

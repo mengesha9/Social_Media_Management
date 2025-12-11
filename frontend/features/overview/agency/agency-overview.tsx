@@ -49,6 +49,11 @@ export default async function AgencyOverview({ user }: AgencyOverviewProps) {
           Array.from({ length: unusedBuckets }).map((_, index) => (
             <ActivateBucket key={`${index}-available-bucket`} />
           ))}
+        {isOrgAdmin && unusedBuckets === 0 && (
+          <div className="bg-background-elevated flex flex-col rounded-lg border p-3 md:p-4">
+            <p className="text-muted-foreground">Todo: add more bucket button</p>
+          </div>
+        )}
       </div>
     </div>
   )

@@ -3,9 +3,18 @@ import { AlertDialog } from "@/components/ui/alert-dialog"
 import { trackAgentStarted, trackAgentStopped, trackError } from "@/lib/posthog-events"
 import { createClient } from "@/lib/supabase/client"
 import { trpc } from "@/lib/trpc/client"
+import { UserInfo } from "@/types/user"
 import { toast } from "@/utils/toast"
 import { RealtimeChannel } from "@supabase/supabase-js"
-import React, { createContext, useContext, useEffect, useRef, useState } from "react"
+import React, {
+  createContext,
+  Dispatch,
+  SetStateAction,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from "react"
 import ConcurrencyLimitDialog from "./concurrency-limit-dialog"
 import TwoFactorAlert from "./two-factor-alert"
 
@@ -24,6 +33,8 @@ interface AgentStatusContextType {
   handleStopAgent: (agentId: string) => Promise<void>
   concurrencyLimitDialogOpen: boolean
   setConcurrencyLimitDialogOpen: (open: boolean) => void
+  user: UserInfo<{ withAgencyRole: true; withMetadata: true }>
+  setUser: Dispatch<SetStateAction<UserInfo<{ withAgencyRole: true; withMetadata: true }>>>
 }
 
 const AgentStatusContext = createContext<AgentStatusContextType>({
@@ -32,13 +43,16 @@ const AgentStatusContext = createContext<AgentStatusContextType>({
   handleStopAgent: async (_agentId: string) => {},
   concurrencyLimitDialogOpen: false,
   setConcurrencyLimitDialogOpen: () => {},
+  user: {} as UserInfo<{ withAgencyRole: true; withMetadata: true }>,
+  setUser: () => {},
 })
 
 interface AgentStatusProviderProps {
+  userInfo: UserInfo<{ withAgencyRole: true; withMetadata: true }>
   children: React.ReactNode
 }
 
-export function AgentStatusProvider({ children }: AgentStatusProviderProps) {
+export function AgentStatusProvider({ userInfo, children }: AgentStatusProviderProps) {
   const [agentStatus, setAgentStatus] = useState<AgentStatus[] | null>(null)
   const timerRef = useRef<NodeJS.Timeout | null>(null)
   const abortControllerRef = useRef<AbortController | null>(null)
@@ -50,6 +64,7 @@ export function AgentStatusProvider({ children }: AgentStatusProviderProps) {
   const [twoFactorOpen, setTwoFactorOpen] = useState<boolean>(false)
   const [twoFactorError, setTwoFactorError] = useState<string | null>(null)
   const [concurrencyLimitDialogOpen, setConcurrencyLimitDialogOpen] = useState<boolean>(false)
+  const [user, setUser] = useState<UserInfo<{ withAgencyRole: true; withMetadata: true }>>(userInfo)
 
   const fetchAgentStatus = async () => {
     if (!userIdRef.current) {
@@ -324,6 +339,8 @@ export function AgentStatusProvider({ children }: AgentStatusProviderProps) {
         handleStopAgent,
         concurrencyLimitDialogOpen,
         setConcurrencyLimitDialogOpen,
+        user,
+        setUser,
       }}
     >
       <AlertDialog open={twoFactorOpen} onOpenChange={setTwoFactorOpen}>

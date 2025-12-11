@@ -98,6 +98,7 @@ export default function KnowledgeStandalone({
           withCharacter: true
           withImages: true
           withDocuments: true
+          withBucket: true
         }>
       }
       initialCharacters={agentCharacters}

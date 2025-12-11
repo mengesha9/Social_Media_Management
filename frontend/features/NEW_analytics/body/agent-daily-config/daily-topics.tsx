@@ -10,6 +10,8 @@ import { Button } from "@/components/ui/button"
 import { Calendar } from "@/components/ui/calendar"
 import { Input } from "@/components/ui/input"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
 import { fetchWithAuthClient } from "@/lib/fetches/fetchWithAuthClient"
 import { toast } from "@/utils/toast"
 import { format } from "date-fns"
@@ -21,9 +23,34 @@ import { useDailyConfig } from "./daily-config-provider"
 export default function DailyTopics() {
   const { agentData, refreshAgentData } = useAgentAnalytics()
   const { localTopics, setLocalTopics } = useDailyConfig()
+  const { user } = useAgentStatus()
   const [topicInput, setTopicInput] = useState("")
   const [isLoading, setIsLoading] = useState(false)
   const [openValue, setOpenValue] = useState<string[]>([])
+
+  // Check agency permissions
+  const userRole = user.agencyRole?.role
+  const isAgencyAgent = !!agentData.agencyBucketId
+  const isUserInBucket = agentData.agencyBucket?.users?.some((u) => u.userId === user.id) ?? false
+
+  // Determine if user has permission to modify daily topics
+  let hasAgencyPermission = true
+  let agencyPermissionReason = ""
+
+  if (isAgencyAgent) {
+    if (!userRole) {
+      hasAgencyPermission = false
+      agencyPermissionReason = "You do not have permission to access this agent"
+    } else if (userRole === "viewer") {
+      hasAgencyPermission = false
+      agencyPermissionReason = "Viewers cannot modify daily topics"
+    } else if (userRole !== "owner" && !isUserInBucket) {
+      hasAgencyPermission = false
+      agencyPermissionReason = "You must be a member of this bucket to modify daily topics"
+    }
+  }
+
+  const isDisabled = isLoading || !hasAgencyPermission
 
   const handleAddTopic = () => {
     const trimmedTopic = topicInput.trim()
@@ -204,6 +231,11 @@ export default function DailyTopics() {
           </AccordionTrigger>
           <AccordionContent className="border-t px-2 pt-3 pb-4 md:px-4">
             <div className="space-y-3">
+              {!hasAgencyPermission && (
+                <div className="bg-muted/50 text-muted-foreground rounded-md p-3 text-sm">
+                  {agencyPermissionReason}
+                </div>
+              )}
               {localTopics.length > 0 && (
                 <div className="space-y-1.5">
                   {localTopics.map((topicItem) => (
@@ -218,7 +250,7 @@ export default function DailyTopics() {
                             variant="ghost"
                             size="sm"
                             className="text-muted-foreground h-7 px-2 text-xs"
-                            disabled={isLoading}
+                            disabled={isDisabled}
                           >
                             <CalendarIcon className="mr-1 h-3 w-3" />
                             {format(new Date(topicItem.expiresAt), "MMM d")}
@@ -249,7 +281,7 @@ export default function DailyTopics() {
                         size="icon"
                         className="h-7 w-7"
                         onClick={() => handleRemoveTopic(topicItem.topic)}
-                        disabled={isLoading}
+                        disabled={isDisabled}
                       >
                         <XIcon className="h-3.5 w-3.5" />
                       </Button>
@@ -269,28 +301,50 @@ export default function DailyTopics() {
                       handleAddTopic()
                     }
                   }}
-                  disabled={isLoading || localTopics.length >= 5}
+                  disabled={isDisabled || localTopics.length >= 5}
                   className="flex-1"
                 />
-                <Button
-                  onClick={handleAddTopic}
-                  disabled={!topicInput.trim() || isLoading || localTopics.length >= 5}
-                >
-                  Add
-                </Button>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <span>
+                      <Button
+                        onClick={handleAddTopic}
+                        disabled={!topicInput.trim() || isDisabled || localTopics.length >= 5}
+                      >
+                        Add
+                      </Button>
+                    </span>
+                  </TooltipTrigger>
+                  {!hasAgencyPermission && (
+                    <TooltipContent>
+                      <p>{agencyPermissionReason}</p>
+                    </TooltipContent>
+                  )}
+                </Tooltip>
               </div>
 
               <div className="flex gap-2 pt-2">
-                <Button
-                  onClick={handleSave}
-                  disabled={isLoading || localTopics.length === 0}
-                  className="flex-1"
-                  loading={isLoading}
-                >
-                  Save
-                </Button>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <span className="flex-1">
+                      <Button
+                        onClick={handleSave}
+                        disabled={isDisabled || localTopics.length === 0}
+                        className="w-full"
+                        loading={isLoading}
+                      >
+                        Save
+                      </Button>
+                    </span>
+                  </TooltipTrigger>
+                  {!hasAgencyPermission && (
+                    <TooltipContent>
+                      <p>{agencyPermissionReason}</p>
+                    </TooltipContent>
+                  )}
+                </Tooltip>
                 {localTopics.length > 0 && (
-                  <Button onClick={handleClear} disabled={isLoading} variant="outline" size="sm">
+                  <Button onClick={handleClear} disabled={isDisabled} variant="outline" size="sm">
                     Clear
                   </Button>
                 )}

@@ -21,6 +21,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ agen
       withCharacter: true,
       withImages: true,
       withDocuments: true,
+      withBucket: true,
     })
 
     if (agentResponse.error || !agentResponse.data) {
