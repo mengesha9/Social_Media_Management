@@ -1,12 +1,12 @@
-export { RedditAPIClient } from "./api-client"
-export { RedditOAuthClient } from "./client"
+export { RedditAPIClient } from "./api-client.js"
+export { RedditOAuthClient } from "./client.js"
 export {
   REQUIRED_SCOPES,
   exchangeCodeForTokens,
   generateAuthorizationUrl,
   getUserInfo,
   refreshAccessToken,
-} from "./oauth-flow"
+} from "./oauth-flow.js"
 export type {
   RedditAPIError,
   RedditComment,
@@ -16,4 +16,4 @@ export type {
   RedditUserInfo,
   SubredditInfo,
   SubredditRule,
-} from "./types"
+} from "./types.js"

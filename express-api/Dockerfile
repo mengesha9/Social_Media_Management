@@ -120,7 +120,7 @@ WORKDIR /app/packages/llm
 RUN tsc && npx tsc-alias
 
 WORKDIR /app/packages/trpc
-RUN tsc && npx tsc-alias
+RUN tsc
 
 WORKDIR /app/express-api  
 RUN pnpm run build

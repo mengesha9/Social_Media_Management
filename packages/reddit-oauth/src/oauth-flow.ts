@@ -1,5 +1,5 @@
 import logger from "@squib/logger"
-import { RedditTokens, RedditUserInfo } from "./types"
+import { RedditTokens, RedditUserInfo } from "./types.js"
 
 // Reddit OAuth scopes we need
 export const REQUIRED_SCOPES = "identity read submit vote edit subscribe mysubreddits history"
