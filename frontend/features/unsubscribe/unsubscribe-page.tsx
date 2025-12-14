@@ -207,7 +207,11 @@ export default function UnsubscribePage() {
         {/* Header */}
         <div className="border-b border-zinc-800 p-8 pb-6 text-center">
           <Link href="/" className="mb-6 inline-block">
-            <img src="/branding/internal/logo.png" alt="Squib Logo" className="h-10 w-auto" />
+            <img
+              src="/branding/internal/logo-desktop.svg"
+              alt="Squib Logo"
+              className="h-10 w-auto dark:brightness-110 dark:invert"
+            />
           </Link>
           <h1 className="mb-2 text-2xl font-bold text-white">Email Preferences</h1>
           <p className="text-zinc-400">Choose which emails you'd like to receive from Squib</p>

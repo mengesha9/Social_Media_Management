@@ -205,7 +205,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
       name: "Squib Labs",
       logo: {
         "@type": "ImageObject",
-        url: "https://heysquib.com/logo.png", //TODO: update with actual logo URL
+        url: "https://heysquib.com/branding/internal/logo-desktop.svg",
       },
     },
     mainEntityOfPage: {

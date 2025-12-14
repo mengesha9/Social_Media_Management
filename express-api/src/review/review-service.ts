@@ -528,7 +528,7 @@ export async function sendReviewInviteEmail({
     const htmlContent = `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #1a1a1a;">
         <div style="text-align: left; margin-bottom: 24px;">
-          <img src="https://heysquib.com/branding/internal/logo.png"
+          <img src="https://heysquib.com/branding/internal/logo-desktop.svg"
                alt="Squib Logo"
                style="width: 90px; height: auto; max-width: 100%;" />
         </div>

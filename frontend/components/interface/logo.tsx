@@ -44,7 +44,7 @@ const Logo = ({
   }
 
   const image =
-    type === "agent" ? `/branding/internal/agent-logo.svg` : `/branding/internal/logo.png`
+    type === "agent" ? `/branding/internal/agent-logo.svg` : `/branding/internal/logo-desktop.svg`
 
   const defaultClasses = "w-auto h-auto rounded-md overflow-hidden"
 
@@ -56,7 +56,7 @@ const Logo = ({
           alt="Logo"
           width={imageSizes[type][size].width}
           height={imageSizes[type][size].height}
-          className="h-auto w-auto"
+          className="h-auto w-auto dark:brightness-110 dark:invert"
           priority
         />
       </div>
@@ -71,7 +71,7 @@ const Logo = ({
           alt="Logo"
           width={imageSizes[type][size].width}
           height={imageSizes[type][size].height}
-          className="h-auto w-auto"
+          className="h-auto w-auto dark:brightness-110 dark:invert"
           priority
         />
       </div>
