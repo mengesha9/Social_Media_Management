@@ -248,21 +248,23 @@ export default function CalendarAutoScheduler() {
 
       <div className="grid grid-cols-2 gap-2">
         <Button
+          size="sm"
           className="w-full"
           onClick={handleAutoSchedule}
           loading={isAutoScheduling}
           disabled={isLoadingSnapshot || isRefreshingSnapshot}
         >
-          <Sparkles className="mr-2 h-4 w-4" />
+          <Sparkles className="h-4 w-4" />
           Auto Schedule
         </Button>
         <Button
+          size="sm"
           variant="outline"
           className="w-full"
           onClick={() => setIsClearDialogOpen(true)}
           disabled={isLoadingSnapshot || isRefreshingSnapshot || isAutoScheduling}
         >
-          <Trash2 className="mr-2 h-4 w-4" />
+          <Trash2 className="h-4 w-4" />
           Clear Calendar
         </Button>
       </div>
