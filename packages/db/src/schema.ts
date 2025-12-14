@@ -60,6 +60,8 @@ export * from "./schema/onboarding/onboarding-schema"
 export * from "./schema/reports/daily-reports-relations"
 export * from "./schema/reports/daily-reports-schema"
 
+export * from "./schema/referrals/referral-schema"
+
 export * from "./schema/errors/errors-schema"
 
 export * from "./schema/webhook-events/webhook-events-schema"

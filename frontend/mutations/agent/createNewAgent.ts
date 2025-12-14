@@ -141,6 +141,27 @@ export default async function createNewAgent(
       settings,
     })
 
+    // Track agent creation for referral milestone
+    try {
+      const expressUrl = process.env.EXPRESS_URL
+      const expressSecret = process.env.EXPRESS_SECRET
+
+      if (expressUrl && expressSecret) {
+        await fetch(`${expressUrl}/referrals/milestone/agent-created`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-Express-Secret": expressSecret,
+          },
+          body: JSON.stringify({ userId: user.id }),
+        })
+      }
+    } catch (referralError) {
+      if (process.env.NODE_ENV === "development") {
+        console.error("Error tracking referral agent creation milestone:", referralError)
+      }
+    }
+
     return {
       data: {
         id: agentId.id,

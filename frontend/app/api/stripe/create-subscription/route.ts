@@ -59,6 +59,16 @@ export async function POST(request: Request) {
       )
     }
 
+    // Get referral discount if user was referred
+    let referralDiscountCouponId: string | undefined
+    try {
+      const { getReferralDiscountCoupon } =
+        await import("@/mutations/stripe/getReferralDiscountCoupon")
+      referralDiscountCouponId = await getReferralDiscountCoupon(user.id)
+    } catch (error) {
+      logger.warn("Failed to get referral discount for subscription", { error, userId: user.id })
+    }
+
     // Create subscription in Stripe
     const subscription = await stripe.subscriptions.create({
       customer: user.stripeCustomerId,
@@ -67,6 +77,13 @@ export async function POST(request: Request) {
           price: priceId,
         },
       ],
+      ...(referralDiscountCouponId && {
+        discounts: [
+          {
+            coupon: referralDiscountCouponId,
+          },
+        ],
+      }),
       payment_behavior: "default_incomplete",
       payment_settings: { save_default_payment_method: "on_subscription" },
       expand: ["latest_invoice.payment_intent"],

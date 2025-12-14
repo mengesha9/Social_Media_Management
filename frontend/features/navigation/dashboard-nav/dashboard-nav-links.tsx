@@ -18,6 +18,7 @@ import {
   Building2Icon,
   ChevronRight,
   Ellipsis,
+  Gift,
   Layers,
   LayoutGridIcon,
   Library,
@@ -46,7 +47,8 @@ export default function DashboardNavLinks() {
     pathname?.startsWith("/dashboard/agents") ||
     pathname?.startsWith("/dashboard/knowledge") ||
     pathname?.startsWith("/dashboard/logs")
-  const isOnSettingsPage = pathname?.startsWith("/dashboard/settings")
+  const isOnSettingsPage =
+    pathname?.startsWith("/dashboard/settings") || pathname?.startsWith("/dashboard/referrals")
 
   const repositionSelector = (yOffset?: number) => {
     if (!containerRef.current || !selectorRef.current) return
@@ -313,6 +315,12 @@ export default function DashboardNavLinks() {
           </AccordionItem>
         </Accordion>
         <Accordion
+          defaultValue={
+            pathname?.startsWith("/dashboard/settings") ||
+            pathname?.startsWith("/dashboard/referrals")
+              ? "settings"
+              : undefined
+          }
           type="single"
           value={isOnSettingsPage ? "settings" : undefined}
           collapsible={!isOnSettingsPage}
@@ -366,6 +374,13 @@ export default function DashboardNavLinks() {
                       overrideActive
                     />
                   )}
+                  <DashboardNavLink
+                    href="/dashboard/referrals"
+                    icon={<Gift className="h-4 w-4" />}
+                    label="Referrals"
+                    pathname={pathname}
+                    overrideActive
+                  />
                 </div>
               </div>
             </AccordionContent>

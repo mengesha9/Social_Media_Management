@@ -17,6 +17,7 @@ import {
   BringToFront,
   ChevronDown,
   Ellipsis,
+  Gift,
   Layers,
   LayoutGridIcon,
   Library,
@@ -120,7 +121,9 @@ const MobileDrawerLinks = ({ setIsOpen }: { setIsOpen: (isOpen: boolean) => void
   const [isAgentsOpen, setIsAgentsOpen] = useState(
     splitPath === "agents" || splitPath === "knowledge" || splitPath === "logs",
   )
-  const [isSettingsOpen, setIsSettingsOpen] = useState(splitPath === "settings")
+  const [isSettingsOpen, setIsSettingsOpen] = useState(
+    splitPath === "settings" || splitPath === "referrals",
+  )
   const agentsRef = useRef<HTMLDivElement>(null)
   const settingsRef = useRef<HTMLDivElement>(null)
 
@@ -186,7 +189,7 @@ const MobileDrawerLinks = ({ setIsOpen }: { setIsOpen: (isOpen: boolean) => void
       </div>
       <div
         onClick={() => setIsSettingsOpen(!isSettingsOpen)}
-        className={`animate-pop-up-in ${isSettingsOpen || splitPath === "settings" ? "text-foreground bg-accent border-border-hover" : "border-transparent"} flex items-center gap-2 rounded-md border px-3 py-2 transition-colors duration-200`}
+        className={`animate-pop-up-in ${isSettingsOpen || splitPath === "settings" || splitPath === "referrals" ? "text-foreground bg-accent border-border-hover" : "border-transparent"} flex items-center gap-2 rounded-md border px-3 py-2 transition-colors duration-200`}
         style={{
           animationDelay: "0.30s",
         }}
@@ -228,6 +231,14 @@ const MobileDrawerLinks = ({ setIsOpen }: { setIsOpen: (isOpen: boolean) => void
         >
           <AppWindowMac className="h-5 w-5 flex-shrink-0" />
           Platforms
+        </Link>
+        <Link
+          href="/dashboard/referrals"
+          onClick={() => setIsOpen(false)}
+          className={`${isSettingsOpen ? "translate-y-0 opacity-100 delay-150 duration-300" : "translate-y-4 opacity-5 duration-100"} ${splitPath === "referrals" ? "text-foreground bg-accent border-border-hover" : "border-transparent"} flex items-center gap-2 rounded-md border px-3 py-2 transition-all`}
+        >
+          <Gift className="h-5 w-5 flex-shrink-0" />
+          Referrals
         </Link>
         <Separator className="mt-2" />
       </div>

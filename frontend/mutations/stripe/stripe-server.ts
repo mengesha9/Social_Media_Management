@@ -39,13 +39,23 @@ export const createSubscriptionCheckout = async (
   }
 
   try {
+    // Get referral discount if user was referred
+    const { getReferralDiscountCoupon } = await import("./getReferralDiscountCoupon")
+    const referralDiscountCouponId = await getReferralDiscountCoupon(user.id)
+
     const session = await stripe.checkout.sessions.create({
       success_url: `${APP_URL}${redirectBase}`,
       cancel_url: `${APP_URL}${rejectBase}?error=cancel`,
       mode: "subscription",
       customer: user.stripeCustomerId,
       allow_promotion_codes: true,
-
+      discounts: referralDiscountCouponId
+        ? [
+            {
+              coupon: referralDiscountCouponId,
+            },
+          ]
+        : undefined,
       line_items: [
         {
           price: PRICE_IDS[plan],

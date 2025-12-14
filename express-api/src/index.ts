@@ -19,6 +19,7 @@ import crmRouter from "./crm/crm-router"
 import growthRouter from "./growth/growth-router"
 import imageRouter from "./images/images-router"
 import notificationsRouter from "./notifications/notifications-router"
+import referralRouter from "./referrals/referral-router"
 import retentionRouter from "./retention/retention-router-improved"
 import reviewRouter from "./review/review-router"
 import welcomeRouter from "./routes/welcome"
@@ -115,6 +116,13 @@ app.get("/health", (req, res) => {
 })
 
 app.use((req, res, next) => {
+  const publicEndpoints = ["/referrals/validate"]
+  const isPublicEndpoint = publicEndpoints.some((endpoint) => req.path === endpoint)
+
+  if (isPublicEndpoint) {
+    return next()
+  }
+
   const apiKey = req.get("X-Express-Secret")
 
   // Log all requests to /stripe endpoints for debugging
@@ -169,6 +177,7 @@ app.use("/community", communityRouter)
 app.use("/images", imageRouter)
 app.use("/review", reviewRouter)
 app.use("/growth", growthRouter)
+app.use("/referrals", referralRouter)
 // app.use("/reports", dailyReportsRouter) - DISABLED
 
 // Error handling middleware

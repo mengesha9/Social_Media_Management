@@ -40,6 +40,9 @@ coverage/
 # Local development
 *.local 
 
+# Supabase local linking (prevents committing client's production project link)
+.supabase/
+
 # for dom
 wsl.txt
 go

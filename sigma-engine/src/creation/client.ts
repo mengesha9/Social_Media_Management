@@ -477,6 +477,52 @@ export class CreationClient {
       // Update progress - starting character generation
       await this.updateProgress("generateCharacter", "generateCharacter", 0.1)
 
+      logger.info(`[CreationClient] Starting 9 parallel LLM generation calls...`)
+      const startTime = Date.now()
+
+      // Use Promise.allSettled to handle individual failures gracefully
+      const results = await Promise.allSettled([
+        generateTopics(characterData).catch((err) => {
+          logger.error(`[CreationClient] generateTopics failed:`, err)
+          throw err
+        }),
+        generateBio(characterData).catch((err) => {
+          logger.error(`[CreationClient] generateBio failed:`, err)
+          throw err
+        }),
+        generateLore(characterData).catch((err) => {
+          logger.error(`[CreationClient] generateLore failed:`, err)
+          throw err
+        }),
+        generateKnowledge(characterData).catch((err) => {
+          logger.error(`[CreationClient] generateKnowledge failed:`, err)
+          throw err
+        }),
+        generatePostExamples(characterData).catch((err) => {
+          logger.error(`[CreationClient] generatePostExamples failed:`, err)
+          throw err
+        }),
+        generateMessageExamples(characterData).catch((err) => {
+          logger.warn(
+            `[CreationClient] Failed to generate message examples, using empty array:`,
+            err,
+          )
+          return [] // Return empty array as fallback
+        }),
+        generateStyle(characterData).catch((err) => {
+          logger.error(`[CreationClient] generateStyle failed:`, err)
+          throw err
+        }),
+        generateAdjectives(characterData).catch((err) => {
+          logger.error(`[CreationClient] generateAdjectives failed:`, err)
+          throw err
+        }),
+        generateSystem(characterData).catch((err) => {
+          logger.error(`[CreationClient] generateSystem failed:`, err)
+          throw err
+        }),
+      ])
+
       const [
         topics,
         bio,

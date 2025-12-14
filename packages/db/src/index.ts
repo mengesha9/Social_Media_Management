@@ -232,6 +232,16 @@ export const {
   agencyJoinRequestsTable,
   bucketToUsersTable,
   agencyUserRolesTable,
+
+  // Referral System
+  referralCodesTable,
+  referralsTable,
+  referralRewardsTable,
+  referralTierConfigTable,
+  referralStatusEnum,
+  rewardTypeEnum,
+  rewardStatusEnum,
+  referralTierEnum,
 } = schema
 
 // Direct export of actionClassificationsTable to ensure it's available

@@ -18,6 +18,7 @@ export const signUpSchema = z.object({
   termsAndPrivacyAccepted: z.boolean().refine((val) => val === true, {
     message: "Please accept the terms of service and privacy policy",
   }),
+  referralCode: z.string().optional(),
 })
 
 export const updatePasswordSchema = z.object({

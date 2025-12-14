@@ -11,6 +11,7 @@ import {
 } from "@squib/db"
 import logger from "@squib/logger"
 import { Router } from "express"
+import { trackFirstPostApproval } from "../referrals/referral-tracking"
 import { autoScheduleAgent } from "./auto-scheduler"
 
 const router = Router()
@@ -30,6 +31,25 @@ router.post("/approved/:id", async (req, res) => {
     }
 
     await db.update(actionsTable).set(updateData).where(eq(actionsTable.id, id))
+
+    // Track first post approval for referral milestone
+    const action = await db.query.actionsTable.findFirst({
+      where: eq(actionsTable.id, id),
+      with: {
+        agent: {
+          columns: {
+            userId: true,
+          },
+        },
+      },
+    })
+
+    if (action?.agent?.userId) {
+      trackFirstPostApproval(action.agent.userId).catch((err) =>
+        logger.error("Error tracking first post approval for referral", { error: err }),
+      )
+    }
+
     res.json({ message: "Action approved successfully" })
   } catch (error) {
     logger.error("Error approving action:", error)

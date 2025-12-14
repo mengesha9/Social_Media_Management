@@ -5,7 +5,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { type UnifiedSearchResult } from "@/fetches/crm/getCRMContacts"
 import type { CRMContact } from "@/types/crm"
 import { UserInfo } from "@/types/user"
-import { Calendar, LayoutDashboard, Link2, User, Users } from "lucide-react"
+import { Calendar, Gift, LayoutDashboard, Link2, User, Users } from "lucide-react"
 import React, { useCallback, useState } from "react"
 import LinkHistoryPanel from "./components/audit/link-history-panel"
 import ContactFilter from "./components/filters/contact-filter"
@@ -28,6 +28,12 @@ const LazyContactsTable = React.lazy(() =>
 const LazyCustomerDashboard = React.lazy(() =>
   import("./dashboards/customer-dashboard").then((m) => ({
     default: m.CustomerDashboard,
+  })),
+)
+
+const LazyAdminReferralsPanel = React.lazy(() =>
+  import("@/features/admin/referrals/admin-referrals-panel").then((m) => ({
+    default: m.default,
   })),
 )
 
@@ -64,7 +70,14 @@ interface Contact {
   } | null
 }
 
-type ViewMode = "individual" | "assignments" | "unified" | "contacts" | "dashboards" | "linkedin"
+type ViewMode =
+  | "individual"
+  | "assignments"
+  | "unified"
+  | "contacts"
+  | "dashboards"
+  | "linkedin"
+  | "referrals"
 
 function ComponentSkeleton({ height = "h-64" }: { height?: string }) {
   return (
@@ -125,6 +138,10 @@ export default function CRMPanelClient({ user }: CRMPanelClientProps) {
               </TabsTrigger>
               <TabsTrigger value="linkedin" className="flex items-center gap-1 px-2 py-1 sm:px-4">
                 <span className="xs:inline hidden sm:inline">LinkedIn</span>
+              </TabsTrigger>
+              <TabsTrigger value="referrals" className="flex items-center gap-1 px-2 py-1 sm:px-4">
+                <Gift className="h-4 w-4" />
+                <span className="xs:inline hidden sm:inline">Referrals</span>
               </TabsTrigger>
             </TabsList>
           </Tabs>
@@ -203,6 +220,12 @@ export default function CRMPanelClient({ user }: CRMPanelClientProps) {
       {viewMode === "linkedin" && (
         <React.Suspense fallback={<ComponentSkeleton height="h-96" />}>
           <LinkedInAdminPage />
+        </React.Suspense>
+      )}
+
+      {viewMode === "referrals" && (
+        <React.Suspense fallback={<ComponentSkeleton height="h-96" />}>
+          <LazyAdminReferralsPanel />
         </React.Suspense>
       )}
     </div>

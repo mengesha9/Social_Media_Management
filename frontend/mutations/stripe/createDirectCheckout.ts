@@ -38,19 +38,22 @@ export const createDirectCheckout = async (
   const stripe = new Stripe(STRIPE_SK)
 
   try {
+    // Get referral discount if user was referred
+    const { getReferralDiscountCoupon } = await import("./getReferralDiscountCoupon")
+    const referralDiscountCouponId = await getReferralDiscountCoupon(user.id)
+
     // Create success URL based on whether there's a pending agent type
     const successUrl = pendingAgentType
       ? `${APP_URL}/dashboard/overview?checkout=success&createAgent=${pendingAgentType}`
       : `${APP_URL}/dashboard/overview?checkout=success`
 
     // Create checkout session WITHOUT trial
-    const session = await stripe.checkout.sessions.create({
+    const sessionConfig: Stripe.Checkout.SessionCreateParams = {
       success_url: successUrl,
       cancel_url: `${APP_URL}/dashboard/agents/checkout?error=cancel`,
       mode: "subscription",
       customer: user.stripeCustomerId,
       allow_promotion_codes: true,
-      // No trial_period_days here - direct to paid subscription
       line_items: [
         {
           price:
@@ -64,7 +67,14 @@ export const createDirectCheckout = async (
           quantity: 1,
         },
       ],
-    })
+    }
+
+    // Apply referral discount if available
+    if (referralDiscountCouponId) {
+      sessionConfig.discounts = [{ coupon: referralDiscountCouponId }]
+    }
+
+    const session = await stripe.checkout.sessions.create(sessionConfig)
 
     // Only return the URL, not the full session object
     return { data: { url: session.url }, error: null }

@@ -48,6 +48,10 @@ export const createTrialCheckout = async (
   const stripe = new Stripe(STRIPE_SK)
 
   try {
+    // Get referral discount if user was referred
+    const { getReferralDiscountCoupon } = await import("./getReferralDiscountCoupon")
+    const referralDiscountCouponId = await getReferralDiscountCoupon(user.id)
+
     // Create success URL based on whether there's a pending agent type
     const successUrl = pendingAgentType
       ? `${APP_URL}/dashboard/overview?trial=success&createAgent=${pendingAgentType}`
@@ -60,6 +64,13 @@ export const createTrialCheckout = async (
       mode: "subscription",
       customer: user.stripeCustomerId,
       allow_promotion_codes: true,
+      discounts: referralDiscountCouponId
+        ? [
+            {
+              coupon: referralDiscountCouponId,
+            },
+          ]
+        : undefined,
       subscription_data: {
         trial_period_days: 5,
       },

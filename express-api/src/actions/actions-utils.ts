@@ -27,6 +27,7 @@ import {
 import { TRPCContext } from "@squib/trpc"
 import { TRPCError } from "@trpc/server"
 import z from "zod"
+import { trackFirstPostApproval } from "../referrals/referral-tracking"
 
 /**
  * Validates that an action belongs to an agent owned by the specified user
@@ -432,10 +433,30 @@ export async function approveAction(input: z.infer<typeof approveActionSchema>, 
       await regenerateActionContent(id, lengthOverride)
     }
 
+    // Get agent info for referral tracking
+    const action = await db.query.actionsTable.findFirst({
+      where: eq(actionsTable.id, id),
+      with: {
+        agent: {
+          columns: {
+            userId: true,
+          },
+        },
+      },
+    })
+
     // Handle different time types
     if (time === "instant") {
       // Instant approval with optional flair parameters
       await approveActionInstant(id, flairId, flairText)
+
+      // Track first post approval for referral milestone
+      if (action?.agent?.userId) {
+        trackFirstPostApproval(action.agent.userId).catch((err) =>
+          logger.error("Error tracking first post approval for referral", { error: err }),
+        )
+      }
+
       return {
         success: true,
         postAt: null,
@@ -454,6 +475,13 @@ export async function approveAction(input: z.infer<typeof approveActionSchema>, 
           updatedAt: new Date(),
         })
         .where(eq(actionsTable.id, id))
+
+      // Track first post approval for referral milestone (scheduled posts also count)
+      if (action?.agent?.userId) {
+        trackFirstPostApproval(action.agent.userId).catch((err) =>
+          logger.error("Error tracking first post approval for referral", { error: err }),
+        )
+      }
 
       return {
         success: true,
@@ -479,6 +507,13 @@ export async function approveAction(input: z.infer<typeof approveActionSchema>, 
           updatedAt: new Date(),
         })
         .where(eq(actionsTable.id, id))
+
+      // Track first post approval for referral milestone (scheduled posts also count)
+      if (action?.agent?.userId) {
+        trackFirstPostApproval(action.agent.userId).catch((err) =>
+          logger.error("Error tracking first post approval for referral", { error: err }),
+        )
+      }
 
       return {
         success: true,
@@ -514,6 +549,18 @@ export async function updateActionStatus(
 
   await validateActionOwnership(id, ctx.userId)
 
+  // Get action with agent info for referral tracking
+  const action = await db.query.actionsTable.findFirst({
+    where: eq(actionsTable.id, id),
+    with: {
+      agent: {
+        columns: {
+          userId: true,
+        },
+      },
+    },
+  })
+
   const updateData: Partial<InferSelectModel<typeof actionsTable>> = {
     status: status,
     updatedAt: new Date(),
@@ -527,6 +574,13 @@ export async function updateActionStatus(
   }
 
   await db.update(actionsTable).set(updateData).where(eq(actionsTable.id, id))
+
+  // Track first post approval for referral milestone when status changes to approved or scheduled
+  if ((status === "approved" || status === "scheduled") && action?.agent?.userId) {
+    trackFirstPostApproval(action.agent.userId).catch((err) =>
+      logger.error("Error tracking first post approval for referral", { error: err }),
+    )
+  }
 
   return { message: "Action status updated successfully" }
 }

@@ -13,13 +13,14 @@ import {
   FormMessage,
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
+import { expressFetch } from "@/lib/express/express-fetch"
 import { trackError, trackSignUp } from "@/lib/posthog-events"
 import getLocationDataFromIP from "@/mutations/user/getLocationDataFromIP"
 import register from "@/mutations/user/register"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { TriangleAlertIcon } from "lucide-react"
-import { useRouter } from "next/navigation"
-import { useState } from "react"
+import { useRouter, useSearchParams } from "next/navigation"
+import { useEffect, useState } from "react"
 import { useForm } from "react-hook-form"
 import { z } from "zod"
 import { signUpSchema } from "../../schemas/accounts/sign-up-schema"
@@ -104,6 +105,9 @@ const getUsersLocationData = async () => {
 }
 
 export default function SignUpPage() {
+  const searchParams = useSearchParams()
+  const referralCode = searchParams?.get("ref") || null
+
   const form = useForm<z.infer<typeof signUpSchema>>({
     resolver: zodResolver(signUpSchema as any),
     defaultValues: {
@@ -111,20 +115,81 @@ export default function SignUpPage() {
       email: "",
       password: "",
       termsAndPrivacyAccepted: false,
+      referralCode: referralCode || undefined,
     },
   })
 
   const [error, setError] = useState<string | null>(null)
+  const [referralInfo, setReferralInfo] = useState<{
+    valid: boolean
+    referrerName?: string
+    error?: string
+  } | null>(null)
   const router = useRouter()
   const password = form.watch("password")
+
+  // Update form value when referralCode changes
+  useEffect(() => {
+    if (referralCode) {
+      form.setValue("referralCode", referralCode)
+    }
+  }, [referralCode, form])
+
+  // Validate referral code on mount if present
+  useEffect(() => {
+    if (referralCode) {
+      expressFetch<{ valid: boolean; referrerName?: string }>("/referrals/validate", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ code: referralCode }),
+      })
+        .then((result) => {
+          if (result.error) {
+            setReferralInfo({
+              valid: false,
+              error: result.error || "Invalid referral code. You can still sign up without it.",
+            })
+          } else if (result.data?.valid) {
+            setReferralInfo({ valid: true, referrerName: result.data.referrerName })
+          } else {
+            setReferralInfo({
+              valid: false,
+              error: "Invalid referral code. You can still sign up without it.",
+            })
+          }
+        })
+        .catch(() => {
+          setReferralInfo({
+            valid: false,
+            error: "Unable to validate referral code. You can still sign up without it.",
+          })
+        })
+    }
+  }, [referralCode])
 
   const handleSubmit = async (values: z.infer<typeof signUpSchema>) => {
     try {
       setError(null)
 
+      // Ensure referralCode is included from URL params if present
+      const finalValues = {
+        ...values,
+        referralCode: referralCode || values.referralCode || undefined,
+      }
+
+      // Log for debugging
+      console.log("Form submission values:", {
+        hasReferralCode: !!finalValues.referralCode,
+        referralCode: finalValues.referralCode,
+        urlReferralCode: referralCode,
+        formReferralCode: values.referralCode,
+      })
+
       const locationData = await getUsersLocationData()
 
-      const result = await register(values, locationData)
+      const result = await register(finalValues, locationData)
       console.log("Registration result:", result)
 
       if (result.error) {
@@ -154,8 +219,31 @@ export default function SignUpPage() {
     <div className="flex flex-col gap-4">
       {error && renderErrorAlert(error)}
 
+      {referralInfo?.valid && (
+        <Alert>
+          <AlertTitle>Referred by {referralInfo.referrerName}</AlertTitle>
+          <AlertDescription>
+            You'll receive a special discount when you complete your signup!
+          </AlertDescription>
+        </Alert>
+      )}
+      {referralInfo && !referralInfo.valid && referralInfo.error && (
+        <Alert variant="destructive">
+          <AlertTitle>Referral Code Issue</AlertTitle>
+          <AlertDescription>{referralInfo.error}</AlertDescription>
+        </Alert>
+      )}
+
       <Form {...form}>
         <form onSubmit={form.handleSubmit(handleSubmit)} className="flex flex-col gap-4">
+          {/* Hidden field to ensure referralCode is registered with React Hook Form */}
+          {referralCode && (
+            <FormField
+              control={form.control}
+              name="referralCode"
+              render={({ field }) => <input type="hidden" {...field} />}
+            />
+          )}
           <FormField
             control={form.control}
             name="fullName"
