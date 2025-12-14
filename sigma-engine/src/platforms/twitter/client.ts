@@ -1,3 +1,4 @@
+import type { TwitterAction } from "@squib/db"
 import {
   actionsTable,
   agentsTable,
@@ -768,6 +769,8 @@ export class TwitterClient extends PlatformClient {
       )
     }
     let actionData = { ...action, data: action.data as TwitterActionData }
+    const originalArticleMetadata = (actionData.data as any).articleMetadata
+
     if (actionData.data.type === "post") {
       // Use post client for approved post actions
       const postData = actionData.data as TwitterPostData
@@ -806,14 +809,19 @@ export class TwitterClient extends PlatformClient {
       await this.interactionClient.sendAction(actionData.data)
     }
 
+    const updatedData: TwitterAction = {
+      client: "twitter",
+      ...actionData.data,
+      ...(actionData.data.type === "post" && originalArticleMetadata
+        ? { articleMetadata: originalArticleMetadata }
+        : {}),
+    } as TwitterAction
+
     await db
       .update(actionsTable)
       .set({
         status: "approved",
-        data: {
-          client: "twitter",
-          ...actionData.data,
-        },
+        data: updatedData as any,
       })
       .where(eq(actionsTable.id, action.id))
   }

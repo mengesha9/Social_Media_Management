@@ -49,6 +49,14 @@ export type KnowledgeCitation = {
   snippet?: string
 }
 
+export type ArticleMetadata = {
+  url: string
+  title: string
+  publishedAt?: string
+  domain?: string
+  summary?: string
+}
+
 export type ToneMetadata = {
   label: string
   description: string
@@ -123,6 +131,7 @@ export type TwitterPostData = {
   imageData?: UserMediaReference[]
   videoData?: UserMediaReference[]
   memoryId?: string
+  articleMetadata?: ArticleMetadata
 }
 
 export type TwitterReplyData = {
@@ -204,6 +213,7 @@ export type LinkedInPostData = {
   imageData?: UserMediaReference[]
   videoData?: UserMediaReference[]
   memoryId?: string
+  articleMetadata?: ArticleMetadata
 }
 
 export type LinkedInPost = {
@@ -291,6 +301,7 @@ export type RedditPostData = {
   selectedIndex?: number
   flairId?: string
   flairText?: string
+  articleMetadata?: ArticleMetadata
 }
 
 export type RedditCommentData = {

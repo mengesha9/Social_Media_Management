@@ -29,6 +29,13 @@ export interface RedditPostDecision {
   postType: "text" | "link"
   reason: string
   confidence: number
+  articleMetadata?: {
+    url: string
+    title: string
+    publishedAt?: string
+    domain?: string
+    summary?: string
+  }
 }
 
 interface RedditMemoryContext {

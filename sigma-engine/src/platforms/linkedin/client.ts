@@ -322,15 +322,36 @@ export class LinkedInClient extends PlatformClient {
 
     const actionData = action.data as any
     if (actionData.type === "post") {
+      const originalArticleMetadata = actionData.articleMetadata
+
       // Check if a variation is selected and use that content instead
       let content = actionData.content
       const selectedIndex = (actionData as any).selectedIndex ?? 0
+      let actualContentText: string
 
       if (actionData.variations && actionData.variations[selectedIndex]) {
         const variation = actionData.variations[selectedIndex]
         if (variation && variation.content) {
-          content = variation.content
+          actualContentText = variation.content
+          content =
+            typeof actionData.content === "string"
+              ? variation.content
+              : { ...actionData.content, text: variation.content }
+        } else {
+          actualContentText =
+            typeof actionData.content === "string"
+              ? actionData.content
+              : actionData.content.text || ""
         }
+      } else {
+        actualContentText =
+          typeof actionData.content === "string"
+            ? actionData.content
+            : actionData.content.text || ""
+      }
+
+      if (!actualContentText || actualContentText.trim() === "") {
+        throw new Error("Cannot approve post: content is empty")
       }
 
       // Get memory ID if it exists for this action
@@ -353,12 +374,16 @@ export class LinkedInClient extends PlatformClient {
         const imageUrls = actionData.imageData.map((img: any) => img.url)
 
         postResult = await sendLinkedInPostWithImages(
-          content.text || content,
+          actualContentText,
           this.personSub,
           decryptedToken,
           imageUrls,
         )
-      } else if (actionData.content.type === "image") {
+      } else if (
+        actionData.content &&
+        typeof actionData.content === "object" &&
+        actionData.content.type === "image"
+      ) {
         // Legacy support for old format
         if (!this.credentials.accessToken || this.credentials.accessToken.trim() === "") {
           throw new Error("LinkedIn access token is not configured")
@@ -370,15 +395,14 @@ export class LinkedInClient extends PlatformClient {
         }
 
         postResult = await sendLinkedInPostWithImages(
-          content.text || content,
+          actualContentText,
           this.personSub,
           decryptedToken,
           actionData.content.url as string[],
         )
       } else {
-        // Use text posting method for text content
         postResult = await this.postClient.sendPost(
-          typeof content === "string" ? { type: "text", text: content } : content,
+          actualContentText,
           memoryId as string,
           action.id,
         )
@@ -404,7 +428,15 @@ export class LinkedInClient extends PlatformClient {
         variations: actionData.variations,
         selectedIndex: actionData.selectedIndex,
         imageData: actionData.imageData,
+        articleMetadata: originalArticleMetadata,
       }
+
+      logger.info("Updating LinkedIn action after approval", {
+        actionId: action.id,
+        hasArticleMetadata: !!actionData.articleMetadata,
+        contentLength: actualContentText.length,
+        selectedIndex,
+      })
 
       await db
         .update(actionsTable)

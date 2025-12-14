@@ -115,6 +115,13 @@ export default async function updateTwitterAgentBehavior(
           replyRate: validatedBehavior.data.replyRate,
           minConfidence: validatedBehavior.data.minConfidence,
           dailyReplyCap: validatedBehavior.data.dailyReplyCap,
+          // Article discovery settings
+          articleDiscoveryEnabled: validatedBehavior.data.articleDiscoveryEnabled,
+          articleDiscoverySearchTerms: validatedBehavior.data.articleDiscoverySearchTerms,
+          articleDiscoveryMinHours: validatedBehavior.data.articleDiscoveryMinHours,
+          articleDiscoveryMaxHours: validatedBehavior.data.articleDiscoveryMaxHours,
+          articleDiscoveryOnlyMode: validatedBehavior.data.articleDiscoveryOnlyMode,
+          articleDiscoveryRatio: validatedBehavior.data.articleDiscoveryRatio,
           knowledgeGrounding: {
             auto: {
               enabled: validatedBehavior.data.knowledgeGroundingAutoEnabled,

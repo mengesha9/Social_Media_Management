@@ -32,6 +32,7 @@ import { KnowledgeBaseAdapter, KnowledgeSnippet } from "../../knowledge/Knowledg
 import { MemoryAdapter } from "../../memory/MemoryAdapter"
 import { DatabaseScheduler } from "../../scheduling/DatabaseScheduler"
 import { actionClassificationService } from "../../services/ActionClassificationService"
+import { discoverArticles } from "../../services/article-discovery"
 import { NotificationService } from "../../services/notification-service"
 import { FullTwitterAgent } from "../../types/agent"
 import { getActiveDailyTopics } from "../../utils/dailyTopics"
@@ -274,13 +275,115 @@ export class TwitterPostClient {
     try {
       logger.info("Creating Twitter post")
 
+      let articleMetadata:
+        | { url: string; title: string; publishedAt?: string; domain?: string; summary?: string }
+        | undefined
+      let articleContext: string | undefined
+      let shouldUseArticle = false
+
+      if (
+        this.agentSettings.articleDiscoveryEnabled &&
+        this.agentSettings.articleDiscoverySearchTerms &&
+        this.agentSettings.articleDiscoverySearchTerms.length > 0
+      ) {
+        const onlyMode = this.agentSettings.articleDiscoveryOnlyMode || false
+        const ratio = this.agentSettings.articleDiscoveryRatio ?? 0.2
+
+        if (onlyMode) {
+          shouldUseArticle = true
+          logger.info("Article discovery in only mode - must find article to create post", {
+            agentId: this.agentData.id,
+          })
+        } else {
+          const randomValue = Math.random()
+          shouldUseArticle = randomValue < ratio
+          logger.info("Article discovery in ratio mode", {
+            agentId: this.agentData.id,
+            ratio,
+            randomValue,
+            shouldUseArticle,
+          })
+        }
+
+        if (shouldUseArticle) {
+          try {
+            logger.info("Article discovery enabled, searching for recent articles", {
+              agentId: this.agentData.id,
+              searchTerms: this.agentSettings.articleDiscoverySearchTerms,
+              onlyMode,
+            })
+
+            const articles = await discoverArticles(
+              this.agentSettings.articleDiscoverySearchTerms,
+              {
+                searchTerms: this.agentSettings.articleDiscoverySearchTerms,
+                minHoursAgo: this.agentSettings.articleDiscoveryMinHours || 2,
+                maxHoursAgo: this.agentSettings.articleDiscoveryMaxHours || 24,
+                limit: 1,
+              },
+            )
+
+            if (articles.length > 0) {
+              const article = articles[0]
+              articleMetadata = {
+                url: article.url,
+                title: article.title,
+                publishedAt: article.publishedAt,
+                domain: article.domain,
+                summary: article.summary,
+              }
+              articleContext = `Recent article: "${article.title}" from ${article.domain}. Published ${article.publishedAt ? new Date(article.publishedAt).toLocaleDateString() : "recently"}. Summary: ${article.summary}\n\nIMPORTANT: You MUST include the article URL (${article.url}) in your post. Reference the article naturally and include the link so readers can access the full article.`
+
+              logger.info("Found article for post", {
+                agentId: this.agentData.id,
+                articleTitle: article.title,
+                articleUrl: article.url,
+              })
+            } else {
+              if (onlyMode) {
+                logger.info("No articles found in only mode - skipping post creation", {
+                  agentId: this.agentData.id,
+                })
+                return null
+              } else {
+                logger.info(
+                  "No articles found within time window, proceeding with normal post generation",
+                  {
+                    agentId: this.agentData.id,
+                  },
+                )
+                shouldUseArticle = false
+              }
+            }
+          } catch (error) {
+            logger.error("Article discovery failed", {
+              agentId: this.agentData.id,
+              error: error instanceof Error ? error.message : String(error),
+            })
+
+            if (onlyMode) {
+              logger.info("Article discovery failed in only mode - skipping post creation", {
+                agentId: this.agentData.id,
+              })
+              return null
+            }
+            shouldUseArticle = false
+          }
+        }
+      }
+
       const autoGrounding = this.getKnowledgeGroundingDefaults("auto")
       const { post, memoryId, variations, thought, knowledgeCitations, imageData } =
-        await this.handleCreatePost(undefined, false, false, {
-          context: "auto",
-          enabled: autoGrounding.enabled,
-          mode: autoGrounding.mode,
-        })
+        await this.handleCreatePost(
+          articleContext ? { type: "string", content: articleContext } : undefined,
+          false,
+          false,
+          {
+            context: "auto",
+            enabled: autoGrounding.enabled,
+            mode: autoGrounding.mode,
+          },
+        )
 
       if (imageData && imageData.length > 0) {
         logger.info("📸 Post includes media:", {
@@ -321,6 +424,7 @@ export class TwitterPostClient {
               ],
               selectedIndex: 0,
               imageData: imageData,
+              articleMetadata,
             },
           })
           .returning()
@@ -379,6 +483,7 @@ export class TwitterPostClient {
               ],
               selectedIndex: 0,
               imageData: imageData,
+              articleMetadata,
             },
           })
           .returning()

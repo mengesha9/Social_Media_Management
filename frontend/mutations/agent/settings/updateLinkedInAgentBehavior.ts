@@ -104,6 +104,22 @@ export default async function updateLinkedinAgentBehavior(
         const updatedSettings: LinkedinSettingsWithGrounding = {
           ...currentSettings,
           ...restBehavior,
+          // Community engagement settings (Pro feature)
+          communityLikeEnabled: validatedBehavior.data.communityLikeEnabled,
+          communityEngagementRate: validatedBehavior.data.communityEngagementRate,
+          communityDelayMinMinutes: validatedBehavior.data.communityDelayMinMinutes,
+          communityDelayMaxMinutes: validatedBehavior.data.communityDelayMaxMinutes,
+          // Auto-reply frequency settings
+          replyRate: validatedBehavior.data.replyRate,
+          minConfidence: validatedBehavior.data.minConfidence,
+          dailyReplyCap: validatedBehavior.data.dailyReplyCap,
+          // Article discovery settings
+          articleDiscoveryEnabled: validatedBehavior.data.articleDiscoveryEnabled,
+          articleDiscoverySearchTerms: validatedBehavior.data.articleDiscoverySearchTerms,
+          articleDiscoveryMinHours: validatedBehavior.data.articleDiscoveryMinHours,
+          articleDiscoveryMaxHours: validatedBehavior.data.articleDiscoveryMaxHours,
+          articleDiscoveryOnlyMode: validatedBehavior.data.articleDiscoveryOnlyMode,
+          articleDiscoveryRatio: validatedBehavior.data.articleDiscoveryRatio,
           knowledgeGrounding: {
             ...(currentSettings.knowledgeGrounding ?? {}),
             auto: {

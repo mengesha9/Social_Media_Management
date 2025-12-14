@@ -156,6 +156,14 @@ export type TwitterAgentSettings = {
     manual?: KnowledgeGroundingConfig
   }
   allowedLanguages?: string[]
+
+  // Article discovery settings
+  articleDiscoveryEnabled?: boolean
+  articleDiscoverySearchTerms?: string[]
+  articleDiscoveryMinHours?: number
+  articleDiscoveryMaxHours?: number
+  articleDiscoveryOnlyMode?: boolean
+  articleDiscoveryRatio?: number
 }
 
 // {
@@ -194,6 +202,13 @@ export type LinkedinAgentSettings = {
     auto?: KnowledgeGroundingConfig
     manual?: KnowledgeGroundingConfig
   }
+
+  articleDiscoveryEnabled?: boolean
+  articleDiscoverySearchTerms?: string[]
+  articleDiscoveryMinHours?: number
+  articleDiscoveryMaxHours?: number
+  articleDiscoveryOnlyMode?: boolean
+  articleDiscoveryRatio?: number
 }
 
 export type RedditAgentSettings = {
@@ -228,6 +243,14 @@ export type RedditAgentSettings = {
   replyRate?: number // 0.0 to 1.0 (0% to 100%), default 1.0
   minConfidence?: number // 0.0 to 1.0, minimum topic similarity score, default 0.6
   dailyReplyCap?: number // Maximum replies per day (agent-wide), default 50
+
+  // Article discovery settings
+  articleDiscoveryEnabled?: boolean
+  articleDiscoverySearchTerms?: string[]
+  articleDiscoveryMinHours?: number
+  articleDiscoveryMaxHours?: number
+  articleDiscoveryOnlyMode?: boolean
+  articleDiscoveryRatio?: number
 }
 
 export type AgentSettings = TwitterAgentSettings | LinkedinAgentSettings | RedditAgentSettings

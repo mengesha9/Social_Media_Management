@@ -15,6 +15,7 @@ import logger from "@squib/logger"
 import { RedditOAuthClient } from "@squib/reddit-oauth"
 import { z } from "zod"
 import { actionClassificationService } from "../../services/ActionClassificationService"
+import { discoverArticles } from "../../services/article-discovery"
 import { FullRedditAgent } from "../../types/agent"
 import { getActiveDailyTopics } from "../../utils/dailyTopics"
 import { AgentProxyConfig } from "../../utils/getAgentProxy"
@@ -944,6 +945,114 @@ Rules:
     const settings = this.agentData.settings.settings
     const targetSubreddits = settings.targetSubreddits
 
+    let articleMetadata:
+      | { url: string; title: string; publishedAt?: string; domain?: string; summary?: string }
+      | undefined
+    let articleContext: string | undefined
+    let shouldUseArticle = false
+
+    if (
+      settings.articleDiscoveryEnabled &&
+      settings.articleDiscoverySearchTerms &&
+      settings.articleDiscoverySearchTerms.length > 0
+    ) {
+      const onlyMode = settings.articleDiscoveryOnlyMode || false
+      const ratio = settings.articleDiscoveryRatio ?? 0.2
+
+      if (onlyMode) {
+        shouldUseArticle = true
+        logger.info("Article discovery in only mode - must find article to create post", {
+          agentId: this.agentData.id,
+        })
+      } else {
+        const randomValue = Math.random()
+        shouldUseArticle = randomValue < ratio
+        logger.info("Article discovery in ratio mode", {
+          agentId: this.agentData.id,
+          ratio,
+          randomValue,
+          shouldUseArticle,
+        })
+      }
+
+      if (shouldUseArticle) {
+        try {
+          logger.info("Article discovery enabled, searching for recent articles", {
+            agentId: this.agentData.id,
+            searchTerms: settings.articleDiscoverySearchTerms,
+            onlyMode,
+          })
+
+          const articles = await discoverArticles(settings.articleDiscoverySearchTerms, {
+            searchTerms: settings.articleDiscoverySearchTerms,
+            minHoursAgo: settings.articleDiscoveryMinHours || 2,
+            maxHoursAgo: settings.articleDiscoveryMaxHours || 24,
+            limit: 1,
+          })
+
+          if (articles.length > 0) {
+            const article = articles[0]
+            articleMetadata = {
+              url: article.url,
+              title: article.title,
+              publishedAt: article.publishedAt,
+              domain: article.domain,
+              summary: article.summary,
+            }
+            articleContext = `Recent article: "${article.title}" from ${article.domain}. Published ${article.publishedAt ? new Date(article.publishedAt).toLocaleDateString() : "recently"}. Summary: ${article.summary}\n\nIMPORTANT: You MUST include the article URL (${article.url}) in your post. Reference the article naturally and include the link so readers can access the full article.`
+
+            logger.info("Found article for post", {
+              agentId: this.agentData.id,
+              articleTitle: article.title,
+              articleUrl: article.url,
+            })
+          } else {
+            if (onlyMode) {
+              logger.info("No articles found in only mode - skipping post creation", {
+                agentId: this.agentData.id,
+              })
+              return {
+                shouldPost: false,
+                subreddit: targetSubreddits[0] || "",
+                title: "",
+                postType: "text",
+                reason: "No articles found in only mode",
+                confidence: 0,
+              }
+            } else {
+              logger.info(
+                "No articles found within time window, proceeding with normal post generation",
+                {
+                  agentId: this.agentData.id,
+                },
+              )
+              shouldUseArticle = false
+            }
+          }
+        } catch (error) {
+          logger.error("Article discovery failed", {
+            agentId: this.agentData.id,
+            error: error instanceof Error ? error.message : String(error),
+          })
+
+          if (onlyMode) {
+            logger.info("Article discovery failed in only mode - skipping post creation", {
+              agentId: this.agentData.id,
+            })
+            return {
+              shouldPost: false,
+              subreddit: targetSubreddits[0] || "",
+              title: "",
+              postType: "text",
+              reason: "Article discovery failed in only mode",
+              confidence: 0,
+            }
+          }
+          shouldUseArticle = false
+        }
+      }
+    }
+
     // Pick a random subreddit from targets
     const subreddit = targetSubreddits[Math.floor(Math.random() * targetSubreddits.length)]
 
@@ -1050,6 +1159,7 @@ Rules:
       dailyEngagementRules,
       toneDistribution: toneDistributionForPrompt,
       activePresetName: activePreset?.name,
+      userContent: articleContext || undefined,
     })
 
     // Append subreddit requirements to the V3 prompt
@@ -1156,6 +1266,7 @@ Output: title and content; if referencing an external resource, include url. Als
       return {
         ...response,
         title: finalTitle,
+        articleMetadata,
       }
     } catch (error) {
       logger.error("Failed to generate Reddit post", {
@@ -1233,6 +1344,49 @@ Output: title and content; if referencing an external resource, include url. Als
         url: postUrl,
       })
 
+      let articleMetadata:
+        | { url: string; title: string; publishedAt?: string; domain?: string; summary?: string }
+        | undefined = decision.articleMetadata
+
+      if (!articleMetadata && decision.url) {
+        try {
+          const sources = await discoverContent(
+            await this.getEnhancedPersonaContext(decision.subreddit),
+            decision.subreddit,
+            this.agentData.id,
+            this.agentData.userId ?? undefined,
+            1,
+            [],
+          )
+          const matchingSource = sources.find((s) => s.url === decision.url)
+          if (matchingSource) {
+            articleMetadata = {
+              url: matchingSource.url,
+              title: matchingSource.title,
+              publishedAt: matchingSource.publishedAt,
+              domain: matchingSource.domain,
+              summary: matchingSource.summary,
+            }
+          } else {
+            const metadata = await this.fetchArticleMetadata(decision.url)
+            if (metadata) {
+              articleMetadata = {
+                url: decision.url,
+                title: metadata.title,
+                domain: new URL(decision.url).hostname.replace("www.", ""),
+                summary: metadata.description,
+              }
+            }
+          }
+        } catch (error) {
+          logger.debug("Failed to extract article metadata", {
+            agentId: this.agentData.id,
+            url: decision.url,
+            error: error instanceof Error ? error.message : String(error),
+          })
+        }
+      }
+
       // Store in actions table for tracking (approved)
       await db.insert(actionsTable).values({
         agentId: this.agentData.id,
@@ -1247,6 +1401,7 @@ Output: title and content; if referencing an external resource, include url. Als
           content: decision.content || undefined,
           url: decision.url || undefined,
           postType: decision.postType,
+          articleMetadata,
         },
         createdAt: new Date(),
       })
@@ -1675,6 +1830,17 @@ Output: title and content; if referencing an external resource, include url. Als
               articleTitle: randomLink.title,
             })
 
+            // Get article metadata from discovery source
+            const sources = await discoverContent(
+              await this.getEnhancedPersonaContext(subreddit),
+              subreddit,
+              this.agentData.id,
+              this.agentData.userId ?? undefined,
+              5,
+              [],
+            )
+            const matchingSource = sources.find((s) => s.url === randomLink.url)
+
             // Generate personable title for the link post
             const personableTitle = await this.generatePersonableLinkTitle(
               randomLink.title,
@@ -1693,6 +1859,41 @@ Output: title and content; if referencing an external resource, include url. Als
               randomLink.url,
               flairChoice,
             )
+
+            if (result && matchingSource) {
+              try {
+                const latestAction = await db.query.actionsTable.findFirst({
+                  where: and(
+                    eq(actionsTable.agentId, this.agentData.id),
+                    eq(actionsTable.client, "reddit"),
+                    eq(actionsTable.type, "post"),
+                  ),
+                  orderBy: (actionsTable, { desc }) => [desc(actionsTable.createdAt)],
+                })
+
+                if (latestAction) {
+                  const actionData = latestAction.data as any
+                  if (actionData.url === randomLink.url) {
+                    actionData.articleMetadata = {
+                      url: matchingSource.url,
+                      title: matchingSource.title,
+                      publishedAt: matchingSource.publishedAt,
+                      domain: matchingSource.domain,
+                      summary: matchingSource.summary,
+                    }
+                    await db
+                      .update(actionsTable)
+                      .set({ data: actionData })
+                      .where(eq(actionsTable.id, latestAction.id))
+                  }
+                }
+              } catch (error) {
+                logger.debug("Failed to update action with article metadata", {
+                  agentId: this.agentData.id,
+                  error: error instanceof Error ? error.message : String(error),
+                })
+              }
+            }
 
             logger.info("Auto-retry succeeded with link post", {
               agentId: this.agentData.id,
@@ -1892,6 +2093,7 @@ Respond with JSON only.`
             content: decision.content || undefined,
             url: decision.url || undefined,
             postType: decision.postType,
+            articleMetadata: decision.articleMetadata,
           },
           createdAt: new Date(),
         })

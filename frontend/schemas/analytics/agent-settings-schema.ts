@@ -43,6 +43,14 @@ export const twitterAgentBehaviorSchema = z.object({
   replyRate: z.number().min(0).max(1).default(1).optional(),
   minConfidence: z.number().min(0).max(1).default(0.6).optional(),
   dailyReplyCap: z.number().min(1).max(200).default(50).optional(),
+
+  // Article discovery settings
+  articleDiscoveryEnabled: z.boolean().default(false).optional(),
+  articleDiscoverySearchTerms: z.array(z.string()).default([]).optional(),
+  articleDiscoveryMinHours: z.number().min(1).max(48).default(2).optional(),
+  articleDiscoveryMaxHours: z.number().min(2).max(48).default(24).optional(),
+  articleDiscoveryOnlyMode: z.boolean().default(false).optional(),
+  articleDiscoveryRatio: z.number().min(0).max(1).default(0.2).optional(),
 })
 
 const linkedinPostBehaviorEnum = z.enum(["auto", "approval", "disabled", "draft"])
@@ -76,6 +84,14 @@ export const linkedinAgentBehaviorSchema = z.object({
   replyRate: z.number().min(0).max(1).default(1).optional(),
   minConfidence: z.number().min(0).max(1).default(0.6).optional(),
   dailyReplyCap: z.number().min(1).max(200).default(50).optional(),
+
+  // Article discovery settings
+  articleDiscoveryEnabled: z.boolean().default(false).optional(),
+  articleDiscoverySearchTerms: z.array(z.string()).default([]).optional(),
+  articleDiscoveryMinHours: z.number().min(1).max(48).default(2).optional(),
+  articleDiscoveryMaxHours: z.number().min(2).max(48).default(24).optional(),
+  articleDiscoveryOnlyMode: z.boolean().default(false).optional(),
+  articleDiscoveryRatio: z.number().min(0).max(1).default(0.2).optional(),
 })
 
 export const redditAgentBehaviorSchema = z.object({
@@ -101,4 +117,12 @@ export const redditAgentBehaviorSchema = z.object({
   replyRate: z.number().min(0).max(1).default(1).optional(),
   minConfidence: z.number().min(0).max(1).default(0.6).optional(),
   dailyReplyCap: z.number().min(1).max(200).default(50).optional(),
+
+  // Article discovery settings
+  articleDiscoveryEnabled: z.boolean().default(false).optional(),
+  articleDiscoverySearchTerms: z.array(z.string()).default([]).optional(),
+  articleDiscoveryMinHours: z.number().min(1).max(48).default(2).optional(),
+  articleDiscoveryMaxHours: z.number().min(2).max(48).default(24).optional(),
+  articleDiscoveryOnlyMode: z.boolean().default(false).optional(),
+  articleDiscoveryRatio: z.number().min(0).max(1).default(0.2).optional(),
 })

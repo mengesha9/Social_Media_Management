@@ -109,6 +109,19 @@ export default async function updateRedditAgentBehavior(
       replyRate: input.replyRate ?? currentSettings.replyRate,
       minConfidence: input.minConfidence ?? currentSettings.minConfidence,
       dailyReplyCap: input.dailyReplyCap ?? currentSettings.dailyReplyCap,
+
+      // Article discovery settings
+      articleDiscoveryEnabled:
+        input.articleDiscoveryEnabled ?? currentSettings.articleDiscoveryEnabled,
+      articleDiscoverySearchTerms:
+        input.articleDiscoverySearchTerms ?? currentSettings.articleDiscoverySearchTerms,
+      articleDiscoveryMinHours:
+        input.articleDiscoveryMinHours ?? currentSettings.articleDiscoveryMinHours,
+      articleDiscoveryMaxHours:
+        input.articleDiscoveryMaxHours ?? currentSettings.articleDiscoveryMaxHours,
+      articleDiscoveryOnlyMode:
+        input.articleDiscoveryOnlyMode ?? currentSettings.articleDiscoveryOnlyMode,
+      articleDiscoveryRatio: input.articleDiscoveryRatio ?? currentSettings.articleDiscoveryRatio,
     }
 
     await db

@@ -675,12 +675,14 @@ export class RedditClient extends PlatformClient {
     action: InferSelectModel<typeof actionsTable>,
   ): Promise<RedditActionData> {
     const actionData = action.data as RedditActionData
+    const originalArticleMetadata = (actionData as any).articleMetadata
 
     logger.info("Executing approved Reddit action", {
       agentId: this.agentData.id,
       actionId: action.id,
       actionType: action.type,
       actionData,
+      hasArticleMetadata: !!originalArticleMetadata,
     })
 
     switch (action.type) {
@@ -713,6 +715,7 @@ export class RedditClient extends PlatformClient {
             posted: {
               id: createdCommentId,
             },
+            articleMetadata: originalArticleMetadata,
           } as any
         }
         break
@@ -778,7 +781,6 @@ export class RedditClient extends PlatformClient {
         // Increment post counter after successful approval
         this.postClient.incrementPostCounter()
 
-        // Return updated action data with posted field
         return {
           ...postData,
           posted: {
@@ -786,6 +788,7 @@ export class RedditClient extends PlatformClient {
             name: createdPostName,
             url: createdPostUrl,
           },
+          articleMetadata: originalArticleMetadata,
         } as any
 
       case "upvote":

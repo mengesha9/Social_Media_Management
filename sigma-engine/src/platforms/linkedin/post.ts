@@ -1,4 +1,5 @@
 import {
+  Action,
   actionsTable,
   agentMetricsTable,
   agentUserLogsTable,
@@ -20,6 +21,7 @@ import {
   LinkedinAgentSettings,
   LinkedInCredentials,
   LinkedInPostContent,
+  LinkedInPostData,
   sql,
 } from "@squib/db"
 import { decryptToken } from "@squib/encryption"
@@ -33,6 +35,7 @@ import { KnowledgeBaseAdapter, KnowledgeSnippet } from "../../knowledge/Knowledg
 import { MemoryAdapter } from "../../memory/MemoryAdapter"
 import { ContextManager } from "../../memory/context"
 import { actionClassificationService } from "../../services/ActionClassificationService"
+import { discoverArticles } from "../../services/article-discovery"
 import { FullLinkedinAgent } from "../../types/agent"
 import { getActiveDailyTopics } from "../../utils/dailyTopics"
 import { getSupabase } from "../../utils/getSupabase"
@@ -284,6 +287,111 @@ export class LinkedInPostClient {
     try {
       logger.info("Creating LinkedIn post")
 
+      let articleMetadata:
+        | { url: string; title: string; publishedAt?: string; domain?: string; summary?: string }
+        | undefined
+      let articleContext: string | undefined
+      let shouldUseArticle = false
+
+      if (
+        this.agentSettings.articleDiscoveryEnabled &&
+        this.agentSettings.articleDiscoverySearchTerms &&
+        this.agentSettings.articleDiscoverySearchTerms.length > 0
+      ) {
+        const onlyMode = this.agentSettings.articleDiscoveryOnlyMode || false
+        const ratio = this.agentSettings.articleDiscoveryRatio ?? 0.2
+
+        if (onlyMode) {
+          shouldUseArticle = true
+          logger.info("Article discovery in only mode - must find article to create post", {
+            agentId: this.agentData.id,
+          })
+        } else {
+          const randomValue = Math.random()
+          shouldUseArticle = randomValue < ratio
+          logger.info("Article discovery in ratio mode", {
+            agentId: this.agentData.id,
+            ratio,
+            randomValue,
+            shouldUseArticle,
+          })
+        }
+
+        if (shouldUseArticle) {
+          try {
+            logger.info("Article discovery enabled, searching for recent articles", {
+              agentId: this.agentData.id,
+              searchTerms: this.agentSettings.articleDiscoverySearchTerms,
+              onlyMode,
+            })
+
+            const articles = await discoverArticles(
+              this.agentSettings.articleDiscoverySearchTerms,
+              {
+                searchTerms: this.agentSettings.articleDiscoverySearchTerms,
+                minHoursAgo: this.agentSettings.articleDiscoveryMinHours || 2,
+                maxHoursAgo: this.agentSettings.articleDiscoveryMaxHours || 24,
+                limit: 1,
+              },
+            )
+
+            if (articles.length > 0) {
+              const article = articles[0]
+              articleMetadata = {
+                url: article.url,
+                title: article.title,
+                publishedAt: article.publishedAt,
+                domain: article.domain,
+                summary: article.summary,
+              }
+              articleContext = `Recent article: "${article.title}" from ${article.domain}. Published ${article.publishedAt ? new Date(article.publishedAt).toLocaleDateString() : "recently"}. Summary: ${article.summary}\n\nIMPORTANT: You MUST include the article URL (${article.url}) in your post. Reference the article naturally and include the link so readers can access the full article.`
+
+              logger.info("Found article for post", {
+                agentId: this.agentData.id,
+                articleTitle: article.title,
+                articleUrl: article.url,
+                articleMetadata,
+              })
+
+              if (!articleMetadata || !articleMetadata.url) {
+                logger.error("articleMetadata is invalid after assignment", {
+                  agentId: this.agentData.id,
+                  articleMetadata,
+                })
+              }
+            } else {
+              if (onlyMode) {
+                logger.info("No articles found in only mode - skipping post creation", {
+                  agentId: this.agentData.id,
+                })
+                return null
+              } else {
+                logger.info(
+                  "No articles found within time window, proceeding with normal post generation",
+                  {
+                    agentId: this.agentData.id,
+                  },
+                )
+                shouldUseArticle = false
+              }
+            }
+          } catch (error) {
+            logger.error("Article discovery failed", {
+              agentId: this.agentData.id,
+              error: error instanceof Error ? error.message : String(error),
+            })
+
+            if (onlyMode) {
+              logger.info("Article discovery failed in only mode - skipping post creation", {
+                agentId: this.agentData.id,
+              })
+              return null
+            }
+            shouldUseArticle = false
+          }
+        }
+      }
+
       const {
         post: content,
         memoryId,
@@ -291,9 +399,14 @@ export class LinkedInPostClient {
         thought,
         knowledgeCitations,
         imageData,
-      } = await this.handleCreatePost(undefined, false, false, {
-        context: "auto",
-      }) // No variations for auto posts
+      } = await this.handleCreatePost(
+        articleContext ? { type: "string", content: articleContext } : undefined,
+        false,
+        false,
+        {
+          context: "auto",
+        },
+      )
 
       if (this.agentSettings.postBehavior === "auto") {
         if (!this.credentials.accessToken || this.credentials.accessToken.trim() === "") {
@@ -376,6 +489,43 @@ export class LinkedInPostClient {
           }
           throw error
         }
+        if (articleMetadata) {
+          logger.info("Storing articleMetadata in action", {
+            agentId: this.agentData.id,
+            articleMetadata,
+          })
+        }
+
+        const actionData: LinkedInPostData = {
+          type: "post",
+          content: linkedinContent,
+          url: posted.url,
+          variations: [
+            {
+              content: content,
+              thought: thought,
+              style: "original",
+              objectives: ["Primary version following character voice and guidelines"],
+              isOriginal: true,
+              knowledgeCitations: knowledgeCitations.length > 0 ? knowledgeCitations : undefined,
+            },
+            ...(variations || []).map((v: any) => ({
+              content: v.post || v.content,
+              thought: v.thought || "",
+              style: v.style,
+              objectives: v.objectives,
+              lengthType: v.lengthType,
+              knowledgeCitations: LinkedInPostClient.normalizeCitations(v.knowledgeCitations),
+            })),
+          ],
+          selectedIndex: 0,
+          imageData: imageData && imageData.length > 0 ? imageData : [],
+        }
+
+        if (articleMetadata) {
+          actionData.articleMetadata = articleMetadata
+        }
+
         const autoActionResult = await db
           .insert(actionsTable)
           .values({
@@ -383,33 +533,7 @@ export class LinkedInPostClient {
             client: "linkedin",
             type: "post",
             status: "approved",
-            data: {
-              client: "linkedin",
-              type: "post",
-              content: linkedinContent,
-              url: posted.url,
-              variations: [
-                {
-                  content: content,
-                  thought: thought,
-                  style: "original",
-                  objectives: ["Primary version following character voice and guidelines"],
-                  isOriginal: true,
-                  knowledgeCitations:
-                    knowledgeCitations.length > 0 ? knowledgeCitations : undefined,
-                },
-                ...(variations || []).map((v: any) => ({
-                  content: v.post || v.content,
-                  thought: v.thought || "",
-                  style: v.style,
-                  objectives: v.objectives,
-                  lengthType: v.lengthType,
-                  knowledgeCitations: LinkedInPostClient.normalizeCitations(v.knowledgeCitations),
-                })),
-              ],
-              selectedIndex: 0,
-              imageData: imageData && imageData.length > 0 ? imageData : [],
-            },
+            data: actionData as Action,
           })
           .returning()
 
@@ -450,6 +574,43 @@ export class LinkedInPostClient {
                 knowledgeCitations: knowledgeCitations.length > 0 ? knowledgeCitations : undefined,
               }
 
+        if (articleMetadata) {
+          logger.info("Storing articleMetadata in pending action", {
+            agentId: this.agentData.id,
+            articleMetadata,
+          })
+        }
+
+        const pendingActionData: LinkedInPostData = {
+          type: "post",
+          memoryId,
+          content: linkedinContent,
+          variations: [
+            {
+              content: content,
+              thought: thought,
+              style: "original",
+              objectives: ["Primary version following character voice and guidelines"],
+              isOriginal: true,
+              knowledgeCitations: knowledgeCitations.length > 0 ? knowledgeCitations : undefined,
+            },
+            ...(variations || []).map((v: any) => ({
+              content: v.post || v.content,
+              thought: v.thought || "",
+              style: v.style,
+              objectives: v.objectives,
+              lengthType: v.lengthType,
+              knowledgeCitations: LinkedInPostClient.normalizeCitations(v.knowledgeCitations),
+            })),
+          ],
+          selectedIndex: 0,
+          imageData: imageData && imageData.length > 0 ? imageData : [],
+        }
+
+        if (articleMetadata) {
+          pendingActionData.articleMetadata = articleMetadata
+        }
+
         const pendingActionResult = await db
           .insert(actionsTable)
           .values({
@@ -457,33 +618,7 @@ export class LinkedInPostClient {
             client: "linkedin",
             type: "post",
             status: "pending",
-            data: {
-              client: "linkedin",
-              type: "post",
-              memoryId,
-              content: linkedinContent,
-              variations: [
-                {
-                  content: content,
-                  thought: thought,
-                  style: "original",
-                  objectives: ["Primary version following character voice and guidelines"],
-                  isOriginal: true,
-                  knowledgeCitations:
-                    knowledgeCitations.length > 0 ? knowledgeCitations : undefined,
-                },
-                ...(variations || []).map((v: any) => ({
-                  content: v.post || v.content,
-                  thought: v.thought || "",
-                  style: v.style,
-                  objectives: v.objectives,
-                  lengthType: v.lengthType,
-                  knowledgeCitations: LinkedInPostClient.normalizeCitations(v.knowledgeCitations),
-                })),
-              ],
-              selectedIndex: 0,
-              imageData: imageData && imageData.length > 0 ? imageData : [],
-            },
+            data: pendingActionData as Action,
           })
           .returning()
 
@@ -933,6 +1068,32 @@ export class LinkedInPostClient {
           throw error
         }
 
+        const manualActionData: LinkedInPostData = {
+          type: "post",
+          memoryId,
+          content: postContent,
+          variations: [
+            {
+              content: post,
+              thought: thought,
+              style: "original",
+              objectives: ["Manual post created by user"],
+              isOriginal: true,
+              knowledgeCitations: knowledgeCitations.length > 0 ? knowledgeCitations : undefined,
+            },
+            ...(variations || []).map((v: any) => ({
+              content: v.post || v.content,
+              thought: v.thought || "",
+              style: v.style,
+              objectives: v.objectives,
+              lengthType: v.lengthType,
+              knowledgeCitations: LinkedInPostClient.normalizeCitations(v.knowledgeCitations),
+            })),
+          ],
+          selectedIndex: 0,
+          imageData: imageData && imageData.length > 0 ? imageData : [],
+        }
+
         const actionResult = await db
           .insert(actionsTable)
           .values({
@@ -940,33 +1101,7 @@ export class LinkedInPostClient {
             client: "linkedin",
             type: "post",
             status: "approved",
-            data: {
-              client: "linkedin",
-              type: "post",
-              memoryId,
-              content: postContent,
-              variations: [
-                {
-                  content: post,
-                  thought: thought,
-                  style: "original",
-                  objectives: ["Manual post created by user"],
-                  isOriginal: true,
-                  knowledgeCitations:
-                    knowledgeCitations.length > 0 ? knowledgeCitations : undefined,
-                },
-                ...(variations || []).map((v: any) => ({
-                  content: v.post || v.content,
-                  thought: v.thought || "",
-                  style: v.style,
-                  objectives: v.objectives,
-                  lengthType: v.lengthType,
-                  knowledgeCitations: LinkedInPostClient.normalizeCitations(v.knowledgeCitations),
-                })),
-              ],
-              selectedIndex: 0,
-              imageData: imageData && imageData.length > 0 ? imageData : [],
-            },
+            data: manualActionData as Action,
           })
           .returning({ id: actionsTable.id })
 
@@ -980,6 +1115,30 @@ export class LinkedInPostClient {
         logger.info(`LinkedIn post created successfully: ${posted.id}`)
         return
       } else {
+        const manualPendingActionData: LinkedInPostData = {
+          type: "post",
+          memoryId,
+          content: postContent,
+          variations: [
+            {
+              content: post,
+              thought: thought,
+              style: "original",
+              objectives: ["Manual post created by user"],
+              isOriginal: true,
+            },
+            ...(variations || []).map((v: any) => ({
+              content: v.post || v.content,
+              thought: v.thought || "",
+              style: v.style,
+              objectives: v.objectives,
+              lengthType: v.lengthType,
+            })),
+          ],
+          selectedIndex: 0,
+          imageData: imageData && imageData.length > 0 ? imageData : [],
+        }
+
         const pendingActionResult = await db
           .insert(actionsTable)
           .values({
@@ -987,30 +1146,7 @@ export class LinkedInPostClient {
             client: "linkedin",
             type: "post",
             status: "pending",
-            data: {
-              client: "linkedin",
-              type: "post",
-              memoryId,
-              content: postContent,
-              variations: [
-                {
-                  content: post,
-                  thought: thought,
-                  style: "original",
-                  objectives: ["Manual post created by user"],
-                  isOriginal: true,
-                },
-                ...(variations || []).map((v: any) => ({
-                  content: v.post || v.content,
-                  thought: v.thought || "",
-                  style: v.style,
-                  objectives: v.objectives,
-                  lengthType: v.lengthType,
-                })),
-              ],
-              selectedIndex: 0,
-              imageData: imageData && imageData.length > 0 ? imageData : [],
-            },
+            data: manualPendingActionData as Action,
           })
           .returning({ id: actionsTable.id })
 
