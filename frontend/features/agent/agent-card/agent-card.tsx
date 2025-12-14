@@ -186,7 +186,7 @@ export default function AgencyBucketPopover({
               </h3>
               <div className={cn("flex items-center gap-2", inBucket ? "gap-1" : "gap-2")}>
                 {!inBucket && (
-                  <Badge className="gap-1 text-xs">
+                  <Badge className="bg-primary-background text-primary-foreground gap-1 border-transparent text-xs">
                     {agent.type === "engagement_only" ? "Engagement only" : "Full access"}
                   </Badge>
                 )}
