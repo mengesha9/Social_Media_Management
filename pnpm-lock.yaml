@@ -114,6 +114,9 @@ importers:
       jspdf-autotable:
         specifier: ^5.0.2
         version: 5.0.2(jspdf@3.0.4)
+      nanoid:
+        specifier: ^5.0.0
+        version: 5.1.6
       node-fetch:
         specifier: ^2.7.0
         version: 2.7.0
