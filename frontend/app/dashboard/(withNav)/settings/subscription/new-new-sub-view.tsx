@@ -10,11 +10,12 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Separator } from "@/components/ui/separator"
 import { uncancelSubscription } from "@/mutations/flowglad/uncancelSubscription"
 import { toast } from "@/utils/toast"
 import { useBilling } from "@flowglad/react"
+import { AlertCircle, Check, Sparkles } from "lucide-react"
 import Link from "next/link"
 import { useState } from "react"
 
@@ -45,10 +46,15 @@ export default function NewNewSubView() {
   const [showAgencyUpgradeDialog, setShowAgencyUpgradeDialog] = useState(false)
 
   if (!loaded) {
-    return <div>Loading...</div>
+    return (
+      <div className="flex min-h-[400px] items-center justify-center">
+        <div className="text-center">
+          <div className="mb-4 inline-block h-8 w-8 animate-spin rounded-full border-4 border-solid border-current border-r-transparent motion-reduce:animate-[spin_1.5s_linear_infinite]" />
+          <p className="text-muted-foreground text-sm">Loading plans...</p>
+        </div>
+      </div>
+    )
   }
-
-  console.log("currentSubscriptions", currentSubscriptions)
 
   // Check if user has trial availability
   const shouldUseTrial = !subscriptions?.some((subscription) => !subscription.isFreePlan)
@@ -120,10 +126,21 @@ export default function NewNewSubView() {
     addSubscription(AGENCY_PLAN.productId, true)
   }
 
-  console.log("currentSubscriptions", currentSubscriptions)
+  // Check if there are any active subscriptions
+  const hasAnyActiveSubscriptions = Boolean(currentSubscriptions && currentSubscriptions.length > 0)
 
   return (
-    <div className="flex flex-col gap-4 pt-24">
+    <div className="flex flex-col gap-8">
+      {/* Header */}
+      <div className="mt-8 flex flex-col gap-2 text-start">
+        <h1 className="text-3xl font-bold tracking-tight">Choose Your Plan</h1>
+        <p className="text-muted-foreground max-w-2xl text-left">
+          {shouldUseTrial
+            ? "Select the perfect plan for your needs and start with a free trial"
+            : "Select the perfect plan to power your growth"}
+        </p>
+      </div>
+
       {/* Agency Upgrade Alert Dialog */}
       <AlertDialog open={showAgencyUpgradeDialog} onOpenChange={setShowAgencyUpgradeDialog}>
         <AlertDialogContent>
@@ -144,80 +161,168 @@ export default function NewNewSubView() {
         </AlertDialogContent>
       </AlertDialog>
 
-      {plans.map((plan) => {
-        const product = catalog?.products?.find((product) => product.id === plan.productId)
-        if (!product) return <></>
-        const isAgencyPlan = plan.productId === AGENCY_PLAN.productId
+      {/* Plans Grid */}
+      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+        {plans.map((plan) => {
+          const product = catalog?.products?.find((product) => product.id === plan.productId)
+          if (!product) return null
+          const isAgencyPlan = plan.productId === AGENCY_PLAN.productId
+          const trialDays = product.defaultPrice.trialPeriodDays
+          const hasTrialPeriod = Boolean(trialDays && trialDays > 0 && shouldUseTrial)
+          const price = (
+            parseFloat(product.defaultPrice.unitPrice.toString() || "0") / 100
+          ).toFixed(2)
 
-        return (
-          <div key={plan.slug} className="flex flex-col items-start gap-2 rounded-lg border p-4">
-            <h2 className="text-lg font-semibold">{product.name}</h2>
-            <p>
-              ${(parseFloat(product.defaultPrice.unitPrice.toString() || "0") / 100).toFixed(2)}
-            </p>
-            {isAgencyPlan && hasIndividualSubscriptions && (
-              <p className="text-sm text-amber-600">
-                Note: Subscribing to Agency will cancel your Full Access and Engagement Only
-                subscriptions.
-              </p>
-            )}
-            {isAgencyPlan && (
-              <Link
-                href="/dashboard/settings/subscription/agency-upgrade"
-                className="text-sm text-blue-600"
-              >
-                Join existing agency
-              </Link>
-            )}
-            {isAgencyPlan ? (
-              <Button onClick={handleAgencySubscriptionClick}>Add to Subscription</Button>
-            ) : (
-              <Button onClick={() => addSubscription(plan.productId)}>Add to Subscription</Button>
-            )}
-            <Separator className="my-2" />
-            <ActiveSubscriptions
-              priceIds={product.prices.map((price) => price.id)}
-              reload={reload}
-            />
+          return (
+            <div
+              key={plan.slug}
+              className="bg-card group relative flex flex-col overflow-hidden rounded-xl border shadow-sm transition-all duration-300 hover:shadow-lg"
+            >
+              {/* Trial Badge Ribbon */}
+              {hasTrialPeriod && (
+                <div className="absolute top-0 right-0 z-10">
+                  <div className="flex items-center gap-1.5 rounded-bl-lg bg-gradient-to-r from-blue-600 to-blue-500 px-3 py-1.5 shadow-md">
+                    <Sparkles className="h-3.5 w-3.5 text-white" />
+                    <span className="text-xs font-semibold text-white">Free Trial</span>
+                  </div>
+                </div>
+              )}
+
+              <div className="flex flex-1 flex-col p-6">
+                {/* Plan Header */}
+                <div className="mb-4">
+                  <h2 className="mb-2 text-xl font-bold">{product.name}</h2>
+
+                  {/* Pricing */}
+                  <div className="flex items-baseline gap-1.5">
+                    <span className="text-4xl font-bold tracking-tight">${price}</span>
+                    <span className="text-muted-foreground text-sm">/month</span>
+                  </div>
+
+                  {hasTrialPeriod && trialDays ? (
+                    <div className="bg-muted/50 mt-2 inline-flex items-center gap-2 rounded-md px-2.5 py-1">
+                      <span className="text-muted-foreground text-xs font-medium">
+                        {trialDays} days free, then ${price}/mo
+                      </span>
+                    </div>
+                  ) : null}
+                </div>
+
+                {/* Agency Warning */}
+                {isAgencyPlan && hasIndividualSubscriptions ? (
+                  <div className="mb-4 flex items-start gap-2.5 rounded-lg border border-amber-200 bg-amber-50 p-3 dark:border-amber-900 dark:bg-amber-950/30">
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+                    <p className="text-xs leading-relaxed text-amber-900 dark:text-amber-200">
+                      Subscribing will cancel your Full Access and Engagement Only subscriptions.
+                    </p>
+                  </div>
+                ) : null}
+
+                {/* Agency Join Link */}
+                {isAgencyPlan ? (
+                  <Link
+                    href="/dashboard/settings/subscription/agency-upgrade"
+                    className="text-primary mb-4 inline-flex items-center gap-1 text-sm font-medium underline-offset-4 transition-colors hover:underline"
+                  >
+                    Join existing agency
+                    <span className="transition-transform group-hover:translate-x-0.5">→</span>
+                  </Link>
+                ) : null}
+
+                {/* Spacer to push button to bottom */}
+                <div className="flex-1" />
+
+                {/* CTA Button */}
+                <div>
+                  {isAgencyPlan ? (
+                    <Button
+                      onClick={handleAgencySubscriptionClick}
+                      className="w-full font-semibold shadow-sm transition-all hover:shadow-md"
+                      size="lg"
+                    >
+                      Add to Subscription
+                    </Button>
+                  ) : (
+                    <Button
+                      onClick={() => addSubscription(plan.productId)}
+                      className="w-full font-semibold shadow-sm transition-all hover:shadow-md"
+                      size="lg"
+                    >
+                      Add to Subscription
+                    </Button>
+                  )}
+                </div>
+              </div>
+            </div>
+          )
+        })}
+      </div>
+
+      {/* Active Subscriptions Section - Moved Outside Cards */}
+      {hasAnyActiveSubscriptions ? (
+        <div className="mt-4">
+          <h2 className="mb-4 text-xl font-bold">Active Subscriptions</h2>
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {plans.map((plan) => {
+              const product = catalog?.products?.find((p) => p.id === plan.productId)
+              if (!product) return null
+
+              return (
+                <ActiveSubscriptionCard
+                  key={plan.slug}
+                  planName={product.name}
+                  priceIds={product.prices.map((price) => price.id)}
+                  reload={reload}
+                />
+              )
+            })}
           </div>
-        )
-      })}
+        </div>
+      ) : null}
     </div>
   )
 }
 
-export const ActiveSubscriptions = ({
+const ActiveSubscriptionCard = ({
+  planName,
   priceIds,
   reload,
 }: {
+  planName: string
   priceIds: string[]
   reload: (() => Promise<void>) | null
 }) => {
   const { currentSubscriptions, cancelSubscription } = useBilling()
+  const [cancellingId, setCancellingId] = useState<string | null>(null)
+  const [renewingId, setRenewingId] = useState<string | null>(null)
 
   const matchingSubscriptions = currentSubscriptions?.filter((subscription) =>
     subscription.subscriptionItems.some((item) => priceIds.includes(item.priceId)),
   )
 
   if (!matchingSubscriptions || matchingSubscriptions?.length === 0) {
-    return <p> No active subscriptions </p>
+    return null
   }
 
   const handleCancel = async (subscriptionId: string) => {
     try {
+      setCancellingId(subscriptionId)
       if (!cancelSubscription) {
         throw new Error("cancelSubscription is not available")
       }
       await cancelSubscription({
         id: subscriptionId,
         cancellation: {
-          // timing: "at_end_of_current_billing_period",
           timing: "immediately",
         },
       })
       if (reload) {
         await reload()
       }
+      toast({
+        title: "Subscription cancelled",
+        description: "Your subscription has been cancelled successfully",
+      })
     } catch (error) {
       console.error("error in handleCancel", error)
       toast({
@@ -225,11 +330,14 @@ export const ActiveSubscriptions = ({
         description: "Please try again later",
         variant: "destructive",
       })
+    } finally {
+      setCancellingId(null)
     }
   }
 
   const handleRenew = async (subscriptionId: string) => {
     try {
+      setRenewingId(subscriptionId)
       if (!uncancelSubscription) {
         throw new Error("uncancelSubscription is not available")
       }
@@ -237,6 +345,10 @@ export const ActiveSubscriptions = ({
       if (reload) {
         await reload()
       }
+      toast({
+        title: "Subscription renewed",
+        description: "Your subscription has been renewed successfully",
+      })
     } catch (error) {
       console.error("error in handleRenew", error)
       toast({
@@ -244,26 +356,84 @@ export const ActiveSubscriptions = ({
         description: "Please try again later",
         variant: "destructive",
       })
+    } finally {
+      setRenewingId(null)
+    }
+  }
+
+  const getStatusBadge = (status: string) => {
+    switch (status) {
+      case "active":
+        return (
+          <Badge variant="default" className="gap-1 font-medium">
+            <Check className="h-3 w-3" />
+            Active
+          </Badge>
+        )
+      case "cancellation_scheduled":
+        return (
+          <Badge variant="secondary" className="font-medium">
+            Cancelling
+          </Badge>
+        )
+      case "canceled":
+        return (
+          <Badge variant="destructive" className="font-medium">
+            Cancelled
+          </Badge>
+        )
+      default:
+        return (
+          <Badge variant="outline" className="font-medium">
+            {status}
+          </Badge>
+        )
     }
   }
 
   return (
-    <div>
-      {matchingSubscriptions.map((subscription) => (
-        <div key={subscription.id} className="flex items-center gap-2 rounded-lg border p-4">
-          <p>{subscription.id}</p>
-          {subscription?.status === "cancellation_scheduled" ||
-          subscription?.status === "canceled" ? (
-            <Button variant="outline" onClick={() => handleRenew(subscription.id)}>
-              Renew (doesnt work yet i guess)
-            </Button>
-          ) : (
-            <Button variant="destructive" onClick={() => handleCancel(subscription.id)}>
-              Cancel
-            </Button>
-          )}
-        </div>
-      ))}
+    <div className="bg-card rounded-xl border p-5 shadow-sm">
+      <div className="mb-4">
+        <h3 className="mb-2 font-semibold">{planName}</h3>
+      </div>
+
+      <div className="flex flex-col gap-3">
+        {matchingSubscriptions.map((subscription) => (
+          <div key={subscription.id} className="bg-muted/50 flex flex-col gap-3 rounded-lg p-3">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex-1 space-y-1.5">
+                <p className="text-muted-foreground font-mono text-[10px]">{subscription.id}</p>
+                {getStatusBadge(subscription.status)}
+              </div>
+            </div>
+
+            {subscription?.status === "cancellation_scheduled" ||
+            subscription?.status === "canceled" ? (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => handleRenew(subscription.id)}
+                loading={renewingId === subscription.id}
+                disabled={renewingId === subscription.id}
+                className="w-full"
+              >
+                Renew Subscription
+              </Button>
+            ) : (
+              <Button
+                variant="destructive"
+                size="sm"
+                onClick={() => handleCancel(subscription.id)}
+                loading={cancellingId === subscription.id}
+                disabled={cancellingId === subscription.id}
+                className="w-full"
+              >
+                Cancel Subscription
+              </Button>
+            )}
+          </div>
+        ))}
+      </div>
     </div>
   )
 }
