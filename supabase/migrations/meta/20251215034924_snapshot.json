@@ -1,6 +1,6 @@
 {
-  "id": "9660ec6c-3798-47cc-959f-44aa1326d155",
-  "prevId": "4904dfab-a5a2-451b-94ee-96be8f446aaf",
+  "id": "f60d5ac4-effb-4c92-bddd-7ed1deb3f763",
+  "prevId": "9d81d6a5-a14e-4008-9f68-2e23b9026f32",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -118,7 +118,44 @@
           "default": "now()"
         }
       },
-      "indexes": {},
+      "indexes": {
+        "linkedin_post_posted_at_idx": {
+          "name": "linkedin_post_posted_at_idx",
+          "columns": [
+            {
+              "expression": "posted_at",
+              "isExpression": false,
+              "asc": false,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "linkedin_post_posted_author_idx": {
+          "name": "linkedin_post_posted_author_idx",
+          "columns": [
+            {
+              "expression": "posted_at",
+              "isExpression": false,
+              "asc": false,
+              "nulls": "last"
+            },
+            {
+              "expression": "author_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
       "foreignKeys": {
         "linkedin_post_dump_author_id_linkedin_author_dump_id_fk": {
           "name": "linkedin_post_dump_author_id_linkedin_author_dump_id_fk",
@@ -5087,6 +5124,12 @@
           "notNull": true,
           "default": "'monthly'"
         },
+        "agency_id": {
+          "name": "agency_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "email_preferences": {
           "name": "email_preferences",
           "type": "jsonb",
@@ -5122,6 +5165,19 @@
             "id"
           ],
           "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "users_agency_id_agency_id_fk": {
+          "name": "users_agency_id_agency_id_fk",
+          "tableFrom": "users",
+          "tableTo": "agency",
+          "columnsFrom": [
+            "agency_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
           "onUpdate": "no action"
         }
       },
@@ -5548,7 +5604,23 @@
           "default": "now()"
         }
       },
-      "indexes": {},
+      "indexes": {
+        "image_uploads_agent_id_idx": {
+          "name": "image_uploads_agent_id_idx",
+          "columns": [
+            {
+              "expression": "agent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
       "foreignKeys": {
         "image_uploads_agent_id_agents_id_fk": {
           "name": "image_uploads_agent_id_agents_id_fk",
@@ -6782,7 +6854,23 @@
           "default": "now()"
         }
       },
-      "indexes": {},
+      "indexes": {
+        "agent_logs_agent_id_idx": {
+          "name": "agent_logs_agent_id_idx",
+          "columns": [
+            {
+              "expression": "agent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
       "foreignKeys": {
         "agent_logs_agent_id_agents_id_fk": {
           "name": "agent_logs_agent_id_agents_id_fk",
@@ -6829,7 +6917,23 @@
           "notNull": true
         }
       },
-      "indexes": {},
+      "indexes": {
+        "agent_settings_agent_id_idx": {
+          "name": "agent_settings_agent_id_idx",
+          "columns": [
+            {
+              "expression": "agent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
       "foreignKeys": {
         "agent_settings_agent_id_agents_id_fk": {
           "name": "agent_settings_agent_id_agents_id_fk",
@@ -6983,6 +7087,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "agency_bucket_id": {
+          "name": "agency_bucket_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "is_draft": {
           "name": "is_draft",
           "type": "boolean",
@@ -7038,6 +7148,19 @@
             "id"
           ],
           "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "agents_agency_bucket_id_agency_buckets_id_fk": {
+          "name": "agents_agency_bucket_id_agency_buckets_id_fk",
+          "tableFrom": "agents",
+          "tableTo": "agency_buckets",
+          "columnsFrom": [
+            "agency_bucket_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
@@ -7097,7 +7220,23 @@
           "default": "now()"
         }
       },
-      "indexes": {},
+      "indexes": {
+        "cache_agent_id_idx": {
+          "name": "cache_agent_id_idx",
+          "columns": [
+            {
+              "expression": "agent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
       "foreignKeys": {
         "cache_agent_id_agents_id_fk": {
           "name": "cache_agent_id_agents_id_fk",
@@ -7272,6 +7411,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "agency_id": {
+          "name": "agency_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "client": {
           "name": "client",
           "type": "agent_client",
@@ -7314,6 +7459,19 @@
           "tableTo": "users",
           "columnsFrom": [
             "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "credentials_agency_id_agency_id_fk": {
+          "name": "credentials_agency_id_agency_id_fk",
+          "tableFrom": "credentials",
+          "tableTo": "agency",
+          "columnsFrom": [
+            "agency_id"
           ],
           "columnsTo": [
             "id"
@@ -7480,6 +7638,54 @@
           "columns": [
             {
               "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "memories_platform_id_idx": {
+          "name": "memories_platform_id_idx",
+          "columns": [
+            {
+              "expression": "platform_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "memories_agent_action_platform_status_idx": {
+          "name": "memories_agent_action_platform_status_idx",
+          "columns": [
+            {
+              "expression": "agent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "action",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "platform",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "status",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -9096,6 +9302,311 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.agency_buckets": {
+      "name": "agency_buckets",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "agency_id": {
+          "name": "agency_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "agency_buckets_agency_id_agency_id_fk": {
+          "name": "agency_buckets_agency_id_agency_id_fk",
+          "tableFrom": "agency_buckets",
+          "tableTo": "agency",
+          "columnsFrom": [
+            "agency_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.agency_join_requests": {
+      "name": "agency_join_requests",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "agency_id": {
+          "name": "agency_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "agency_join_requests_user_id_users_id_fk": {
+          "name": "agency_join_requests_user_id_users_id_fk",
+          "tableFrom": "agency_join_requests",
+          "tableTo": "users",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "agency_join_requests_agency_id_agency_id_fk": {
+          "name": "agency_join_requests_agency_id_agency_id_fk",
+          "tableFrom": "agency_join_requests",
+          "tableTo": "agency",
+          "columnsFrom": [
+            "agency_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.agency": {
+      "name": "agency",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "join_code": {
+          "name": "join_code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.agency_user_roles": {
+      "name": "agency_user_roles",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "agency_id": {
+          "name": "agency_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "role": {
+          "name": "role",
+          "type": "agency_user_roles_enum",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'member'"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "agency_user_roles_user_id_users_id_fk": {
+          "name": "agency_user_roles_user_id_users_id_fk",
+          "tableFrom": "agency_user_roles",
+          "tableTo": "users",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "agency_user_roles_agency_id_agency_id_fk": {
+          "name": "agency_user_roles_agency_id_agency_id_fk",
+          "tableFrom": "agency_user_roles",
+          "tableTo": "agency",
+          "columnsFrom": [
+            "agency_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.bucket_to_users": {
+      "name": "bucket_to_users",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "bucket_id": {
+          "name": "bucket_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "bucket_to_users_user_id_users_id_fk": {
+          "name": "bucket_to_users_user_id_users_id_fk",
+          "tableFrom": "bucket_to_users",
+          "tableTo": "users",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "bucket_to_users_bucket_id_agency_buckets_id_fk": {
+          "name": "bucket_to_users_bucket_id_agency_buckets_id_fk",
+          "tableFrom": "bucket_to_users",
+          "tableTo": "agency_buckets",
+          "columnsFrom": [
+            "bucket_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.referral_codes": {
       "name": "referral_codes",
       "schema": "",
@@ -9701,7 +10212,7 @@
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
+          "onDelete": "set null",
           "onUpdate": "no action"
         },
         "referrals_referral_code_referral_codes_code_fk": {
@@ -10062,7 +10573,8 @@
       "schema": "public",
       "values": [
         "engagement_only",
-        "full_access"
+        "full_access",
+        "agency"
       ]
     },
     "public.status": {
@@ -10195,6 +10707,16 @@
         "completed",
         "failed",
         "cancelled"
+      ]
+    },
+    "public.agency_user_roles_enum": {
+      "name": "agency_user_roles_enum",
+      "schema": "public",
+      "values": [
+        "owner",
+        "admin",
+        "member",
+        "viewer"
       ]
     },
     "public.referral_status": {
