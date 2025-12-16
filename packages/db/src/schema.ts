@@ -20,6 +20,8 @@ export * from "./schema/growth/follow-schema"
 
 export * from "./schema/images/images-schema"
 
+export * from "./schema/videos/videos-schema"
+
 export * from "./schema/leads/leads-relations"
 export * from "./schema/leads/leads-schema"
 

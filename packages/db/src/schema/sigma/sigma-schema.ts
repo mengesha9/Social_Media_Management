@@ -20,6 +20,7 @@ import { documentUploadsTable } from "../documents/documents-schema"
 import { imageUploadsTable } from "../images/images-schema"
 import { agentClientEnum, agentStatusEnum, agentUserLogsLevelEnum } from "../shared/enums-schema"
 import { usersTable } from "../user/user-schema"
+import { videoUploadsTable } from "../videos/videos-schema"
 import { AgentUserLog, CredentialsError } from "./sigma-types"
 
 export const agentSchema = pgSchema("agents")
@@ -373,6 +374,7 @@ export const agentRelations = relations(agentsTable, ({ many, one }) => ({
   actions: many(actionsTable),
   images: many(imageUploadsTable),
   documents: many(documentUploadsTable),
+  videos: many(videoUploadsTable),
   agencyBucket: one(agencyBucketsTable, {
     fields: [agentsTable.agencyBucketId],
     references: [agencyBucketsTable.id],

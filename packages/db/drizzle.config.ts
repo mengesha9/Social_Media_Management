@@ -35,6 +35,7 @@ const SCHEMA_ROUTES = [
   "./src/schema/dumps/tweet-dump-schema.ts",
   "./src/schema/tracking/post-feedback-schema.ts",
   "./src/schema/images/images-schema.ts",
+  "./src/schema/videos/videos-schema.ts",
   "./src/schema/leads/leads-schema.ts",
   "./src/schema/leads/leads-relations.ts",
   "./src/schema/onboarding/onboarding-schema.ts",

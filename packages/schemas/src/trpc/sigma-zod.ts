@@ -28,6 +28,7 @@ export const createPostSchema = z.object({
   agentId: z.string(),
   text: z.string(),
   imageIds: z.array(z.string()).optional(),
+  videoIds: z.array(z.string()).optional(),
   generateVariations: z.boolean().optional(),
   actionId: z.string().optional(),
   subreddit: z.string().optional(),

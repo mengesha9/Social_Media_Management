@@ -293,6 +293,7 @@ export class LinkedInClient extends PlatformClient {
     knowledgeGroundingMode: "loose" | "strict" = "loose",
     ephemeralContext?: string,
     urlContext?: string,
+    videoIds: string[] = [],
   ) {
     this.ensureAuthenticated()
     return await this.postClient.manualCreatePost(
@@ -309,6 +310,7 @@ export class LinkedInClient extends PlatformClient {
       knowledgeGroundingMode,
       ephemeralContext,
       urlContext,
+      videoIds,
     )
   }
 

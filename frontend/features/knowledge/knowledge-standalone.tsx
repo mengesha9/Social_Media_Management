@@ -98,6 +98,7 @@ export default function KnowledgeStandalone({
           withCharacter: true
           withImages: true
           withDocuments: true
+          withVideos: true // ← This was missing from the type assertion
           withBucket: true
         }>
       }

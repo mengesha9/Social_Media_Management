@@ -45,6 +45,7 @@ import {
   ImagePlusIcon,
   Info,
   Sparkles,
+  VideoIcon,
   XIcon,
 } from "lucide-react"
 import React, { useState } from "react"
@@ -147,6 +148,7 @@ export default function CreateOneOffPost() {
   >("flux-pro")
   const [useCustomPrompt, setUseCustomPrompt] = useState(false)
   const [customImagePrompt, setCustomImagePrompt] = useState("")
+  const [videos, setVideos] = useState<any[]>([])
 
   const supportsKnowledgeGrounding =
     agentData?.client === "twitter" || agentData?.client === "linkedin"
@@ -530,8 +532,12 @@ export default function CreateOneOffPost() {
     const imagesToPass = mediaUsage === "analyze" ? [] : uploadedImages
     const shouldAnalyze = mediaUsage === "analyze" || mediaUsage === "both"
 
-    // If user uploaded custom images, don't generate AI images
-    const shouldGenerateAIImages = uploadedImages.length > 0 ? false : generateAIImages
+    // Extract video IDs - videos are always attached (not analyzed)
+    const videoIds = videos.map((video) => video.id)
+
+    // If user uploaded custom images or videos, don't generate AI images
+    const shouldGenerateAIImages =
+      uploadedImages.length > 0 || videos.length > 0 ? false : generateAIImages
 
     // Prepare URL context if available
     const urlContext = parsedUrlContent
@@ -552,6 +558,7 @@ export default function CreateOneOffPost() {
       knowledgeGroundingMode,
       additionalContext.trim() || undefined, // Pass additional context as ephemeral context
       urlContext, // Pass URL context
+      videoIds, // Pass video IDs
     )
     if (createError || !createData) {
       toast({
@@ -572,6 +579,7 @@ export default function CreateOneOffPost() {
           "Your AI persona is now crafting your post. This typically takes 2-3 minutes, after which it will appear in your feed.",
       })
       form.reset()
+      setVideos([]) // Reset videos
       if (supportsKnowledgeGrounding) {
         setUseKnowledgeGrounding(manualGroundingDefaults.enabled)
         setKnowledgeGroundingMode(manualGroundingDefaults.mode)
@@ -942,9 +950,21 @@ export default function CreateOneOffPost() {
                                 // Disable AI image generation when user selects from knowledge base
                                 setGenerateAIImages(false)
                               }}
+                              addVideo={(video) => {
+                                setVideos((prev) => {
+                                  // Check if video already exists
+                                  if (prev.some((v) => v.id === video.id)) {
+                                    return prev
+                                  }
+                                  return [...prev, video]
+                                })
+                                // Disable AI image generation when user selects video
+                                setGenerateAIImages(false)
+                              }}
                             />
                           </div>
                           <div className="flex flex-col gap-2 md:contents">
+                            {/* Show images */}
                             {[0, 1].map((slotIdx) => {
                               if (field.value?.[slotIdx]) {
                                 const image = field.value?.[slotIdx]
@@ -956,7 +976,7 @@ export default function CreateOneOffPost() {
                                     : image.signedUrl!
                                 return (
                                   <FilePreview
-                                    key={`${fileName}_${slotIdx}`}
+                                    key={`image_${fileName}_${slotIdx}`}
                                     name={fileName}
                                     filePath={url}
                                     fileSize={formatFileSize(fileSize)}
@@ -977,6 +997,21 @@ export default function CreateOneOffPost() {
                                 )
                               }
                             })}
+                            {/* Show videos */}
+                            {videos.map((video, videoIdx) => {
+                              if (!video.signedUrl) return null
+                              return (
+                                <VideoPreview
+                                  key={`video_${video.id}_${videoIdx}`}
+                                  name={video.name}
+                                  filePath={video.signedUrl}
+                                  fileSize={formatFileSize(video.size)}
+                                  onRemove={async () => {
+                                    setVideos((prev) => prev.filter((_, i) => i !== videoIdx))
+                                  }}
+                                />
+                              )
+                            })}
                           </div>
                         </div>
                         <FormMessage />
@@ -985,81 +1020,84 @@ export default function CreateOneOffPost() {
                   />
                 )}
 
-                {/* Media Usage Options - Only show when images are present */}
-                {agentData?.client !== "reddit" && form.watch("images").length > 0 && (
-                  <div className="space-y-3">
-                    <div className="flex items-center gap-2">
-                      <ImagePlusIcon className="size-4" />
-                      <Label className="text-sm font-medium">How should we use your media?</Label>
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <Info className="text-muted-foreground h-4 w-4" />
-                        </TooltipTrigger>
-                        <TooltipContent>
-                          <p>
-                            Your agent can 1&#41; analyze your images and use it as context for the
-                            post generation, 2&#41; simply attach your images to the post, or 3&#41;
-                            do both
-                          </p>
-                        </TooltipContent>
-                      </Tooltip>
+                {/* Media Usage Options - Only show when images or videos are present */}
+                {agentData?.client !== "reddit" &&
+                  (form.watch("images").length > 0 || videos.length > 0) && (
+                    <div className="space-y-3">
+                      <div className="flex items-center gap-2">
+                        <ImagePlusIcon className="size-4" />
+                        <Label className="text-sm font-medium">How should we use your media?</Label>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Info className="text-muted-foreground h-4 w-4" />
+                          </TooltipTrigger>
+                          <TooltipContent>
+                            <p>
+                              Your agent can 1&#41; analyze your images and use it as context for
+                              the post generation, 2&#41; simply attach your images to the post, or
+                              3&#41; do both
+                            </p>
+                          </TooltipContent>
+                        </Tooltip>
+                      </div>
+                      <RadioGroup
+                        value={mediaUsage}
+                        onValueChange={(value) =>
+                          setMediaUsage(value as "attach" | "analyze" | "both")
+                        }
+                        className="grid grid-cols-1 gap-3 sm:grid-cols-3"
+                      >
+                        <label
+                          htmlFor="attach"
+                          className={`hover:bg-muted/50 flex min-h-10 cursor-pointer items-center space-x-3 rounded-lg border p-4 transition-colors ${
+                            mediaUsage === "attach" ? "border-primary bg-primary/5" : ""
+                          }`}
+                        >
+                          <RadioGroupItem
+                            value="attach"
+                            id="attach"
+                            checked={mediaUsage === "attach"}
+                          />
+                          <div className="flex-1">
+                            <div className="text-sm font-medium">Attach to post</div>
+                            <p className="text-muted-foreground mt-0.5 text-xs">
+                              Include with post
+                            </p>
+                          </div>
+                        </label>
+
+                        <label
+                          htmlFor="analyze"
+                          className={`hover:bg-muted/50 flex min-h-10 cursor-pointer items-center space-x-3 rounded-lg border p-4 transition-colors ${
+                            mediaUsage === "analyze" ? "border-primary bg-primary/5" : ""
+                          }`}
+                        >
+                          <RadioGroupItem
+                            value="analyze"
+                            id="analyze"
+                            checked={mediaUsage === "analyze"}
+                          />
+                          <div className="flex-1">
+                            <div className="text-sm font-medium">Analyze for context</div>
+                            <p className="text-muted-foreground mt-0.5 text-xs">Use as context</p>
+                          </div>
+                        </label>
+
+                        <label
+                          htmlFor="both"
+                          className={`hover:bg-muted/50 flex min-h-10 cursor-pointer items-center space-x-3 rounded-lg border p-4 transition-colors ${
+                            mediaUsage === "both" ? "border-primary bg-primary/5" : ""
+                          }`}
+                        >
+                          <RadioGroupItem value="both" id="both" checked={mediaUsage === "both"} />
+                          <div className="flex-1">
+                            <div className="text-sm font-medium">Both</div>
+                            <p className="text-muted-foreground mt-0.5 text-xs">Analyze & attach</p>
+                          </div>
+                        </label>
+                      </RadioGroup>
                     </div>
-                    <RadioGroup
-                      value={mediaUsage}
-                      onValueChange={(value) =>
-                        setMediaUsage(value as "attach" | "analyze" | "both")
-                      }
-                      className="grid grid-cols-1 gap-3 sm:grid-cols-3"
-                    >
-                      <label
-                        htmlFor="attach"
-                        className={`hover:bg-muted/50 flex min-h-10 cursor-pointer items-center space-x-3 rounded-lg border p-4 transition-colors ${
-                          mediaUsage === "attach" ? "border-primary bg-primary/5" : ""
-                        }`}
-                      >
-                        <RadioGroupItem
-                          value="attach"
-                          id="attach"
-                          checked={mediaUsage === "attach"}
-                        />
-                        <div className="flex-1">
-                          <div className="text-sm font-medium">Attach to post</div>
-                          <p className="text-muted-foreground mt-0.5 text-xs">Include with post</p>
-                        </div>
-                      </label>
-
-                      <label
-                        htmlFor="analyze"
-                        className={`hover:bg-muted/50 flex min-h-10 cursor-pointer items-center space-x-3 rounded-lg border p-4 transition-colors ${
-                          mediaUsage === "analyze" ? "border-primary bg-primary/5" : ""
-                        }`}
-                      >
-                        <RadioGroupItem
-                          value="analyze"
-                          id="analyze"
-                          checked={mediaUsage === "analyze"}
-                        />
-                        <div className="flex-1">
-                          <div className="text-sm font-medium">Analyze for context</div>
-                          <p className="text-muted-foreground mt-0.5 text-xs">Use as context</p>
-                        </div>
-                      </label>
-
-                      <label
-                        htmlFor="both"
-                        className={`hover:bg-muted/50 flex min-h-10 cursor-pointer items-center space-x-3 rounded-lg border p-4 transition-colors ${
-                          mediaUsage === "both" ? "border-primary bg-primary/5" : ""
-                        }`}
-                      >
-                        <RadioGroupItem value="both" id="both" checked={mediaUsage === "both"} />
-                        <div className="flex-1">
-                          <div className="text-sm font-medium">Both</div>
-                          <p className="text-muted-foreground mt-0.5 text-xs">Analyze & attach</p>
-                        </div>
-                      </label>
-                    </RadioGroup>
-                  </div>
-                )}
+                  )}
 
                 {agentData?.client !== "reddit" && form.watch("images").length === 0 && (
                   <div className="space-y-3">
@@ -1265,6 +1303,7 @@ export default function CreateOneOffPost() {
                     type="button"
                     onClick={() => {
                       form.reset()
+                      setVideos([]) // Reset videos
                       if (supportsKnowledgeGrounding) {
                         setUseKnowledgeGrounding(manualGroundingDefaults.enabled)
                         setKnowledgeGroundingMode(manualGroundingDefaults.mode)
@@ -1343,6 +1382,45 @@ const FilePreview = ({ name, filePath, fileSize, onRemove }: FilePreviewProps) =
         >
           <ExternalLinkIcon className="text-foreground size-4" />
         </a>
+      </div>
+
+      <div className="flex w-full items-center justify-between text-xs">
+        <div className="flex grow flex-col">
+          <p className="text-foreground line-clamp-1 font-medium">{fileName}</p>
+          <span className="flex items-center gap-2">
+            <p className="text-muted-foreground">{fileSize}</p>
+            <p className="text-muted-foreground">.{fileExtension.toUpperCase()}</p>
+          </span>
+        </div>
+        <Button variant="ghost" size="icon" className="shrink-0" onClick={onRemove}>
+          <XIcon className="text-muted-foreground hover:text-destructive size-4" />
+        </Button>
+      </div>
+    </div>
+  )
+}
+
+const VideoPreview = ({ name, filePath, fileSize, onRemove }: FilePreviewProps) => {
+  const [fileName, fileExtension] = formatFileName(name, 25)
+  return (
+    <div className="flex flex-col items-center justify-center gap-2 rounded-lg border p-1">
+      <div className="group relative cursor-pointer overflow-hidden rounded-md">
+        <video
+          src={filePath}
+          className="aspect-video w-full rounded-md object-cover object-center"
+          preload="metadata"
+          muted
+        />
+        <a
+          target="_blank"
+          href={filePath}
+          className="bg-background/75 absolute inset-0 flex items-center justify-center opacity-0 transition-opacity duration-150 group-hover:opacity-100"
+        >
+          <ExternalLinkIcon className="text-foreground size-4" />
+        </a>
+        <div className="absolute right-1 bottom-1 rounded bg-black/70 px-1.5 py-0.5">
+          <VideoIcon className="h-3 w-3 text-white" />
+        </div>
       </div>
 
       <div className="flex w-full items-center justify-between text-xs">

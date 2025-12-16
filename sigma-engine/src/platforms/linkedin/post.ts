@@ -23,6 +23,7 @@ import {
   LinkedInPostContent,
   LinkedInPostData,
   sql,
+  videoUploadsTable,
 } from "@squib/db"
 import { decryptToken } from "@squib/encryption"
 import callLLM from "@squib/llm"
@@ -41,7 +42,12 @@ import { getActiveDailyTopics } from "../../utils/dailyTopics"
 import { getSupabase } from "../../utils/getSupabase"
 import { PlatformPost } from "../PlatformClient"
 import { buildEnhancedPostGenerationPromptV3 } from "./postGenerationPromptV3"
-import { draftLinkedInPost, sendLinkedInPostWithImages, sendLinkedInTextPost } from "./utils"
+import {
+  draftLinkedInPost,
+  sendLinkedInPostWithImages,
+  sendLinkedInPostWithVideos,
+  sendLinkedInTextPost,
+} from "./utils"
 
 type UserContentInput = {
   type: "string" | "image" | "url" | "document"
@@ -708,6 +714,7 @@ export class LinkedInPostClient {
     knowledgeGroundingMode: "loose" | "strict" = "loose",
     ephemeralContext?: string,
     urlContext?: string,
+    videoIds: string[] = [],
   ): Promise<any> {
     this.ensureAuthenticated()
 
@@ -1013,20 +1020,73 @@ export class LinkedInPostClient {
           combinedContext || undefined,
         )
 
-      // Create the appropriate content type
-      const postContent: LinkedInPostContent =
-        imageData && imageData.length > 0
-          ? {
-              type: "image",
-              url: imageData.map((img) => img.url),
-              text: post,
-              knowledgeCitations: knowledgeCitations.length > 0 ? knowledgeCitations : undefined,
+      // Fetch videos and get signed URLs
+      const videoUrls: string[] = []
+      const videoData: Array<{ id: string; url: string; path?: string; mimeType?: string }> = []
+      if (videoIds && videoIds.length > 0) {
+        for (const videoId of videoIds) {
+          try {
+            const video = await db.query.videoUploadsTable.findFirst({
+              where: eq(videoUploadsTable.id, videoId),
+            })
+
+            if (!video) {
+              logger.warn(`Video ${videoId} not found`)
+              continue
             }
-          : {
+
+            // Create a fresh signed URL for the video
+            let videoUrl = video.path
+            try {
+              const supabase = getSupabase()
+              const { data: signedUrl } = await supabase.storage
+                .from("agent-create-files")
+                .createSignedUrl(video.path, 3600) // 1 hour expiry
+
+              if (signedUrl?.signedUrl) {
+                videoUrl = signedUrl.signedUrl
+              }
+            } catch (error) {
+              logger.warn(`Failed to create signed URL for video ${video.path}, using path:`, error)
+              // Fall back to the path if signed URL creation fails
+            }
+
+            videoUrls.push(videoUrl)
+            videoData.push({
+              id: video.id,
+              url: videoUrl,
+              path: video.path,
+              mimeType: video.mime_type || undefined,
+            })
+          } catch (error) {
+            logger.error(`Failed to fetch video ${videoId}:`, error)
+          }
+        }
+      }
+
+      // Create the appropriate content type
+      // Videos take priority over images for LinkedIn posts
+      // Note: LinkedInPostContent doesn't have a "video" type, so we use "text" with videoData
+      const postContent: LinkedInPostContent =
+        videoUrls.length > 0
+          ? {
               type: "text",
               text: post,
+              videoData: videoData,
               knowledgeCitations: knowledgeCitations.length > 0 ? knowledgeCitations : undefined,
             }
+          : imageData && imageData.length > 0
+            ? {
+                type: "image",
+                url: imageData.map((img) => img.url),
+                text: post,
+                knowledgeCitations: knowledgeCitations.length > 0 ? knowledgeCitations : undefined,
+              }
+            : {
+                type: "text",
+                text: post,
+                knowledgeCitations: knowledgeCitations.length > 0 ? knowledgeCitations : undefined,
+              }
 
       // Check behavior setting
       if (this.agentSettings.postBehavior === "auto") {
@@ -1040,18 +1100,34 @@ export class LinkedInPostClient {
           throw new Error("Failed to decrypt LinkedIn access token or token is empty")
         }
 
-        // Use the new LinkedIn posting function for images or text
+        // Use the appropriate LinkedIn posting function based on media type
         let posted: PlatformPost
         try {
-          posted =
-            postContent.type === "image"
-              ? await sendLinkedInPostWithImages(
-                  postContent.text,
-                  this.personSub,
-                  decryptedToken,
-                  postContent.url as string[],
-                )
-              : await sendLinkedInTextPost(postContent.text, this.personSub, decryptedToken)
+          if (videoUrls.length > 0) {
+            // If we have videos, use video posting function
+            // LinkedIn only supports one video per post, so use the first one
+            logger.info(`Creating LinkedIn post with ${videoUrls.length} video(s)`, {
+              agentId: this.agentData.id,
+              videoCount: videoUrls.length,
+              videoIds: videoIds,
+            })
+            posted = await sendLinkedInPostWithVideos(
+              postContent.text,
+              this.personSub,
+              decryptedToken,
+              videoUrls,
+            )
+            logger.info(`Successfully created LinkedIn post with video: ${posted.id}`)
+          } else if (postContent.type === "image") {
+            posted = await sendLinkedInPostWithImages(
+              postContent.text,
+              this.personSub,
+              decryptedToken,
+              postContent.url as string[],
+            )
+          } else {
+            posted = await sendLinkedInTextPost(postContent.text, this.personSub, decryptedToken)
+          }
         } catch (error: any) {
           if (error?.message?.includes("Failed to upload media to LinkedIn")) {
             logger.error("Media upload failed, not posting to LinkedIn", error)
@@ -1101,7 +1177,34 @@ export class LinkedInPostClient {
             client: "linkedin",
             type: "post",
             status: "approved",
-            data: manualActionData as Action,
+            data: {
+              client: "linkedin",
+              type: "post",
+              memoryId,
+              content: postContent,
+              variations: [
+                {
+                  content: post,
+                  thought: thought,
+                  style: "original",
+                  objectives: ["Manual post created by user"],
+                  isOriginal: true,
+                  knowledgeCitations:
+                    knowledgeCitations.length > 0 ? knowledgeCitations : undefined,
+                },
+                ...(variations || []).map((v: any) => ({
+                  content: v.post || v.content,
+                  thought: v.thought || "",
+                  style: v.style,
+                  objectives: v.objectives,
+                  lengthType: v.lengthType,
+                  knowledgeCitations: LinkedInPostClient.normalizeCitations(v.knowledgeCitations),
+                })),
+              ],
+              selectedIndex: 0,
+              imageData: imageData && imageData.length > 0 ? imageData : [],
+              videoData: videoData && videoData.length > 0 ? videoData : [],
+            },
           })
           .returning({ id: actionsTable.id })
 
@@ -1146,7 +1249,31 @@ export class LinkedInPostClient {
             client: "linkedin",
             type: "post",
             status: "pending",
-            data: manualPendingActionData as Action,
+            data: {
+              client: "linkedin",
+              type: "post",
+              memoryId,
+              content: postContent,
+              variations: [
+                {
+                  content: post,
+                  thought: thought,
+                  style: "original",
+                  objectives: ["Manual post created by user"],
+                  isOriginal: true,
+                },
+                ...(variations || []).map((v: any) => ({
+                  content: v.post || v.content,
+                  thought: v.thought || "",
+                  style: v.style,
+                  objectives: v.objectives,
+                  lengthType: v.lengthType,
+                })),
+              ],
+              selectedIndex: 0,
+              imageData: imageData && imageData.length > 0 ? imageData : [],
+              videoData: videoData && videoData.length > 0 ? videoData : [],
+            },
           })
           .returning({ id: actionsTable.id })
 

@@ -196,6 +196,7 @@ app.post("/create-post", async (req, res) => {
       context,
       text,
       imageIds,
+      videoIds = [],
       generateVariations = false,
       analyzeImages = false,
       actionId,
@@ -214,6 +215,7 @@ app.post("/create-post", async (req, res) => {
       agentId,
       hasContext: !!(context ?? text),
       imageCount: Array.isArray(imageIds) ? imageIds.length : 0,
+      videoCount: Array.isArray(videoIds) ? videoIds.length : 0,
       generateVariations,
       analyzeImages,
       generateAIImages,
@@ -233,8 +235,10 @@ app.post("/create-post", async (req, res) => {
       return res.status(400).json({ error: "Missing required fields" })
     }
     const effectiveContext = context ?? text
-    if (!effectiveContext && !imageIds) {
-      return res.status(400).json({ error: "At least one of context or imageIds is required" })
+    if (!effectiveContext && !imageIds && (!videoIds || videoIds.length === 0)) {
+      return res
+        .status(400)
+        .json({ error: "At least one of context, imageIds, or videoIds is required" })
     }
 
     const agent = agentManager.getAgent(agentId)
@@ -268,6 +272,7 @@ app.post("/create-post", async (req, res) => {
       knowledgeGroundingMode,
       ephemeralContext,
       urlContext,
+      videoIds, // Pass video IDs
     )
 
     // If variations were requested and generated, include them in the response

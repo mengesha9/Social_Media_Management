@@ -98,6 +98,7 @@ export default function LeadsStandalone({
           withCharacter: true
           withImages: true
           withDocuments: true
+          withVideos: true // ← Add this
           withBucket: true
         }>
       }

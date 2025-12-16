@@ -148,6 +148,7 @@ export const {
   webhookEventsTable,
   imageUploadsTable,
   documentUploadsTable,
+  videoUploadsTable,
 
   // Linkedin Dumps
   linkedinPostDumpTable,
@@ -297,6 +298,7 @@ export type * from "./schema/tracking/slack-invitation-schema"
 
 export type { DocumentSummary } from "./schema/documents/documents-schema"
 export type { ImageSummary } from "./schema/images/images-schema"
+export type { VideoSummary } from "./schema/videos/videos-schema"
 
 export type { AnalyticsCardViewOptions } from "./schema/user/user-schema"
 

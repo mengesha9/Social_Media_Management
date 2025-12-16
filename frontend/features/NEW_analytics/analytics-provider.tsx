@@ -12,6 +12,7 @@ import {
   documentUploadsTable,
   imageUploadsTable,
   InferSelectModel,
+  videoUploadsTable,
 } from "@squib/db"
 import { useSearchParams } from "next/navigation"
 import {
@@ -36,6 +37,10 @@ export type ImageUpload = InferSelectModel<typeof imageUploadsTable> & {
 }
 
 export type DocumentUpload = InferSelectModel<typeof documentUploadsTable>
+
+export type VideoUpload = InferSelectModel<typeof videoUploadsTable> & {
+  signedUrl?: string
+}
 
 export type Character = InferSelectModel<typeof charactersTable>
 
@@ -85,10 +90,12 @@ type AnalyticsAgentInfo = AgentInfo<{
   withCharacter: true
   withImages: true
   withDocuments: true
+  withVideos: true
   withBucket: true
 }> & {
   images: ImageUpload[]
   documents: DocumentUpload[]
+  videos: VideoUpload[]
 }
 
 type AnalyticsUserInfo = UserInfo<{

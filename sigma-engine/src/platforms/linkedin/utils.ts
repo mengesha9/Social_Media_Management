@@ -672,7 +672,7 @@ async function uploadImageToLinkedIn(
  * @param videoUrls - Array of video URLs to upload and attach
  * @returns Platform post data
  */
-async function sendLinkedInPostWithVideos(
+export async function sendLinkedInPostWithVideos(
   content: string,
   personSub: string,
   token: string,

@@ -15,6 +15,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { trackKnowledgeBaseUsage } from "@/lib/posthog-product-events"
 import { deleteDocumentWithStorage } from "@/mutations/agent/create/deleteDocumentWithStorage"
 import { deleteImageWithStorage } from "@/mutations/agent/create/deleteImageWithStorage"
+import { deleteVideoWithStorage } from "@/mutations/agent/create/deleteVideoWithStorage"
 import { triggerDocumentSummary } from "@/mutations/agent/create/triggerDocumentParsing"
 import { triggerImageDescription } from "@/mutations/agent/create/triggerImageDescription"
 import { toast } from "@/utils/toast"
@@ -28,6 +29,7 @@ import {
   InfoIcon,
   Loader2Icon,
   UploadIcon,
+  VideoIcon,
   XIcon,
 } from "lucide-react"
 import Link from "next/link"
@@ -35,6 +37,7 @@ import { useMemo, useState } from "react"
 import { FileRejection, useDropzone } from "react-dropzone"
 import { uploadImagesToSupabase } from "../NEW_analytics/body/create/create-one-off-utils"
 import { uploadDocumentsToSupabase } from "../NEW_analytics/body/create/document-upload-utils"
+import { uploadVideosToSupabase } from "../NEW_analytics/body/create/video-upload-utils"
 
 // File type configurations - base configuration
 const BASE_FILE_CONFIGS = {
@@ -61,6 +64,22 @@ const BASE_FILE_CONFIGS = {
     label: "Documents",
     description: "PDF, TXT, DOCX (max 250MB)",
   },
+  videos: {
+    maxSize: 5 * 1024 * 1024 * 1024, // 5GB
+    acceptedTypes: {
+      "video/mp4": [".mp4"],
+      "video/quicktime": [".mov"],
+      "video/x-quicktime": [".mov"],
+      "video/webm": [".webm"],
+      "video/x-msvideo": [".avi"],
+      "video/avi": [".avi"],
+      "video/mpeg": [".mpeg", ".mpg"],
+      "video/3gpp": [".3gp"],
+    },
+    icon: VideoIcon,
+    label: "Videos",
+    description: "MP4, MOV, WEBM, AVI (max 5GB)",
+  },
 }
 
 // Get plan-based upload limits
@@ -78,6 +97,10 @@ const getFileConfigs = (userPlan: "free" | "trial" | "standard" | "pro" = "free"
       ...BASE_FILE_CONFIGS.documents,
       maxCount: isPro ? 999 : isStandard ? 10 : 2, // Pro/Trial: unlimited (999), Standard: 10, Free: 2
     },
+    videos: {
+      ...BASE_FILE_CONFIGS.videos,
+      maxCount: isPro ? 999 : isStandard ? 5 : 2, // Pro/Trial: unlimited (999), Standard: 5, Free: 2
+    },
   }
 }
 
@@ -85,16 +108,18 @@ const getFileConfigs = (userPlan: "free" | "trial" | "standard" | "pro" = "free"
 const ALL_ACCEPTED_TYPES = {
   ...BASE_FILE_CONFIGS.images.acceptedTypes,
   ...BASE_FILE_CONFIGS.documents.acceptedTypes,
+  ...BASE_FILE_CONFIGS.videos.acceptedTypes,
 }
 
 const MAX_FILE_SIZE = Math.max(
   BASE_FILE_CONFIGS.images.maxSize,
   BASE_FILE_CONFIGS.documents.maxSize,
+  BASE_FILE_CONFIGS.videos.maxSize,
 )
 
 interface FileWithStatus {
   file: File
-  type: "image" | "document"
+  type: "image" | "document" | "video"
   status: "pending" | "uploading" | "success" | "error"
   error?: string
   uploadedData?: any
@@ -104,9 +129,11 @@ interface UnifiedFileUploadProps {
   agentId: string
   images: any[]
   documents: any[]
+  videos?: any[]
   userPlan?: "free" | "trial" | "standard" | "pro"
   onImagesUpdate: (images: any[]) => void
   onDocumentsUpdate: (documents: any[]) => void
+  onVideosUpdate?: (videos: any[]) => void
 }
 
 const formatFileSize = (size: number) => {
@@ -129,12 +156,14 @@ const formatFileName = (name: string, cutoff: number = 25) => {
   return [baseName, extension]
 }
 
-const getFileType = (file: File): "image" | "document" | null => {
+const getFileType = (file: File): "image" | "document" | "video" | null => {
   const imageTypes = Object.keys(BASE_FILE_CONFIGS.images.acceptedTypes)
   const documentTypes = Object.keys(BASE_FILE_CONFIGS.documents.acceptedTypes)
+  const videoTypes = Object.keys(BASE_FILE_CONFIGS.videos.acceptedTypes)
 
   if (imageTypes.includes(file.type)) return "image"
   if (documentTypes.includes(file.type)) return "document"
+  if (videoTypes.includes(file.type)) return "video"
   return null
 }
 
@@ -142,15 +171,17 @@ export default function UnifiedFileUpload({
   agentId,
   images,
   documents,
+  videos = [],
   userPlan = "free",
   onImagesUpdate,
   onDocumentsUpdate,
+  onVideosUpdate,
 }: UnifiedFileUploadProps) {
   const [filesQueue, setFilesQueue] = useState<FileWithStatus[]>([])
   const [isUploading, setIsUploading] = useState(false)
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
   const [itemToDelete, setItemToDelete] = useState<{
-    type: "image" | "document"
+    type: "image" | "document" | "video"
     item: any
   } | null>(null)
   const [isDeleting, setIsDeleting] = useState(false)
@@ -162,6 +193,7 @@ export default function UnifiedFileUpload({
   // Calculate current counts
   const currentImageCount = images.length
   const currentDocumentCount = documents.length
+  const currentVideoCount = videos.length
 
   // Handle file drop
   const onDrop = async (acceptedFiles: File[], rejectedFiles: FileRejection[]) => {
@@ -189,6 +221,7 @@ export default function UnifiedFileUpload({
     const newFiles: FileWithStatus[] = []
     const imageFiles: File[] = []
     const documentFiles: File[] = []
+    const videoFiles: File[] = []
 
     acceptedFiles.forEach((file) => {
       const fileType = getFileType(file)
@@ -247,6 +280,32 @@ export default function UnifiedFileUpload({
           return
         }
         documentFiles.push(file)
+      } else if (fileType === "video") {
+        if (file.size > FILE_CONFIGS.videos.maxSize) {
+          errorMessages.push(`${file.name}: Video too large (max 5GB)`)
+          return
+        }
+        if (currentVideoCount + videoFiles.length >= FILE_CONFIGS.videos.maxCount) {
+          if (FILE_CONFIGS.videos.maxCount === 999) {
+            // Pro/Trial users hit technical limit
+            errorMessages.push(`Cannot add more than 999 videos`)
+          } else {
+            const limitText =
+              userPlan === "standard"
+                ? `Standard plan limit: ${FILE_CONFIGS.videos.maxCount} videos`
+                : `Free plan limit: ${FILE_CONFIGS.videos.maxCount} videos`
+            errorMessages.push(
+              `Cannot add more videos. ${limitText}. Upgrade to Pro for unlimited.`,
+            )
+          }
+          return
+        }
+        // Check for duplicates
+        if (videos.some((vid) => vid.name === file.name && vid.size === file.size)) {
+          errorMessages.push(`${file.name}: Already uploaded`)
+          return
+        }
+        videoFiles.push(file)
       }
 
       newFiles.push({
@@ -270,10 +329,10 @@ export default function UnifiedFileUpload({
     setFilesQueue((prev) => [...prev, ...newFiles])
 
     // Start upload process
-    await uploadFiles(imageFiles, documentFiles)
+    await uploadFiles(imageFiles, documentFiles, videoFiles)
   }
 
-  const uploadFiles = async (imageFiles: File[], documentFiles: File[]) => {
+  const uploadFiles = async (imageFiles: File[], documentFiles: File[], videoFiles: File[]) => {
     setIsUploading(true)
 
     try {
@@ -371,6 +430,48 @@ export default function UnifiedFileUpload({
           )
         }
       }
+
+      // Upload videos if any
+      if (videoFiles.length > 0 && onVideosUpdate) {
+        const { data, error } = await uploadVideosToSupabase(videoFiles, agentId)
+
+        if (data && !error) {
+          // Track usage
+          data.forEach((vid) => {
+            trackKnowledgeBaseUsage("file_uploaded", "video", vid.size || 0, agentId)
+          })
+
+          // Update parent component
+          onVideosUpdate([...videos, ...data])
+
+          // Update queue status
+          setFilesQueue((prev) =>
+            prev.map((f) =>
+              videoFiles.includes(f.file)
+                ? {
+                    ...f,
+                    status: "success" as const,
+                    uploadedData: data.find((d) => d.name === f.file.name),
+                  }
+                : f,
+            ),
+          )
+
+          toast({
+            title: "Videos uploaded",
+            description: `${data.length} video${data.length > 1 ? "s" : ""} uploaded successfully`,
+          })
+        } else {
+          // Mark video files as failed
+          setFilesQueue((prev) =>
+            prev.map((f) =>
+              videoFiles.includes(f.file)
+                ? { ...f, status: "error" as const, error: "Upload failed" }
+                : f,
+            ),
+          )
+        }
+      }
     } catch (error) {
       console.error("Upload error:", error)
       toast({
@@ -403,7 +504,7 @@ export default function UnifiedFileUpload({
             description: "The image has been removed",
           })
         }
-      } else {
+      } else if (itemToDelete.type === "document") {
         const { error } = await deleteDocumentWithStorage(itemToDelete.item.id)
         if (!error) {
           trackKnowledgeBaseUsage("file_deleted", "document", itemToDelete.item.size || 0, agentId)
@@ -411,6 +512,16 @@ export default function UnifiedFileUpload({
           toast({
             title: "Document deleted",
             description: "The document has been removed",
+          })
+        }
+      } else if (itemToDelete.type === "video" && onVideosUpdate) {
+        const { error } = await deleteVideoWithStorage(itemToDelete.item.id)
+        if (!error) {
+          trackKnowledgeBaseUsage("file_deleted", "video", itemToDelete.item.size || 0, agentId)
+          onVideosUpdate(videos.filter((vid) => vid.id !== itemToDelete.item.id))
+          toast({
+            title: "Video deleted",
+            description: "The video has been removed",
           })
         }
       }
@@ -513,7 +624,7 @@ export default function UnifiedFileUpload({
             Knowledge Base Upload
           </CardTitle>
           <CardDescription>
-            Upload images and documents for your agent to use and reference
+            Upload images, documents, and videos for your agent to use and reference
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -537,6 +648,18 @@ export default function UnifiedFileUpload({
                 documents
               </span>
             </div>
+            {onVideosUpdate && (
+              <div className="flex items-center gap-2">
+                <VideoIcon className="text-muted-foreground h-4 w-4" />
+                <span className="text-sm">
+                  <span className="font-medium">{currentVideoCount}</span> /{" "}
+                  {FILE_CONFIGS.videos.maxCount === 999
+                    ? "Unlimited"
+                    : FILE_CONFIGS.videos.maxCount}{" "}
+                  videos
+                </span>
+              </div>
+            )}
             {userPlan !== "pro" && userPlan !== "trial" && (
               <Badge variant="outline" className="ml-auto">
                 <CrownIcon className="mr-1 h-3 w-3" />
@@ -608,6 +731,11 @@ export default function UnifiedFileUpload({
                     <Badge variant="secondary" className="text-xs">
                       Docs: PDF, TXT, DOCX (max 250MB)
                     </Badge>
+                    {onVideosUpdate && (
+                      <Badge variant="secondary" className="text-xs">
+                        Videos: MP4, MOV, WEBM, AVI (max 5GB)
+                      </Badge>
+                    )}
                   </div>
                 </>
               )}
@@ -623,7 +751,12 @@ export default function UnifiedFileUpload({
                 <div className="max-h-[150px] space-y-2 overflow-y-auto">
                   {filesQueue.map((item, index) => {
                     const [fileName, fileExt] = formatFileName(item.file.name)
-                    const Icon = item.type === "image" ? ImageIcon : FileTextIcon
+                    const Icon =
+                      item.type === "image"
+                        ? ImageIcon
+                        : item.type === "video"
+                          ? VideoIcon
+                          : FileTextIcon
 
                     return (
                       <div
@@ -683,7 +816,9 @@ export default function UnifiedFileUpload({
       </Card>
 
       {/* Existing Files Display - Now fills remaining height */}
-      <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 overflow-hidden lg:grid-cols-2">
+      <div
+        className={`grid min-h-0 flex-1 grid-cols-1 gap-4 overflow-hidden ${onVideosUpdate ? "lg:grid-cols-3" : "lg:grid-cols-2"}`}
+      >
         {/* Images Section */}
         <Card className="flex min-h-0 flex-col overflow-hidden">
           <CardHeader className="flex-shrink-0">
@@ -795,6 +930,53 @@ export default function UnifiedFileUpload({
             )}
           </CardContent>
         </Card>
+
+        {/* Videos Section */}
+        {onVideosUpdate && (
+          <Card className="flex min-h-0 flex-col overflow-hidden">
+            <CardHeader className="flex-shrink-0">
+              <div className="flex items-center justify-between">
+                <CardTitle className="flex items-center gap-2 text-lg">
+                  <VideoIcon className="h-4 w-4" />
+                  Videos
+                </CardTitle>
+                <TooltipProvider>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <button className="text-muted-foreground hover:text-foreground transition-colors">
+                        <InfoIcon className="h-4 w-4" />
+                      </button>
+                    </TooltipTrigger>
+                    <TooltipContent variant="outline" side="bottom" sideOffset={8}>
+                      Videos your agent can use when creating posts
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
+              </div>
+            </CardHeader>
+            <CardContent className="min-h-0 flex-1 overflow-y-auto">
+              {videos.length === 0 ? (
+                <div className="flex h-full min-h-[200px] flex-col items-center justify-center text-center">
+                  <VideoIcon className="text-muted-foreground mb-3 h-10 w-10" />
+                  <p className="text-muted-foreground text-sm">No videos uploaded yet</p>
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                  {videos.map((video) => (
+                    <VideoCard
+                      key={video.id}
+                      video={video}
+                      onDelete={() => {
+                        setItemToDelete({ type: "video", item: video })
+                        setDeleteDialogOpen(true)
+                      }}
+                    />
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        )}
       </div>
 
       {/* Delete Dialog */}
@@ -802,7 +984,12 @@ export default function UnifiedFileUpload({
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
-              Delete {itemToDelete?.type === "image" ? "Image" : "Document"}
+              Delete{" "}
+              {itemToDelete?.type === "image"
+                ? "Image"
+                : itemToDelete?.type === "video"
+                  ? "Video"
+                  : "Document"}
             </DialogTitle>
             <DialogDescription>
               Are you sure you want to delete "{itemToDelete?.item?.name}"? This action cannot be
@@ -860,6 +1047,47 @@ function ImageCard({ image, onDelete }: { image: any; onDelete: () => void }) {
               AI
             </Badge>
           )}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+// Video Card Component
+function VideoCard({ video, onDelete }: { video: any; onDelete: () => void }) {
+  const [fileName, fileExt] = formatFileName(video.name, 12)
+
+  if (!video.signedUrl) {
+    return <div className="bg-muted aspect-square animate-pulse rounded-lg border" />
+  }
+
+  return (
+    <div className="group relative overflow-hidden rounded-lg border">
+      <div className="relative aspect-square">
+        <video
+          src={video.signedUrl}
+          className="h-full w-full object-cover"
+          preload="metadata"
+          muted
+        />
+        <div className="absolute inset-0 flex items-center justify-center bg-black/60 opacity-0 transition-opacity group-hover:opacity-100">
+          <Button variant="destructive" size="sm" onClick={onDelete} className="text-xs">
+            <XIcon className="mr-1 h-3 w-3" />
+            Delete
+          </Button>
+        </div>
+        <div className="absolute right-1 bottom-1 rounded bg-black/70 px-1.5 py-0.5">
+          <VideoIcon className="h-3 w-3 text-white" />
+        </div>
+      </div>
+      <div className="p-1.5 sm:p-2">
+        <p className="truncate text-[10px] sm:text-xs" title={video.name}>
+          {fileName}.{fileExt}
+        </p>
+        <div className="mt-0.5 flex items-center justify-between">
+          <span className="text-muted-foreground text-[10px] sm:text-xs">
+            {formatFileSize(video.size)}
+          </span>
         </div>
       </div>
     </div>

@@ -434,21 +434,18 @@ export default function MediaLibraryPopover({
                 {uploadFiles.map((file: File, index: number) => (
                   <div
                     key={`${file.name}_${index}`}
-                    className="group border-border hover:border-border-hover bg-muted/20 relative overflow-hidden rounded-lg border transition-all"
+                    className="group border-border hover:border-border-hover bg-muted/20 relative aspect-video overflow-hidden rounded-lg border transition-all"
                   >
                     {file.type.startsWith("image/") ? (
                       <img
                         src={URL.createObjectURL(file)}
                         alt={file.name}
-                        className="aspect-video w-full object-contain"
+                        className="h-full w-full object-contain"
                       />
                     ) : (
-                      <video
+                      <VideoPlayer
                         src={URL.createObjectURL(file)}
-                        className="aspect-video w-full object-contain"
-                        controls
-                        playsInline
-                        preload="metadata"
+                        className="h-full w-full object-contain"
                       />
                     )}
                     <div className="absolute inset-0 bg-black/50 opacity-0 transition-opacity group-hover:opacity-100">

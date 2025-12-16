@@ -487,11 +487,13 @@ export default function AgentTraining() {
       <div className="flex min-h-0 flex-1 flex-col lg:max-w-[50%]">
         <UnifiedFileUpload
           agentId={agentData.id}
-          images={agentData.images}
-          documents={agentData.documents}
+          images={agentData.images || []}
+          documents={agentData.documents || []}
+          videos={agentData.videos || []}
           userPlan={user.plan}
           onImagesUpdate={(images) => setAgentData((prev) => ({ ...prev, images }))}
           onDocumentsUpdate={(documents) => setAgentData((prev) => ({ ...prev, documents }))}
+          onVideosUpdate={(videos) => setAgentData((prev) => ({ ...prev, videos }))}
         />
       </div>
 

@@ -19,6 +19,7 @@ export async function createPost(
   knowledgeGroundingMode: "loose" | "strict" = "loose",
   ephemeralContext?: string,
   urlContext?: string,
+  videoIds: string[] = [],
 ) {
   const validatedData = await createOneOffPostSchema.safeParseAsync(data)
   if (!validatedData.success) {
@@ -125,6 +126,7 @@ export async function createPost(
     knowledgeGroundingMode,
     ephemeralContext,
     urlContext,
+    videoIds, // Pass video IDs
   )
 
   if (!jobResult.success) {
@@ -162,6 +164,7 @@ const startPostCreationJob = async (
   knowledgeGroundingMode: "loose" | "strict" = "loose",
   ephemeralContext?: string,
   urlContext?: string,
+  videoIds: string[] = [],
 ): Promise<{ success: true } | { success: false; error?: string }> => {
   if (process.env.NODE_ENV === "development") {
     // eslint-disable-next-line no-console
@@ -194,6 +197,7 @@ const startPostCreationJob = async (
       agentId: agentId,
       text: text,
       imageIds: uploadedImageIds,
+      videoIds: videoIds, // Pass video IDs
       generateVariations: generateVariations,
       subreddit: subreddit,
       generateAIImages: generateAIImages,

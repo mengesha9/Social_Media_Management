@@ -27,6 +27,7 @@ export default async function page({ params }: { params: Promise<{ agent_id: str
       withCharacter: true,
       withImages: true,
       withDocuments: true,
+      withVideos: true,
       withBucket: true,
     }),
     getAnalyticsChartData(agentId),
@@ -61,6 +62,7 @@ export default async function page({ params }: { params: Promise<{ agent_id: str
             withCharacter: true
             withImages: true
             withDocuments: true
+            withVideos: true
             withBucket: true
           }>
         }

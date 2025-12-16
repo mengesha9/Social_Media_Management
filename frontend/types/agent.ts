@@ -12,6 +12,7 @@ import {
   documentUploadsTable,
   imageUploadsTable,
   InferSelectModel,
+  videoUploadsTable,
 } from "@squib/db"
 
 type RawAgentInfo = InferSelectModel<typeof agentsTable>
@@ -27,6 +28,7 @@ export interface AgentInfoParams {
   withCharacter?: boolean
   withImages?: boolean
   withDocuments?: boolean
+  withVideos?: boolean
   withBucket?: boolean
 }
 
@@ -47,6 +49,7 @@ export type AgentInfo<T extends AgentInfoParams = {}> = BaseAgentInfo &
   (T extends { withDocuments: true }
     ? { documents: InferSelectModel<typeof documentUploadsTable>[] }
     : {}) &
+  (T extends { withVideos: true } ? { videos: InferSelectModel<typeof videoUploadsTable>[] } : {}) &
   (T extends { withBucket: true }
     ? {
         agencyBucket:

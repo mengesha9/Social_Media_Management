@@ -1383,6 +1383,7 @@ func (s *ElizaService) CreatePost(
 	agentID string,
 	context string,
 	imageIds []string,
+	videoIds []string,
 	generateVariations bool,
 	actionId string,
 	subreddit string,
@@ -1401,6 +1402,7 @@ func (s *ElizaService) CreatePost(
 		"agentId":            agentID,
 		"context":            context,
 		"imageIds":           imageIds,
+		"videoIds":           videoIds,
 		"generateVariations": generateVariations,
 		"actionId":           actionId,
 		"subreddit":          subreddit,
@@ -1408,6 +1410,11 @@ func (s *ElizaService) CreatePost(
 		"aiImageCount":       aiImageCount,
 		"aiImageModel":       aiImageModel,
 		"customImagePrompt":  customImagePrompt,
+	}
+	
+	// Log video IDs if present
+	if len(videoIds) > 0 {
+		fmt.Printf("[ElizaService] Forwarding %d video ID(s) to Sigma: %v\n", len(videoIds), videoIds)
 	}
 
 	if knowledgeGroundingEnabled != nil {

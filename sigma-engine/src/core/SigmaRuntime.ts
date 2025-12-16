@@ -91,6 +91,7 @@ export class SigmaRuntime {
     knowledgeGroundingMode: "loose" | "strict" = "loose",
     ephemeralContext?: string,
     urlContext?: string,
+    videoIds: string[] = [],
   ) {
     try {
       const client = this.platformClient as TwitterClient | LinkedInClient | RedditClient
@@ -98,7 +99,7 @@ export class SigmaRuntime {
       let post
       if (client instanceof TwitterClient) {
         logger.info(
-          `Creating Twitter post for agent ${this.agentData.id} with context: ${context}, imageIds: ${imageIds}, generateVariations: ${generateVariations}, analyzeImages: ${analyzeImages}, generateAIImages: ${generateAIImages}, knowledgeGroundingEnabled: ${knowledgeGroundingEnabled}, knowledgeGroundingMode: ${knowledgeGroundingMode}, hasEphemeralContext: ${!!ephemeralContext}, hasUrlContext: ${!!urlContext}`,
+          `Creating Twitter post for agent ${this.agentData.id} with context: ${context}, imageIds: ${imageIds}, videoIds: ${videoIds}, generateVariations: ${generateVariations}, analyzeImages: ${analyzeImages}, generateAIImages: ${generateAIImages}, knowledgeGroundingEnabled: ${knowledgeGroundingEnabled}, knowledgeGroundingMode: ${knowledgeGroundingMode}, hasEphemeralContext: ${!!ephemeralContext}, hasUrlContext: ${!!urlContext}`,
         )
         post = await client.createPost(
           context,
@@ -114,10 +115,11 @@ export class SigmaRuntime {
           knowledgeGroundingMode,
           ephemeralContext,
           urlContext,
+          videoIds, // Pass video IDs
         )
       } else if (client instanceof LinkedInClient) {
         logger.info(
-          `Creating LinkedIn post for agent ${this.agentData.id} with context: ${context}, imageIds: ${imageIds}, generateVariations: ${generateVariations}, analyzeImages: ${analyzeImages}, actionId: ${actionId}, generateAIImages: ${generateAIImages}, knowledgeGroundingEnabled: ${knowledgeGroundingEnabled}, knowledgeGroundingMode: ${knowledgeGroundingMode}, hasEphemeralContext: ${!!ephemeralContext}, hasUrlContext: ${!!urlContext}`,
+          `Creating LinkedIn post for agent ${this.agentData.id} with context: ${context}, imageIds: ${imageIds}, videoIds: ${videoIds}, generateVariations: ${generateVariations}, analyzeImages: ${analyzeImages}, actionId: ${actionId}, generateAIImages: ${generateAIImages}, knowledgeGroundingEnabled: ${knowledgeGroundingEnabled}, knowledgeGroundingMode: ${knowledgeGroundingMode}, hasEphemeralContext: ${!!ephemeralContext}, hasUrlContext: ${!!urlContext}`,
         )
         post = await client.manualCreatePost(
           context,
@@ -133,6 +135,7 @@ export class SigmaRuntime {
           knowledgeGroundingMode,
           ephemeralContext,
           urlContext,
+          videoIds, // Pass video IDs
         )
       } else if (client instanceof RedditClient) {
         logger.info(

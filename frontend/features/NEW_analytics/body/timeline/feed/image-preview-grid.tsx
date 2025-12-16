@@ -67,16 +67,15 @@ export default function ImagePreviewGrid({
                 ? `${item.name}_${index}`
                 : `${(item as any).imageId || (item as any).id || index}`
             }
-            className="group bg-muted relative overflow-hidden rounded-lg border"
+            className={cn(
+              "group bg-muted relative overflow-hidden rounded-lg border",
+              getAspectRatio(displayImages.length, index),
+            )}
           >
             {isVideo ? (
-              <VideoPlayer src={mediaUrl} className={getAspectRatio(displayImages.length, index)} />
+              <VideoPlayer src={mediaUrl} className="h-full w-full object-contain" />
             ) : (
-              <img
-                src={mediaUrl}
-                alt={mediaName}
-                className={cn("w-full object-contain", getAspectRatio(displayImages.length, index))}
-              />
+              <img src={mediaUrl} alt={mediaName} className="h-full w-full object-contain" />
             )}
             {editable && (
               <div className="absolute top-2 right-2 flex gap-1 opacity-0 transition-opacity group-hover:opacity-100">

@@ -831,6 +831,7 @@ func (h *ElizaHandler) CreatePost(w http.ResponseWriter, r *http.Request) {
 		AgentId                   string   `json:"agentId"`
 		Context                   string   `json:"text"`
 		ImageIds                  []string `json:"imageIds"`
+		VideoIds                  []string `json:"videoIds"`
 		GenerateVariations        bool     `json:"generateVariations"`
 		ActionId                  string   `json:"actionId"`
 		Subreddit                 string   `json:"subreddit"`
@@ -860,12 +861,17 @@ func (h *ElizaHandler) CreatePost(w http.ResponseWriter, r *http.Request) {
 		if requestData.UrlContext != "" {
 			fmt.Printf("[CreatePost] Received URL context (length: %d)\n", len(requestData.UrlContext))
 		}
+		// Log video IDs if present
+		if len(requestData.VideoIds) > 0 {
+			fmt.Printf("[CreatePost] Received %d video ID(s): %v\n", len(requestData.VideoIds), requestData.VideoIds)
+		}
 	}
 
 	response, err := h.elizaService.CreatePost(
 		requestData.AgentId,
 		requestData.Context,
 		requestData.ImageIds,
+		requestData.VideoIds,
 		requestData.GenerateVariations,
 		requestData.ActionId,
 		requestData.Subreddit,

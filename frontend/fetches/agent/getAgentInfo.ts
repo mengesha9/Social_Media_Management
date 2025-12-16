@@ -11,6 +11,7 @@ export const getAgentInfo = async (
     withLogs = false,
     withImages = false,
     withDocuments = false,
+    withVideos = false,
     withBucket = false,
   }: {
     withActions?: boolean
@@ -20,6 +21,7 @@ export const getAgentInfo = async (
     withLogs?: boolean
     withImages?: boolean
     withDocuments?: boolean
+    withVideos?: boolean
     withBucket?: boolean
   } = {},
 ) => {
@@ -46,6 +48,7 @@ export const getAgentInfo = async (
       character: withCharacter ? true : undefined,
       images: withImages ? true : undefined,
       documents: withDocuments ? true : undefined,
+      videos: withVideos ? true : undefined,
       agencyBucket: withBucket
         ? {
             with: {

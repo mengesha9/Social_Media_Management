@@ -20,6 +20,7 @@ import {
   TwitterAgentSettings,
   TwitterPostContent,
   TwitterSuccessData,
+  videoUploadsTable,
 } from "@squib/db"
 import callLLM from "@squib/llm"
 import logger from "@squib/logger"
@@ -1778,8 +1779,17 @@ ${docKnowledge}
     knowledgeGroundingMode: KnowledgeGroundingMode = "loose",
     ephemeralContext?: string,
     urlContext?: string,
+    videoIds: string[] = [],
   ): Promise<{ actionId: string; variations?: any[]; post: string } | null> {
     this.ensureAuthenticated()
+
+    // Log videoIds immediately to verify they're being received
+    logger.info("🎬 [TwitterPostClient] manualCreatePost called with videoIds:", {
+      videoIds: videoIds,
+      videoCount: videoIds?.length || 0,
+      videoIdsType: typeof videoIds,
+      isArray: Array.isArray(videoIds),
+    })
 
     try {
       // If context is empty/undefined and actionId is provided (auto-scheduling), pass undefined
@@ -1803,6 +1813,8 @@ ${docKnowledge}
         hasContext: !!context,
         imageCount: imageIds.length,
         imageIds: imageIds,
+        videoCount: videoIds.length,
+        videoIds: videoIds,
         analyzeImages: analyzeImages,
         generateVariations: generateVariations,
         generateAIImages: generateAIImages,
@@ -1834,10 +1846,84 @@ ${docKnowledge}
           combinedContext || undefined,
         )
 
-      if (imageData && imageData.length > 0) {
+      // Fetch videos and get signed URLs, then add them to imageData
+      // Twitter treats videos similarly to images in the upload process
+      const videoData: Array<{ id: string; url: string; path?: string; mimeType?: string }> = []
+      const combinedMediaData = [...(imageData || [])]
+
+      if (videoIds && videoIds.length > 0) {
+        logger.info(`📹 Fetching ${videoIds.length} video(s) for Twitter post`)
+        for (const videoId of videoIds) {
+          try {
+            const video = await db.query.videoUploadsTable.findFirst({
+              where: eq(videoUploadsTable.id, videoId),
+            })
+
+            if (!video) {
+              logger.warn(`Video ${videoId} not found`)
+              continue
+            }
+
+            // Create a fresh signed URL for the video
+            let videoUrl = video.path
+            try {
+              const supabase = getSupabase()
+              const { data: signedUrl } = await supabase.storage
+                .from("agent-create-files")
+                .createSignedUrl(video.path, 3600) // 1 hour expiry
+
+              if (signedUrl?.signedUrl) {
+                videoUrl = signedUrl.signedUrl
+              }
+            } catch (error) {
+              logger.warn(`Failed to create signed URL for video ${video.path}, using path:`, error)
+              // Fall back to the path if signed URL creation fails
+            }
+
+            // Add video to combined media data (Twitter uploadMediaFromUrl handles videos)
+            combinedMediaData.push({
+              id: video.id,
+              url: videoUrl,
+              imageId: video.id,
+              mimeType: video.mime_type || "video/mp4", // Add mimeType so frontend can detect it as video
+            })
+
+            videoData.push({
+              id: video.id,
+              url: videoUrl,
+              path: video.path,
+              mimeType: video.mime_type || undefined,
+            })
+
+            logger.info(`✅ Video ${videoId} added to post media`)
+          } catch (error) {
+            logger.error(`Failed to fetch video ${videoId}:`, error)
+          }
+        }
+      }
+
+      if (combinedMediaData.length > 0) {
         logger.info("📸 Manual post generated with media:", {
-          imageCount: imageData.length,
-          urls: imageData.map((img) => img.url.substring(0, 100) + "..."),
+          imageCount: imageData?.length || 0,
+          videoCount: videoData.length,
+          totalMediaCount: combinedMediaData.length,
+          urls: combinedMediaData.map((img) => img.url.substring(0, 100) + "..."),
+        })
+        logger.info("🎬 Video data to be saved:", {
+          videoCount: videoData.length,
+          videos: videoData.map((v) => ({
+            id: v.id,
+            url: v.url.substring(0, 100) + "...",
+            path: v.path,
+            mimeType: v.mimeType,
+          })),
+        })
+        logger.info("📦 Combined media data to be saved in imageData:", {
+          totalCount: combinedMediaData.length,
+          items: combinedMediaData.map((m) => ({
+            id: m.id || m.imageId,
+            url: m.url.substring(0, 100) + "...",
+          })),
         })
       }
 
@@ -1890,7 +1976,8 @@ ${docKnowledge}
             },
           ],
           selectedIndex: 0,
-          imageData: imageData,
+          imageData: combinedMediaData.length > 0 ? combinedMediaData : imageData || [],
+          videoData: videoData.length > 0 ? videoData : [],
         }
 
         await db
@@ -2099,7 +2186,10 @@ ${docKnowledge}
 
       // check behavior setting
       if (this.agentSettings.postBehavior === "auto") {
-        const posted = await this.sendPostToTwitter(postContent, imageData)
+        const posted = await this.sendPostToTwitter(
+          postContent,
+          combinedMediaData.length > 0 ? combinedMediaData : imageData,
+        )
         const actionResult = await db
           .insert(actionsTable)
           .values({
@@ -2145,7 +2235,8 @@ ${docKnowledge}
                       },
                     ],
               selectedIndex: 0,
-              imageData: imageData,
+              imageData: combinedMediaData.length > 0 ? combinedMediaData : imageData || [],
+              videoData: videoData.length > 0 ? videoData : [],
             },
           })
           .returning()
@@ -2158,7 +2249,7 @@ ${docKnowledge}
           data: actionResult[0].data,
         })
 
-        await this.updateMetrics(imageData && imageData.length > 0)
+        await this.updateMetrics(combinedMediaData.length > 0)
         if (memoryId) {
           await this.updatePostMemoryAsExecuted(memoryId, actionResult[0].id, true, posted)
         }
@@ -2213,7 +2304,8 @@ ${docKnowledge}
                       },
                     ],
               selectedIndex: 0,
-              imageData: imageData,
+              imageData: combinedMediaData.length > 0 ? combinedMediaData : imageData || [],
+              videoData: videoData.length > 0 ? videoData : [],
             },
           })
           .returning()
