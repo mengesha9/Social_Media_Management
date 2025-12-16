@@ -13,6 +13,7 @@ export default async function generateKnowledge(data: CharacterFileData) {
     skills: null as string[] | null,
     expertise: null as string[] | null,
     topics: null as string[] | null,
+    websiteKnowledge: null as string[] | null,
   }
 
   // Extract skills from LinkedIn
@@ -138,6 +139,20 @@ export default async function generateKnowledge(data: CharacterFileData) {
       .map(([word]) => word)
   }
 
+  // Extract knowledge from website summaries
+  if (data.websiteSummaries && data.websiteSummaries.length > 0) {
+    const websiteKnowledgePoints: string[] = []
+
+    data.websiteSummaries.forEach((summary) => {
+      // Add all relevant knowledge points from each website
+      if (summary.relevantKnowledge && summary.relevantKnowledge.length > 0) {
+        websiteKnowledgePoints.push(...summary.relevantKnowledge)
+      }
+    })
+
+    promptData.websiteKnowledge = websiteKnowledgePoints.length > 0 ? websiteKnowledgePoints : null
+  }
+
   const prompt = `Generate a comprehensive list of knowledge areas for ${promptData.name}'s AI persona. These should represent areas where they have deep expertise, understanding, or insight.
 
 Available information:
@@ -161,6 +176,13 @@ ${promptData.expertise.join("\n")}`
 ${
   promptData.topics && promptData.topics.length > 0
     ? `Frequently discussed topics: ${promptData.topics.join(", ")}`
+    : ""
+}
+
+${
+  promptData.websiteKnowledge && promptData.websiteKnowledge.length > 0
+    ? `Knowledge from their website(s) and online presence:
+${promptData.websiteKnowledge.map((k) => `- ${k}`).join("\n")}`
     : ""
 }
 

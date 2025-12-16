@@ -8,6 +8,7 @@ import generateLore from "./generateProperties/lore"
 import generateStyle from "./generateProperties/style"
 import generateSystem from "./generateProperties/system"
 import generateTopics from "./generateProperties/topic"
+import { scrapeMultipleUrls } from "./url-scraper"
 
 /**
  * Partial Character Regeneration
@@ -126,13 +127,40 @@ export async function partiallyRegenerateCharacter(
     const affectedProperties = getAffectedProperties(options.changedFields)
     logger.info(`[PartialRegen] Affected properties: ${Array.from(affectedProperties).join(", ")}`)
 
-    // 3. Prepare data for generation (no scraping, use existing onboarding data)
-    const characterData: CharacterFileData = {
-      onboarding,
-      // Don't re-scrape - use existing data is not needed for these updates
+    // 5. Scrape websites if knowledge is being regenerated and URLs exist
+    let websiteSummaries
+    if (
+      affectedProperties.has("knowledge") &&
+      onboarding.websites &&
+      onboarding.websites.length > 0
+    ) {
+      logger.info(
+        `[PartialRegen] Scraping ${onboarding.websites.length} website URLs for knowledge regeneration...`,
+      )
+      try {
+        const urls = [...onboarding.websites]
+        if (onboarding.linkedinUrl && !urls.includes(onboarding.linkedinUrl)) {
+          urls.push(onboarding.linkedinUrl)
+        }
+        websiteSummaries = await scrapeMultipleUrls(urls, 3)
+        logger.info(
+          `[PartialRegen] ✅ Successfully scraped ${websiteSummaries.length}/${urls.length} URLs`,
+        )
+      } catch (error) {
+        logger.error(`[PartialRegen] Failed to scrape websites:`, error)
+        // Continue without website data
+      }
     }
 
-    // 4. Regenerate only affected properties
+    // 6. Prepare data for generation
+    const characterData: CharacterFileData = {
+      onboarding,
+      websiteSummaries:
+        websiteSummaries && websiteSummaries.length > 0 ? websiteSummaries : undefined,
+      // Don't re-scrape Twitter/LinkedIn - use existing data is not needed for these updates
+    }
+
+    // 7. Regenerate only affected properties
     const updateData: any = {
       updatedAt: new Date(),
     }

@@ -32,6 +32,7 @@ import generateTopics from "./generateProperties/topic"
 import { CharacterRefinement } from "./refinement"
 import { filterScrapedTweets } from "./tweet-filter"
 import { ScrapeResult, TwitterScrapingFetchClient } from "./twitter-fetch"
+import { ScrapedUrlSummary, scrapeMultipleUrls } from "./url-scraper"
 import ensureCharacterFile from "./validation/ensureCharacterFile"
 import removeRedundancy from "./validation/removeRedundancy"
 
@@ -58,6 +59,13 @@ export type CharacterFileData = {
   twitterData?: ScrapeResult[]
   linkedinProfile?: ScrapedLinkedInProfile
   linkedinTimeline?: ScrapedLinkedInTimeline
+  websiteSummaries?: Array<{
+    url: string
+    title: string
+    summary: string
+    keyTopics: string[]
+    relevantKnowledge: string[]
+  }>
 }
 
 export class GenerationError extends Error {
@@ -79,9 +87,11 @@ export class CreationClient {
   private linkedinScrapeStatus: "running" | "skipped" | "error" | "pending" | "complete"
   private twitterScrapeStatus: "running" | "skipped" | "error" | "pending" | "complete"
   private linkedinTimelineScrapeStatus: "running" | "skipped" | "error" | "pending" | "complete"
+  private websiteScrapeStatus: "running" | "skipped" | "error" | "pending" | "complete"
   private twitterScrapingFetchClient: TwitterScrapingFetchClient
   private linkedinProfileData: ScrapedLinkedInProfile | null = null
   private linkedinTimelineData: ScrapedLinkedInTimeline | null = null
+  private websiteSummaries: ScrapedUrlSummary[] = []
   private overallTimeout: NodeJS.Timeout | null = null
   private didTimeout: boolean = false
   private linkedinProfileFinalized: boolean = false
@@ -107,6 +117,7 @@ export class CreationClient {
     this.linkedinScrapeStatus = "pending"
     this.twitterScrapeStatus = "pending"
     this.linkedinTimelineScrapeStatus = "complete"
+    this.websiteScrapeStatus = "pending"
   }
 
   private cleanupResources(reason: "timeout" | "completed" | "failed"): void {
@@ -228,11 +239,27 @@ export class CreationClient {
       this.linkedinTimelineScrapeStatus = "complete"
     }
 
-    // if no accounts, move to next step
+    // Start website scraping if URLs provided
+    if (
+      this.onboarding.websites &&
+      Array.isArray(this.onboarding.websites) &&
+      this.onboarding.websites.length > 0
+    ) {
+      logger.info(
+        `Starting website scraping for ${this.onboarding.websites.length} URLs`,
+        this.onboarding.websites,
+      )
+      this.startWebsiteScrapingJob()
+    } else {
+      this.websiteScrapeStatus = "complete"
+    }
+
+    // if no accounts or URLs, move to next step
     if (
       !this.onboarding.mainTwitterAccount &&
       this.onboarding.otherTwitterAccounts.length === 0 &&
-      !this.onboarding.linkedinUrl
+      !this.onboarding.linkedinUrl &&
+      (!this.onboarding.websites || this.onboarding.websites.length === 0)
     ) {
       this.generateInitialCharacter()
       return
@@ -329,11 +356,14 @@ export class CreationClient {
     this.twitterScrapeStatus = "complete"
     if (
       this.linkedinScrapeStatus === "complete" &&
-      this.linkedinTimelineScrapeStatus === "complete"
+      this.linkedinTimelineScrapeStatus === "complete" &&
+      this.websiteScrapeStatus === "complete"
     ) {
       this.maybeStartGeneration()
     } else {
-      logger.info("Twitter scraping complete, but LinkedIn scraping is not complete, so we wait...")
+      logger.info(
+        "Twitter scraping complete, but other data sources are not complete, so we wait...",
+      )
     }
   }
 
@@ -350,7 +380,8 @@ export class CreationClient {
         this.updateProgress("linkedinScrape", this.onboarding.linkedinUrl!, 1, "Timeout")
         if (
           this.linkedinTimelineScrapeStatus === "complete" &&
-          this.twitterScrapeStatus === "complete"
+          this.twitterScrapeStatus === "complete" &&
+          this.websiteScrapeStatus === "complete"
         ) {
           this.maybeStartGeneration()
         }
@@ -401,7 +432,8 @@ export class CreationClient {
       this.linkedinProfileFinalized = true
       if (
         this.linkedinTimelineScrapeStatus === "complete" &&
-        this.twitterScrapeStatus === "complete"
+        this.twitterScrapeStatus === "complete" &&
+        this.websiteScrapeStatus === "complete"
       ) {
         await this.updateProgress("linkedinScrape", this.onboarding.linkedinUrl!, 1)
         this.maybeStartGeneration()
@@ -431,9 +463,55 @@ export class CreationClient {
       )
     } finally {
       this.linkedinTimelineScrapeStatus = "complete"
-      if (this.linkedinScrapeStatus === "complete" && this.twitterScrapeStatus === "complete") {
+      if (
+        this.linkedinScrapeStatus === "complete" &&
+        this.twitterScrapeStatus === "complete" &&
+        this.websiteScrapeStatus === "complete"
+      ) {
         await this.updateProgress("linkedinScrape", this.onboarding.linkedinUrl!, 1)
         this.maybeStartGeneration()
+      }
+    }
+  }
+
+  async startWebsiteScrapingJob() {
+    this.websiteScrapeStatus = "running"
+    try {
+      const urls = this.onboarding.websites || []
+
+      // Also include LinkedIn URL if provided (for company pages)
+      const allUrls = [...urls]
+      if (this.onboarding.linkedinUrl && !allUrls.includes(this.onboarding.linkedinUrl)) {
+        allUrls.push(this.onboarding.linkedinUrl)
+      }
+
+      logger.info(`[CreationClient] Starting to scrape ${allUrls.length} website URLs`)
+
+      // Update progress to show scraping has started
+      await this.updateProgress("websiteScrape", "websites", 0.1)
+
+      // Scrape all URLs (with concurrency limit of 3)
+      const results = await scrapeMultipleUrls(allUrls, 3)
+
+      logger.info(
+        `[CreationClient] Website scraping complete. Successfully scraped ${results.length}/${allUrls.length} URLs`,
+      )
+
+      this.websiteSummaries = results
+      await this.updateProgress("websiteScrape", "websites", 1)
+    } catch (error) {
+      logger.error(`[CreationClient] Error during website scraping:`, error)
+      await this.updateProgress("websiteScrape", "websites", 1, `Error: ${String(error)}`)
+    } finally {
+      this.websiteScrapeStatus = "complete"
+      if (
+        this.linkedinScrapeStatus === "complete" &&
+        this.linkedinTimelineScrapeStatus === "complete" &&
+        this.twitterScrapeStatus === "complete"
+      ) {
+        this.maybeStartGeneration()
+      } else {
+        logger.info("Website scraping complete, waiting for other data sources...")
       }
     }
   }
@@ -445,7 +523,8 @@ export class CreationClient {
     const allComplete =
       this.linkedinScrapeStatus === "complete" &&
       this.linkedinTimelineScrapeStatus === "complete" &&
-      this.twitterScrapeStatus === "complete"
+      this.twitterScrapeStatus === "complete" &&
+      this.websiteScrapeStatus === "complete"
 
     if (!allComplete) {
       return
@@ -472,6 +551,7 @@ export class CreationClient {
           this.twitterScrapingResults.length > 0 ? this.twitterScrapingResults : undefined,
         linkedinProfile: this.linkedinProfileData || undefined,
         linkedinTimeline: this.linkedinTimelineData || undefined,
+        websiteSummaries: this.websiteSummaries.length > 0 ? this.websiteSummaries : undefined,
       }
 
       // Update progress - starting character generation
