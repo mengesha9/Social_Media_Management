@@ -3,6 +3,8 @@ import * as dotenv from "dotenv"
 import * as fs from "fs"
 import * as path from "path"
 
+// A B D
+
 // Load .env file
 const envPath = path.resolve(process.cwd(), ".env")
 if (fs.existsSync(envPath)) {

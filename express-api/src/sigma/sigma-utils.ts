@@ -1,4 +1,4 @@
-import { agencyBucketsTable, agencyUserRolesTable, agentsTable, and, db, eq, or } from "@squib/db"
+import { agentsTable, and, db, eq, or } from "@squib/db"
 import logger from "@squib/logger"
 import {
   createPostSchema,
@@ -14,87 +14,7 @@ import { TRPCContext } from "@squib/trpc"
 import { TRPCError } from "@trpc/server"
 import z from "zod"
 import { getFlowgladClient } from "../flowglad"
-
-/**
- * Validates that an agent belongs to the specified user or that the user
- * has appropriate agency permissions to access it.
- *
- * For personal agents (no agencyBucketId): user must be the owner
- * For agency agents: user must have admin, owner, or member role (not viewer)
- *
- * @throws {TRPCError} NOT_FOUND if agent not found
- * @throws {TRPCError} UNAUTHORIZED if user doesn't have permission
- */
-async function validateAgentOwnership(agentId: string, userId: string) {
-  const agent = await db.query.agentsTable.findFirst({
-    where: eq(agentsTable.id, agentId),
-  })
-
-  if (!agent) {
-    throw new TRPCError({
-      code: "NOT_FOUND",
-      message: "Agent not found",
-    })
-  }
-
-  // If agent belongs to an agency bucket, check agency permissions
-  if (agent.agencyBucketId) {
-    const bucket = await db.query.agencyBucketsTable.findFirst({
-      where: eq(agencyBucketsTable.id, agent.agencyBucketId),
-      with: {
-        users: true,
-      },
-    })
-
-    if (!bucket) {
-      throw new TRPCError({
-        code: "NOT_FOUND",
-        message: "Agency bucket not found",
-      })
-    }
-
-    const userRole = await db.query.agencyUserRolesTable.findFirst({
-      where: and(
-        eq(agencyUserRolesTable.userId, userId),
-        eq(agencyUserRolesTable.agencyId, bucket.agencyId),
-      ),
-    })
-
-    if (!userRole) {
-      throw new TRPCError({
-        code: "UNAUTHORIZED",
-        message: "You do not have permission to access this agent",
-      })
-    }
-
-    // Viewers cannot start/stop agents
-    if (userRole.role === "viewer") {
-      throw new TRPCError({
-        code: "UNAUTHORIZED",
-        message: "Viewers do not have permission to control agents",
-      })
-    }
-
-    if (userRole.role !== "owner" && !bucket.users.some((u) => u.userId === userId)) {
-      throw new TRPCError({
-        code: "UNAUTHORIZED",
-        message: "You do not have permission to access this agent",
-      })
-    }
-
-    return agent
-  }
-
-  // For non-agency agents, check direct ownership
-  if (agent.userId !== userId) {
-    throw new TRPCError({
-      code: "UNAUTHORIZED",
-      message: "You do not have permission to access this agent",
-    })
-  }
-
-  return agent
-}
+import validateAgentAccess from "../utils/validateAgentAccess"
 
 export async function startAgent(input: z.infer<typeof startAgentSchema>, ctx: TRPCContext) {
   const { id } = input
@@ -107,9 +27,18 @@ export async function startAgent(input: z.infer<typeof startAgentSchema>, ctx: T
     })
   }
 
+  const canAccess = await validateAgentAccess(id, ctx.userId, "member")
+  if (!canAccess) {
+    throw new TRPCError({
+      code: "UNAUTHORIZED",
+      message: "You do not have permission to start this agent",
+    })
+  }
   // Validate that the user owns this agent
   const [agent, runningAgents, { currentSubscriptions }] = await Promise.all([
-    validateAgentOwnership(id, ctx.userId),
+    db.query.agentsTable.findFirst({
+      where: eq(agentsTable.id, id),
+    }),
     db.query.agentsTable.findMany({
       where: and(
         eq(agentsTable.userId, ctx.userId),
@@ -118,6 +47,13 @@ export async function startAgent(input: z.infer<typeof startAgentSchema>, ctx: T
     }),
     flowglad.customers.retrieveBilling(ctx.userId),
   ])
+
+  if (!agent) {
+    throw new TRPCError({
+      code: "NOT_FOUND",
+      message: "Agent not found",
+    })
+  }
 
   // Check payment eligibility before starting agent
 
@@ -209,7 +145,13 @@ export async function stopAgent(input: z.infer<typeof stopAgentSchema>, ctx: TRP
   }
 
   // Validate that the user owns this agent
-  await validateAgentOwnership(id, ctx.userId)
+  const canAccess = await validateAgentAccess(id, ctx.userId, "member")
+  if (!canAccess) {
+    throw new TRPCError({
+      code: "UNAUTHORIZED",
+      message: "You do not have permission to stop this agent",
+    })
+  }
 
   const sigmaUrl = process.env.SIGMA_URL
   const sigmaSecret = process.env.SIGMA_SECRET
@@ -278,7 +220,13 @@ export async function restartAgent(input: z.infer<typeof restartAgentSchema>, ct
   }
 
   // Validate that the user owns this agent
-  await validateAgentOwnership(id, ctx.userId)
+  const canAccess = await validateAgentAccess(id, ctx.userId, "member")
+  if (!canAccess) {
+    throw new TRPCError({
+      code: "UNAUTHORIZED",
+      message: "You do not have permission to restart this agent",
+    })
+  }
 
   const sigmaUrl = process.env.SIGMA_URL
   const sigmaSecret = process.env.SIGMA_SECRET
@@ -503,7 +451,13 @@ export async function createPost(input: z.infer<typeof createPostSchema>, ctx: T
   }
 
   // Validate that the user owns this agent
-  await validateAgentOwnership(agentId, ctx.userId)
+  const canAccess = await validateAgentAccess(agentId, ctx.userId, "member")
+  if (!canAccess) {
+    throw new TRPCError({
+      code: "UNAUTHORIZED",
+      message: "You do not have permission to create a post for this agent",
+    })
+  }
 
   const sigmaUrl = process.env.SIGMA_URL
   const sigmaSecret = process.env.SIGMA_SECRET
@@ -599,7 +553,13 @@ export async function generateReplyVariations(
   }
 
   // Validate that the user owns this agent
-  await validateAgentOwnership(agentId, ctx.userId)
+  const canAccess = await validateAgentAccess(agentId, ctx.userId, "member")
+  if (!canAccess) {
+    throw new TRPCError({
+      code: "UNAUTHORIZED",
+      message: "You do not have permission to generate reply variations for this agent",
+    })
+  }
 
   const sigmaUrl = process.env.SIGMA_URL
   const sigmaSecret = process.env.SIGMA_SECRET
@@ -672,7 +632,13 @@ export async function generateQuoteVariations(
   }
 
   // Validate that the user owns this agent
-  await validateAgentOwnership(agentId, ctx.userId)
+  const canAccess = await validateAgentAccess(agentId, ctx.userId, "member")
+  if (!canAccess) {
+    throw new TRPCError({
+      code: "UNAUTHORIZED",
+      message: "You do not have permission to generate quote variations for this agent",
+    })
+  }
 
   const sigmaUrl = process.env.SIGMA_URL
   const sigmaSecret = process.env.SIGMA_SECRET

@@ -28,12 +28,17 @@ import { TRPCContext } from "@squib/trpc"
 import { TRPCError } from "@trpc/server"
 import z from "zod"
 import { trackFirstPostApproval } from "../referrals/referral-tracking"
+import validateAgentAccess from "../utils/validateAgentAccess"
 
 /**
  * Validates that an action belongs to an agent owned by the specified user
  * @throws {TRPCError} UNAUTHORIZED if action not found or user doesn't own the agent
  */
-async function validateActionOwnership(actionId: string, userId: string) {
+async function validateActionAccess(
+  actionId: string,
+  userId: string,
+  requiredRole: "owner" | "admin" | "member" | "viewer" = "owner",
+) {
   const action = await db.query.actionsTable.findFirst({
     where: eq(actionsTable.id, actionId),
     with: {
@@ -49,6 +54,14 @@ async function validateActionOwnership(actionId: string, userId: string) {
   }
 
   if (action.agent.userId !== userId) {
+    throw new TRPCError({
+      code: "UNAUTHORIZED",
+      message: "You do not have permission to access this action",
+    })
+  }
+
+  const canAccess = await validateAgentAccess(action.agentId, userId, requiredRole)
+  if (!canAccess) {
     throw new TRPCError({
       code: "UNAUTHORIZED",
       message: "You do not have permission to access this action",
@@ -419,7 +432,7 @@ export async function approveAction(input: z.infer<typeof approveActionSchema>, 
   }
 
   // Validate that the user owns the agent associated with this action
-  await validateActionOwnership(id, ctx.userId)
+  await validateActionAccess(id, ctx.userId, "member")
 
   try {
     // Validate OAuth status first for all approval types
@@ -547,7 +560,7 @@ export async function updateActionStatus(
     })
   }
 
-  await validateActionOwnership(id, ctx.userId)
+  await validateActionAccess(id, ctx.userId, "member")
 
   // Get action with agent info for referral tracking
   const action = await db.query.actionsTable.findFirst({
@@ -622,7 +635,7 @@ export async function getActionInfo(input: z.infer<typeof getActionInfoSchema>, 
   }
 
   // Validate that the user owns the agent associated with this action
-  const action = await validateActionOwnership(id, ctx.userId)
+  const action = await validateActionAccess(id, ctx.userId, "viewer")
 
   return action
 }
@@ -673,7 +686,7 @@ export async function flagAction(input: z.infer<typeof flagActionSchema>, ctx: T
   }
 
   // Validate that the user owns the agent associated with this action
-  await validateActionOwnership(id, ctx.userId)
+  await validateActionAccess(id, ctx.userId, "viewer")
 
   const sigmaUrl = process.env.SIGMA_URL
   const sigmaSecret = process.env.SIGMA_SECRET
@@ -750,7 +763,7 @@ export async function resolveFlaggedAction(
   }
 
   // Validate that the user owns the agent associated with this action
-  await validateActionOwnership(id, ctx.userId)
+  await validateActionAccess(id, ctx.userId, "member")
 
   // Validate resolution type
   const normalizedResolution = resolution.trim().toLowerCase()
@@ -838,7 +851,7 @@ export async function regenerateAction(
   }
 
   // Validate that the user owns the agent associated with this action
-  await validateActionOwnership(id, ctx.userId)
+  await validateActionAccess(id, ctx.userId, "member")
 
   const sigmaUrl = process.env.SIGMA_URL
   const sigmaSecret = process.env.SIGMA_SECRET
@@ -985,7 +998,7 @@ export async function cancelScheduledAction(
   }
 
   // Validate that the user owns the agent associated with this action
-  const action = await validateActionOwnership(id, ctx.userId)
+  const action = await validateActionAccess(id, ctx.userId, "member")
 
   // Validate that the action can be cancelled
   if (action.status !== "scheduled") {
@@ -1030,7 +1043,7 @@ export async function rejectAction(input: z.infer<typeof rejectActionSchema>, ct
   }
 
   // Validate that the user owns the agent associated with this action
-  await validateActionOwnership(id, ctx.userId)
+  await validateActionAccess(id, ctx.userId, "member")
 
   const sigmaUrl = process.env.SIGMA_URL
   const sigmaSecret = process.env.SIGMA_SECRET
