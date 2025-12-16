@@ -1411,7 +1411,7 @@ func (s *ElizaService) CreatePost(
 		"aiImageModel":       aiImageModel,
 		"customImagePrompt":  customImagePrompt,
 	}
-	
+
 	// Log video IDs if present
 	if len(videoIds) > 0 {
 		fmt.Printf("[ElizaService] Forwarding %d video ID(s) to Sigma: %v\n", len(videoIds), videoIds)
