@@ -15,7 +15,7 @@ export default function SectionCTA() {
           <br />
           Available today.
         </h2>
-        <div className="my-6 mb-12 flex flex-col justify-center gap-4 sm:flex-row">
+        <div className="my-6 mb-12 flex flex-col items-center justify-center gap-4 sm:flex-row">
           <Button
             variant="primary"
             size="lg"
