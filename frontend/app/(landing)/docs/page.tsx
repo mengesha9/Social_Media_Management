@@ -125,7 +125,7 @@ const assignUniqueIcons = (
 
   for (let i = 0; i < assignedIcons.length; i++) {
     if (assignedIcons[i] === null) {
-      // Use available icons first, then cycle through all icons if needed
+      // Use available  icons first, then cycle through all icons if needed
       if (availableIndex < availableIconsList.length) {
         assignedIcons[i] = availableIconsList[availableIndex]
         usedIcons.add(availableIconsList[availableIndex])
@@ -146,7 +146,7 @@ export default async function DocsPage() {
 
   if (docs.length === 0) {
     return (
-      <div className="bg-background flex min-h-[calc(100vh-4rem)] items-center justify-center">
+      <div className="bg-background-secondary flex min-h-[calc(100vh-4rem)] items-center justify-center">
         <div className="px-4 text-center">
           <BookOpen className="text-muted-foreground mx-auto mb-4 h-12 w-12" />
           <h1 className="text-foreground mb-2 text-2xl font-semibold">
@@ -162,21 +162,14 @@ export default async function DocsPage() {
   const docIcons = assignUniqueIcons(docs)
 
   return (
-    <div className="bg-background flex min-h-[calc(100vh-4rem)] justify-center">
-      <div className="w-full max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
+    <div className="bg-background-secondary flex min-h-[calc(100vh-4rem)] justify-center">
+      <div className="w-full max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8 lg:py-12">
         {/* Header Section */}
-        <header className="mb-12 sm:mb-16 lg:mb-20">
-          <div
-            className="bg-primary/10 text-primary mb-6 inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-sm font-medium"
-            aria-label="Documentation badge"
-          >
-            <BookOpen className="h-4 w-4" aria-hidden="true" />
-            <span>Documentation</span>
-          </div>
-          <h1 className="text-foreground mb-4 text-4xl font-bold tracking-tight sm:mb-6 sm:text-5xl lg:text-6xl">
+        <header className="mb-8 sm:mb-10 lg:mb-12">
+          <h1 className="text-foreground mb-3 text-3xl font-bold tracking-tight sm:mb-4 sm:text-4xl lg:text-5xl">
             Everything you need to know
           </h1>
-          <p className="text-muted-foreground max-w-3xl text-base leading-relaxed sm:text-lg lg:text-xl">
+          <p className="text-muted-foreground max-w-3xl text-sm leading-relaxed sm:text-base lg:text-lg">
             Comprehensive guides and documentation to help you build and deploy AI-powered digital
             twins with Persona by Squib.
           </p>
@@ -184,7 +177,7 @@ export default async function DocsPage() {
 
         {/* Docs Grid */}
         <div
-          className="grid gap-4 sm:gap-6 md:grid-cols-2 lg:grid-cols-3"
+          className="grid gap-3 sm:gap-4 md:grid-cols-2 lg:grid-cols-3"
           role="list"
           aria-label="Documentation articles"
         >
@@ -194,41 +187,41 @@ export default async function DocsPage() {
               <Link
                 key={doc.slug}
                 href={`/docs/${doc.slug}`}
-                className="group focus-visible:ring-primary rounded-xl focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+                className="group focus-visible:ring-primary rounded-lg focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
                 aria-label={`Read ${doc.title} documentation`}
                 role="listitem"
               >
-                <Card className="bg-background-secondary hover:bg-muted/50 hover:border-primary/20 border-border/50 focus-within:ring-primary relative h-full overflow-hidden transition-all duration-300 ease-out will-change-transform group-hover:shadow-xl focus-within:ring-2 focus-within:ring-offset-2 hover:-translate-y-1.5">
+                <Card className="bg-background hover:bg-background/80 hover:border-primary/20 border-border/50 focus-within:ring-primary relative h-full overflow-hidden transition-all duration-300 ease-out will-change-transform group-hover:shadow-lg focus-within:ring-2 focus-within:ring-offset-2 hover:-translate-y-1">
                   {/* Subtle gradient overlay on hover */}
                   <div
                     className="from-primary/5 pointer-events-none absolute inset-0 bg-gradient-to-br via-transparent to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100"
                     aria-hidden="true"
                   />
 
-                  <CardHeader className="relative z-10 pb-4">
-                    <div className="flex items-start gap-4">
-                      <div className="mt-1 flex-shrink-0">
+                  <CardHeader className="relative z-10 pb-3">
+                    <div className="flex items-start gap-3">
+                      <div className="mt-0.5 flex-shrink-0">
                         <div
-                          className="bg-primary/10 text-primary group-hover:bg-primary/20 rounded-lg p-2.5 transition-all duration-300 will-change-transform group-hover:scale-110"
+                          className="bg-primary/10 text-primary group-hover:bg-primary/20 rounded-lg p-2 transition-all duration-300 will-change-transform group-hover:scale-110"
                           aria-hidden="true"
                         >
-                          <Icon className="h-5 w-5" />
+                          <Icon className="h-4 w-4" />
                         </div>
                       </div>
                       <div className="min-w-0 flex-1">
-                        <CardTitle className="text-foreground group-hover:text-foreground mb-2 text-lg leading-tight transition-colors duration-300 sm:text-xl">
+                        <CardTitle className="text-foreground group-hover:text-foreground mb-1.5 text-base leading-tight transition-colors duration-300 sm:text-lg">
                           {doc.title}
                         </CardTitle>
                         {doc.description && (
-                          <CardDescription className="text-muted-foreground line-clamp-2 text-sm leading-relaxed">
+                          <CardDescription className="text-muted-foreground line-clamp-2 text-xs leading-relaxed sm:text-sm">
                             {doc.description}
                           </CardDescription>
                         )}
                       </div>
                     </div>
                   </CardHeader>
-                  <CardContent className="relative z-10 pt-0 pb-6">
-                    <div className="text-muted-foreground group-hover:text-foreground flex items-center gap-2 text-sm font-medium transition-colors duration-300">
+                  <CardContent className="relative z-10 pt-0 pb-4">
+                    <div className="text-muted-foreground group-hover:text-foreground flex items-center gap-2 text-xs font-medium transition-colors duration-300 sm:text-sm">
                       <span>Read more</span>
                       <span
                         className="inline-block transition-transform duration-300 will-change-transform group-hover:translate-x-1"
