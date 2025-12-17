@@ -12,7 +12,7 @@ import { Input } from "@/components/ui/input"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
-import { fetchWithAuthClient } from "@/lib/fetches/fetchWithAuthClient"
+import { trpc } from "@/lib/trpc/react"
 import { toast } from "@/utils/toast"
 import { format } from "date-fns"
 import { CalendarIcon, ChevronDownIcon, XIcon } from "lucide-react"
@@ -51,6 +51,9 @@ export default function DailyTopics() {
   }
 
   const isDisabled = isLoading || !hasAgencyPermission
+
+  const setDailyTopics = trpc.agent.setDailyTopics.useMutation()
+  const clearDailyTopics = trpc.agent.clearDailyTopics.useMutation()
 
   const handleAddTopic = () => {
     const trimmedTopic = topicInput.trim()
@@ -134,33 +137,12 @@ export default function DailyTopics() {
     }
 
     setIsLoading(true)
-
     try {
-      const requestBody = {
+      await setDailyTopics.mutateAsync({
+        agentId: agentData.id,
         topics: localTopics,
-      }
-
-      console.log("Sending daily topics:", JSON.stringify(requestBody, null, 2))
-
-      const response = await fetchWithAuthClient(
-        `${process.env.NEXT_PUBLIC_GO_API_URL}/agent/daily-topics/${agentData.id}`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify(requestBody),
-        },
-      )
-
-      if (!response.ok) {
-        const errorText = await response.text()
-        console.error("Failed to save daily topics:", errorText)
-        throw new Error(errorText || "Failed to save daily topics")
-      }
-
+      })
       await refreshAgentData()
-
       const topicCount = localTopics.length
       toast({
         title: "Daily topics saved",
@@ -181,22 +163,12 @@ export default function DailyTopics() {
 
   const handleClear = async () => {
     setIsLoading(true)
-
     try {
-      const response = await fetchWithAuthClient(
-        `${process.env.NEXT_PUBLIC_GO_API_URL}/agent/daily-topics/${agentData.id}`,
-        {
-          method: "DELETE",
-        },
-      )
-
-      if (!response.ok) {
-        throw new Error("Failed to clear daily topics")
-      }
-
+      await clearDailyTopics.mutateAsync({
+        agentId: agentData.id,
+      })
       setLocalTopics([])
       await refreshAgentData()
-
       toast({
         title: "Daily topics cleared",
         description: "Your agent will use default topic selection",
@@ -210,6 +182,10 @@ export default function DailyTopics() {
     } finally {
       setIsLoading(false)
     }
+  }
+
+  if (isAgencyAgent && userRole === "viewer") {
+    return null
   }
 
   return (

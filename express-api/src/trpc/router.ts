@@ -1,6 +1,7 @@
 import { publicProcedure, router } from "@squib/trpc"
 import { actionsRouter } from "./routers/actions-router"
 import { adminRouter } from "./routers/admin-router"
+import { agentRouter } from "./routers/agent-router"
 import { deltaRouter } from "./routers/delta-router"
 import { sigmaRouter } from "./routers/sigma-router"
 
@@ -30,6 +31,7 @@ export const appRouter = router({
   admin: adminRouter,
   sigma: sigmaRouter,
   delta: deltaRouter,
+  agent: agentRouter,
 })
 
 export type AppRouter = typeof appRouter

@@ -133,6 +133,7 @@ export const {
 
   // Sigma tables
   agentsTable,
+  dailyTopicsTable,
   agentClientEnum,
   agentSettingsTable,
   memoriesTable,

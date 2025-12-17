@@ -1,4 +1,5 @@
 export * from "./schema/shared/enums-schema"
+export * from "./schema/sigma/daily-topics-schema"
 export * from "./schema/sigma/sigma-schema"
 // again organized by alphabetical order and how the folders show up for me
 export * from "./schema/actions/action-classification-schema"
