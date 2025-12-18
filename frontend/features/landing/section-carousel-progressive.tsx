@@ -14,7 +14,7 @@ const carouselItems = [
     heading: "Manage multiple client personas from one dashboard",
     description:
       "Deploy, monitor, and control AI personas across client accounts and platforms. Built for agencies managing portfolios at scale.",
-    image: "/branding/internal/landing/manage-section.webp",
+    image: "/branding/internal/landing/Manage-squib.png",
   },
   {
     id: "schedule",
@@ -24,7 +24,7 @@ const carouselItems = [
     heading: "Schedule your content calendar weeks and months in advance",
     description:
       "Smart AI analysis ensures every post matches your client's authentic voice. Plan the entire content strategy while your agent handles the execution flawlessly.",
-    image: "/branding/internal/landing/schedule.png",
+    image: "/branding/internal/landing/schedule-squib.png",
   },
   {
     id: "grow",
@@ -34,7 +34,7 @@ const carouselItems = [
     heading: "Scale client success with intelligent growth management",
     description:
       "Industry leading visibility, scalable social engagement, and effortless analytics. Scale your client accounts with data-driven insights and complete operational control.",
-    image: "/branding/internal/landing/grow-screenshot.png",
+    image: "/branding/internal/landing/grow-squib.png",
   },
 ]
 
