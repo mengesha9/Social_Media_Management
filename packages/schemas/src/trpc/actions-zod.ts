@@ -63,3 +63,10 @@ export const rejectActionSchema = z.object({
   id: z.string(),
   rejectionReason: z.string().optional(),
 })
+
+export const autoScheduleSchema = z.object({
+  agentId: z.string(),
+  durationWeeks: z.number().min(1).max(8).optional(),
+  mode: z.enum(["authentic", "engagement_max"]).optional(),
+  platform: z.enum(["twitter", "linkedin", "reddit"]).optional(),
+})

@@ -7,10 +7,14 @@ import cors from "cors"
 import { config } from "dotenv"
 import express from "express"
 import os from "os"
+// DEPRECATED: Old Express routers - migrated to tRPC
+// Most routes are commented out in the router files, but imports kept for non-scheduling routes
 import actionsRouter from "./actions/actions-router"
-import calendarRouter from "./actions/calendar-router"
+// import calendarRouter from "./actions/calendar-router" // All routes commented out - fully migrated
 import { startClassificationBackfillJob } from "./actions/classification-backfill"
 import adminRouter from "./admin/admin-router"
+// DEPRECATED: Old Express router - migrated to tRPC
+// Cadence routes are commented out, but twitter-analytics route is still active
 import analyticsRouter from "./analytics/analytics-router"
 import { startCadenceRefreshJob } from "./analytics/cadence-refresh-job"
 import characterRouter from "./character/character-router"
@@ -164,7 +168,9 @@ app.use((req, res, next) => {
 // Routes
 app.use("/character", characterRouter)
 app.use("/actions", actionsRouter)
-app.use("/calendar", calendarRouter)
+// DEPRECATED: Calendar routes migrated to tRPC (see express-api/src/trpc/routers/calendar-router.ts)
+// Scheduling-related routes are commented out in calendar-router.ts
+// app.use("/calendar", calendarRouter)
 app.use("/analytics", analyticsRouter)
 app.use("/stripe", stripeRouter)
 app.use("/crm", crmRouter)

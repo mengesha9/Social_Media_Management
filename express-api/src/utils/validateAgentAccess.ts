@@ -68,6 +68,13 @@ export default async function validateAgentAccess(
       console.error(`User ${user.id} does not have access to agent ${agentId}`)
       return false
     }
+    if (
+      requiredRole === "viewer" &&
+      !["owner", "admin", "member", "viewer"].includes(userRole.role)
+    ) {
+      console.error(`User ${user.id} does not have access to agent ${agentId}`)
+      return false
+    }
     if (!bucket.users.some((u) => u.userId === user.id)) {
       return false
     }

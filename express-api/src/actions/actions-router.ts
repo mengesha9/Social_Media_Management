@@ -12,7 +12,6 @@ import {
 import logger from "@squib/logger"
 import { Router } from "express"
 import { trackFirstPostApproval } from "../referrals/referral-tracking"
-import { autoScheduleAgent } from "./auto-scheduler"
 
 const router = Router()
 
@@ -169,42 +168,44 @@ router.get("/timezone/:agentId", async (req, res) => {
   }
 })
 
-router.post("/auto-schedule", async (req, res) => {
-  const { agentId, durationWeeks, mode, platform } = req.body ?? {}
+// DEPRECATED: Migrated to tRPC (trpc.actions.autoSchedule.mutate)
+// See express-api/src/trpc/routers/actions-router.ts
+// router.post("/auto-schedule", async (req, res) => {
+//   const { agentId, durationWeeks, mode, platform } = req.body ?? {}
 
-  if (!agentId) {
-    return res.status(400).json({ error: "agentId is required" })
-  }
+//   if (!agentId) {
+//     return res.status(400).json({ error: "agentId is required" })
+//   }
 
-  const parsedDuration = Number(durationWeeks)
-  const normalizedDuration =
-    Number.isFinite(parsedDuration) && parsedDuration > 0 ? parsedDuration : undefined
+//   const parsedDuration = Number(durationWeeks)
+//   const normalizedDuration =
+//     Number.isFinite(parsedDuration) && parsedDuration > 0 ? parsedDuration : undefined
 
-  logger.info("Auto schedule route handler", {
-    agentId,
-    rawDurationWeeks: durationWeeks,
-    parsedDuration,
-    normalizedDuration,
-    mode,
-    platform,
-  })
+//   logger.info("Auto schedule route handler", {
+//     agentId,
+//     rawDurationWeeks: durationWeeks,
+//     parsedDuration,
+//     normalizedDuration,
+//     mode,
+//     platform,
+//   })
 
-  try {
-    const result = await autoScheduleAgent({
-      agentId,
-      durationWeeks: normalizedDuration,
-      mode,
-      platform,
-    })
+//   try {
+//     const result = await autoScheduleAgent({
+//       agentId,
+//       durationWeeks: normalizedDuration,
+//       mode,
+//       platform,
+//     })
 
-    res.json({ data: result })
-  } catch (error) {
-    logger.error("Auto schedule failed", {
-      agentId,
-      error: error instanceof Error ? error.message : error,
-    })
-    res.status(500).json({ error: "Failed to auto schedule actions" })
-  }
-})
+//     res.json({ data: result })
+//   } catch (error) {
+//     logger.error("Auto schedule failed", {
+//       agentId,
+//       error: error instanceof Error ? error.message : error,
+//     })
+//     res.status(500).json({ error: "Failed to auto schedule actions" })
+//   }
+// })
 
 export default router

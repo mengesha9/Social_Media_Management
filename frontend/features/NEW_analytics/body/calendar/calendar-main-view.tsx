@@ -23,6 +23,7 @@ import {
   approveCalendarEntry,
   deleteCalendarEntry,
   generateCalendarEntry,
+  getActionInfo,
   rejectCalendarEntry,
   updateCalendarEntry,
 } from "@/fetches/calendar"
@@ -1279,7 +1280,7 @@ function EventItem({ event, layout, totalColumns, onCancel }: EventItemProps) {
   const [isSaving, setIsSaving] = useState(false)
   const [isApproving, setIsApproving] = useState(false)
   const [isRejecting, setIsRejecting] = useState(false)
-  const { calendarData, fetchScheduledActions } = useAgentAnalytics()
+  const { calendarData, fetchScheduledActions, setCalendarData } = useAgentAnalytics()
   const pollingRef = useRef<NodeJS.Timeout | null>(null)
   const isPollingRef = useRef(false)
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
@@ -1450,7 +1451,22 @@ function EventItem({ event, layout, totalColumns, onCancel }: EventItemProps) {
           }
 
           pollCount++
-          await fetchScheduledActions(true) // silent refresh
+          try {
+            const updatedAction = await getActionInfo(event.id)
+            // Update only this specific action in calendarData
+            setCalendarData((prev) => ({
+              ...prev,
+              scheduledActions: prev.scheduledActions.map((a) =>
+                a.id === event.id ? updatedAction : a,
+              ),
+            }))
+          } catch (error) {
+            // If fetch fails, continue polling (might be transient network issue)
+            console.error("Failed to fetch action info during polling", {
+              actionId: event.id,
+              error: error instanceof Error ? error.message : String(error),
+            })
+          }
 
           // Continue polling - useEffect will detect when content is ready
           if (pollCount < maxPolls && isGenerating) {
@@ -1771,23 +1787,25 @@ function EventItem({ event, layout, totalColumns, onCancel }: EventItemProps) {
 
       {/* Edit Dialog */}
       <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
-        <DialogContent className="sm:max-w-[600px]">
+        <DialogContent className="sm:max-w-[600px]" onClick={(e) => e.stopPropagation()}>
           <DialogHeader>
             <DialogTitle>Edit Post Content</DialogTitle>
           </DialogHeader>
-          <div className="space-y-4 py-4">
+          <div className="space-y-4 py-4" onClick={(e) => e.stopPropagation()}>
             <div className="space-y-2">
               <label className="text-sm font-medium">Content</label>
               <Textarea
                 value={editContent}
                 onChange={(e) => setEditContent(e.target.value)}
+                onClick={(e) => e.stopPropagation()}
+                onFocus={(e) => e.stopPropagation()}
                 placeholder="Enter post content..."
                 className="min-h-[200px]"
                 disabled={isSaving}
               />
             </div>
           </div>
-          <DialogFooter>
+          <DialogFooter onClick={(e) => e.stopPropagation()}>
             <Button variant="outline" onClick={() => setIsEditOpen(false)} disabled={isSaving}>
               Cancel
             </Button>
@@ -2020,7 +2038,7 @@ function MonthEventItem({ event, onCancel }: MonthEventItemProps) {
   const [isSaving, setIsSaving] = useState(false)
   const [isApproving, setIsApproving] = useState(false)
   const [isRejecting, setIsRejecting] = useState(false)
-  const { calendarData, fetchScheduledActions } = useAgentAnalytics()
+  const { calendarData, fetchScheduledActions, setCalendarData } = useAgentAnalytics()
   const pollingRef = useRef<NodeJS.Timeout | null>(null)
   const isPollingRef = useRef(false)
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
@@ -2187,7 +2205,23 @@ function MonthEventItem({ event, onCancel }: MonthEventItemProps) {
           }
 
           pollCount++
-          await fetchScheduledActions(true) // silent refresh
+          try {
+            const updatedAction = await getActionInfo(event.id)
+
+            // Update only this specific action in calendarData
+            setCalendarData((prev) => ({
+              ...prev,
+              scheduledActions: prev.scheduledActions.map((a) =>
+                a.id === event.id ? updatedAction : a,
+              ),
+            }))
+          } catch (error) {
+            // If fetch fails, continue polling (might be transient network issue)
+            console.error("Failed to fetch action info during polling", {
+              actionId: event.id,
+              error: error instanceof Error ? error.message : String(error),
+            })
+          }
 
           // Continue polling if still active - useEffect will detect when content is ready
           if (isPollingRef.current && pollCount < maxPolls) {
@@ -2515,23 +2549,25 @@ function MonthEventItem({ event, onCancel }: MonthEventItemProps) {
 
       {/* Edit Dialog */}
       <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
-        <DialogContent className="sm:max-w-[600px]">
+        <DialogContent className="sm:max-w-[600px]" onClick={(e) => e.stopPropagation()}>
           <DialogHeader>
             <DialogTitle>Edit Post Content</DialogTitle>
           </DialogHeader>
-          <div className="space-y-4 py-4">
+          <div className="space-y-4 py-4" onClick={(e) => e.stopPropagation()}>
             <div className="space-y-2">
               <label className="text-sm font-medium">Content</label>
               <Textarea
                 value={editContent}
                 onChange={(e) => setEditContent(e.target.value)}
+                onClick={(e) => e.stopPropagation()}
+                onFocus={(e) => e.stopPropagation()}
                 placeholder="Enter post content..."
                 className="min-h-[200px]"
                 disabled={isSaving}
               />
             </div>
           </div>
-          <DialogFooter>
+          <DialogFooter onClick={(e) => e.stopPropagation()}>
             <Button variant="outline" onClick={() => setIsEditOpen(false)} disabled={isSaving}>
               Cancel
             </Button>

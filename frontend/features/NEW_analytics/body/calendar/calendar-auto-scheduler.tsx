@@ -40,7 +40,7 @@ const DURATION_OPTIONS = [
 ]
 
 export default function CalendarAutoScheduler() {
-  const { agentData, refreshCalendarData } = useAgentAnalytics()
+  const { agentData, refreshCalendarData, setCalendarData } = useAgentAnalytics()
   const [snapshot, setSnapshot] = useState<CadenceSnapshot | null>(null)
   const [isLoadingSnapshot, setIsLoadingSnapshot] = useState(false)
   const [isRefreshingSnapshot, setIsRefreshingSnapshot] = useState(false)
@@ -149,19 +149,31 @@ export default function CalendarAutoScheduler() {
     setIsClearing(true)
 
     try {
+      setCalendarData((prev) => ({
+        ...prev,
+        scheduledActions: [], // Immediately clear scheduled actions from UI
+      }))
+
+      // Close dialog immediately for better UX
+      setIsClearDialogOpen(false)
+
+      // Clear calendar entries on backend
       await clearCalendarEntries({
         agentId: agentData.id,
         platform: agentData.client,
       })
 
+      // Refresh calendar data to ensure consistency with server
       await refreshCalendarData()
 
       toast({
         title: "Calendar cleared",
         description: "All scheduled entries have been removed from the calendar.",
       })
-      setIsClearDialogOpen(false)
     } catch (error) {
+      // On error, refresh to restore correct state
+      await refreshCalendarData()
+
       toast({
         title: "Failed to clear calendar",
         description: error instanceof Error ? error.message : "Please try again",
@@ -275,7 +287,7 @@ export default function CalendarAutoScheduler() {
             <AlertDialogTitle>Clear Calendar</AlertDialogTitle>
             <AlertDialogDescription>
               Are you sure you want to clear all scheduled entries from the calendar? This will
-              remove all pending and scheduled posts. This action cannot be undone.
+              remove all pending and scheduled actions. This action cannot be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

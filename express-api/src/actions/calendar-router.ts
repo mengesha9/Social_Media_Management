@@ -1,29 +1,14 @@
-import {
-  actionClassificationsTable,
-  actionsTable,
-  agentClientEnum,
-  agentsTable,
-  and,
-  db,
-  eq,
-  gte,
-  inArray,
-  InferSelectModel,
-  isNotNull,
-  lte,
-  or,
-  type AgentClient,
-} from "@squib/db"
-import logger from "@squib/logger"
-import { asc, count, desc, isNull, SQL } from "drizzle-orm"
 import { Router } from "express"
-import { callSigmaCreatePost, isPlaceholderAction } from "./auto-scheduler"
 
 const router = Router()
 
+// DEPRECATED: All calendar routes migrated to tRPC (see express-api/src/trpc/routers/calendar-router.ts)
+// All routes below are commented out as they are now handled by tRPC
+
 // GET /calendar/entries?agentId=xxx&startDate=xxx&endDate=xxx&platform=xxx&type=xxx&status=xxx
-router.get("/entries", async (req, res) => {
-  const {
+// router.get("/entries", async (req, res) => {
+/* eslint-disable */
+/* const {
     agentId,
     startDate,
     endDate,
@@ -167,11 +152,13 @@ router.get("/entries", async (req, res) => {
     })
     res.status(500).json({ error: "Failed to fetch calendar entries" })
   }
-})
+  }) */
+/* eslint-enable */
 
 // PUT /calendar/entries/:id - Edit/reschedule an entry
-router.put("/entries/:id", async (req, res) => {
-  const { id } = req.params
+// router.put("/entries/:id", async (req, res) => {
+/* eslint-disable */
+/* const { id } = req.params
   const { postAt, status, data } = req.body
 
   if (!id) {
@@ -228,11 +215,13 @@ router.put("/entries/:id", async (req, res) => {
     })
     res.status(500).json({ error: "Failed to update calendar entry" })
   }
-})
+  }) */
+/* eslint-enable */
 
 // DELETE /calendar/entries/:id - Delete an entry
-router.delete("/entries/:id", async (req, res) => {
-  const { id } = req.params
+// router.delete("/entries/:id", async (req, res) => {
+/* eslint-disable */
+/* const { id } = req.params
 
   if (!id) {
     return res.status(400).json({ error: "Action ID is required" })
@@ -255,11 +244,13 @@ router.delete("/entries/:id", async (req, res) => {
     })
     res.status(500).json({ error: "Failed to delete calendar entry" })
   }
-})
+  }) */
+/* eslint-enable */
 
 // POST /calendar/entries/:id/generate - Generate content for a placeholder action
-router.post("/entries/:id/generate", async (req, res) => {
-  const { id } = req.params
+// router.post("/entries/:id/generate", async (req, res) => {
+/* eslint-disable */
+/* const { id } = req.params
 
   if (!id) {
     return res.status(400).json({ error: "Action ID is required" })
@@ -326,11 +317,13 @@ router.post("/entries/:id/generate", async (req, res) => {
     })
     res.status(500).json({ error: "Failed to generate content" })
   }
-})
+  }) */
+/* eslint-enable */
 
 // POST /calendar/clear - Clear scheduled entries for an agent
-router.post("/clear", async (req, res) => {
-  const { agentId, platform, startDate, endDate } = req.body
+// router.post("/clear", async (req, res) => {
+/* eslint-disable */
+/* const { agentId, platform, startDate, endDate } = req.body
 
   if (!agentId) {
     return res.status(400).json({ error: "agentId is required" })
@@ -426,11 +419,13 @@ router.post("/clear", async (req, res) => {
     })
     res.status(500).json({ error: "Failed to clear calendar" })
   }
-})
+  }) */
+/* eslint-enable */
 
 // POST /calendar/entries/:id/approve - Approve an entry (pending → approved)
-router.post("/entries/:id/approve", async (req, res) => {
-  const { id } = req.params
+// router.post("/entries/:id/approve", async (req, res) => {
+/* eslint-disable */
+/* const { id } = req.params
 
   if (!id) {
     return res.status(400).json({ error: "Action ID is required" })
@@ -468,11 +463,13 @@ router.post("/entries/:id/approve", async (req, res) => {
     })
     res.status(500).json({ error: "Failed to approve calendar entry" })
   }
-})
+  }) */
+/* eslint-enable */
 
 // POST /calendar/entries/:id/reject - Reject an entry (pending → rejected)
-router.post("/entries/:id/reject", async (req, res) => {
-  const { id } = req.params
+// router.post("/entries/:id/reject", async (req, res) => {
+/* eslint-disable */
+/* const { id } = req.params
   const { reason } = req.body
 
   if (!id) {
@@ -513,11 +510,13 @@ router.post("/entries/:id/reject", async (req, res) => {
     })
     res.status(500).json({ error: "Failed to reject calendar entry" })
   }
-})
+  }) */
+/* eslint-enable */
 
 // POST /calendar/entries/:id/schedule - Schedule an approved entry (approved → scheduled)
-router.post("/entries/:id/schedule", async (req, res) => {
-  const { id } = req.params
+// router.post("/entries/:id/schedule", async (req, res) => {
+/* eslint-disable */
+/* const { id } = req.params
   const { postAt } = req.body
 
   if (!id) {
@@ -566,11 +565,13 @@ router.post("/entries/:id/schedule", async (req, res) => {
     })
     res.status(500).json({ error: "Failed to schedule calendar entry" })
   }
-})
+  }) */
+/* eslint-enable */
 
 // GET /calendar/export/csv?agentId=xxx&startDate=xxx&endDate=xxx&platform=xxx
-router.get("/export/csv", async (req, res) => {
-  const { agentId, startDate, endDate, platform } = req.query
+// router.get("/export/csv", async (req, res) => {
+/* eslint-disable */
+/* const { agentId, startDate, endDate, platform } = req.query
 
   if (!agentId) {
     return res.status(400).json({ error: "agentId is required" })
@@ -731,11 +732,13 @@ router.get("/export/csv", async (req, res) => {
     })
     res.status(500).json({ error: "Failed to export calendar to CSV" })
   }
-})
+  }) */
+/* eslint-enable */
 
 // GET /calendar/export/pdf?agentId=xxx&startDate=xxx&endDate=xxx&platform=xxx
-router.get("/export/pdf", async (req, res) => {
-  const { agentId, startDate, endDate, platform } = req.query
+// router.get("/export/pdf", async (req, res) => {
+/* eslint-disable */
+/* const { agentId, startDate, endDate, platform } = req.query
 
   if (!agentId) {
     return res.status(400).json({ error: "agentId is required" })
@@ -942,6 +945,8 @@ router.get("/export/pdf", async (req, res) => {
     })
     res.status(500).json({ error: "Failed to export calendar to PDF" })
   }
-})
+  }) */
+// })
+/* eslint-enable */
 
 export default router

@@ -1,7 +1,5 @@
 import { agentClientEnum, agentsTable, db, eq, TwitterCredentials } from "@squib/db"
-import logger from "@squib/logger"
 import { Router } from "express"
-import { getLatestCadenceSnapshot, recomputeCadenceSnapshot } from "./cadence-service"
 import updateFollowerCounts from "./updateFollowerCounts"
 
 const router = Router()
@@ -30,61 +28,65 @@ router.post("/twitter-analytics", async (_, res) => {
   res.status(200).json({ message: "Twitter analytics updating..." })
 })
 
-router.get("/cadence/:agentId", async (req, res) => {
-  const { agentId } = req.params
-  const platform = String(req.query.platform ?? "").toLowerCase()
+// DEPRECATED: Migrated to tRPC (trpc.analytics.getCadence.query)
+// See express-api/src/trpc/routers/analytics-router.ts
+// router.get("/cadence/:agentId", async (req, res) => {
+//   const { agentId } = req.params
+//   const platform = String(req.query.platform ?? "").toLowerCase()
 
-  if (!agentId) {
-    return res.status(400).json({ message: "agentId is required" })
-  }
+//   if (!agentId) {
+//     return res.status(400).json({ message: "agentId is required" })
+//   }
 
-  if (!isValidPlatform(platform)) {
-    return res.status(400).json({ message: "platform must be twitter, linkedin, or reddit" })
-  }
+//   if (!isValidPlatform(platform)) {
+//     return res.status(400).json({ message: "platform must be twitter, linkedin, or reddit" })
+//   }
 
-  try {
-    const snapshot = await getLatestCadenceSnapshot(agentId, platform)
-    if (!snapshot) {
-      return res.status(404).json({ message: "No cadence snapshot available" })
-    }
+//   try {
+//     const snapshot = await getLatestCadenceSnapshot(agentId, platform)
+//     if (!snapshot) {
+//       return res.status(404).json({ message: "No cadence snapshot available" })
+//     }
 
-    res.json({ snapshot })
-  } catch (error) {
-    logger.error("Failed to fetch cadence snapshot", { agentId, platform, error })
-    res.status(500).json({ message: "Unable to fetch cadence snapshot" })
-  }
-})
+//     res.json({ snapshot })
+//   } catch (error) {
+//     logger.error("Failed to fetch cadence snapshot", { agentId, platform, error })
+//     res.status(500).json({ message: "Unable to fetch cadence snapshot" })
+//   }
+// })
 
-router.post("/cadence/:agentId/recompute", async (req, res) => {
-  const { agentId } = req.params
-  const platform = String(req.body.platform ?? req.query.platform ?? "").toLowerCase()
-  const lookbackDaysInput = req.body.lookbackDays ?? req.query.lookbackDays
+// DEPRECATED: Migrated to tRPC (trpc.analytics.recomputeCadence.mutate)
+// See express-api/src/trpc/routers/analytics-router.ts
+// router.post("/cadence/:agentId/recompute", async (req, res) => {
+//   const { agentId } = req.params
+//   const platform = String(req.body.platform ?? req.query.platform ?? "").toLowerCase()
+//   const lookbackDaysInput = req.body.lookbackDays ?? req.query.lookbackDays
 
-  if (!agentId) {
-    return res.status(400).json({ message: "agentId is required" })
-  }
+//   if (!agentId) {
+//     return res.status(400).json({ message: "agentId is required" })
+//   }
 
-  if (!isValidPlatform(platform)) {
-    return res.status(400).json({ message: "platform must be twitter, linkedin, or reddit" })
-  }
+//   if (!isValidPlatform(platform)) {
+//     return res.status(400).json({ message: "platform must be twitter, linkedin, or reddit" })
+//   }
 
-  const lookbackDays = lookbackDaysInput ? Number(lookbackDaysInput) : undefined
-  if (lookbackDays !== undefined && (Number.isNaN(lookbackDays) || lookbackDays <= 0)) {
-    return res.status(400).json({ message: "lookbackDays must be a positive number" })
-  }
+//   const lookbackDays = lookbackDaysInput ? Number(lookbackDaysInput) : undefined
+//   if (lookbackDays !== undefined && (Number.isNaN(lookbackDays) || lookbackDays <= 0)) {
+//     return res.status(400).json({ message: "lookbackDays must be a positive number" })
+//   }
 
-  try {
-    const result = await recomputeCadenceSnapshot(agentId, platform, { lookbackDays })
-    res.json({
-      snapshot: result.snapshot,
-      sampleSize: result.sampleSize,
-      confidenceScore: result.confidenceScore,
-    })
-  } catch (error) {
-    logger.error("Failed to recompute cadence snapshot", { agentId, platform, error })
-    res.status(500).json({ message: "Unable to recompute cadence snapshot" })
-  }
-})
+//   try {
+//     const result = await recomputeCadenceSnapshot(agentId, platform, { lookbackDays })
+//     res.json({
+//       snapshot: result.snapshot,
+//       sampleSize: result.sampleSize,
+//       confidenceScore: result.confidenceScore,
+//     })
+//   } catch (error) {
+//     logger.error("Failed to recompute cadence snapshot", { agentId, platform, error })
+//     res.status(500).json({ message: "Unable to recompute cadence snapshot" })
+//   }
+// })
 
 function isValidPlatform(value: string): value is (typeof agentClientEnum.enumValues)[number] {
   return (agentClientEnum.enumValues as readonly string[]).includes(value)

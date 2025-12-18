@@ -1,44 +1,31 @@
 "use client"
 
-import { AGENT_CADENCE_RECOMPUTE_URL, AGENT_CADENCE_URL } from "@/constants/api"
-import { fetchWithAuthClient } from "@/lib/fetches/fetchWithAuthClient"
+import { trpc } from "@/lib/trpc/client"
 import { CadenceSnapshot } from "@squib/db"
-
-type CadenceResponse = {
-  snapshot: CadenceSnapshot
-  sampleSize?: number
-  confidenceScore?: number
-}
 
 export async function getCadenceSnapshot(
   agentId: string,
   platform: string,
 ): Promise<CadenceSnapshot | null> {
-  // Validate inputs to prevent invalid URLs
+  // Validate inputs
   if (!agentId || !platform) {
     throw new Error("agentId and platform are required")
   }
 
-  // Construct URL with search params - use window.location.origin as base for relative URLs
-  const baseUrl = AGENT_CADENCE_URL(agentId)
-  const url = new URL(baseUrl, window.location.origin)
-  url.searchParams.set("platform", platform)
+  try {
+    const result = await trpc.analytics.getCadence.query({
+      agentId,
+      platform: platform as "twitter" | "linkedin" | "reddit",
+    })
 
-  const res = await fetchWithAuthClient(url.toString(), {
-    method: "GET",
-  })
-
-  if (res.status === 404) {
-    return null
+    return result.snapshot
+  } catch (error) {
+    // Handle 404 case - if snapshot doesn't exist, return null
+    if (error instanceof Error && error.message.includes("not found")) {
+      return null
+    }
+    throw error
   }
-
-  if (!res.ok) {
-    const message = await safeReadText(res)
-    throw new Error(message || "Failed to fetch cadence snapshot")
-  }
-
-  const data = (await res.json()) as CadenceResponse
-  return data.snapshot
 }
 
 export async function recomputeCadenceSnapshot(
@@ -46,30 +33,16 @@ export async function recomputeCadenceSnapshot(
   platform: string,
   options?: { lookbackDays?: number },
 ): Promise<CadenceSnapshot> {
-  const res = await fetchWithAuthClient(AGENT_CADENCE_RECOMPUTE_URL(agentId), {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      platform,
-      lookbackDays: options?.lookbackDays,
-    }),
+  // Validate inputs
+  if (!agentId || !platform) {
+    throw new Error("agentId and platform are required")
+  }
+
+  const result = await trpc.analytics.recomputeCadence.mutate({
+    agentId,
+    platform: platform as "twitter" | "linkedin" | "reddit",
+    lookbackDays: options?.lookbackDays,
   })
 
-  if (!res.ok) {
-    const message = await safeReadText(res)
-    throw new Error(message || "Failed to recompute cadence snapshot")
-  }
-
-  const data = (await res.json()) as CadenceResponse
-  return data.snapshot
-}
-
-async function safeReadText(res: Response): Promise<string | null> {
-  try {
-    return await res.text()
-  } catch {
-    return null
-  }
+  return result.snapshot
 }

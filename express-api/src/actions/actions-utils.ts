@@ -12,6 +12,7 @@ import {
 import logger from "@squib/logger"
 import {
   approveActionSchema,
+  autoScheduleSchema,
   cancelScheduledActionSchema,
   flagActionSchema,
   getActionInfoSchema,
@@ -29,6 +30,7 @@ import { TRPCError } from "@trpc/server"
 import z from "zod"
 import { trackFirstPostApproval } from "../referrals/referral-tracking"
 import validateAgentAccess from "../utils/validateAgentAccess"
+import { autoScheduleAgent } from "./auto-scheduler"
 
 /**
  * Validates that an action belongs to an agent owned by the specified user
@@ -1099,6 +1101,60 @@ export async function rejectAction(input: z.infer<typeof rejectActionSchema>, ct
     throw new TRPCError({
       code: "INTERNAL_SERVER_ERROR",
       message: error instanceof Error ? error.message : "Failed to reject action",
+    })
+  }
+}
+
+export async function autoSchedule(input: z.infer<typeof autoScheduleSchema>, ctx: TRPCContext) {
+  const { agentId, durationWeeks, mode, platform } = input
+
+  if (!ctx.userId) {
+    throw new TRPCError({
+      code: "UNAUTHORIZED",
+      message: "You must be logged in to auto schedule actions",
+    })
+  }
+
+  // Validate that the user has access to this agent (admin role required for auto-scheduling)
+  // Auto-scheduling is a powerful operation that clears and regenerates the entire calendar,
+  // so it requires admin privileges, consistent with other calendar modification operations
+  const canAccess = await validateAgentAccess(agentId, ctx.userId, "admin")
+  if (!canAccess) {
+    throw new TRPCError({
+      code: "UNAUTHORIZED",
+      message: "You do not have permission to auto schedule actions for this agent",
+    })
+  }
+
+  try {
+    const result = await autoScheduleAgent({
+      agentId,
+      durationWeeks,
+      mode: mode as "authentic" | "engagement_max" | undefined,
+      platform: platform as "twitter" | "linkedin" | "reddit" | undefined,
+    })
+
+    return result
+  } catch (error) {
+    if (error instanceof TRPCError) {
+      throw error
+    }
+
+    // Handle specific error cases
+    if (error instanceof Error) {
+      // Agent not found error (shouldn't happen if validateAgentAccess passed, but handle gracefully)
+      if (error.message.includes("Agent not found") || error.message.includes("agent not found")) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Agent not found",
+        })
+      }
+    }
+
+    logger.error("Failed to auto schedule actions", { agentId, error })
+    throw new TRPCError({
+      code: "INTERNAL_SERVER_ERROR",
+      message: error instanceof Error ? error.message : "Failed to auto schedule actions",
     })
   }
 }

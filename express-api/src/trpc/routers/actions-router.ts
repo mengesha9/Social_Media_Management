@@ -1,5 +1,6 @@
 import {
   approveActionSchema,
+  autoScheduleSchema,
   cancelScheduledActionSchema,
   flagActionSchema,
   getActionInfoSchema,
@@ -14,6 +15,7 @@ import {
 import { protectedProcedure, router } from "@squib/trpc"
 import {
   approveAction,
+  autoSchedule,
   cancelScheduledAction,
   flagAction,
   getActionInfo,
@@ -49,6 +51,10 @@ export const actionsRouter = router({
 
   getTimezone: protectedProcedure.input(getAgentTimezoneSchema).query(async ({ ctx, input }) => {
     return await getAgentTimezone(input, ctx)
+  }),
+
+  autoSchedule: protectedProcedure.input(autoScheduleSchema).mutation(async ({ ctx, input }) => {
+    return await autoSchedule(input, ctx)
   }),
 
   flag: protectedProcedure.input(flagActionSchema).mutation(async ({ ctx, input }) => {
