@@ -1885,14 +1885,14 @@ ${docKnowledge}
               id: video.id,
               url: videoUrl,
               imageId: video.id,
-              mimeType: video.mime_type || "video/mp4", // Add mimeType so frontend can detect it as video
-            })
+              mimeType: video.mimeType || "video/mp4", // Add mimeType so frontend can detect it as video
+            } as any)
 
             videoData.push({
               id: video.id,
               url: videoUrl,
               path: video.path,
-              mimeType: video.mime_type || undefined,
+              mimeType: video.mimeType || undefined,
             })
 
             logger.info(`✅ Video ${videoId} added to post media`)

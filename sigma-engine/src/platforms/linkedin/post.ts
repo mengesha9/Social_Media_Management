@@ -1056,7 +1056,7 @@ export class LinkedInPostClient {
               id: video.id,
               url: videoUrl,
               path: video.path,
-              mimeType: video.mime_type || undefined,
+              mimeType: video.mimeType || undefined,
             })
           } catch (error) {
             logger.error(`Failed to fetch video ${videoId}:`, error)
