@@ -45,10 +45,10 @@ const SectionTimeline = memo(function SectionTimeline() {
           viewport={{ once: true }}
           className="mb-12 flex flex-col items-center space-y-4 text-center"
         >
-          <h3 className="text-4xl font-medium tracking-tight sm:text-6xl md:text-6xl">
+          <h2 className="text-foreground text-2xl font-medium tracking-tight sm:text-3xl md:text-4xl lg:text-5xl">
             From setup to growth in 30 days
-          </h3>
-          <p className="text-muted-foreground text-center !leading-8 sm:mx-auto sm:max-w-2xl sm:text-lg md:text-xl lg:mx-0">
+          </h2>
+          <p className="text-muted-foreground text-center text-sm leading-relaxed sm:mx-auto sm:max-w-2xl sm:text-base md:text-lg lg:mx-0">
             Deploy your digital persona and watch it learn, evolve, and grow your brand - all within
             a month.
           </p>
@@ -143,9 +143,9 @@ const SectionTimeline = memo(function SectionTimeline() {
                   >
                     <div className="absolute top-[24px] left-[-26px] h-3 w-3 rounded-full bg-gray-400 dark:bg-gray-500"></div>
                     <div className="mb-2 text-sm font-medium">{step.day}</div>
-                    <div className="bg-background text-card-foreground border">
+                    <div className="bg-background text-card-foreground text-card-foreground bg-card rounded-xl border transition-all duration-300 hover:shadow-lg">
                       <div className="flex flex-col space-y-1.5 p-6">
-                        <h3 className="mb-2 text-lg leading-none font-medium tracking-tight">
+                        <h3 className="text-foreground mb-2 text-lg font-medium tracking-tight">
                           {step.title}
                         </h3>
                       </div>
@@ -156,7 +156,7 @@ const SectionTimeline = memo(function SectionTimeline() {
                               className="text-primary h-5 w-5 flex-shrink-0"
                               aria-hidden="true"
                             />
-                            <span>{item}</span>
+                            <span className="text-foreground text-sm sm:text-base">{item}</span>
                           </div>
                         ))}
                       </div>
@@ -175,10 +175,10 @@ const SectionTimeline = memo(function SectionTimeline() {
                   whileInView={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.5, delay: index * 0.1 }}
                   viewport={{ once: true }}
-                  className="bg-background text-card-foreground rounded-lg border"
+                  className="text-card-foreground bg-card rounded-xl border transition-all duration-300 hover:shadow-lg"
                 >
                   <div className="flex flex-col space-y-1.5 p-6">
-                    <h3 className="mb-2 text-lg leading-none font-medium tracking-tight">
+                    <h3 className="text-foreground mb-2 text-lg font-medium tracking-tight">
                       {step.title}
                     </h3>
                   </div>
@@ -189,7 +189,7 @@ const SectionTimeline = memo(function SectionTimeline() {
                           className="text-primary h-5 w-5 flex-shrink-0"
                           aria-hidden="true"
                         />
-                        <span>{item}</span>
+                        <span className="text-muted-foreground text-sm sm:text-base">{item}</span>
                       </div>
                     ))}
                   </div>

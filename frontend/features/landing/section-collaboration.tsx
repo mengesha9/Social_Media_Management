@@ -48,11 +48,11 @@ const SectionCollaboration = memo(function SectionCollaboration() {
             className="max-w-lg"
           >
             <div className="mb-6">
-              <h2 className="text-2xl font-medium tracking-tight sm:text-3xl md:text-4xl">
+              <h2 className="text-foreground text-2xl font-medium tracking-tight sm:text-3xl md:text-4xl lg:text-5xl">
                 Built for agencies
               </h2>
             </div>
-            <p className="text-muted-foreground mb-6 text-base sm:mb-8 sm:text-lg">
+            <p className="text-muted-foreground mb-6 text-sm sm:mb-8 sm:text-base md:text-lg">
               Manage multiple client personas effortlessly with powerful tools designed for
               agencies. Deploy personas, schedule content, and track growth across entire client
               portfolios.

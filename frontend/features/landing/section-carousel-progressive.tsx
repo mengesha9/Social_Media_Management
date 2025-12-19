@@ -196,7 +196,7 @@ export default function SectionCarouselProgressive() {
                 {carouselItems.map((item) => (
                   <div key={item.id} className="min-w-full shrink-0 grow-0 basis-full">
                     <div className="mx-auto flex max-w-screen-md flex-col space-y-3 px-2 text-center text-balance sm:space-y-4 sm:px-4 md:space-y-6">
-                      <h2 className="text-xl font-medium tracking-tight sm:text-2xl md:text-4xl">
+                      <h2 className="text-foreground text-2xl font-medium tracking-tight sm:text-3xl md:text-4xl lg:text-5xl">
                         {item.heading}
                       </h2>
                       <p className="text-muted-foreground text-center text-sm sm:text-base md:text-lg">

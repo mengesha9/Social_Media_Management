@@ -84,10 +84,10 @@ const SectionFeaturesOptimized = () => {
     >
       <div className="flex flex-col space-y-6 sm:space-y-12">
         <div className="flex flex-col items-center space-y-3 text-center sm:space-y-4">
-          <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl lg:text-5xl">
+          <h2 className="text-foreground text-2xl font-medium tracking-tight sm:text-3xl md:text-4xl lg:text-5xl">
             The Go To Platform for Agency Client Management
           </h2>
-          <p className="text-muted-foreground max-w-3xl text-sm sm:text-base lg:text-lg">
+          <p className="text-muted-foreground max-w-3xl text-sm sm:text-base md:text-lg">
             The complete platform for creating authentic client personas that grow brands 24/7. From
             persona training to advanced analytics, agencies can manage multiple clients, track
             their growth, and optimize their strategy with ease.
@@ -122,9 +122,9 @@ const SectionFeaturesOptimized = () => {
                     <div className="bg-primary/10 text-primary rounded-lg p-2">
                       <Icon className="h-5 w-5" />
                     </div>
-                    <h3 className="text-lg font-semibold">{item.title}</h3>
+                    <h3 className="text-foreground text-lg font-medium">{item.title}</h3>
                   </div>
-                  <p className="text-muted-foreground text-sm leading-relaxed">
+                  <p className="text-muted-foreground text-sm leading-relaxed sm:text-base">
                     {item.description}
                   </p>
                 </div>
@@ -135,7 +135,7 @@ const SectionFeaturesOptimized = () => {
 
         {/* CTA section */}
         <div className="flex flex-col items-center space-y-4 pt-6 sm:pt-8">
-          <p className="text-muted-foreground text-center">
+          <p className="text-muted-foreground text-center text-sm sm:text-base">
             Join leading agencies who are delivering exceptional client results with digital
             personas.
           </p>

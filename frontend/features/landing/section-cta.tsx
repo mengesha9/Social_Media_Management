@@ -10,7 +10,7 @@ export default function SectionCTA() {
   return (
     <>
       <section className="relative mx-auto max-w-5xl px-6 py-8 text-center sm:mb-0 sm:py-16 sm:pb-0 md:max-w-7xl">
-        <h2 className="text-4xl font-medium tracking-tight sm:text-6xl md:text-6xl">
+        <h2 className="text-foreground text-2xl font-medium tracking-tight sm:text-3xl md:text-4xl lg:text-5xl">
           Agency client management reimagined.
           <br />
           Available today.

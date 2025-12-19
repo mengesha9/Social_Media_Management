@@ -26,9 +26,7 @@ const WorkflowCard = memo(
         className="bg-background relative z-10 w-full rounded-lg border sm:w-[320px]"
       >
         <div className="flex items-center justify-between border-b border-zinc-300 p-3 dark:border-zinc-800">
-          <span className="text-base font-medium text-zinc-800 sm:text-lg dark:text-zinc-200">
-            {title}
-          </span>
+          <span className="text-foreground text-base font-medium sm:text-lg">{title}</span>
           <motion.div
             initial={{ opacity: 0, scale: 0.8 }}
             whileInView={{ opacity: 1, scale: 1 }}
@@ -54,7 +52,7 @@ const WorkflowCard = memo(
               className="flex items-center gap-2"
             >
               <div className="h-1.5 w-1.5 flex-shrink-0 rounded-full bg-zinc-700" />
-              <span className="text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
+              <span className="text-muted-foreground text-xs leading-relaxed sm:text-sm">
                 {item}
               </span>
             </motion.div>
@@ -125,7 +123,7 @@ const PlatformSelector = () => {
 
   return (
     <div className="space-y-2">
-      <label className="text-foreground-secondary mb-2 block text-xs font-medium sm:text-sm">
+      <label className="text-foreground mb-2 block text-xs font-medium sm:text-sm">
         Select Client Platform
       </label>
       <div className="grid grid-cols-2 gap-2">
@@ -193,7 +191,7 @@ const PlatformSelector = () => {
 // Chat Component
 const ChatWithTwin = () => (
   <div className="space-y-2">
-    <label className="text-foreground-secondary mb-2 block text-xs font-medium sm:text-sm">
+    <label className="text-foreground mb-2 block text-xs font-medium sm:text-sm">
       Train Client Persona
     </label>
     <div className="border-border bg-accent-background rounded-lg border p-2.5 sm:p-3">
@@ -202,12 +200,12 @@ const ChatWithTwin = () => (
           <div className="bg-primary/20 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full">
             <span className="text-primary text-xs font-medium">You</span>
           </div>
-          <div className="bg-muted rounded-lg px-2.5 py-1.5 text-xs sm:px-3 sm:py-2 sm:text-sm">
+          <div className="bg-muted text-foreground rounded-lg px-2.5 py-1.5 text-xs sm:px-3 sm:py-2 sm:text-sm">
             What makes your client unique?
           </div>
         </div>
         <div className="flex items-start justify-end gap-2">
-          <div className="bg-primary/10 max-w-[80%] rounded-lg px-2.5 py-1.5 text-xs sm:px-3 sm:py-2 sm:text-sm">
+          <div className="bg-primary/10 text-foreground max-w-[80%] rounded-lg px-2.5 py-1.5 text-xs sm:px-3 sm:py-2 sm:text-sm">
             I help businesses scale...
           </div>
           <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-[#9153C5]">
@@ -222,7 +220,7 @@ const ChatWithTwin = () => (
 // Twitter Connect Component
 const TwitterConnect = () => (
   <div className="space-y-2">
-    <label className="text-foreground-secondary mb-2 block text-xs font-medium sm:text-sm">
+    <label className="text-foreground mb-2 block text-xs font-medium sm:text-sm">
       Connect Client Account
     </label>
     <div className="border-border bg-accent-background rounded-lg border p-2.5 sm:p-3">
@@ -234,7 +232,7 @@ const TwitterConnect = () => (
             </svg>
           </div>
           <div>
-            <div className="text-xs font-medium sm:text-sm">@clientaccount</div>
+            <div className="text-foreground text-xs font-medium sm:text-sm">@clientaccount</div>
             <div className="text-muted-foreground text-[10px] sm:text-xs">Ready to connect</div>
           </div>
         </div>
@@ -249,7 +247,7 @@ const TwitterConnect = () => (
 // Deploy & Scale Component
 const DeployScale = () => (
   <div className="space-y-2">
-    <label className="text-foreground-secondary mb-2 block text-xs font-medium sm:text-sm">
+    <label className="text-foreground mb-2 block text-xs font-medium sm:text-sm">
       Client Persona Status
     </label>
     <div className="border-border bg-accent-background rounded-lg border p-2.5 sm:p-3">
@@ -347,10 +345,10 @@ export default function SectionWorkflow() {
           <p className="text-primary mb-2 text-sm font-medium sm:text-base">
             Simple 4-Step Process
           </p>
-          <h3 className="mb-4 text-3xl font-medium tracking-tight text-balance sm:text-4xl md:text-5xl lg:text-6xl">
+          <h2 className="text-foreground mb-4 text-2xl font-medium tracking-tight text-balance sm:text-3xl md:text-4xl lg:text-5xl">
             From Client Onboarding to Digital Persona in Minutes
-          </h3>
-          <p className="text-muted-foreground text-base !leading-7 sm:text-lg sm:!leading-8 md:text-xl">
+          </h2>
+          <p className="text-muted-foreground text-sm leading-relaxed sm:text-base md:text-lg">
             Create, train, and deploy authentic digital personas for each client that sound exactly
             like them. No technical skills required - follow our guided process to automate client
             social presence and deliver measurable results.

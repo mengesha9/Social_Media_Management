@@ -69,9 +69,9 @@ const FeaturesMobile = () => {
                   className: "w-5 h-5 stroke-[1.5] text-foreground",
                 })}
               </div>
-              <h3 className="text-md text-foreground font-medium">{item.title}</h3>
+              <h3 className="text-foreground text-base font-medium">{item.title}</h3>
             </div>
-            <p className="text-muted-foreground text-sm">{item.description}</p>
+            <p className="text-muted-foreground text-sm sm:text-base">{item.description}</p>
           </div>
         ))}
       </div>
