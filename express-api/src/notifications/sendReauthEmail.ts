@@ -180,18 +180,37 @@ export async function sendReauthEmail(
       return { success: false, error: `Failed to send email: ${response.statusText}` }
     }
 
-    await db.insert(sentNotificationsTable).values({
-      userId,
-      agentId,
-      type,
-      metadata: {
-        platform,
-        reason,
-        timeRemaining,
-        sentAt: new Date().toISOString(),
-        multipleAgentsCount: multipleAgents.length,
-      },
-    })
+    await db
+      .insert(sentNotificationsTable)
+      .values({
+        userId,
+        agentId,
+        type,
+        metadata: {
+          platform,
+          reason,
+          timeRemaining,
+          sentAt: new Date().toISOString(),
+          multipleAgentsCount: multipleAgents.length,
+        },
+      })
+      .onConflictDoUpdate({
+        target: [
+          sentNotificationsTable.userId,
+          sentNotificationsTable.agentId,
+          sentNotificationsTable.type,
+        ],
+        set: {
+          metadata: {
+            platform,
+            reason,
+            timeRemaining,
+            sentAt: new Date().toISOString(),
+            multipleAgentsCount: multipleAgents.length,
+          },
+          sentAt: new Date(),
+        },
+      })
 
     return { success: true }
   } catch (error) {

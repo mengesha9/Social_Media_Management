@@ -40,7 +40,7 @@ func (s *Scheduler) runScheduler() {
 	trialExpirationTicker := time.NewTicker(1 * time.Hour)           // check hourly for expired trials
 	retentionEmailTicker := time.NewTicker(1 * time.Hour)            // check hourly for retention emails to catch users at exact thresholds
 	firstActionNotificationTicker := time.NewTicker(5 * time.Minute) // check every 5 minutes for first actions
-	tokenExpirationTicker := time.NewTicker(1 * time.Hour)           // check hourly for token expiration
+	tokenExpirationTicker := time.NewTicker(1 * time.Hour) // check hourly for token expiration
 	// dailyReportsTicker := time.NewTicker(24 * time.Hour)             // generate daily reports once per day - DISABLED
 	twitterAnalyticsTicker := time.NewTicker(6 * time.Hour)        // update twitter analytics every 6 hours
 	agentLimitEnforcementTicker := time.NewTicker(5 * time.Minute) // check every 5 minutes for agent limit enforcement
