@@ -5,9 +5,16 @@
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
+  },
   "scripts": {
-    "build": "tsc && tsc-alias",
-    "dev": "tsc --watch"
+    "build": "tsup",
+    "dev": "tsup --watch"
   },
   "dependencies": {
     "@squib/db": "workspace:*",
@@ -15,7 +22,7 @@
   },
   "devDependencies": {
     "@types/node": "^20.10.5",
-    "tsc-alias": "^1.8.16",
+    "tsup": "^8.0.0",
     "typescript": "^5.3.3"
   }
 }

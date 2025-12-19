@@ -8,7 +8,7 @@ if (process.env.NODE_ENV !== "production") {
 
 const nextConfig: NextConfig = {
   env: {},
-  transpilePackages: ["@squib/logger"],
+  transpilePackages: ["@squib/logger", "@squib/twitter-oauth"],
 
   serverComponentsExternalPackages: [
     "@squib/llm",
