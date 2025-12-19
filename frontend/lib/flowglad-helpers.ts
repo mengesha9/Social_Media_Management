@@ -52,66 +52,6 @@ export async function calculateTotalAgentCreationLimit(): Promise<{
   }
 }
 
-export async function getAgentCreationCount(): Promise<{
-  totalAgentsCreated: number
-  totalEngagementOnlyCreated: number
-  totalFullAccessCreated: number
-}> {
-  const { currentSubscriptions } = await flowgladServer.getBilling()
-  const filteredSubscriptions =
-    currentSubscriptions?.filter((subscription) => !subscription.isFreePlan) ?? []
-
-  let totalAgentsCreated = 0
-  let totalEngagementOnlyCreated = 0
-  let totalFullAccessCreated = 0
-
-  filteredSubscriptions.forEach((subscription) => {
-    const metadata =
-      typeof subscription.metadata?.plan === "string"
-        ? subscription.metadata?.plan.toLowerCase()
-        : ""
-    const type: "standard" | "premium" | null = metadata.includes("standard")
-      ? "standard"
-      : metadata.includes("premium") || metadata.includes("agency")
-        ? "premium"
-        : null
-
-    const subscriptionItem = subscription.subscriptionItems.find((item) => !item.expiredAt)
-    if (subscriptionItem) {
-      if (subscriptionItem.metadata?.agentId && !subscriptionItem.metadata?.deleted) {
-        totalAgentsCreated += 1
-        if (type === "standard") {
-          totalEngagementOnlyCreated += 1
-        } else if (type === "premium") {
-          totalFullAccessCreated += 1
-        }
-      }
-      if (subscriptionItem.metadata?.agentId1 && !subscriptionItem.metadata?.deleted1) {
-        totalAgentsCreated += 1
-        if (type === "standard") {
-          totalEngagementOnlyCreated += 1
-        } else if (type === "premium") {
-          totalFullAccessCreated += 1
-        }
-      }
-      if (subscriptionItem.metadata?.agentId2 && !subscriptionItem.metadata?.deleted2) {
-        totalAgentsCreated += 1
-        if (type === "standard") {
-          totalEngagementOnlyCreated += 1
-        } else if (type === "premium") {
-          totalFullAccessCreated += 1
-        }
-      }
-    }
-  })
-
-  return {
-    totalAgentsCreated,
-    totalEngagementOnlyCreated,
-    totalFullAccessCreated,
-  }
-}
-
 // Note: Agent creation balance from Flowglad's checkUsageBalance is not accurate if there are deletions
 // use the above getAgentCreationCount function as an alternative
 export async function calculateTotalAgentCreationBalance(): Promise<number> {
@@ -183,24 +123,6 @@ export async function getCurrentPlan(): Promise<string> {
     planString = `${fullAccessAgents} full access agent${fullAccessAgents !== 1 ? "s" : ""}`
   }
   return filteredSubscriptions.length > 0 ? planString : "free"
-}
-
-export async function getHasUsedTrial(): Promise<boolean> {
-  const { currentSubscriptions } = await flowgladServer.getBilling()
-  const filteredSubscriptions =
-    currentSubscriptions?.filter((subscription) => !subscription.isFreePlan) ?? []
-  if (filteredSubscriptions.length === 0) {
-    return false
-  }
-  const hasUsedTrial = filteredSubscriptions.some(
-    (subscription) =>
-      subscription.status !== "trialing" &&
-      subscription.metadata &&
-      (subscription.metadata.plan === "standard" ||
-        subscription.metadata.plan === "premium" ||
-        subscription.metadata.plan === "agency"),
-  )
-  return hasUsedTrial
 }
 
 export async function getPlanSubscriptionMap(): Promise<Record<string, Subscription[]>> {
@@ -351,56 +273,4 @@ export async function getSubscriptionIdCancellableAgentMap(): Promise<
     subscriptionIdCancellableAgentMap,
   )
   return subscriptionIdCancellableAgentMap
-}
-
-export async function getAgentsToStopForSubscriptionCancellation(): Promise<BaseAgentInfo[]> {
-  const { currentSubscriptions } = await flowgladServer.getBilling()
-  const filteredSubscriptions =
-    currentSubscriptions?.filter((subscription) => !subscription.isFreePlan) ?? []
-
-  const { data, error } = await getUserInfo({ withAgents: true })
-  if (error || !data) {
-    throw new Error("Error fetching user info")
-  }
-  const agents: BaseAgentInfo[] = data.agents
-
-  const agentsToStop: BaseAgentInfo[] = []
-  filteredSubscriptions.forEach((subscription) => {
-    if (subscription.status === "cancellation_scheduled" || subscription.status === "canceled") {
-      const subscriptionItem = subscription.subscriptionItems.find((item) => !item.expiredAt)
-      if (subscriptionItem) {
-        if (
-          subscriptionItem.metadata?.agentId &&
-          subscriptionItem.metadata?.cancelScheduledAt &&
-          new Date(subscriptionItem.metadata.cancelScheduledAt as number) <= new Date()
-        ) {
-          const agent = agents.find((agent) => agent.id === subscriptionItem.metadata?.agentId)
-          if (agent) {
-            agentsToStop.push(agent)
-          }
-        }
-        if (
-          subscriptionItem.metadata?.agentId1 &&
-          subscriptionItem.metadata?.cancelScheduledAt1 &&
-          new Date(subscriptionItem.metadata.cancelScheduledAt1 as number) <= new Date()
-        ) {
-          const agent = agents.find((agent) => agent.id === subscriptionItem.metadata?.agentId1)
-          if (agent) {
-            agentsToStop.push(agent)
-          }
-        }
-        if (
-          subscriptionItem.metadata?.agentId2 &&
-          subscriptionItem.metadata?.cancelScheduledAt2 &&
-          new Date(subscriptionItem.metadata.cancelScheduledAt2 as number) <= new Date()
-        ) {
-          const agent = agents.find((agent) => agent.id === subscriptionItem.metadata?.agentId2)
-          if (agent) {
-            agentsToStop.push(agent)
-          }
-        }
-      }
-    }
-  })
-  return agentsToStop
 }

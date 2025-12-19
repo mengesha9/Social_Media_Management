@@ -56,22 +56,6 @@ export const trackSubscriptionStarted = (plan: string, priceId: string) => {
   })
 }
 
-export const trackSubscriptionCancelled = (plan: string, reason?: string) => {
-  posthog.capture("subscription_cancelled", {
-    plan,
-    reason,
-    timestamp: new Date().toISOString(),
-  })
-}
-
-export const trackSubscriptionUpgraded = (fromPlan: string, toPlan: string) => {
-  posthog.capture("subscription_upgraded", {
-    from_plan: fromPlan,
-    to_plan: toPlan,
-    timestamp: new Date().toISOString(),
-  })
-}
-
 // Feature Usage Events
 export const trackFeatureUsed = (featureName: string, metadata?: Record<string, any>) => {
   posthog.capture("feature_used", {

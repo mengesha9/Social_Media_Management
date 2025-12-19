@@ -46,8 +46,6 @@ export const AGENT_START_FEEDBACK_REFINEMENT_URL = `${GO_API_URL}/sigma/onboardi
 
 // export const GENERATE_QUOTE_VARIATIONS_URL = `${GO_API_URL}/sigma/generate-quote-variations`
 
-export const REWRITE_TEXT_URL = `${GO_API_URL}/sigma/rewrite-text`
-
 export const AGENT_CADENCE_URL = (agentId: string) => `/api/cadence/${agentId}`
 export const AGENT_CADENCE_RECOMPUTE_URL = (agentId: string) => `/api/cadence/${agentId}/recompute`
 

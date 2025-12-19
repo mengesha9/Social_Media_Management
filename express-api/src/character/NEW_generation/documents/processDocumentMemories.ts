@@ -314,35 +314,3 @@ export async function processDocumentMemoriesWithSummary(
     }
   }
 }
-
-/**
- * Process multiple documents in batch
- */
-export async function processMultipleDocumentMemories(
-  documentIds: string[],
-  agentId: string,
-  maxChunksPerDocument?: number,
-): Promise<ProcessDocumentMemoriesResult[]> {
-  const results: ProcessDocumentMemoriesResult[] = []
-
-  for (const documentId of documentIds) {
-    try {
-      const result = await processDocumentMemories({
-        documentId,
-        agentId,
-        maxChunksPerDocument,
-      })
-      results.push(result)
-    } catch (error) {
-      logger.error(`Error processing document ${documentId}:`, error)
-      results.push({
-        success: false,
-        memoriesCreated: 0,
-        documentName: "Unknown",
-        error: `Failed to process document: ${error instanceof Error ? error.message : "Unknown error"}`,
-      })
-    }
-  }
-
-  return results
-}

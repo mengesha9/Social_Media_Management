@@ -68,11 +68,3 @@ export function startCadenceRefreshJob() {
     `Cadence refresh cron started (interval: ${(intervalMs / (60 * 60 * 1000)).toFixed(1)} hours)`,
   )
 }
-
-export function stopCadenceRefreshJob() {
-  if (cadenceRefreshInterval) {
-    clearInterval(cadenceRefreshInterval)
-    cadenceRefreshInterval = null
-    logger.info("Cadence refresh cron stopped")
-  }
-}

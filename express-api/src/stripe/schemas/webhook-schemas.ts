@@ -48,9 +48,3 @@ export const subscriptionPausedSchema = z.object({
   eventType: z.string(),
   eventId: z.string().optional(),
 })
-
-// Type exports
-export type PaymentFailedPayload = z.infer<typeof paymentFailedSchema>
-export type PaymentSucceededPayload = z.infer<typeof paymentSucceededSchema>
-export type TrialEndingPayload = z.infer<typeof trialEndingSchema>
-export type SubscriptionPausedPayload = z.infer<typeof subscriptionPausedSchema>
