@@ -4,7 +4,7 @@ import {
   tokenResponseSchema,
   UserInfo,
   userInfoSchema,
-} from "./types.js"
+} from "./types"
 
 // Security utility to sanitize error responses from Twitter API
 function sanitizeErrorResponse(error: any): string {
