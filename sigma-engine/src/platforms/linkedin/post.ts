@@ -23,6 +23,7 @@ import {
   LinkedInPostContent,
   LinkedInPostData,
   sql,
+  VideoSummary,
   videoUploadsTable,
 } from "@squib/db"
 import { decryptToken } from "@squib/encryption"
@@ -3189,6 +3190,162 @@ Respond with ONLY the adjusted post text. Do not include any explanations, meta-
     } catch (error) {
       logger.error("Failed to mark images as used:", error)
       // Continue anyway - don't fail the post
+    }
+  }
+
+  /**
+   * Get available videos that can be used (with AI summaries)
+   */
+  private async getAvailableVideos(): Promise<InferSelectModel<typeof videoUploadsTable>[]> {
+    try {
+      const videos = await db.query.videoUploadsTable.findMany({
+        where: and(
+          eq(videoUploadsTable.agentId, this.agentData.id),
+          eq(videoUploadsTable.canUse, true),
+          isNotNull(videoUploadsTable.ai_summary),
+        ),
+        orderBy: asc(videoUploadsTable.created_at),
+      })
+      return videos
+    } catch (error) {
+      logger.error("Failed to get available videos:", error)
+      return []
+    }
+  }
+
+  /**
+   * Select the most relevant video for the generated post content
+   */
+  private async selectRelevantVideo(
+    postContent: string,
+    thought: string,
+    availableVideos: InferSelectModel<typeof videoUploadsTable>[],
+  ): Promise<InferSelectModel<typeof videoUploadsTable> | null> {
+    if (availableVideos.length === 0) return null
+
+    if (availableVideos.length === 1) {
+      return availableVideos[0]
+    }
+
+    try {
+      const videoScores = await Promise.all(
+        availableVideos.map(async (video) => {
+          if (!video.ai_summary) return { video, score: 0 }
+
+          const summary = video.ai_summary as VideoSummary
+          let score = 0
+
+          const postLower = postContent.toLowerCase()
+          const thoughtLower = thought.toLowerCase()
+
+          // Check for subject matches
+          summary.subjects.forEach((subject) => {
+            if (
+              postLower.includes(subject.toLowerCase()) ||
+              thoughtLower.includes(subject.toLowerCase())
+            ) {
+              score += 3
+            }
+          })
+
+          // Check mood alignment
+          if (
+            summary.mood &&
+            (postLower.includes(summary.mood.toLowerCase()) ||
+              thoughtLower.includes(summary.mood.toLowerCase()))
+          ) {
+            score += 2
+          }
+
+          // Check activity relevance
+          if (
+            summary.activity &&
+            (postLower.includes(summary.activity.toLowerCase()) ||
+              thoughtLower.includes(summary.activity.toLowerCase()))
+          ) {
+            score += 2
+          }
+
+          // Check for location/setting matches
+          if (
+            postLower.includes(summary.setting.location.toLowerCase()) ||
+            postLower.includes(summary.setting.environment.toLowerCase())
+          ) {
+            score += 1
+          }
+
+          // Time of day matching bonus
+          if (summary.setting.time_of_day) {
+            const currentHour = new Date().getHours()
+            const timeMatch =
+              (summary.setting.time_of_day === "morning" && currentHour >= 5 && currentHour < 12) ||
+              (summary.setting.time_of_day === "afternoon" &&
+                currentHour >= 12 &&
+                currentHour < 17) ||
+              (summary.setting.time_of_day === "evening" &&
+                currentHour >= 17 &&
+                currentHour < 21) ||
+              (summary.setting.time_of_day === "night" && (currentHour >= 21 || currentHour < 5))
+            if (timeMatch) score += 1
+          }
+
+          // Add some randomness
+          score += Math.random() * 2
+
+          return { video, score }
+        }),
+      )
+
+      videoScores.sort((a, b) => b.score - a.score)
+
+      if (videoScores[0].score > 2) {
+        logger.debug(
+          `Selected video ${videoScores[0].video.name} with score ${videoScores[0].score}`,
+        )
+        return videoScores[0].video
+      }
+
+      return null
+    } catch (error) {
+      logger.error("Failed to select relevant video:", error)
+      const randomIndex = Math.floor(Math.random() * availableVideos.length)
+      return availableVideos[randomIndex]
+    }
+  }
+
+  /**
+   * Get signed URL for a video
+   */
+  private async getVideoUrl(video: InferSelectModel<typeof videoUploadsTable>): Promise<string> {
+    try {
+      const supabase = getSupabase()
+      const { data: signedUrl } = await supabase.storage
+        .from("agent-create-files")
+        .createSignedUrl(video.path, 3600)
+
+      if (signedUrl?.signedUrl) {
+        return signedUrl.signedUrl
+      }
+    } catch (error) {
+      logger.warn(`Failed to create signed URL for video ${video.path}:`, error)
+    }
+
+    return video.path
+  }
+
+  /**
+   * Mark videos as used in the database
+   */
+  private async markVideosAsUsed(videoIds: string[]): Promise<void> {
+    try {
+      await db
+        .update(videoUploadsTable)
+        .set({ canUse: false, updated_at: new Date() })
+        .where(inArray(videoUploadsTable.id, videoIds))
+
+      logger.info(`Marked ${videoIds.length} videos as used`)
+    } catch (error) {
+      logger.error("Failed to mark videos as used:", error)
     }
   }
 }

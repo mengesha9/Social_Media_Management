@@ -1,9 +1,17 @@
-import { db, documentUploadsTable, eq, imageUploadsTable, inArray } from "@squib/db"
+import {
+  db,
+  documentUploadsTable,
+  eq,
+  imageUploadsTable,
+  inArray,
+  videoUploadsTable,
+} from "@squib/db"
 import logger from "@squib/logger"
 import { TRPCContext } from "@squib/trpc"
 import generateDocumentSummary from "../character/NEW_generation/documents/generateDocumentSummary"
 import { processDocumentMemoriesWithSummary } from "../character/NEW_generation/documents/processDocumentMemories"
 import generateImageSummary from "../character/NEW_generation/posts/generateImageSummary"
+import generateVideoSummary from "../character/NEW_generation/posts/generateVideoSummary"
 import { generateImageCore } from "../images/generateImage"
 
 export async function handleGenerateImageSummary(
@@ -248,4 +256,51 @@ export async function handleGenerateImage(
   }
 
   return result
+}
+
+export async function handleGenerateVideoSummary(
+  input: { uploadedVideos: string[] },
+  ctx: TRPCContext,
+) {
+  if (!ctx.userId) {
+    throw new Error("Unauthorized")
+  }
+
+  const { uploadedVideos } = input
+
+  const videoRows = await db
+    .select()
+    .from(videoUploadsTable)
+    .where(inArray(videoUploadsTable.id, uploadedVideos))
+
+  const needsSummary = videoRows.filter((videoRow) => !videoRow.ai_summary)
+
+  if (needsSummary.length === 0) {
+    return { message: "No videos need summary generation", summariesGenerated: 0 }
+  }
+
+  logger.info(`[TRPC] Generating ${needsSummary.length} video summaries for user ${ctx.userId}`)
+
+  // Process videos sequentially to avoid rate limits with Gemini
+  const results = []
+  for (const videoRow of needsSummary) {
+    const response = await generateVideoSummary(videoRow)
+    results.push(response)
+
+    // Update the database immediately after each summary
+    if (response.videoSummary) {
+      await db
+        .update(videoUploadsTable)
+        .set({ ai_summary: response.videoSummary })
+        .where(eq(videoUploadsTable.id, response.id))
+    }
+  }
+
+  const successCount = results.filter((r) => r.videoSummary !== null).length
+  logger.info(`[TRPC] ${successCount} video summaries generated successfully for ${ctx.userId}`)
+
+  return {
+    message: "Video summaries generated successfully",
+    summariesGenerated: successCount,
+  }
 }

@@ -12,8 +12,21 @@ config({ path: "../.env" })
 const showAllErrors = false
 const saveAllResponses = false
 
+export type GeminiVideoInput = {
+  type: "video"
+  mimeType: string
+  data?: string // Base64 encoded video data
+  fileUri?: string // Google Cloud Storage URI (gs://...) or File API URI
+}
+
 export type OptionsParams = {
-  provider?: "together" | "anthropic" | "openai" | "openai-vision" | "anthropic-vision"
+  provider?:
+    | "together"
+    | "anthropic"
+    | "openai"
+    | "openai-vision"
+    | "anthropic-vision"
+    | "gemini-video"
   modelSize?: "small" | "medium" | "large"
   maxTokens?: number
   temperature?: number
@@ -24,6 +37,8 @@ export type OptionsParams = {
   zodSchema?: ZodSchema<any>
   // Optional convenience: pass agentId here for PromptLayer enrichment
   agentId?: string
+  // For gemini-video provider: video input data
+  videoInput?: GeminiVideoInput
   tracking?: {
     agentId?: string
     flowId?: string
@@ -141,43 +156,82 @@ export default async function callLLM<T>(prompt: string, optionsParams: OptionsP
         optionsParams.provider !== "openai-vision" &&
         optionsParams.provider !== "anthropic-vision"
       ) {
-        // just incase
-        const fencesRemoved = stripJsonMarkdown(response)
-        const xmlTagRemoved = stripXMLHeaderTag(fencesRemoved)
-        const xml = XMLTextToJSON(xmlTagRemoved, optionsParams.zodSchema)
-        if (!xml) {
-          if (showAllErrors) {
-            errors.push({
-              iteration: retryCount,
-              prompt: prompt,
-              systemPrompt: sysPrompt,
-              response: response,
-              rawXML: xmlTagRemoved,
-              maxTokens: optionsParams.maxTokens,
-              message: "XML parsing failed",
-            })
+        // Gemini returns JSON directly, other providers return XML
+        if (optionsParams.provider === "gemini-video") {
+          // Parse JSON directly from Gemini response
+          const fencesRemoved = stripJsonMarkdown(response)
+          let parsed: unknown
+          try {
+            parsed = JSON.parse(fencesRemoved)
+          } catch (e) {
+            if (showAllErrors) {
+              errors.push({
+                iteration: retryCount,
+                prompt: prompt,
+                systemPrompt: sysPrompt,
+                response: response,
+                maxTokens: optionsParams.maxTokens,
+                message: "JSON parsing failed for gemini-video",
+                error: e,
+              })
+            }
             continue
           }
-        }
-        const zodParsed = optionsParams.zodSchema?.safeParse(xml)
-        if (!zodParsed?.success) {
-          if (showAllErrors) {
-            errors.push({
-              iteration: retryCount,
-              prompt: prompt,
-              systemPrompt: sysPrompt,
-              response: response,
-              rawXML: xmlTagRemoved,
-              parsedData: xml,
-              maxTokens: optionsParams.maxTokens,
-              message: "Zod validation failed",
-              error: zodParsed.error,
-            })
+          const zodParsed = optionsParams.zodSchema?.safeParse(parsed)
+          if (!zodParsed?.success) {
+            if (showAllErrors) {
+              errors.push({
+                iteration: retryCount,
+                prompt: prompt,
+                systemPrompt: sysPrompt,
+                response: response,
+                parsedData: parsed,
+                maxTokens: optionsParams.maxTokens,
+                message: "Zod validation failed for gemini-video",
+                error: zodParsed.error,
+              })
+            }
+            continue
           }
-          continue
+          finalResponse = zodParsed.data as T
+        } else {
+          // XML parsing for other providers
+          const fencesRemoved = stripJsonMarkdown(response)
+          const xmlTagRemoved = stripXMLHeaderTag(fencesRemoved)
+          const xml = XMLTextToJSON(xmlTagRemoved, optionsParams.zodSchema)
+          if (!xml) {
+            if (showAllErrors) {
+              errors.push({
+                iteration: retryCount,
+                prompt: prompt,
+                systemPrompt: sysPrompt,
+                response: response,
+                rawXML: xmlTagRemoved,
+                maxTokens: optionsParams.maxTokens,
+                message: "XML parsing failed",
+              })
+              continue
+            }
+          }
+          const zodParsed = optionsParams.zodSchema?.safeParse(xml)
+          if (!zodParsed?.success) {
+            if (showAllErrors) {
+              errors.push({
+                iteration: retryCount,
+                prompt: prompt,
+                systemPrompt: sysPrompt,
+                response: response,
+                rawXML: xmlTagRemoved,
+                parsedData: xml,
+                maxTokens: optionsParams.maxTokens,
+                message: "Zod validation failed",
+                error: zodParsed.error,
+              })
+            }
+            continue
+          }
+          finalResponse = zodParsed.data as T
         }
-
-        finalResponse = zodParsed.data as T
       } else {
         finalResponse = response as T
       }
