@@ -1,15 +1,23 @@
 import { Button } from "@/components/ui/button"
-import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
+import { Credential } from "@/fetches/user/getUserInfo"
 import { trackAgentStarted, trackAgentStopped } from "@/lib/posthog-events"
+import { updateAgentCredentials } from "@/mutations/credentials/updateAgentCredentials"
 import { AgentInfo } from "@/types/agent"
 import { toast } from "@/utils/toast"
 import { useBilling } from "@flowglad/react"
 import { StopIcon } from "@heroicons/react/24/outline"
-import { Loader2, PlayIcon } from "lucide-react"
+import { ChevronDownIcon, Loader2, PlayIcon } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
+import { useState, useTransition } from "react"
 
 type AgentWithOptionalBucket = AgentInfo<{ withCredentials: true }> & {
   agencyBucket?: AgentInfo<{ withBucket: true }>["agencyBucket"]
@@ -20,11 +28,13 @@ export default function StartStopButton({
   size = "default",
   className,
   dropdownButtons = false,
+  availableCredentials,
 }: {
   agent: AgentWithOptionalBucket
   size?: "sm" | "default" | "lg"
   className?: string
   dropdownButtons?: boolean
+  availableCredentials?: Credential[]
 }) {
   const {
     handleStartAgent,
@@ -36,6 +46,8 @@ export default function StartStopButton({
   } = useAgentStatus()
   const { currentSubscriptions } = useBilling()
   const router = useRouter()
+  const [isPending, startTransition] = useTransition()
+  const [isLinking, setIsLinking] = useState(false)
 
   const agentStatusData = agentStatus?.find((a) => a.id === agent.id)
   const status = agentStatusData?.status || "stopped"
@@ -168,11 +180,91 @@ export default function StartStopButton({
     agent.credentials?.data?.client === "linkedin" &&
     new Date(agent.credentials.data.expiresAt) >= new Date()
 
-  if (
+  const needsCredentials =
     !agent.credentials ||
     (agent.client === "twitter" && !hasValidTwitterCredentials) ||
     (agent.client === "linkedin" && !hasValidLinkedinCredentials)
-  ) {
+
+  // Filter available credentials matching the agent's platform
+  const matchingCredentials =
+    availableCredentials?.filter((cred) => {
+      if (cred.client !== agent.client) return false
+      // Validate the credential is usable
+      if (cred.data.client === "twitter") {
+        return "oauthData" in cred.data || cred.data.username?.trim() !== ""
+      }
+      if (cred.data.client === "linkedin") {
+        return new Date(cred.data.expiresAt) >= new Date()
+      }
+      return true
+    }) ?? []
+
+  // Get display name for a credential
+  const getCredentialDisplayName = (cred: Credential) => {
+    if (cred.data.client === "twitter") return `@${cred.data.username}`
+    if (cred.data.client === "linkedin") return cred.data.name
+    if (cred.data.client === "reddit") return `u/${cred.data.username}`
+    return "Account"
+  }
+
+  // Handle selecting a credential and starting the agent
+  const handleSelectCredentialAndStart = async (credentialId: string) => {
+    setIsLinking(true)
+    try {
+      const result = await updateAgentCredentials(agent.id, credentialId)
+      if (result.error) {
+        toast({ title: "Error", description: result.error, variant: "destructive" })
+        return
+      }
+      // Credential linked successfully, now start the agent
+      trackAgentStarted(agent.id, agent.name)
+      handleStartAgent(agent.id)
+      router.refresh()
+    } catch {
+      toast({ title: "Error", description: "Failed to link credentials", variant: "destructive" })
+    } finally {
+      setIsLinking(false)
+    }
+  }
+
+  if (needsCredentials) {
+    // If matching credentials exist, show dropdown to select and start
+    if (matchingCredentials.length > 0 && !dropdownButtons) {
+      return (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <div className={className}>
+              <Button
+                className={`w-full ${size === "sm" ? "h-9" : ""}`}
+                size={size}
+                variant="primary"
+                loading={isLinking}
+              >
+                <PlayIcon className={size === "sm" ? "h-3.5 w-3.5" : "h-4 w-4"} />
+                Start
+                <ChevronDownIcon className={size === "sm" ? "ml-1 h-3 w-3" : "ml-1 h-4 w-4"} />
+              </Button>
+            </div>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <div className="text-muted-foreground px-2 py-1.5 text-xs font-medium">
+              Select account to link
+            </div>
+            {matchingCredentials.map((cred) => (
+              <DropdownMenuItem
+                key={cred.id}
+                onClick={() => handleSelectCredentialAndStart(cred.id)}
+                className="cursor-pointer"
+              >
+                {getCredentialDisplayName(cred)}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )
+    }
+
+    // No matching credentials - show tooltip with link to settings
     return (
       <Tooltip>
         <TooltipTrigger asChild>
