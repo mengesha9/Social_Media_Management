@@ -13,8 +13,7 @@ import actionsRouter from "./actions/actions-router"
 // import calendarRouter from "./actions/calendar-router" // All routes commented out - fully migrated
 import { startClassificationBackfillJob } from "./actions/classification-backfill"
 import adminRouter from "./admin/admin-router"
-// DEPRECATED: Old Express router - migrated to tRPC
-// Cadence routes are commented out, but twitter-analytics route is still active
+// DEPRECATED: Old Express router - migrated to tRPC (except /twitter-analytics endpoint)
 import analyticsRouter from "./analytics/analytics-router"
 import { startCadenceRefreshJob } from "./analytics/cadence-refresh-job"
 import characterRouter from "./character/character-router"
@@ -23,7 +22,8 @@ import crmRouter from "./crm/crm-router"
 import growthRouter from "./growth/growth-router"
 import imageRouter from "./images/images-router"
 import notificationsRouter from "./notifications/notifications-router"
-import referralRouter from "./referrals/referral-router"
+// DEPRECATED: Old Express router - migrated to tRPC
+// import referralRouter from "./referrals/referral-router"
 import retentionRouter from "./retention/retention-router-improved"
 import reviewRouter from "./review/review-router"
 import welcomeRouter from "./routes/welcome"
@@ -120,12 +120,12 @@ app.get("/health", (req, res) => {
 })
 
 app.use((req, res, next) => {
-  const publicEndpoints = ["/referrals/validate"]
-  const isPublicEndpoint = publicEndpoints.some((endpoint) => req.path === endpoint)
-
-  if (isPublicEndpoint) {
-    return next()
-  }
+  // DEPRECATED: /referrals/validate was migrated to tRPC (trpc.referral.validateReferralCode)
+  // const publicEndpoints = ["/referrals/validate"]
+  // const isPublicEndpoint = publicEndpoints.some((endpoint) => req.path === endpoint)
+  // if (isPublicEndpoint) {
+  //   return next()
+  // }
 
   const apiKey = req.get("X-Express-Secret")
 
@@ -183,7 +183,8 @@ app.use("/community", communityRouter)
 app.use("/images", imageRouter)
 app.use("/review", reviewRouter)
 app.use("/growth", growthRouter)
-app.use("/referrals", referralRouter)
+// DEPRECATED: Old Express router - migrated to tRPC
+// app.use("/referrals", referralRouter)
 // app.use("/reports", dailyReportsRouter) - DISABLED
 
 // Error handling middleware

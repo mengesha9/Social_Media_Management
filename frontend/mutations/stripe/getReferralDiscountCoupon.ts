@@ -1,5 +1,6 @@
 "use server"
 
+import { createServerTRPCClient } from "@/lib/trpc/server"
 import { getPrivateEnv } from "@/utils/getPrivateEnv"
 import logger from "@squib/logger"
 import Stripe from "stripe"
@@ -17,32 +18,14 @@ export async function getReferralDiscountCoupon(userId: string): Promise<string 
   }
 
   try {
-    const expressUrl = process.env.EXPRESS_URL || process.env.NEXT_PUBLIC_EXPRESS_URL
-    const expressSecret = process.env.EXPRESS_SECRET || process.env.NEXT_PUBLIC_EXPRESS_SECRET
+    const trpc = await createServerTRPCClient()
+    const result = await trpc.referral.getReferralDiscount.query({ userId })
 
-    if (!expressUrl || !expressSecret) {
+    if (!result.discount) {
       return undefined
     }
 
-    // Call express API to get discount
-    const discountResponse = await fetch(`${expressUrl}/referrals/discount?userId=${userId}`, {
-      method: "GET",
-      headers: {
-        "Content-Type": "application/json",
-        "X-Express-Secret": expressSecret,
-      },
-    })
-
-    if (!discountResponse.ok) {
-      return undefined
-    }
-
-    const discountData = await discountResponse.json()
-    if (!discountData.success || !discountData.data?.discount) {
-      return undefined
-    }
-
-    const discountPercent = discountData.data.discount
+    const discountPercent = result.discount
 
     // Create or get a Stripe coupon for this discount
     // Use a consistent coupon ID format for referral discounts

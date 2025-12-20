@@ -1,6 +1,7 @@
 "use server"
 
 import { createClient } from "@/lib/supabase/server"
+import { createServerTRPCClient } from "@/lib/trpc/server"
 import { signUpSchema } from "@/schemas/accounts/sign-up-schema"
 import { sendVerificationEmailOnSignup } from "@/utils/sendVerificationEmailOnSignup"
 import { sendWelcomeEmail } from "@/utils/sendWelcomeEmail"
@@ -70,53 +71,19 @@ export default async function register(
     // Track referral if code was provided
     if (values.referralCode) {
       try {
-        // Try multiple environment variable names for compatibility
-        const expressUrl =
-          process.env.EXPRESS_API_URL || process.env.EXPRESS_URL || "http://localhost:8081"
-        const expressSecret = process.env.EXPRESS_SECRET
+        const trpc = await createServerTRPCClient()
+        const result = await trpc.referral.trackReferral.mutate({
+          referralCode: values.referralCode,
+          referredEmail: userData.email,
+          referredName: userData.fullName,
+          referredUserId: response.data.user.id,
+        })
 
-        if (!expressSecret) {
-          logger.error("EXPRESS_SECRET not found - cannot track referral", {
-            userId: response.data.user.id,
-            referralCode: values.referralCode,
-            hasExpressUrl: !!expressUrl,
-          })
-        } else {
-          const referralResponse = await fetch(`${expressUrl}/referrals/track`, {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              "X-Express-Secret": expressSecret,
-            },
-            body: JSON.stringify({
-              referralCode: values.referralCode,
-              referredEmail: userData.email,
-              referredName: userData.fullName,
-              referredUserId: response.data.user.id,
-            }),
-          })
-
-          const responseData = await referralResponse
-            .json()
-            .catch(() => ({ error: "Failed to parse response" }))
-
-          if (referralResponse.ok) {
-            logger.info("Referral tracked successfully", {
-              userId: response.data.user.id,
-              referralCode: values.referralCode,
-              referralId: responseData.data?.referralId,
-            })
-          } else {
-            logger.warn("Failed to track referral", {
-              userId: response.data.user.id,
-              referralCode: values.referralCode,
-              status: referralResponse.status,
-              statusText: referralResponse.statusText,
-              error: responseData.error || responseData.message,
-              responseData,
-            })
-          }
-        }
+        logger.info("Referral tracked successfully", {
+          userId: response.data.user.id,
+          referralCode: values.referralCode,
+          referralId: result.referralId,
+        })
       } catch (referralError) {
         // Don't fail registration if referral tracking fails, but log details
         logger.error("Error tracking referral", {

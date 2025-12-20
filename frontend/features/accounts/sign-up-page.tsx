@@ -13,8 +13,8 @@ import {
   FormMessage,
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
-import { expressFetch } from "@/lib/express/express-fetch"
 import { trackError, trackSignUp } from "@/lib/posthog-events"
+import { trpc } from "@/lib/trpc/client"
 import getLocationDataFromIP from "@/mutations/user/getLocationDataFromIP"
 import register from "@/mutations/user/register"
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -138,21 +138,11 @@ export default function SignUpPage() {
   // Validate referral code on mount if present
   useEffect(() => {
     if (referralCode) {
-      expressFetch<{ valid: boolean; referrerName?: string }>("/referrals/validate", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ code: referralCode }),
-      })
+      trpc.referral.validateReferralCode
+        .mutate({ code: referralCode })
         .then((result) => {
-          if (result.error) {
-            setReferralInfo({
-              valid: false,
-              error: result.error || "Invalid referral code. You can still sign up without it.",
-            })
-          } else if (result.data?.valid) {
-            setReferralInfo({ valid: true, referrerName: result.data.referrerName })
+          if (result.valid) {
+            setReferralInfo({ valid: true, referrerName: result.referrerName })
           } else {
             setReferralInfo({
               valid: false,

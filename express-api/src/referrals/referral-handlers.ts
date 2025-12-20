@@ -1,3 +1,18 @@
+/**
+ * DEPRECATED: This file contains the old Express route handlers for referrals.
+ * All referral endpoints have been migrated to tRPC.
+ *
+ * See: express-api/src/trpc/routers/referral-router.ts
+ * Implementation files:
+ * - express-api/src/referrals/referral-user-utils.ts
+ * - express-api/src/referrals/referral-admin-utils.ts
+ * - express-api/src/referrals/referral-milestone-utils.ts
+ * - express-api/src/referrals/referral-admin-export-utils.ts
+ *
+ * This file is kept for reference only. All handlers are no longer used.
+ * The old Express router (referral-router.ts) has been commented out.
+ */
+
 import {
   and,
   db,

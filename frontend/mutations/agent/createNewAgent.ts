@@ -2,6 +2,7 @@
 
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { flowgladServer } from "@/lib/flowglad"
+import { createServerTRPCClient } from "@/lib/trpc/server"
 import { AgentInfo } from "@/types/agent"
 import type { AgentSettings } from "@squib/db"
 import { agencyBucketsTable, agentSettingsTable, agentsTable, db, eq } from "@squib/db"
@@ -143,19 +144,8 @@ export default async function createNewAgent(
 
     // Track agent creation for referral milestone
     try {
-      const expressUrl = process.env.EXPRESS_URL
-      const expressSecret = process.env.EXPRESS_SECRET
-
-      if (expressUrl && expressSecret) {
-        await fetch(`${expressUrl}/referrals/milestone/agent-created`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "X-Express-Secret": expressSecret,
-          },
-          body: JSON.stringify({ userId: user.id }),
-        })
-      }
+      const trpc = await createServerTRPCClient()
+      await trpc.referral.trackAgentCreatedMilestone.mutate({ userId: user.id })
     } catch (referralError) {
       if (process.env.NODE_ENV === "development") {
         console.error("Error tracking referral agent creation milestone:", referralError)

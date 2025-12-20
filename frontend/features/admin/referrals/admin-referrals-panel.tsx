@@ -23,7 +23,7 @@ import {
 } from "@/components/ui/table"
 import { Textarea } from "@/components/ui/textarea"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-import { expressFetch } from "@/lib/express/express-fetch"
+import { trpc } from "@/lib/trpc/client"
 import { toast } from "@/utils/toast"
 import { format } from "date-fns"
 import {
@@ -48,16 +48,16 @@ interface Referral {
   verifiedAt: string | null
   activatedAt: string | null
   notes: string | null
-  adminOverride: boolean
+  adminOverride: boolean | null
   referrer: {
     id: string
-    fullName: string
-    email: string
-  }
+    fullName?: string
+    email?: string
+  } | null
   referredUser: {
     id: string
-    fullName: string
-    email: string
+    fullName?: string
+    email?: string
   } | null
   rewards: Array<{
     id: string
@@ -114,73 +114,24 @@ export default function AdminReferralsPanel() {
     }
 
     try {
-      const params = new URLSearchParams({
-        page: page.toString(),
-        limit: "25",
-      })
-
-      if (statusFilter !== "all") {
-        params.append("status", statusFilter)
-      }
-
-      if (referrerFilter !== "all") {
-        params.append("referrerId", referrerFilter)
-      }
-
-      if (startDateFilter) {
-        // Format date as YYYY-MM-DD for backend
-        params.append("startDate", format(startDateFilter, "yyyy-MM-dd"))
-      }
-
-      if (endDateFilter) {
-        // Format date as YYYY-MM-DD for backend
-        params.append("endDate", format(endDateFilter, "yyyy-MM-dd"))
-      }
-
-      if (tierFilter !== "all") {
-        params.append("tier", tierFilter)
-      }
-
-      const url = `/referrals/admin/all?${params.toString()}`
-      console.log("Loading referrals with filters:", {
-        statusFilter,
-        referrerFilter,
-        tierFilter,
-        startDateFilter,
-        endDateFilter,
+      const result = await trpc.referral.getAllReferralsAdmin.query({
         page,
-        url,
+        limit: 25,
+        status: statusFilter !== "all" ? (statusFilter as any) : undefined,
+        referrerId: referrerFilter !== "all" ? referrerFilter : undefined,
+        tier: tierFilter !== "all" ? (tierFilter as any) : undefined,
+        startDate: startDateFilter ? format(startDateFilter, "yyyy-MM-dd") : undefined,
+        endDate: endDateFilter ? format(endDateFilter, "yyyy-MM-dd") : undefined,
       })
 
-      // Use callExpress directly to get the full response including pagination
-      const { callExpress } = await import("@/lib/express/express-fetch")
-      const response = await callExpress(url, {
-        method: "GET",
-      })
-
-      if (response.ok) {
-        const json = await response.json()
-        // API returns { success: true, data: referrals[], pagination: {...} }
-        if (json.success && json.data && Array.isArray(json.data)) {
-          setReferrals(json.data)
-          setTotalPages(json.pagination?.totalPages || 1)
-          setError(null)
-          setLastUpdated(new Date())
-        } else {
-          if (!isRefresh) {
-            setError("Invalid response format from server")
-          }
-        }
-      } else {
-        const errorData = await response.json().catch(() => ({ error: "Unknown error" }))
-        if (!isRefresh) {
-          setError(errorData.error || `HTTP ${response.status}`)
-        }
-      }
-    } catch (error) {
+      setReferrals(result.data)
+      setTotalPages(result.pagination?.totalPages || 1)
+      setError(null)
+      setLastUpdated(new Date())
+    } catch (error: any) {
       console.error("Error loading referrals:", error)
       if (!isRefresh) {
-        setError("Network error. Please check your connection and try again.")
+        setError(error?.message || "Network error. Please check your connection and try again.")
       }
       // Don't show error for refresh failures to avoid disrupting UX
     } finally {
@@ -274,34 +225,48 @@ export default function AdminReferralsPanel() {
 
   const handleSave = async (referralId: string) => {
     try {
-      await expressFetch(`/referrals/admin/${referralId}`, {
-        method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(editForm),
+      await trpc.referral.updateReferralAdmin.mutate({
+        id: referralId,
+        status: editForm.status as any,
+        notes: editForm.notes,
+        adminOverride: editForm.adminOverride,
       })
 
       setEditingId(null)
       loadReferrals()
-    } catch (error) {
+      toast({
+        title: "Success",
+        description: "Referral updated successfully",
+      })
+    } catch (error: any) {
       console.error("Error updating referral:", error)
+      toast({
+        title: "Error",
+        description: error?.message || "Failed to update referral",
+        variant: "destructive",
+      })
     }
   }
 
   const handleUpdateReward = async (rewardId: string, status: string) => {
     try {
-      await expressFetch(`/referrals/admin/rewards/${rewardId}`, {
-        method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ status }),
+      await trpc.referral.updateRewardAdmin.mutate({
+        id: rewardId,
+        status: status as any,
       })
 
       loadReferrals()
-    } catch (error) {
+      toast({
+        title: "Success",
+        description: "Reward updated successfully",
+      })
+    } catch (error: any) {
       console.error("Error updating reward:", error)
+      toast({
+        title: "Error",
+        description: error?.message || "Failed to update reward",
+        variant: "destructive",
+      })
     }
   }
 
@@ -317,40 +282,28 @@ export default function AdminReferralsPanel() {
 
     setActivatingId(referredUserId)
     try {
-      const { callExpress } = await import("@/lib/express/express-fetch")
-      const response = await callExpress(`/referrals/admin/trigger-activation/${referredUserId}`, {
-        method: "POST",
+      const result = await trpc.referral.triggerActivationCheckAdmin.mutate({
+        userId: referredUserId,
       })
 
-      if (response.ok) {
-        const result = await response.json()
-        if (result.success && result.activated) {
-          toast({
-            title: "Success",
-            description: result.message || "Referral activated successfully!",
-          })
-          loadReferrals()
-        } else {
-          toast({
-            title: "Activation Check",
-            description: result.message || "Activation requirements not met",
-            variant: result.activated ? "default" : "destructive",
-          })
-          loadReferrals()
-        }
-      } else {
-        const errorData = await response.json().catch(() => ({ error: "Unknown error" }))
+      if (result.activated) {
         toast({
-          title: "Error",
-          description: errorData.error || "Failed to trigger activation",
+          title: "Success",
+          description: result.message || "Referral activated successfully!",
+        })
+      } else {
+        toast({
+          title: "Activation Check",
+          description: result.message || "Activation requirements not met",
           variant: "destructive",
         })
       }
-    } catch (error) {
+      loadReferrals()
+    } catch (error: any) {
       console.error("Error triggering activation:", error)
       toast({
         title: "Error",
-        description: "Network error. Please check your connection and try again.",
+        description: error?.message || "Network error. Please check your connection and try again.",
         variant: "destructive",
       })
     } finally {
@@ -360,27 +313,30 @@ export default function AdminReferralsPanel() {
 
   const handleExport = async () => {
     try {
-      // Use callExpress for authenticated request, then handle blob response
-      const { callExpress } = await import("@/lib/express/express-fetch")
-      const response = await callExpress("/referrals/admin/export", {
-        method: "GET",
-      })
+      const result = await trpc.referral.exportReferralsAdmin.query({})
 
-      if (response.ok) {
-        const blob = await response.blob()
-        const url = window.URL.createObjectURL(blob)
-        const a = document.createElement("a")
-        a.href = url
-        a.download = `referrals-export-${new Date().toISOString().split("T")[0]}.csv`
-        document.body.appendChild(a)
-        a.click()
-        window.URL.revokeObjectURL(url)
-        document.body.removeChild(a)
-      } else {
-        console.error("Export failed:", response.statusText)
-      }
-    } catch (error) {
+      // Create CSV blob from result
+      const blob = new Blob([result.csv], { type: "text/csv" })
+      const url = window.URL.createObjectURL(blob)
+      const a = document.createElement("a")
+      a.href = url
+      a.download = `referrals-export-${new Date().toISOString().split("T")[0]}.csv`
+      document.body.appendChild(a)
+      a.click()
+      window.URL.revokeObjectURL(url)
+      document.body.removeChild(a)
+
+      toast({
+        title: "Success",
+        description: "Referrals exported successfully",
+      })
+    } catch (error: any) {
       console.error("Error exporting referrals:", error)
+      toast({
+        title: "Error",
+        description: error?.message || "Failed to export referrals",
+        variant: "destructive",
+      })
     }
   }
 
@@ -678,10 +634,16 @@ export default function AdminReferralsPanel() {
                         <TableRow key={referral.id}>
                           <TableCell>
                             <div>
-                              <div className="font-medium">{referral.referrer.fullName}</div>
-                              <div className="text-muted-foreground text-sm">
-                                {referral.referrer.email}
+                              <div className="font-medium">
+                                {referral.referrer?.fullName ||
+                                  referral.referrer?.email ||
+                                  "Unknown"}
                               </div>
+                              {referral.referrer?.email && (
+                                <div className="text-muted-foreground text-sm">
+                                  {referral.referrer.email}
+                                </div>
+                              )}
                             </div>
                           </TableCell>
                           <TableCell>

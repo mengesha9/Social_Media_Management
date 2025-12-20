@@ -1,70 +1,49 @@
-import { expressFetch } from "@/lib/express/express-fetch"
+import { trpc } from "@/lib/trpc/client"
 
 export async function getReferralCode() {
-  return expressFetch<{ code: string }>("/referrals/code", {
-    method: "GET",
-  })
+  try {
+    const result = await trpc.referral.getReferralCode.query({})
+    return { data: result, error: null }
+  } catch (error: any) {
+    return {
+      data: null,
+      error: error?.message || "Failed to get referral code",
+    }
+  }
 }
 
 export async function getReferralStats() {
-  return expressFetch<{
-    totalReferrals: number
-    signupReferrals: number
-    verifiedReferrals: number
-    activatedReferrals: number
-    pendingCommissions: string
-    lifetimeEarnings: string
-    currentTier: "tier_1" | "tier_2" | "tier_3"
-    nextTier?: {
-      tier: "tier_2" | "tier_3"
-      referralsNeeded: number
+  try {
+    const result = await trpc.referral.getReferralStats.query({})
+    return { data: result, error: null }
+  } catch (error: any) {
+    return {
+      data: null,
+      error: error?.message || "Failed to get referral stats",
     }
-  }>("/referrals/stats", {
-    method: "GET",
-  })
+  }
 }
 
 export async function getReferralsList() {
-  return expressFetch<
-    Array<{
-      id: string
-      status: "signup" | "verified" | "activated"
-      referredName: string | null
-      referredEmail: string | null
-      signupAt: string | null
-      verifiedAt: string | null
-      activatedAt: string | null
-      referredUser: {
-        id: string
-        fullName: string
-        email: string
-        createdAt: string
-      } | null
-      rewards: Array<{
-        id: string
-        rewardType: "credit" | "cash" | "discount"
-        rewardAmount: string | null
-        rewardDescription: string
-        status: "pending" | "earned" | "paid" | "cancelled"
-      }>
-    }>
-  >("/referrals/list", {
-    method: "GET",
-  })
+  try {
+    const result = await trpc.referral.getReferralsList.query({})
+    return { data: result, error: null }
+  } catch (error: any) {
+    return {
+      data: null,
+      error: error?.message || "Failed to get referrals list",
+    }
+  }
 }
 
 export async function getTierConfigs() {
-  return expressFetch<
-    Array<{
-      id: string
-      tier: "tier_1" | "tier_2" | "tier_3"
-      minReferrals: number
-      maxReferrals: number | null
-      activationRewardType: "credit" | "cash" | "discount"
-      activationRewardAmount: string | null
-      activationRewardDescription: string
-    }>
-  >("/referrals/tiers", {
-    method: "GET",
-  })
+  try {
+    const result = await trpc.referral.getTiers.query({})
+    return { data: result, error: null }
+  } catch (error: any) {
+    return {
+      data: null,
+      error: error?.message || "Failed to get tier configs",
+    }
+  }
 }

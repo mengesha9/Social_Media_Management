@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server"
+import { createServerTRPCClient } from "@/lib/trpc/server"
 import { db, eq, usersTable } from "@squib/db"
 import logger from "@squib/logger"
 import { redirect } from "next/navigation"
@@ -59,46 +60,12 @@ export async function GET(request: Request) {
 
     // Track email verification for referral milestone
     try {
-      const expressUrl = process.env.EXPRESS_URL
-      const expressSecret = process.env.EXPRESS_SECRET
+      const trpc = await createServerTRPCClient()
+      await trpc.referral.trackVerifiedMilestone.mutate({ userId: token })
 
-      if (expressUrl && expressSecret) {
-        logger.info("Calling referral milestone API", {
-          expressUrl,
-          userId: token,
-        })
-
-        const response = await fetch(`${expressUrl}/referrals/milestone/verified`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "X-Express-Secret": expressSecret,
-          },
-          body: JSON.stringify({ userId: token }),
-        })
-
-        if (!response.ok) {
-          const errorText = await response.text()
-          logger.error("Referral milestone API returned error", {
-            status: response.status,
-            statusText: response.statusText,
-            error: errorText,
-            userId: token,
-          })
-        } else {
-          const result = await response.json().catch(() => ({}))
-          logger.info("Referral milestone tracked successfully", {
-            userId: token,
-            result,
-          })
-        }
-      } else {
-        logger.warn("Express URL or secret not configured, skipping referral milestone tracking", {
-          hasExpressUrl: !!expressUrl,
-          hasExpressSecret: !!expressSecret,
-          userId: token,
-        })
-      }
+      logger.info("Referral milestone tracked successfully", {
+        userId: token,
+      })
     } catch (referralError) {
       // Don't fail verification if referral tracking fails
       logger.error("Error tracking referral verification milestone", {
