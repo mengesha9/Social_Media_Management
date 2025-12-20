@@ -216,7 +216,11 @@ export default function AgencyBucketPopover({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" side="bottom" sideOffset={10}>
-              <StartStopButton agent={agent} dropdownButtons={true} />
+              <StartStopButton
+                agent={agent}
+                dropdownButtons={true}
+                availableCredentials={user.credentials}
+              />
               {!agent.credentials && !agent.isDraft && (
                 <>
                   <DropdownMenuItem asChild>
@@ -273,7 +277,7 @@ export default function AgencyBucketPopover({
               >
                 Manage {!inBucket && <ChartBarIcon className="h-4 w-4" />}
               </Link>
-              <StartStopButton agent={agent} />
+              <StartStopButton agent={agent} availableCredentials={user.credentials} />
             </>
           )}
         </div>
