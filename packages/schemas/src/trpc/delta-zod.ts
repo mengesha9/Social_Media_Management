@@ -8,6 +8,10 @@ export const generateDocumentSummarySchema = z.object({
   uploadedDocuments: z.array(z.string()).min(1, "At least one document ID is required"),
 })
 
+export const generateVideoSummarySchema = z.object({
+  uploadedVideos: z.array(z.string()).min(1, "At least one video ID is required"),
+})
+
 export const generateImageSchema = z.object({
   agentId: z.string(),
   prompt: z.string().max(500, "Prompt must be 500 characters or less"),

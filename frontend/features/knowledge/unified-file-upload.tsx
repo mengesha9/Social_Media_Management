@@ -18,6 +18,7 @@ import { deleteImageWithStorage } from "@/mutations/agent/create/deleteImageWith
 import { deleteVideoWithStorage } from "@/mutations/agent/create/deleteVideoWithStorage"
 import { triggerDocumentSummary } from "@/mutations/agent/create/triggerDocumentParsing"
 import { triggerImageDescription } from "@/mutations/agent/create/triggerImageDescription"
+import { triggerVideoProcessing } from "@/mutations/agent/create/triggerVideoProcessing"
 import { toast } from "@/utils/toast"
 import { formatDistanceToNow } from "date-fns"
 import {
@@ -440,6 +441,10 @@ export default function UnifiedFileUpload({
           data.forEach((vid) => {
             trackKnowledgeBaseUsage("file_uploaded", "video", vid.size || 0, agentId)
           })
+
+          // Trigger AI video processing with Gemini
+          const videoIds = data.map((vid) => vid.id)
+          triggerVideoProcessing(videoIds)
 
           // Update parent component
           onVideosUpdate([...videos, ...data])

@@ -500,6 +500,9 @@ importers:
       '@anthropic-ai/sdk':
         specifier: ^0.54.0
         version: 0.54.0
+      '@google/generative-ai':
+        specifier: ^0.21.0
+        version: 0.21.0
       '@squib/logger':
         specifier: workspace:*
         version: link:../logger
@@ -1831,6 +1834,10 @@ packages:
 
   '@flowglad/types@0.11.0':
     resolution: {integrity: sha512-mCJ/r6/pGSIcMPz2YIwWOBb+ekLHsppFfou1IItA1fBhtQ/Ozr++TB4k9naq6EJFIneuOEfDNQCgl0fKPgGmRA==}
+
+  '@google/generative-ai@0.21.0':
+    resolution: {integrity: sha512-7XhUbtnlkSEZK15kN3t+tzIMxsbKm/dSkKBFalj+20NvPKe1kBY7mR2P7vuijEn+f06z5+A8bVGKO0v39cr6Wg==}
+    engines: {node: '>=18.0.0'}
 
   '@grpc/grpc-js@1.13.4':
     resolution: {integrity: sha512-GsFaMXCkMqkKIvwCQjCrwH+GHbPKBjhwo/8ZuUkWHqbI73Kky9I+pQltrlT0+MWpedCoosda53lgjYfyEPgxBg==}
@@ -11932,6 +11939,8 @@ snapshots:
   '@flowglad/types@0.11.0':
     dependencies:
       '@flowglad/node': 0.22.0
+
+  '@google/generative-ai@0.21.0': {}
 
   '@grpc/grpc-js@1.13.4':
     dependencies:

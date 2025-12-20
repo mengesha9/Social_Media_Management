@@ -8,6 +8,7 @@ import {
   InferSelectModel,
   isNotNull,
   onboardingTable,
+  videoUploadsTable,
 } from "@squib/db"
 import callLLM from "@squib/llm"
 import logger from "@squib/logger"
@@ -15,6 +16,7 @@ import { randomUUID } from "crypto"
 import z from "zod"
 import { agentManager, ANTHROPIC_KEY } from "../index"
 import { MemoryAdapter } from "../memory/MemoryAdapter"
+import { getMediaContentContext } from "../utils/mediaContext"
 import { CharacterFile } from "./client"
 
 export interface PostGenerationResult {
@@ -140,6 +142,9 @@ export class CreationPostGenerationService {
     // Get categorized memories
     const memoryResponse = await contextAwareMemoryService.getDefaultMemoryContext(memoryContext)
 
+    // Get media context (video and image summaries)
+    const { combinedContext: mediaContext } = await getMediaContentContext(agentId)
+
     // Define post schema
     const postSchema = z.object({
       post: z.string(),
@@ -178,6 +183,7 @@ export class CreationPostGenerationService {
           maxLength,
           memoryResponse.categorizedMemories,
           retryCount > 0 ? postContent.length : undefined, // Pass previous length on retry
+          mediaContext, // Pass media context (video and image summaries)
         )
 
         // Generate post
@@ -280,6 +286,7 @@ export class CreationPostGenerationService {
     maxLength: number,
     categorizedMemories: any,
     previousLength?: number,
+    mediaContext?: string | null,
   ): string {
     const bioText = Array.isArray(characterFile.bio)
       ? characterFile.bio.join(" ")
@@ -335,6 +342,15 @@ ${
 </retry_guidance>`
         : ""
 
+    // Add media context if available (image and video summaries)
+    const mediaSection = mediaContext
+      ? `\n<media_context>
+The user has uploaded media content that reflects their interests and style:
+${mediaContext}
+You can reference these themes to create more authentic, personalized content.
+</media_context>`
+      : ""
+
     return `You are an AI agent, creating a ${platform} post that reflects your unique voice and perspective.
 
 <character>
@@ -350,7 +366,7 @@ ${postExamples}
 </post_examples>
 
 ${contextSections.join("\n\n")}
-
+${mediaSection}
 <task>
 Create a ${platform} post about "${selectedTopic}" with a ${selectedAdjective} tone/perspective.
 </task>
@@ -437,6 +453,25 @@ Respond with your thought process and the final post.`
       return images
     } catch (error) {
       logger.error("Failed to get available images:", error)
+      return []
+    }
+  }
+
+  /**
+   * Get available videos for autonomous video selection
+   */
+  async getAvailableVideos(agentId: string): Promise<InferSelectModel<typeof videoUploadsTable>[]> {
+    try {
+      const videos = await db.query.videoUploadsTable.findMany({
+        where: and(
+          eq(videoUploadsTable.agentId, agentId),
+          eq(videoUploadsTable.canUse, true),
+          isNotNull(videoUploadsTable.ai_summary),
+        ),
+      })
+      return videos
+    } catch (error) {
+      logger.error("Failed to get available videos:", error)
       return []
     }
   }

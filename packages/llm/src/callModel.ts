@@ -6,7 +6,7 @@ import { zodToXML } from "./XMLUtils"
 // for retrying incase it added the fence
 
 const defaultOptions = {
-  provider: "anthropic" as "anthropic" | "openai" | "together" | "vision",
+  provider: "anthropic" as "anthropic" | "openai" | "together" | "vision" | "gemini-video",
   modelSize: "small" as "small" | "medium" | "large",
   maxTokens: 2000,
   temperature: 0.7,
@@ -31,6 +31,12 @@ const modelMap = {
     small: "together-ai/llama-3.1-8b-instruct",
     medium: "together-ai/llama-3.1-8b-instruct",
     large: "together-ai/llama-3.1-8b-instruct",
+  },
+  gemini: {
+    small: "gemini-2.5-flash",
+    medium: "gemini-2.5-flash",
+    large: "gemini-2.5-pro",
+    video: "gemini-2.5-flash", // Best for video understanding with good rate limits
   },
 }
 
@@ -79,6 +85,7 @@ const providerFallbackOrder: Record<string, string[]> = {
   together: ["anthropic", "openai"],
   "anthropic-vision": ["openai-vision"],
   "openai-vision": ["anthropic-vision"],
+  "gemini-video": [], // No fallback for video - Gemini is the primary video processor
 }
 
 export async function callModel(prompt: string, optionsParams: OptionsParams) {
@@ -302,6 +309,93 @@ export async function callModel(prompt: string, optionsParams: OptionsParams) {
             temperature: options.temperature,
           })
           return response.content[0].type === "text" ? response.content[0].text : null
+
+        case "gemini-video": {
+          const { GoogleGenerativeAI } = await import("@google/generative-ai")
+          const genAI = new GoogleGenerativeAI(options.apiKey)
+
+          const geminiModel = genAI.getGenerativeModel({
+            model: modelMap.gemini.video,
+            generationConfig: {
+              temperature: options.temperature,
+              maxOutputTokens: options.maxTokens,
+              responseMimeType: options.zodSchema ? "application/json" : "text/plain",
+            },
+          })
+
+          // Build content parts - video + text prompt
+          const contentParts: Array<
+            | { text: string }
+            | { inlineData: { mimeType: string; data: string } }
+            | { fileData: { mimeType: string; fileUri: string } }
+          > = []
+
+          // Add video input if provided
+          const videoInput = (options as any).videoInput
+          if (videoInput) {
+            if (videoInput.data) {
+              // Inline base64 video data (already provided)
+              contentParts.push({
+                inlineData: {
+                  mimeType: videoInput.mimeType,
+                  data: videoInput.data,
+                },
+              })
+            } else if (videoInput.fileUri) {
+              // Check if it's a GCS URI (gs://) - use fileData directly
+              if (videoInput.fileUri.startsWith("gs://")) {
+                contentParts.push({
+                  fileData: {
+                    mimeType: videoInput.mimeType,
+                    fileUri: videoInput.fileUri,
+                  },
+                })
+              } else {
+                // HTTPS URL - fetch and convert to base64
+                logger.info(
+                  `[callModel] Fetching video from URL: ${videoInput.fileUri.substring(0, 50)}...`,
+                )
+                const response = await fetch(videoInput.fileUri)
+                if (!response.ok) {
+                  logger.error(
+                    `[callModel] Failed to fetch video: ${response.status} ${response.statusText}`,
+                  )
+                  return null
+                }
+                const arrayBuffer = await response.arrayBuffer()
+                const base64Data = Buffer.from(arrayBuffer).toString("base64")
+                logger.info(
+                  `[callModel] Video fetched successfully, size: ${(arrayBuffer.byteLength / 1024 / 1024).toFixed(2)} MB`,
+                )
+
+                contentParts.push({
+                  inlineData: {
+                    mimeType: videoInput.mimeType,
+                    data: base64Data,
+                  },
+                })
+              }
+            }
+          }
+
+          // Add the text prompt (with system prompt prepended if exists)
+          const fullPrompt = systemPrompt ? `${systemPrompt}\n\n${prompt}` : prompt
+          contentParts.push({ text: fullPrompt })
+
+          if (contentParts.length === 1) {
+            logger.error(
+              "[callModel] gemini-video provider requires videoInput with data or fileUri",
+            )
+            return null
+          }
+
+          const result = await geminiModel.generateContent(contentParts)
+          const geminiResponse = result.response
+          const text = geminiResponse.text()
+
+          return text || null
+        }
+
         default:
           logger.error("[callModel] Invalid provider")
           return null
