@@ -76,6 +76,12 @@ const getActionMessage = (action: InferSelectModel<typeof actionsTable>) => {
       approved: "quoted",
       scheduled: "is scheduled to quote",
     },
+    dm: {
+      pending: "wants to DM",
+      rejected: "DM was rejected",
+      approved: "sent DM",
+      scheduled: "is scheduled to send DM",
+    },
   }
   // Handle Twitter-specific action types only
   if (action.type in actionMessage) {
@@ -111,7 +117,18 @@ export default function FeedItemContentWithVariations({
 
   // Get the current variations from action data
   const actionData = action.data as any
-  const currentVariations = actionData.variations || []
+  let currentVariations = actionData.variations || []
+
+  if (action.type === "dm" && currentVariations.length === 0 && actionData.message) {
+    currentVariations = [
+      {
+        content: actionData.message,
+        thought: "Original version",
+        isOriginal: true,
+      },
+    ]
+  }
+
   const currentSelectedIndex = actionData.selectedIndex ?? 0
 
   // Initialize local state
@@ -122,9 +139,20 @@ export default function FeedItemContentWithVariations({
   // Sync localVariations when action.data.variations changes
   React.useEffect(() => {
     const actionData = action.data as any
-    const variations = actionData.variations || []
+    let variations = actionData.variations || []
+
+    if (action.type === "dm" && variations.length === 0 && actionData.message) {
+      variations = [
+        {
+          content: actionData.message,
+          thought: "Original version",
+          isOriginal: true,
+        },
+      ]
+    }
+
     setLocalVariations(variations)
-  }, [action, action.data, action.id])
+  }, [action, action.data, action.id, action.type])
 
   // Check if agent is running
   const currentAgentStatus = agentStatus?.find((status) => status.id === action.agentId)
@@ -159,9 +187,14 @@ export default function FeedItemContentWithVariations({
 
   // Get the display content based on selected index
   const rawContent = React.useMemo(() => {
+    if (action.type === "dm") {
+      const dmData = action.data as any
+      const variationContent = localVariations[selectedIndex]?.content
+      return variationContent != null ? variationContent : dmData.message || content
+    }
     const variationContent = localVariations[selectedIndex]?.content
     return variationContent != null ? variationContent : content
-  }, [localVariations, selectedIndex, content])
+  }, [localVariations, selectedIndex, content, action.type, action.data])
 
   const displayContent = React.useMemo(() => {
     return processTextContent(rawContent ?? "")
@@ -172,8 +205,9 @@ export default function FeedItemContentWithVariations({
       return knowledgeCitations
     }
 
-    const markers = Array.from(new Set((rawContent || "").match(/\[KB\d+\]/gi) || [])).map(
-      (marker) => marker.replace(/[^0-9]/g, ""),
+    const matches = (rawContent || "").match(/\[KB\d+\]/gi) || []
+    const markers = Array.from(new Set(matches)).map((marker) =>
+      String(marker).replace(/[^0-9]/g, ""),
     )
 
     if (markers.length === 0) {
@@ -187,16 +221,134 @@ export default function FeedItemContentWithVariations({
   }, [knowledgeCitations, rawContent])
   const hasVariations = localVariations.length > 1 // More than just the original
 
-  // Enable variations only for posts (replies and quotes disabled for now)
+  // Enable variations for posts, replies, quotes, and DMs
+  const isDM = action.type === "dm"
   const canHaveVariations =
-    action.type === "post" || action.type === "reply" || action.type === "quote"
+    action.type === "post" ||
+    action.type === "reply" ||
+    action.type === "quote" ||
+    action.type === "dm"
   const shouldShowVariations = canHaveVariations && action.status !== "approved"
+
+  const handleGenerateVariations = async () => {
+    if (isGenerating) return
+
+    setIsGenerating(true)
+    try {
+      const platform = actionData.client === "linkedin" ? "LinkedIn" : "Twitter"
+      toast({
+        title: "Generating tone variants...",
+        description: `Creating distinct tones for ${platform}`,
+      })
+
+      const hasAIImages = actionData.imageData && actionData.imageData.length > 0
+      const imageCount = hasAIImages ? actionData.imageData.length : 0
+
+      const result = await generateVariations(
+        agentData.id,
+        content,
+        action.type as "post" | "reply" | "quote" | "dm",
+        action.id,
+        hasAIImages,
+        imageCount || 1,
+        "dall-e-3",
+        "",
+      )
+
+      if (result.error) {
+        throw new Error(result.error)
+      }
+
+      if (result.data && result.data.length > 0) {
+        const newVariations: PostVariation[] = [
+          {
+            content: content,
+            thought: "Original version",
+            isOriginal: true,
+          },
+          ...result.data.map((v: any) => ({
+            content: v.post || v.reply || v.quote || v.content || v.message || "",
+            thought: v.thought || v.reasoning || "",
+            style: v.style,
+            objectives: v.objectives,
+            lengthType: v.lengthType,
+            imageData: v.imageData || [],
+            tone: v.tone,
+          })),
+        ]
+
+        setLocalVariations(newVariations)
+        setSelectedIndex(0)
+
+        setActions((prev) => {
+          const newActions = [...prev]
+          const index = newActions.findIndex((a) => a.id === action.id)
+          if (index !== -1) {
+            const currentAction = newActions[index]
+            const updatedData = { ...currentAction.data } as any
+            updatedData.variations = newVariations
+            updatedData.selectedIndex = 0
+            newActions[index] = {
+              ...currentAction,
+              data: updatedData,
+            }
+          }
+          return newActions
+        })
+
+        toast({
+          title: "Success",
+          description: `Generated ${result.data.length} tone variant${result.data.length === 1 ? "" : "s"}`,
+        })
+      }
+    } catch (err: any) {
+      toast({
+        title: "Error",
+        description: err.message || "Failed to generate variations",
+        variant: "destructive",
+      })
+    } finally {
+      setIsGenerating(false)
+    }
+  }
+
   const renderShareButton = () =>
     action.status === "pending" ? (
       <ShareReviewLinkDialog action={action} size="sm" variant="outline" />
     ) : null
-  const renderGenerateButton = () =>
-    shouldShowVariations && !hasVariations ? (
+  const renderGenerateButton = () => {
+    if (isDM && action.status !== "approved") {
+      return (
+        <TooltipProvider>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleGenerateVariations}
+                disabled={!isAgentRunning || isGenerating}
+                className="h-7 gap-1.5 px-3"
+              >
+                {isGenerating ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Sparkles className="h-3.5 w-3.5" />
+                )}
+                <span className="text-xs font-medium">
+                  {isGenerating ? "Generating..." : "Generate Tone Variants"}
+                </span>
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>
+              {!isAgentRunning
+                ? "Start your agent to generate tone variants"
+                : "Generate new tone variants with different voices"}
+            </TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
+      )
+    }
+    return shouldShowVariations && !hasVariations ? (
       <TooltipProvider>
         <Tooltip>
           <TooltipTrigger asChild>
@@ -223,6 +375,7 @@ export default function FeedItemContentWithVariations({
         </Tooltip>
       </TooltipProvider>
     ) : null
+  }
 
   const [uploadedImages, setUploadedImages] = useState<File[]>([])
   const [uploadedImageUrls, setUploadedImageUrls] = useState<
@@ -463,95 +616,6 @@ export default function FeedItemContentWithVariations({
     return () => clearInterval(interval)
   }, [action.createdAt])
 
-  const handleGenerateVariations = async () => {
-    if (isGenerating) return
-
-    setIsGenerating(true)
-    try {
-      const platform = actionData.client === "linkedin" ? "LinkedIn" : "Twitter"
-      toast({
-        title: "Generating tone variants...",
-        description: `Creating distinct tones for ${platform}`,
-      })
-
-      const hasAIImages = actionData.imageData && actionData.imageData.length > 0
-      const imageCount = hasAIImages ? actionData.imageData.length : 0
-
-      const result = await generateVariations(
-        agentData.id,
-        content,
-        action.type as "post" | "reply" | "quote",
-        action.id,
-        hasAIImages, // Only generate images if original post has images
-        imageCount || 1, // Use same count as original, or 1 if generating new
-        "dall-e-3",
-        "", // No custom prompt for variations - will analyze each variation's content
-      )
-
-      if (result.error) {
-        throw new Error(result.error)
-      }
-
-      // The API successfully returned variations
-      if (result.data && result.data.length > 0) {
-        // Create the new variations array with original at index 0
-        const newVariations: PostVariation[] = [
-          {
-            content: content,
-            thought: "Original version",
-            isOriginal: true,
-          },
-          ...result.data.map((v: any) => ({
-            content: v.post || v.reply || v.quote || v.content || "",
-            thought: v.thought || "",
-            style: v.style,
-            objectives: v.objectives,
-            lengthType: v.lengthType,
-            imageData: v.imageData || [],
-            tone: v.tone,
-          })),
-        ]
-
-        // Update local state immediately
-        setLocalVariations(newVariations)
-        setSelectedIndex(0) // Reset to original
-
-        // Update the action data with new variations
-        setActions((prev) => {
-          const newActions = [...prev]
-          const index = newActions.findIndex((a) => a.id === action.id)
-          if (index !== -1) {
-            const currentAction = newActions[index]
-            const updatedData = { ...currentAction.data } as any
-            updatedData.variations = newVariations
-            updatedData.selectedIndex = 0
-
-            newActions[index] = {
-              ...currentAction,
-              data: updatedData,
-            }
-          }
-          return newActions
-        })
-
-        toast({
-          title: "✨ Tone variants generated!",
-          description: `Created ${result.data.length} variations with distinct tones. Use arrows to explore different voices.`,
-        })
-      } else {
-        throw new Error("No variations returned from server")
-      }
-    } catch (error) {
-      toast({
-        title: "Error generating tone variants",
-        description: error instanceof Error ? error.message : "Please try again later.",
-        variant: "destructive",
-      })
-    } finally {
-      setIsGenerating(false)
-    }
-  }
-
   const handleVariationNavigation = async (direction: "prev" | "next" | number) => {
     const newIndex =
       typeof direction === "number"
@@ -569,7 +633,7 @@ export default function FeedItemContentWithVariations({
     const { error } = await updateActionContent(
       action.id,
       variation.content,
-      action.type as "post" | "reply" | "quote",
+      action.type as "post" | "reply" | "quote" | "dm",
       newIndex,
       true, // onlyUpdateSelection flag
     )
@@ -610,7 +674,9 @@ export default function FeedItemContentWithVariations({
           ? "reply for X (Twitter)"
           : action.type === "quote"
             ? "quote for X (Twitter)"
-            : "post for X (Twitter)"
+            : action.type === "dm"
+              ? "direct message for X (Twitter)"
+              : "post for X (Twitter)"
 
     const { data, error } = await rewriteText(selectedText, fullText, contextType, customPrompt)
 
@@ -631,15 +697,15 @@ export default function FeedItemContentWithVariations({
             <div className="flex items-center gap-1 text-xs">
               <div className="group/time relative">
                 <p
-                  className="text-muted-foreground pointer-events-none transition-opacity delay-100 duration-200 select-none group-hover/time:opacity-0 group-hover/time:delay-0"
+                  className="text-muted-foreground transition-opacity delay-100 duration-200 select-none group-hover/time:opacity-0 group-hover/time:delay-0"
                   suppressHydrationWarning
                 >
+                  {createdAt ? format(createdAt, "h:mm a") : ""}
+                </p>
+                <span className="text-muted-foreground absolute bottom-0 left-0 opacity-0 transition-opacity duration-200 group-hover/time:opacity-100 group-hover/time:delay-100">
                   {createdAt
                     ? formatDistanceToNow(createdAt, { addSuffix: true }).replace("about ", "")
                     : "just now"}
-                </p>
-                <span className="text-muted-foreground absolute bottom-0 left-0 opacity-0 transition-opacity duration-200 group-hover/time:opacity-100 group-hover/time:delay-100">
-                  {createdAt ? format(createdAt, "h:mm a").toLowerCase() : ""}
                 </span>
               </div>
             </div>
@@ -648,6 +714,12 @@ export default function FeedItemContentWithVariations({
               <span className="text-muted-foreground whitespace-nowrap">
                 {getActionMessage(action)}
               </span>
+              {action.type === "dm" && (action.data as any).recipientHandle && (
+                <span className="text-muted-foreground whitespace-nowrap">
+                  {" "}
+                  @{(action.data as any).recipientHandle}
+                </span>
+              )}
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -656,22 +728,22 @@ export default function FeedItemContentWithVariations({
           </div>
         </div>
 
-        {/* Desktop layout for header - only show when no variations */}
+        {/* Desktop layout for header - show when no variations */}
         {!hasVariations && (
           <div className="hidden sm:flex sm:items-start sm:justify-between sm:gap-2">
             <div className="flex min-w-0 flex-1 flex-col">
               <div className="flex items-center gap-1 text-xs">
                 <div className="group/time relative">
                   <p
-                    className="text-muted-foreground pointer-events-none transition-opacity delay-100 duration-200 select-none group-hover/time:opacity-0 group-hover/time:delay-0"
+                    className="text-muted-foreground transition-opacity delay-100 duration-200 select-none group-hover/time:opacity-0 group-hover/time:delay-0"
                     suppressHydrationWarning
                   >
+                    {createdAt ? format(createdAt, "h:mm a") : ""}
+                  </p>
+                  <span className="text-muted-foreground absolute bottom-0 left-0 opacity-0 transition-opacity duration-200 group-hover/time:opacity-100 group-hover/time:delay-100">
                     {createdAt
                       ? formatDistanceToNow(createdAt, { addSuffix: true }).replace("about ", "")
                       : "just now"}
-                  </p>
-                  <span className="text-muted-foreground absolute bottom-0 left-0 opacity-0 transition-opacity duration-200 group-hover/time:opacity-100 group-hover/time:delay-100">
-                    {createdAt ? format(createdAt, "h:mm a").toLowerCase() : ""}
                   </span>
                 </div>
               </div>
@@ -680,6 +752,12 @@ export default function FeedItemContentWithVariations({
                 <span className="text-muted-foreground whitespace-nowrap">
                   {getActionMessage(action)}
                 </span>
+                {action.type === "dm" && (action.data as any).recipientHandle && (
+                  <span className="text-muted-foreground whitespace-nowrap">
+                    {" "}
+                    @{(action.data as any).recipientHandle}
+                  </span>
+                )}
               </div>
             </div>
             <div className="flex items-center gap-2">
@@ -751,85 +829,99 @@ export default function FeedItemContentWithVariations({
                 <span className="text-muted-foreground whitespace-nowrap">
                   {getActionMessage(action)}
                 </span>
-              </div>
-
-              {/* Tab-based tone selector - PRD requirement */}
-              <div className="flex items-center gap-2 pt-2">
-                <Tabs
-                  value={selectedIndex.toString()}
-                  onValueChange={(value) => handleVariationNavigation(parseInt(value))}
-                  className="flex-1"
-                >
-                  <div className="flex items-center gap-2">
-                    <TabsList className="bg-muted/50 h-auto flex-wrap p-1">
-                      {localVariations.map((variation, index) => (
-                        <TabsTrigger
-                          key={index}
-                          value={index.toString()}
-                          className="data-[state=active]:bg-background gap-1.5 px-2.5 py-1.5 text-xs data-[state=active]:shadow-sm"
-                        >
-                          {variation.tone?.label === "original" ? (
-                            <span className="font-medium">Original</span>
-                          ) : variation.tone?.label ? (
-                            <>
-                              <div
-                                className={`h-2 w-2 rounded-full ${
-                                  variation.tone.label === "professional"
-                                    ? "bg-blue-500"
-                                    : variation.tone.label === "conversational"
-                                      ? "bg-green-500"
-                                      : variation.tone.label === "inspirational"
-                                        ? "bg-purple-500"
-                                        : variation.tone.label === "educational"
-                                          ? "bg-yellow-600"
-                                          : variation.tone.label === "playful"
-                                            ? "bg-pink-500"
-                                            : variation.tone.label === "philosophical"
-                                              ? "bg-indigo-500"
-                                              : variation.tone.label === "tactical"
-                                                ? "bg-orange-500"
-                                                : "bg-gray-500"
-                                }`}
-                              />
-                              <span className="font-medium capitalize">{variation.tone.label}</span>
-                            </>
-                          ) : variation.style ? (
-                            <span className="capitalize">{variation.style}</span>
-                          ) : (
-                            <span>V{index + 1}</span>
-                          )}
-                        </TabsTrigger>
-                      ))}
-                    </TabsList>
-                    <ToneComparisonModal
-                      variations={localVariations}
-                      selectedIndex={selectedIndex}
-                      onSelect={(index) => handleVariationNavigation(index)}
-                      trigger={
-                        <Button variant="outline" size="sm" className="h-8 gap-1.5 px-3">
-                          <LayoutGrid className="h-3.5 w-3.5" />
-                          <span className="hidden text-xs font-medium sm:inline">Compare All</span>
-                        </Button>
-                      }
-                    />
-                  </div>
-                </Tabs>
-              </div>
-
-              {/* Tone description for selected variant */}
-              {localVariations[selectedIndex]?.tone?.description && (
-                <div className="text-muted-foreground border-primary/30 border-l-2 py-1 pl-3 text-xs">
-                  <span className="font-medium">
-                    {localVariations[selectedIndex].tone.description}
+                {action.type === "dm" && (action.data as any).recipientHandle && (
+                  <span className="text-muted-foreground whitespace-nowrap">
+                    {" "}
+                    @{(action.data as any).recipientHandle}
                   </span>
-                  {localVariations[selectedIndex].tone.attributes && (
-                    <span className="ml-2">
-                      • Formality: {localVariations[selectedIndex].tone.attributes.formality}•
-                      Emotion: {localVariations[selectedIndex].tone.attributes.emotion}
-                    </span>
+                )}
+              </div>
+
+              {/* Tab-based tone selector */}
+              {
+                <>
+                  <div className="flex items-center gap-2 pt-2">
+                    <Tabs
+                      value={selectedIndex.toString()}
+                      onValueChange={(value) => handleVariationNavigation(parseInt(value))}
+                      className="flex-1"
+                    >
+                      <div className="flex items-center gap-2">
+                        <TabsList className="bg-muted/50 h-auto flex-wrap p-1">
+                          {localVariations.map((variation, index) => (
+                            <TabsTrigger
+                              key={index}
+                              value={index.toString()}
+                              className="data-[state=active]:bg-background gap-1.5 px-2.5 py-1.5 text-xs data-[state=active]:shadow-sm"
+                            >
+                              {variation.tone?.label === "original" ? (
+                                <span className="font-medium">Original</span>
+                              ) : variation.tone?.label ? (
+                                <>
+                                  <div
+                                    className={`h-2 w-2 rounded-full ${
+                                      variation.tone.label === "professional"
+                                        ? "bg-blue-500"
+                                        : variation.tone.label === "conversational"
+                                          ? "bg-green-500"
+                                          : variation.tone.label === "inspirational"
+                                            ? "bg-purple-500"
+                                            : variation.tone.label === "educational"
+                                              ? "bg-yellow-600"
+                                              : variation.tone.label === "playful"
+                                                ? "bg-pink-500"
+                                                : variation.tone.label === "philosophical"
+                                                  ? "bg-indigo-500"
+                                                  : variation.tone.label === "tactical"
+                                                    ? "bg-orange-500"
+                                                    : "bg-gray-500"
+                                    }`}
+                                  />
+                                  <span className="font-medium capitalize">
+                                    {variation.tone.label}
+                                  </span>
+                                </>
+                              ) : variation.style ? (
+                                <span className="capitalize">{variation.style}</span>
+                              ) : (
+                                <span>V{index + 1}</span>
+                              )}
+                            </TabsTrigger>
+                          ))}
+                        </TabsList>
+                        <ToneComparisonModal
+                          variations={localVariations}
+                          selectedIndex={selectedIndex}
+                          onSelect={(index) => handleVariationNavigation(index)}
+                          trigger={
+                            <Button variant="outline" size="sm" className="h-8 gap-1.5 px-3">
+                              <LayoutGrid className="h-3.5 w-3.5" />
+                              <span className="hidden text-xs font-medium sm:inline">
+                                Compare All
+                              </span>
+                            </Button>
+                          }
+                        />
+                      </div>
+                    </Tabs>
+                  </div>
+
+                  {/* Tone description for selected variant */}
+                  {localVariations[selectedIndex]?.tone?.description && (
+                    <div className="text-muted-foreground border-primary/30 border-l-2 py-1 pl-3 text-xs">
+                      <span className="font-medium">
+                        {localVariations[selectedIndex]?.tone?.description}
+                      </span>
+                      {localVariations[selectedIndex]?.tone?.attributes && (
+                        <span className="ml-2">
+                          • Formality: {localVariations[selectedIndex].tone.attributes.formality}•
+                          Emotion: {localVariations[selectedIndex].tone.attributes.emotion}
+                        </span>
+                      )}
+                    </div>
                   )}
-                </div>
-              )}
+                </>
+              }
             </div>
 
             {/* Mobile layout for variations */}
@@ -969,7 +1061,7 @@ export default function FeedItemContentWithVariations({
               const { data, error } = await updateActionContent(
                 action.id,
                 newValue,
-                action.type as "post" | "reply" | "quote",
+                action.type as "post" | "reply" | "quote" | "dm",
                 selectedIndex,
               )
               if (error || !data) {
@@ -1080,10 +1172,16 @@ export default function FeedItemContentWithVariations({
           )}
           {action.data.client === "twitter" &&
             action.data.type === "post" &&
+            "content" in action.data &&
+            typeof action.data.content === "object" &&
+            action.data.content !== null &&
+            "type" in action.data.content &&
             action.data.content.type === "image" &&
+            "url" in action.data.content &&
+            Array.isArray(action.data.content.url) &&
             action.data.content.url.length > 0 && (
               <div className="flex items-center gap-2">
-                {action.data.content.url.map((url) => (
+                {action.data.content.url.map((url: string) => (
                   <a
                     key={url}
                     href={url}
@@ -1169,7 +1267,7 @@ export default function FeedItemContentWithVariations({
             ) : undefined}
           </div>
         </div>
-      ) : (action.data as any)?.type === "quote" ? (
+      ) : action.type === "quote" ? (
         // QUOTE layout - Shows your commentary first with quoted tweet embedded inside (like Twitter/X)
         <div className="bg-background-secondary flex flex-col gap-4 rounded-md border p-3">
           {agentData.credentials && getTwitterUsername() && (
@@ -1219,7 +1317,7 @@ export default function FeedItemContentWithVariations({
               const { data, error } = await updateActionContent(
                 action.id,
                 newValue,
-                action.type as "post" | "reply" | "quote",
+                action.type as "post" | "reply" | "quote" | "dm",
                 selectedIndex,
               )
               if (error || !data) {
@@ -1366,19 +1464,19 @@ export default function FeedItemContentWithVariations({
                   {quotedTweet.replies !== undefined && (
                     <span className="flex items-center gap-1">
                       <MessagesSquareIcon className="size-3" />
-                      {formatNumber(quotedTweet.replies)}
+                      {formatNumber(quotedTweet.replies ?? 0)}
                     </span>
                   )}
                   {quotedTweet.retweets !== undefined && (
                     <span className="flex items-center gap-1">
                       <RepeatIcon className="size-3" />
-                      {formatNumber(quotedTweet.retweets)}
+                      {formatNumber(quotedTweet.retweets ?? 0)}
                     </span>
                   )}
                   {quotedTweet.likes !== undefined && (
                     <span className="flex items-center gap-1">
                       <HeartIcon className="size-3" />
-                      {formatNumber(quotedTweet.likes)}
+                      {formatNumber(quotedTweet.likes ?? 0)}
                     </span>
                   )}
                 </div>
@@ -1454,7 +1552,7 @@ export default function FeedItemContentWithVariations({
             ) : undefined}
           </div>
         </div>
-      ) : (
+      ) : action.type === "reply" ? (
         // REPLY layout - Shows parent tweet first, then response with thread structure
         <div className="flex flex-col gap-2">
           {/* Parent tweet card with thread styling */}
@@ -1536,19 +1634,19 @@ export default function FeedItemContentWithVariations({
                     {tweetData.replies !== undefined && (
                       <span className="text-muted-foreground flex items-center gap-1 text-xs">
                         <MessagesSquareIcon className="size-3 text-blue-800 dark:text-blue-300" />
-                        {formatNumber(tweetData.replies)}
+                        {formatNumber(tweetData.replies ?? 0)}
                       </span>
                     )}
                     {tweetData.retweets !== undefined && (
                       <span className="text-muted-foreground flex items-center gap-1 text-xs">
                         <RepeatIcon className="size-3 text-green-800 dark:text-green-300" />
-                        {formatNumber(tweetData.retweets)}
+                        {formatNumber(tweetData.retweets ?? 0)}
                       </span>
                     )}
                     {tweetData.likes !== undefined && (
                       <span className="text-muted-foreground flex items-center gap-1 text-xs">
                         <HeartIcon className="size-3 text-red-800 dark:text-red-300" />
-                        {formatNumber(tweetData.likes)}
+                        {formatNumber(tweetData.likes ?? 0)}
                       </span>
                     )}
                     <a
@@ -1630,7 +1728,7 @@ export default function FeedItemContentWithVariations({
                   const { data, error } = await updateActionContent(
                     action.id,
                     newValue,
-                    action.type as "post" | "reply" | "quote",
+                    action.type as "post" | "reply" | "quote" | "dm",
                     selectedIndex,
                   )
                   if (error || !data) {
@@ -1769,7 +1867,135 @@ export default function FeedItemContentWithVariations({
             </div>
           </div>
         </div>
-      )}
+      ) : action.type === "dm" ? (
+        <div className="bg-background-secondary flex flex-col gap-4 rounded-md border p-3">
+          {getTwitterUsername() ? (
+            <a
+              href={`https://x.com/${getTwitterUsername()}`}
+              target="_blank"
+              className="group/arrow flex w-fit items-center gap-2 text-sm"
+            >
+              <div className="bg-muted text-muted-foreground group-hover/arrow:text-foreground flex h-8 w-8 items-center justify-center overflow-hidden rounded-full text-sm font-bold">
+                {(agentData.credentials?.data as any)?.profileImageUrl ? (
+                  <img
+                    src={(agentData.credentials?.data as any).profileImageUrl}
+                    alt={`@${getTwitterUsername()}`}
+                    className="h-8 w-8 rounded-full object-cover"
+                    onError={(e) => {
+                      const target = e.currentTarget as HTMLImageElement
+                      target.style.display = "none"
+                      const fallback = target.nextElementSibling as HTMLElement
+                      if (fallback) fallback.style.display = "flex"
+                    }}
+                  />
+                ) : null}
+                <div
+                  className="hidden h-8 w-8 items-center justify-center"
+                  style={{
+                    display: (agentData.credentials?.data as any)?.profileImageUrl
+                      ? "none"
+                      : "flex",
+                  }}
+                >
+                  {getTwitterUsername()?.charAt(0) || <UserIcon className="size-4" />}
+                </div>
+              </div>
+              <span className="text-muted-foreground group-hover/arrow:text-foreground flex items-center gap-1">
+                {`@${getTwitterUsername()}`}
+                <HoverArrow overrideGroupName />
+              </span>
+            </a>
+          ) : (
+            <Link
+              href="/dashboard/settings/platforms"
+              className="group/arrow flex w-fit items-center gap-2 text-sm"
+            >
+              <div className="bg-muted text-muted-foreground group-hover/arrow:text-foreground flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold">
+                <UserIcon className="size-4" />
+              </div>
+              <span className="text-muted-foreground group-hover/arrow:text-foreground flex items-center gap-1">
+                Link X account
+                <HoverArrow overrideGroupName />
+              </span>
+            </Link>
+          )}
+          <div className="flex flex-col gap-1">
+            {(action.data as any).recipientHandle && (
+              <p className="text-muted-foreground text-xs">
+                To: @{(action.data as any).recipientHandle}
+              </p>
+            )}
+            <EditableTextWithSelection
+              key={`${action.id}-${selectedIndex}-${displayContent.substring(0, 50)}-${displayContent.length}`}
+              value={displayContent}
+              actionId={action.id}
+              editable={true}
+              onRewriteSelection={handleRewriteSelection}
+              onSave={async (newValue) => {
+                const { data, error } = await updateActionContent(
+                  action.id,
+                  newValue,
+                  action.type as "post" | "reply" | "quote" | "dm",
+                  selectedIndex,
+                )
+                if (error || !data) {
+                  toast({
+                    title: "Error",
+                    description: error || "Failed to update content",
+                    variant: "destructive",
+                  })
+                  throw new Error(error || "Failed to update content")
+                }
+
+                setActions((prev) => {
+                  const newActions = [...prev]
+                  const index = newActions.findIndex((a) => a.id === action.id)
+                  if (index !== -1) {
+                    const currentAction = newActions[index]
+                    const updatedData = { ...currentAction.data } as any
+
+                    if (!updatedData.variations || updatedData.variations.length === 0) {
+                      updatedData.variations = [
+                        {
+                          content: newValue,
+                          thought: "Original version",
+                          isOriginal: true,
+                        },
+                      ]
+                      updatedData.selectedIndex = 0
+                    } else {
+                      updatedData.variations[selectedIndex] = {
+                        ...updatedData.variations[selectedIndex],
+                        content: newValue,
+                      }
+                    }
+
+                    if (selectedIndex === 0) {
+                      updatedData.message = newValue
+                    }
+
+                    newActions[index] = {
+                      ...currentAction,
+                      data: updatedData,
+                    }
+                  }
+                  return newActions
+                })
+
+                toast({
+                  title: "Content updated",
+                  description:
+                    selectedIndex === 0
+                      ? "The original DM content has been updated successfully."
+                      : `Variation ${selectedIndex + 1} has been updated successfully.`,
+                })
+              }}
+              className="w-full text-sm break-words whitespace-pre-wrap"
+              disabled={action.status === "approved" || action.status === "flagged"}
+            />
+          </div>
+        </div>
+      ) : null}
     </>
   )
 }

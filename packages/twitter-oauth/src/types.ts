@@ -26,15 +26,17 @@ export interface TwitterCredentialsOAuth {
 }
 
 export const REQUIRED_SCOPES = [
-  "tweet.read", // Read tweets and user profiles
-  "tweet.write", // Create and delete tweets
-  "users.read", // Access user information
-  "follows.read", // Read following/followers
-  "follows.write", // Follow/unfollow users
-  "like.read", // Read likes
-  "like.write", // Like/unlike tweets
-  "media.write", // Upload media files
-  "offline.access", // Refresh token support
+  "tweet.read",
+  "tweet.write",
+  "users.read",
+  "follows.read",
+  "follows.write",
+  "like.read",
+  "like.write",
+  "media.write",
+  "dm.read",
+  "dm.write",
+  "offline.access",
 ].join(" ")
 
 export const userInfoSchema = z.object({

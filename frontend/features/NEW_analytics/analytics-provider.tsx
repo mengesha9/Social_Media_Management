@@ -56,11 +56,22 @@ export type AgentTab =
   | "media"
   | "growth"
   | "feedback"
+  | "dms"
 
 const REVIEW_PAGE_SIZE = 10
 
 export type AgentActionFilters = {
-  actionType: ("post" | "reply" | "like" | "repost" | "quote" | "comment" | "upvote" | "downvote")[]
+  actionType: (
+    | "post"
+    | "reply"
+    | "like"
+    | "repost"
+    | "quote"
+    | "comment"
+    | "upvote"
+    | "downvote"
+    | "dm"
+  )[]
   approvalState: ("approved" | "rejected" | "pending" | "scheduled" | "failed" | "flagged")[]
   startDate: Date | undefined
   endDate: Date | undefined
@@ -341,10 +352,20 @@ export default function AnalyticsProvider({
   })
   const getPlatformActionTypes = (
     client: string,
-  ): ("post" | "reply" | "like" | "repost" | "quote" | "comment" | "upvote" | "downvote")[] => {
+  ): (
+    | "post"
+    | "reply"
+    | "like"
+    | "repost"
+    | "quote"
+    | "comment"
+    | "upvote"
+    | "downvote"
+    | "dm"
+  )[] => {
     switch (client) {
       case "twitter":
-        return ["post", "reply", "like", "repost", "quote"]
+        return ["post", "reply", "like", "repost", "quote", "dm"]
       case "linkedin":
         return ["post", "reply", "comment", "like", "repost", "quote"]
       case "reddit":

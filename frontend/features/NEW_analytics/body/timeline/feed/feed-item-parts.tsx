@@ -152,6 +152,14 @@ const getActionMessage = (action: InferSelectModel<typeof actionsTable>) => {
       approved: "downvoted",
       scheduled: "is scheduled to downvote",
     },
+    dm: {
+      pending: "wants to DM",
+      flagged: "DM needs review",
+      rejected: "DM was rejected",
+      approved: "sent DM",
+      scheduled: "is scheduled to send DM",
+      failed: "failed to send DM",
+    },
   }
   return actionMessage[action.type][
     action.status as keyof (typeof actionMessage)[typeof action.type]
@@ -214,6 +222,9 @@ export const FeedItemHeader = ({
       <div className="flex items-center gap-1 text-sm">
         <p className="font-medium">{`${agentName}${action.status === "rejected" ? "'s" : ""}`}</p>
         <span className="text-muted-foreground">{getActionMessage(action)}</span>
+        {action.type === "dm" && (action.data as any).recipientHandle && (
+          <span className="text-muted-foreground"> @{(action.data as any).recipientHandle}</span>
+        )}
         {/* Show scheduled indicator for pending actions with postAt (auto-scheduled) */}
         {action.status === "pending" && isScheduled && (
           <Badge variant="outline" className="ml-1 text-xs">

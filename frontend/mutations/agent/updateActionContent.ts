@@ -6,7 +6,7 @@ import logger from "@squib/logger"
 export const updateActionContent = async (
   actionId: string,
   content: string,
-  actionType: "post" | "reply" | "quote",
+  actionType: "post" | "reply" | "quote" | "dm",
   selectedIndex: number = 0,
   onlyUpdateSelection?: boolean, // If true, only update selectedIndex without changing content
 ) => {
@@ -144,6 +144,9 @@ export const updateActionContent = async (
             case "reply":
             case "quote":
               updatedData.content = content
+              break
+            case "dm":
+              updatedData.message = content
               break
             default:
               return { data: null, error: "Invalid action type" }

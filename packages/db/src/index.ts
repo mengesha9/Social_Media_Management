@@ -150,6 +150,8 @@ export const {
   imageUploadsTable,
   documentUploadsTable,
   videoUploadsTable,
+  dmListsTable,
+  dmTargetsTable,
 
   // Linkedin Dumps
   linkedinPostDumpTable,

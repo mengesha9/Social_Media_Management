@@ -15,6 +15,7 @@ import {
   CalendarIcon,
   ImageIcon,
   ListIcon,
+  MailIcon,
   MessageCircleIcon,
   MoreVerticalIcon,
   SettingsIcon,
@@ -32,6 +33,7 @@ import { Separator } from "@/components/ui/separator"
 import StatusBadge from "@/features/agent/agent-card/status-badge"
 import StartStopButton from "@/features/agent/start-stop-button"
 import AgentAnalytics from "./analytics/agent-analytics"
+import AgentDMs from "./dms/agent-dms"
 import AgentFeedback from "./feedback/agent-feedback"
 import AgentGrowth from "./growth/agent-growth"
 import AgentLeads from "./leads/agent-leads"
@@ -115,12 +117,20 @@ export default function AnalyticsTabSelector() {
               </span>
             </Tabs.Trigger>
             {agentData.client === "twitter" && (
-              <Tabs.Trigger value="growth" asChild>
-                <span className="data-[state=active]:text-foreground text-muted-foreground hover:text-foreground relative z-10 flex cursor-pointer items-center gap-1 px-4 py-2 text-lg font-medium">
-                  <TrendingUpIcon className="size-5" />
-                  Growth
-                </span>
-              </Tabs.Trigger>
+              <>
+                <Tabs.Trigger value="growth" asChild>
+                  <span className="data-[state=active]:text-foreground text-muted-foreground hover:text-foreground relative z-10 flex cursor-pointer items-center gap-1 px-4 py-2 text-lg font-medium">
+                    <TrendingUpIcon className="size-5" />
+                    Growth
+                  </span>
+                </Tabs.Trigger>
+                <Tabs.Trigger value="dms" asChild>
+                  <span className="data-[state=active]:text-foreground text-muted-foreground hover:text-foreground relative z-10 flex cursor-pointer items-center gap-1 px-4 py-2 text-lg font-medium">
+                    <MailIcon className="size-5" />
+                    DMs
+                  </span>
+                </Tabs.Trigger>
+              </>
             )}
             <Tabs.Trigger value="media" asChild>
               <span className="data-[state=active]:text-foreground text-muted-foreground hover:text-foreground relative z-10 flex cursor-pointer items-center gap-1 px-4 py-2 text-lg font-medium">
@@ -195,6 +205,11 @@ export default function AnalyticsTabSelector() {
       <Tabs.Content value="feedback">
         <AgentFeedback />
       </Tabs.Content>
+      {agentData.client === "twitter" && (
+        <Tabs.Content value="dms">
+          <AgentDMs />
+        </Tabs.Content>
+      )}
     </Tabs.Root>
   )
 }
@@ -211,6 +226,7 @@ const tabMap = {
   feedback: "Feedback",
   errors: "Errors",
   knowledge: "Knowledge",
+  dms: "DMs",
 }
 
 const MobileTabSelector = () => {
@@ -323,23 +339,42 @@ const MobileTabSelector = () => {
             <span className="font-medium">Calendar</span>
           </button>
           {agentData.client === "twitter" && (
-            <button
-              onClick={() => {
-                setActiveTab("growth")
-                setIsDrawerOpen(false)
-              }}
-              className={`animate-pop-up-in flex items-center gap-3 rounded-md px-4 py-3 text-left transition-colors ${
-                activeTab === "growth"
-                  ? "bg-muted text-foreground"
-                  : "text-muted-foreground hover:bg-muted/50 hover:text-foreground"
-              }`}
-              style={{
-                animationDelay: "0.165s",
-              }}
-            >
-              <TrendingUpIcon className="size-5" />
-              <span className="font-medium">Growth</span>
-            </button>
+            <>
+              <button
+                onClick={() => {
+                  setActiveTab("growth")
+                  setIsDrawerOpen(false)
+                }}
+                className={`animate-pop-up-in flex items-center gap-3 rounded-md px-4 py-3 text-left transition-colors ${
+                  activeTab === "growth"
+                    ? "bg-muted text-foreground"
+                    : "text-muted-foreground hover:bg-muted/50 hover:text-foreground"
+                }`}
+                style={{
+                  animationDelay: "0.165s",
+                }}
+              >
+                <TrendingUpIcon className="size-5" />
+                <span className="font-medium">Growth</span>
+              </button>
+              <button
+                onClick={() => {
+                  setActiveTab("dms")
+                  setIsDrawerOpen(false)
+                }}
+                className={`animate-pop-up-in flex items-center gap-3 rounded-md px-4 py-3 text-left transition-colors ${
+                  activeTab === "dms"
+                    ? "bg-muted text-foreground"
+                    : "text-muted-foreground hover:bg-muted/50 hover:text-foreground"
+                }`}
+                style={{
+                  animationDelay: "0.18s",
+                }}
+              >
+                <MailIcon className="size-5" />
+                <span className="font-medium">DMs</span>
+              </button>
+            </>
           )}
           <button
             onClick={() => {

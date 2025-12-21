@@ -388,6 +388,122 @@ app.post("/generate-quote-variations", async (req, res) => {
   }
 })
 
+app.post("/generate-dm-variations", async (req, res) => {
+  try {
+    const { agentId, actionId, existingContent } = req.body
+
+    if (!agentId || !actionId || !existingContent) {
+      return res
+        .status(400)
+        .json({ error: "Missing required fields: agentId, actionId, existingContent" })
+    }
+
+    const agent = agentManager.getAgent(agentId)
+    if (!agent) {
+      return res.status(404).json({ error: "Agent not found" })
+    }
+
+    const agentData = agent.getAgentData()
+    const userId = agentData.userId
+    if (!userId) {
+      return res.status(400).json({ error: "User ID is required" })
+    }
+    if (agentData.type === "engagement_only") {
+      logger.info("[generate-dm-variations] Agent is limited, blocked request")
+      return res.status(403).json({ error: "Agent is limited" })
+    }
+
+    const result = await agent.generateDMVariations(actionId, existingContent)
+
+    if (result && result.variations) {
+      return res.status(200).json({
+        success: true,
+        dm: {
+          variations: result.variations,
+        },
+      })
+    }
+
+    return res.status(200).json({ success: true, dm: result })
+  } catch (error) {
+    logger.error("Failed to generate DM variations:", error)
+    return res.status(500).json({
+      success: false,
+      error: "Failed to generate DM variations",
+      message: error instanceof Error ? error.message : "Unknown error",
+    })
+  }
+})
+
+const handleDiscoverDMTargets = async (req: any, res: any) => {
+  try {
+    const { agentId, listId } = req.body
+
+    if (!agentId || !listId) {
+      return res.status(400).json({ error: "Missing required fields: agentId, listId" })
+    }
+
+    const agent = agentManager.getAgent(agentId)
+    if (!agent) {
+      return res.status(404).json({ error: "Agent not found" })
+    }
+
+    const agentData = agent.getAgentData()
+    const userId = agentData.userId
+    if (!userId) {
+      return res.status(400).json({ error: "User ID is required" })
+    }
+    if (agentData.type === "engagement_only") {
+      logger.info("[discover-dm-targets] Agent is limited, blocked request")
+      return res.status(403).json({ error: "Agent is limited" })
+    }
+    if (agentData.client !== "twitter") {
+      return res
+        .status(400)
+        .json({ error: "DM target discovery is only available for Twitter agents" })
+    }
+
+    await agent.discoverDMTargets(listId)
+
+    return res.status(200).json({
+      success: true,
+      message: "DM target discovery started",
+    })
+  } catch (error) {
+    logger.error("Failed to discover DM targets:", error)
+
+    // Handle Twitter rate limit errors specifically
+    const isRateLimitError =
+      (error instanceof Error && error.name === "TwitterRateLimitError") ||
+      (error instanceof Error && error.message.includes("rate limit")) ||
+      (error instanceof Error && error.message.includes("Usage cap exceeded"))
+
+    if (isRateLimitError) {
+      const resetAt = (error as any).resetAt
+      const resetDate = resetAt ? new Date(resetAt) : null
+      const resetTime = resetDate ? resetDate.toISOString() : null
+
+      return res.status(429).json({
+        success: false,
+        error: "Twitter API rate limit exceeded",
+        message: "Twitter API usage cap exceeded. Please try again later.",
+        rateLimitReset: resetTime,
+        retryAfter: resetDate ? Math.ceil((resetDate.getTime() - Date.now()) / 1000) : null,
+      })
+    }
+
+    return res.status(500).json({
+      success: false,
+      error: "Failed to discover DM targets",
+      message: error instanceof Error ? error.message : "Unknown error",
+    })
+  }
+}
+
+app.post("/discover-dm-targets", handleDiscoverDMTargets)
+
+app.post("/api/discover-dm-targets", handleDiscoverDMTargets)
+
 // Get a specific agent status
 app.get("/status/:id", async (req, res) => {
   try {

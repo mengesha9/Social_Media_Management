@@ -51,6 +51,11 @@ export const twitterAgentBehaviorSchema = z.object({
   articleDiscoveryMaxHours: z.number().min(2).max(48).default(24).optional(),
   articleDiscoveryOnlyMode: z.boolean().default(false).optional(),
   articleDiscoveryRatio: z.number().min(0).max(1).default(0.2).optional(),
+
+  // DM settings
+  dmBehavior: behaviorEnum.optional(),
+  maxDmsPerDay: z.number().min(1).max(50).optional(),
+  maxDmsPerWeek: z.number().min(1).max(200).optional(),
 })
 
 const linkedinPostBehaviorEnum = z.enum(["auto", "approval", "disabled", "draft"])

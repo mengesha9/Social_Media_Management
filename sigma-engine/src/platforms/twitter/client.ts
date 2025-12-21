@@ -20,6 +20,7 @@ import { AgentProxyConfig } from "../../utils/getAgentProxy"
 import { getSupabase } from "../../utils/getSupabase"
 import { stripKnowledgeMarkers } from "../../utils/knowledge"
 import { PlatformClient } from "../PlatformClient"
+import { TwitterDMClient } from "./dm-client"
 import { TwitterFetchClient } from "./fetch"
 import { TwitterFollowScheduler } from "./follow-scheduler"
 import { TwitterInteractionClient } from "./interaction"
@@ -35,6 +36,7 @@ export class TwitterClient extends PlatformClient {
   private interactionClient: TwitterInteractionClient
   private postClient!: TwitterPostClient
   private followScheduler!: TwitterFollowScheduler
+  private dmClient!: TwitterDMClient
   private proxyConfig: AgentProxyConfig
   private runtime?: any
   private databaseScheduler?: any
@@ -544,6 +546,15 @@ export class TwitterClient extends PlatformClient {
     // Create follow scheduler now that OAuth client is ready
     this.followScheduler = new TwitterFollowScheduler(this.agentData, this.oauthClient)
 
+    // Create DM client now that OAuth client is ready
+    this.dmClient = new TwitterDMClient(
+      this.agentData,
+      this.runtime,
+      this.oauthClient,
+      this,
+      this.proxyConfig,
+    )
+
     if (!this.isAuthenticated) {
       const authenticated = await this.authenticate()
       if (!authenticated) {
@@ -560,6 +571,7 @@ export class TwitterClient extends PlatformClient {
     await this.interactionClient.initialize()
     await this.postClient.initialize()
     await this.followScheduler.initialize()
+    await this.dmClient.initialize()
 
     const enabledTimelines = this.settings.timelines?.filter((t) => t.enabled) || []
     logger.info(
@@ -590,6 +602,11 @@ export class TwitterClient extends PlatformClient {
     await this.followScheduler.start()
     logger.info("Follow scheduler initialization complete")
 
+    // Start DM client (it will check if enabled internally)
+    logger.info("Starting DM client...")
+    await this.dmClient.start()
+    logger.info("DM client initialization complete")
+
     logger.info("Twitter client started successfully")
   }
 
@@ -602,6 +619,9 @@ export class TwitterClient extends PlatformClient {
     }
     if (this.followScheduler) {
       await this.followScheduler.stop()
+    }
+    if (this.dmClient) {
+      await this.dmClient.stop()
     }
 
     this.isAuthenticated = false
@@ -730,6 +750,10 @@ export class TwitterClient extends PlatformClient {
   }
 
   async approveAction(action: InferSelectModel<typeof actionsTable>): Promise<void> {
+    if (action.type === "dm") {
+      await this.dmClient.sendDM(action.id)
+      return
+    }
     this.ensureAuthenticated()
     if (action.data.client !== "twitter" || action.client !== "twitter") {
       throw new Error(
@@ -771,6 +795,10 @@ export class TwitterClient extends PlatformClient {
     let actionData = { ...action, data: action.data as TwitterActionData }
     const originalArticleMetadata = (actionData.data as any).articleMetadata
 
+    if (actionData.data.type === "dm") {
+      await this.dmClient.sendDM(action.id)
+      return
+    }
     if (actionData.data.type === "post") {
       // Use post client for approved post actions
       const postData = actionData.data as TwitterPostData
@@ -909,6 +937,17 @@ export class TwitterClient extends PlatformClient {
     existingContent: string,
   ): Promise<{ variations: any[] } | null> {
     return await this.interactionClient.generateQuoteVariations(actionId, existingContent)
+  }
+
+  async generateDMVariations(
+    actionId: string,
+    existingContent: string,
+  ): Promise<{ variations: any[] } | null> {
+    return await this.dmClient.generateDMVariations(actionId, existingContent)
+  }
+
+  async discoverDMTargets(listId: string): Promise<void> {
+    return await this.dmClient.discoverTargetsFromTimeline(listId)
   }
 
   /**

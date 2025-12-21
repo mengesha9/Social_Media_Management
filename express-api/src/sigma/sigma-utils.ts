@@ -2,6 +2,7 @@ import { agentsTable, and, db, eq, or } from "@squib/db"
 import logger from "@squib/logger"
 import {
   createPostSchema,
+  generateDMVariationsSchema,
   generateQuoteVariationsSchema,
   generateReplyVariationsSchema,
   getAgentStatusSchema,
@@ -695,6 +696,84 @@ export async function generateQuoteVariations(
     throw new TRPCError({
       code: "INTERNAL_SERVER_ERROR",
       message: error instanceof Error ? error.message : "Failed to generate quote variations",
+    })
+  }
+}
+
+export async function generateDMVariations(
+  input: z.infer<typeof generateDMVariationsSchema>,
+  ctx: TRPCContext,
+) {
+  const { agentId, actionId, existingContent } = input
+
+  if (!ctx.userId) {
+    throw new TRPCError({
+      code: "UNAUTHORIZED",
+      message: "You must be logged in to generate DM variations",
+    })
+  }
+
+  const canAccess = await validateAgentAccess(agentId, ctx.userId, "member")
+  if (!canAccess) {
+    throw new TRPCError({
+      code: "UNAUTHORIZED",
+      message: "You do not have permission to generate DM variations for this agent",
+    })
+  }
+
+  const sigmaUrl = process.env.SIGMA_URL
+  const sigmaSecret = process.env.SIGMA_SECRET
+
+  if (!sigmaUrl || !sigmaSecret) {
+    logger.error("Missing SIGMA_URL or SIGMA_SECRET environment variables")
+    throw new TRPCError({
+      code: "INTERNAL_SERVER_ERROR",
+      message: "Server configuration error",
+    })
+  }
+
+  try {
+    const response = await fetch(`${sigmaUrl}/generate-dm-variations`, {
+      method: "POST",
+      headers: {
+        "X-Sigma-Secret": sigmaSecret,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        agentId,
+        actionId,
+        existingContent,
+      }),
+    })
+
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}))
+
+      logger.error("Sigma generate DM variations failed", {
+        agentId,
+        actionId,
+        status: response.status,
+        statusText: response.statusText,
+        error: errorData,
+      })
+
+      throw new TRPCError({
+        code: "INTERNAL_SERVER_ERROR",
+        message: errorData.message || "Failed to generate DM variations",
+      })
+    }
+
+    const data = await response.json()
+    return data
+  } catch (error) {
+    if (error instanceof TRPCError) {
+      throw error
+    }
+
+    logger.error("Failed to generate DM variations", { agentId, actionId, error })
+    throw new TRPCError({
+      code: "INTERNAL_SERVER_ERROR",
+      message: error instanceof Error ? error.message : "Failed to generate DM variations",
     })
   }
 }

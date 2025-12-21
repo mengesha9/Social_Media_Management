@@ -1,5 +1,6 @@
 import {
   createPostSchema,
+  generateDMVariationsSchema,
   generateQuoteVariationsSchema,
   generateReplyVariationsSchema,
   getAgentStatusSchema,
@@ -11,6 +12,7 @@ import {
 import { protectedProcedure, router } from "@squib/trpc"
 import {
   createPost,
+  generateDMVariations,
   generateQuoteVariations,
   generateReplyVariations,
   getAgentStatus,
@@ -56,5 +58,11 @@ export const sigmaRouter = router({
     .input(generateQuoteVariationsSchema)
     .mutation(async ({ ctx, input }) => {
       return await generateQuoteVariations(input, ctx)
+    }),
+
+  generateDMVariations: protectedProcedure
+    .input(generateDMVariationsSchema)
+    .mutation(async ({ ctx, input }) => {
+      return await generateDMVariations(input, ctx)
     }),
 })

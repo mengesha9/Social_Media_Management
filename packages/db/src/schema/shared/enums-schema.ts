@@ -20,6 +20,7 @@ export const actionTypeEnum = pgEnum("action_type", [
   "comment",
   "upvote",
   "downvote",
+  "dm",
 ])
 
 export const reviewLinkStatusEnum = pgEnum("review_link_status", [

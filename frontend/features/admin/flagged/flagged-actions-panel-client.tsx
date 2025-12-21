@@ -60,6 +60,7 @@ const ACTION_LABELS: Record<FlaggedActionRecord["type"], string> = {
   comment: "Comment",
   upvote: "Upvote",
   downvote: "Downvote",
+  dm: "DM",
 }
 
 const CLIENT_OPTIONS: { label: string; value: ClientFilter }[] = [

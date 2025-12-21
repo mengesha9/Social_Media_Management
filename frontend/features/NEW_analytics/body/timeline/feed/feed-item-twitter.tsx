@@ -11,6 +11,7 @@ import {
 import { motion } from "framer-motion"
 import {
   HeartIcon,
+  MailIcon,
   MessageSquarePlusIcon,
   MessageSquareQuoteIcon,
   MessagesSquareIcon,
@@ -18,6 +19,7 @@ import {
 } from "lucide-react"
 import FeedItemContent from "./feed-item-content"
 import FeedItemContentWithVariations from "./feed-item-content-with-variations"
+import { FeedItemFailed } from "./feed-item-failed"
 import FeedItemFooter from "./feed-item-footer"
 import { FeedItemHeader, FeedItemRejected, FeedItemScheduled } from "./feed-item-parts"
 import LikeApprovalFooter from "./like-approval-footer"
@@ -31,9 +33,26 @@ const getContentText = (content: any): string =>
 const getApprovedContent = (
   action: InferSelectModel<typeof actionsTable> & { data: TwitterActionData },
 ): string => {
-  // Only posts, replies, and quotes have content that can have variations
-  if (action.data.type !== "post" && action.data.type !== "reply" && action.data.type !== "quote") {
+  // Only posts, replies, quotes, and DMs have content that can have variations
+  if (
+    action.data.type !== "post" &&
+    action.data.type !== "reply" &&
+    action.data.type !== "quote" &&
+    action.data.type !== "dm"
+  ) {
     return ""
+  }
+
+  if (action.data.type === "dm") {
+    const dmData = action.data as any
+    const selectedIndex = dmData.selectedIndex ?? 0
+    if (action.status === "approved" && dmData.variations && dmData.variations[selectedIndex]) {
+      const variation = dmData.variations[selectedIndex] as PostVariation
+      if (variation && variation.content) {
+        return variation.content
+      }
+    }
+    return dmData.message || ""
   }
 
   const actionData = action.data as TwitterPostData | TwitterReplyData | TwitterQuoteData
@@ -103,13 +122,15 @@ export default function FeedItem({
             {action.data.type === "repost" && <RepeatIcon className="size-5" />}
             {action.data.type === "like" && <HeartIcon className="size-5" />}
             {action.data.type === "quote" && <MessageSquareQuoteIcon className="size-5" />}
+            {action.data.type === "dm" && <MailIcon className="size-5" />}
           </div>
           <div className="bg-muted-foreground/30 h-3/4 w-0.5 flex-grow rounded-full" />
         </div>
         <div className="flex flex-grow flex-col gap-2">
           {action.data.type === "post" ||
           action.data.type === "reply" ||
-          action.data.type === "quote" ? (
+          action.data.type === "quote" ||
+          action.data.type === "dm" ? (
             <>
               <FeedItemContentWithVariations
                 editable={action.status !== "approved" && action.status !== "flagged"}
@@ -129,6 +150,7 @@ export default function FeedItem({
               {action.status === "rejected" && (
                 <FeedItemRejected rejectionReason={action.rejectionReason} />
               )}
+              {action.status === "failed" && <FeedItemFailed action={action} />}
               {action.status === "scheduled" && <FeedItemScheduled action={action} />}
             </>
           ) : (
@@ -172,6 +194,7 @@ export default function FeedItem({
               {action.status === "rejected" && (
                 <FeedItemRejected rejectionReason={action.rejectionReason} />
               )}
+              {action.status === "failed" && <FeedItemFailed action={action} />}
               {action.status === "scheduled" && <FeedItemScheduled action={action} />}
             </>
           )}

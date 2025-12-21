@@ -1592,6 +1592,139 @@ export class TwitterOAuthClient {
     return []
   }
 
+  async getUserByUsername(
+    username: string,
+  ): Promise<{ id: string; username: string; name?: string }> {
+    await this.ensureValidToken()
+
+    const url = `https://api.twitter.com/2/users/by/username/${username}?user.fields=name,profile_image_url`
+
+    const { response, data } = await this.makeAuthenticatedRequest(url, {
+      method: "GET",
+    })
+
+    if (!response.ok) {
+      if (response.status === 429) {
+        const resetHeader = response.headers.get("x-rate-limit-reset")
+        const resetEpochSeconds = resetHeader ? Number(resetHeader) : undefined
+        const resetAt =
+          resetEpochSeconds && !Number.isNaN(resetEpochSeconds)
+            ? resetEpochSeconds * 1000
+            : undefined
+        throw new TwitterRateLimitError(`Get user by username failed: ${response.status}`, resetAt)
+      }
+      throw new Error(
+        `Get user by username failed: ${response.status} - ${data.detail || data.error || JSON.stringify(data)}`,
+      )
+    }
+
+    if (!data.data) {
+      throw new Error(`User not found: ${username}`)
+    }
+
+    return {
+      id: data.data.id,
+      username: data.data.username,
+      name: data.data.name,
+    }
+  }
+
+  async getRecentTweetsForUser(userId: string, count: number = 5): Promise<any[]> {
+    await this.ensureValidToken()
+
+    const maxResults = Math.min(Math.max(1, count), 100)
+    const params = new URLSearchParams({
+      max_results: maxResults.toString(),
+      "tweet.fields": "created_at,author_id,public_metrics,conversation_id,lang,text",
+      exclude: "replies,retweets",
+    })
+
+    const url = `https://api.twitter.com/2/users/${userId}/tweets?${params.toString()}`
+
+    const { response, data } = await this.makeAuthenticatedRequest(url, {
+      method: "GET",
+    })
+
+    if (!response.ok) {
+      if (response.status === 429) {
+        const resetHeader = response.headers.get("x-rate-limit-reset")
+        const resetEpochSeconds = resetHeader ? Number(resetHeader) : undefined
+        const resetAt =
+          resetEpochSeconds && !Number.isNaN(resetEpochSeconds)
+            ? resetEpochSeconds * 1000
+            : undefined
+        throw new TwitterRateLimitError(`Get recent tweets failed: ${response.status}`, resetAt)
+      }
+      throw new Error(
+        `Get recent tweets failed: ${response.status} - ${data.detail || data.error || JSON.stringify(data)}`,
+      )
+    }
+
+    return Array.isArray(data.data) ? data.data : []
+  }
+
+  async sendDirectMessage(
+    recipientUserId: string,
+    message: string,
+  ): Promise<{ messageId: string; conversationId: string }> {
+    await this.ensureValidToken()
+
+    const quotaCheck = await this.quotaManager.checkQuota("write")
+    if (!quotaCheck.allowed) {
+      throw new TwitterRateLimitError(
+        quotaCheck.reason || "Twitter API rate limit exceeded",
+        undefined,
+      )
+    }
+
+    const url = `https://api.twitter.com/2/dm_conversations/with/${recipientUserId}/messages`
+
+    const requestBody = {
+      text: message,
+    }
+
+    const { response, data } = await this.makeAuthenticatedRequest(url, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(requestBody),
+    })
+
+    if (!response.ok) {
+      if (response.status === 429) {
+        const resetHeader = response.headers.get("x-rate-limit-reset")
+        const resetEpochSeconds = resetHeader ? Number(resetHeader) : undefined
+        const resetAt =
+          resetEpochSeconds && !Number.isNaN(resetEpochSeconds)
+            ? resetEpochSeconds * 1000
+            : undefined
+        throw new TwitterRateLimitError(
+          `Send DM failed: ${response.status} - ${data.detail || data.error || JSON.stringify(data)}`,
+          resetAt,
+        )
+      }
+
+      const errorMessage = data.detail || data.error || JSON.stringify(data)
+      throw new Error(`Send DM failed: ${response.status} - ${errorMessage}`)
+    }
+
+    if (!data.data || !data.data.dm_conversation_id || !data.data.dm_event_id) {
+      throw new Error("Invalid DM response format")
+    }
+
+    const rateLimitInfo = this.quotaManager.parseRateLimitHeaders(response.headers)
+    if (rateLimitInfo) {
+      this.quotaManager.updateFromRateLimitHeaders(rateLimitInfo)
+    }
+    await this.quotaManager.incrementQuota("write")
+
+    return {
+      messageId: data.data.dm_event_id,
+      conversationId: data.data.dm_conversation_id,
+    }
+  }
+
   getCurrentUserId(): string {
     return this.userId
   }

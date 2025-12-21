@@ -18,7 +18,7 @@ interface Variation {
 export async function generateVariations(
   agentId: string,
   content: string,
-  actionType: "post" | "reply" | "quote",
+  actionType: "post" | "reply" | "quote" | "dm",
   actionId?: string,
   generateAIImages?: boolean,
   aiImageCount?: number,
@@ -94,6 +94,19 @@ export async function generateVariations(
             existingContent: content,
           })
           break
+        case "dm":
+          if (!actionId) {
+            return {
+              data: null,
+              error: "Action ID is required for DM variations",
+            }
+          }
+          result = await trpc.sigma.generateDMVariations.mutate({
+            agentId: agentId,
+            actionId: actionId,
+            existingContent: content,
+          })
+          break
         default:
           return {
             data: null,
@@ -117,6 +130,8 @@ export async function generateVariations(
         variations = result.reply.variations
       } else if (actionType === "quote" && result.quote && result.quote.variations) {
         variations = result.quote.variations
+      } else if (actionType === "dm" && result.dm && result.dm.variations) {
+        variations = result.dm.variations
       }
 
       if (variations) {

@@ -168,12 +168,25 @@ export type TwitterRepostData = {
   posted?: TwitterSuccessData
 }
 
+export type TwitterDMData = {
+  type: "dm"
+  recipientHandle: string
+  recipientUserId?: string
+  message: string
+  listId?: string
+  targetId?: string
+  posted?: TwitterSuccessData
+  variations?: PostVariation[]
+  selectedIndex?: number
+}
+
 export type TwitterActionData =
   | TwitterPostData
   | TwitterReplyData
   | TwitterQuoteData
   | TwitterLikeData
   | TwitterRepostData
+  | TwitterDMData
 
 export type TwitterAction = {
   client: "twitter"

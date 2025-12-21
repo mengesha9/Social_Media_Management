@@ -5,6 +5,7 @@ import { agentRouter } from "./routers/agent-router"
 import { analyticsRouter } from "./routers/analytics-router"
 import { calendarRouter } from "./routers/calendar-router"
 import { deltaRouter } from "./routers/delta-router"
+import { dmRouter } from "./routers/dm-router"
 import { referralRouter } from "./routers/referral-router"
 import { sigmaRouter } from "./routers/sigma-router"
 
@@ -38,6 +39,7 @@ export const appRouter = router({
   delta: deltaRouter,
   agent: agentRouter,
   referral: referralRouter,
+  dm: dmRouter,
 })
 
 export type AppRouter = typeof appRouter

@@ -53,3 +53,9 @@ export const generateQuoteVariationsSchema = z.object({
   actionId: z.string(),
   existingContent: z.string(),
 })
+
+export const generateDMVariationsSchema = z.object({
+  agentId: z.string(),
+  actionId: z.string(),
+  existingContent: z.string(),
+})

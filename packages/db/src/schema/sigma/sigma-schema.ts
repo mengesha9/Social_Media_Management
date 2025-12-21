@@ -165,6 +165,10 @@ export type TwitterAgentSettings = {
   articleDiscoveryMaxHours?: number
   articleDiscoveryOnlyMode?: boolean
   articleDiscoveryRatio?: number
+
+  dmBehavior?: BehaviorEnum
+  maxDmsPerDay?: number
+  maxDmsPerWeek?: number
 }
 
 // {

@@ -122,6 +122,10 @@ export default async function updateTwitterAgentBehavior(
           articleDiscoveryMaxHours: validatedBehavior.data.articleDiscoveryMaxHours,
           articleDiscoveryOnlyMode: validatedBehavior.data.articleDiscoveryOnlyMode,
           articleDiscoveryRatio: validatedBehavior.data.articleDiscoveryRatio,
+          // DM settings
+          dmBehavior: validatedBehavior.data.dmBehavior,
+          maxDmsPerDay: validatedBehavior.data.maxDmsPerDay,
+          maxDmsPerWeek: validatedBehavior.data.maxDmsPerWeek,
           knowledgeGrounding: {
             auto: {
               enabled: validatedBehavior.data.knowledgeGroundingAutoEnabled,

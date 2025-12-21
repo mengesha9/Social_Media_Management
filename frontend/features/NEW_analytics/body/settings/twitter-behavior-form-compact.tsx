@@ -31,6 +31,7 @@ import {
   BotIcon,
   CheckCircleIcon,
   HeartIcon,
+  MailIcon,
   MessageCircleReply,
   MessageSquarePlusIcon,
   MessageSquareQuoteIcon,
@@ -153,6 +154,9 @@ export const TwitterAgentBehaviorFormCompact = () => {
       replyRate: (settings as any).replyRate || 1.0,
       minConfidence: (settings as any).minConfidence || 0.6,
       dailyReplyCap: (settings as any).dailyReplyCap || 50,
+      dmBehavior: (settings as any).dmBehavior || "disabled",
+      maxDmsPerDay: (settings as any).maxDmsPerDay || 10,
+      maxDmsPerWeek: (settings as any).maxDmsPerWeek || 50,
       knowledgeGroundingAutoEnabled: autoGrounding.enabled,
       knowledgeGroundingAutoMode: autoGrounding.mode,
       articleDiscoveryEnabled: (settings as any).articleDiscoveryEnabled || false,
@@ -498,194 +502,132 @@ export const TwitterAgentBehaviorFormCompact = () => {
             </AccordionContent>
           </AccordionItem>
 
-          <AccordionItem value="article-discovery" className="rounded-lg border">
-            <AccordionTrigger className="hover:bg-muted/50 px-3 py-2.5 text-sm">
+          <AccordionItem value="dmBehavior" className="rounded-lg border">
+            <AccordionTrigger
+              className={`px-3 py-2.5 text-sm ${isDisabledByAgency ? "cursor-not-allowed opacity-50" : "hover:bg-muted/50"}`}
+              disabled={isDisabledByAgency}
+            >
               <div className="flex items-center gap-2">
-                <SearchIcon className="size-3.5" />
-                <span className="font-medium">Article Discovery</span>
+                <MailIcon className="size-3.5" />
+                <span className="font-medium">Direct Messages</span>
               </div>
             </AccordionTrigger>
             <AccordionContent className="px-3 pb-4">
-              <div className="space-y-3 rounded-md border p-3">
+              <div className="space-y-4">
                 <FormField
                   control={form.control}
-                  name="articleDiscoveryEnabled"
+                  name="dmBehavior"
                   render={({ field }) => (
-                    <FormItem className="flex items-start justify-between gap-3">
-                      <div className="space-y-1">
-                        <FormLabel className="text-sm font-medium">
-                          Enable Article Discovery
-                        </FormLabel>
-                        <FormDescription className="text-xs">
-                          Automatically find and post about recent articles matching your search
-                          terms.
-                        </FormDescription>
-                      </div>
+                    <FormItem>
                       <FormControl>
-                        <Switch checked={field.value} onCheckedChange={field.onChange} />
+                        <div className="bg-muted/30 grid grid-cols-2 gap-2 rounded-lg p-1">
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            className={`col-span-2 h-8 px-2 text-xs transition-[background-color,transform,box-shadow] duration-150 sm:px-3 ${
+                              field.value === "auto"
+                                ? "!bg-foreground !text-background hover:!bg-foreground/90"
+                                : "hover:bg-muted"
+                            }`}
+                            onClick={() => field.onChange("auto")}
+                            disabled={isDisabledByAgency}
+                          >
+                            <BotIcon className="mr-1.5 hidden size-3.5 sm:inline-block" />
+                            <span>Auto</span>
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            className={`h-8 flex-1 px-2 text-xs transition-[background-color,transform,box-shadow] duration-150 sm:px-3 ${
+                              field.value === "approval"
+                                ? "!bg-foreground !text-background hover:!bg-foreground/90"
+                                : "hover:bg-muted"
+                            }`}
+                            onClick={() => field.onChange("approval")}
+                            disabled={isDisabledByAgency}
+                          >
+                            <CheckCircleIcon className="mr-1.5 hidden size-3.5 sm:inline-block" />
+                            <span>Approval</span>
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            className={`h-8 flex-1 px-2 text-xs transition-[background-color,transform,box-shadow] duration-150 sm:px-3 ${
+                              field.value === "disabled"
+                                ? "!bg-foreground !text-background hover:!bg-foreground/90"
+                                : "hover:bg-muted"
+                            }`}
+                            onClick={() => field.onChange("disabled")}
+                            disabled={isDisabledByAgency}
+                          >
+                            <XSquareIcon className="mr-1.5 hidden size-3.5 sm:inline-block" />
+                            <span>Off</span>
+                          </Button>
+                        </div>
                       </FormControl>
+                      <FormMessage />
                     </FormItem>
                   )}
                 />
 
-                {form.watch("articleDiscoveryEnabled") && (
+                {form.watch("dmBehavior") !== "disabled" && (
                   <>
                     <FormField
                       control={form.control}
-                      name="articleDiscoverySearchTerms"
+                      name="maxDmsPerDay"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel className="text-sm font-medium">Search Terms</FormLabel>
-                          <FormDescription className="mb-2 text-xs">
-                            Enter keywords or topics to search for articles. Press Enter to add each
-                            term.
-                          </FormDescription>
-                          <div className="space-y-2">
-                            <div className="flex gap-2">
-                              <Input
-                                placeholder="e.g., cybersecurity, AI, blockchain"
-                                onKeyDown={(e) => {
-                                  if (e.key === "Enter" && e.currentTarget.value.trim()) {
-                                    e.preventDefault()
-                                    const newTerm = e.currentTarget.value.trim()
-                                    if (!field.value?.includes(newTerm)) {
-                                      field.onChange([...(field.value || []), newTerm])
-                                    }
-                                    e.currentTarget.value = ""
-                                  }
-                                }}
-                                className="text-sm"
-                              />
-                            </div>
-                            {field.value && field.value.length > 0 && (
-                              <div className="flex flex-wrap gap-2">
-                                {field.value.map((term, index) => (
-                                  <Badge key={index} variant="secondary" className="text-xs">
-                                    {term}
-                                    <button
-                                      type="button"
-                                      onClick={() => {
-                                        field.onChange(field.value?.filter((_, i) => i !== index))
-                                      }}
-                                      className="hover:text-destructive ml-1.5"
-                                    >
-                                      <XIcon className="size-3" />
-                                    </button>
-                                  </Badge>
-                                ))}
-                              </div>
-                            )}
+                          <div className="mb-1 flex items-center justify-between">
+                            <FormLabel className="text-xs">Max DMs per day</FormLabel>
+                            <span className="text-muted-foreground text-xs">
+                              {field.value || 10}
+                            </span>
                           </div>
+                          <FormControl>
+                            <Slider
+                              min={1}
+                              max={50}
+                              step={1}
+                              value={[field.value || 10]}
+                              onValueChange={(value) => field.onChange(value[0])}
+                              disabled={isDisabledByAgency}
+                              className="h-1"
+                            />
+                          </FormControl>
                           <FormMessage />
                         </FormItem>
                       )}
                     />
 
-                    <div className="grid grid-cols-2 gap-3">
-                      <FormField
-                        control={form.control}
-                        name="articleDiscoveryMinHours"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel className="text-xs">Min Hours Ago</FormLabel>
-                            <FormControl>
-                              <Input
-                                type="number"
-                                value={field.value || 2}
-                                onChange={(e) => field.onChange(parseInt(e.target.value) || 2)}
-                                min={1}
-                                max={48}
-                                className="h-8 text-xs"
-                              />
-                            </FormControl>
-                            <FormDescription className="text-[10px]">
-                              Minimum age of articles (hours)
-                            </FormDescription>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                      <FormField
-                        control={form.control}
-                        name="articleDiscoveryMaxHours"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel className="text-xs">Max Hours Ago</FormLabel>
-                            <FormControl>
-                              <Input
-                                type="number"
-                                value={field.value || 24}
-                                onChange={(e) => field.onChange(parseInt(e.target.value) || 24)}
-                                min={2}
-                                max={48}
-                                className="h-8 text-xs"
-                              />
-                            </FormControl>
-                            <FormDescription className="text-[10px]">
-                              Maximum age of articles (hours)
-                            </FormDescription>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                    </div>
-
-                    <Separator />
-
                     <FormField
                       control={form.control}
-                      name="articleDiscoveryOnlyMode"
+                      name="maxDmsPerWeek"
                       render={({ field }) => (
-                        <FormItem className="flex items-start justify-between gap-3">
-                          <div className="space-y-1">
-                            <FormLabel className="text-sm font-medium">
-                              Only Discovery Mode
-                            </FormLabel>
-                            <FormDescription className="text-xs">
-                              When enabled, the agent will only create posts from discovered
-                              articles. When disabled, uses the ratio below.
-                            </FormDescription>
+                        <FormItem>
+                          <div className="mb-1 flex items-center justify-between">
+                            <FormLabel className="text-xs">Max DMs per week</FormLabel>
+                            <span className="text-muted-foreground text-xs">
+                              {field.value || 50}
+                            </span>
                           </div>
                           <FormControl>
-                            <Switch checked={field.value} onCheckedChange={field.onChange} />
+                            <Slider
+                              min={1}
+                              max={200}
+                              step={1}
+                              value={[field.value || 50]}
+                              onValueChange={(value) => field.onChange(value[0])}
+                              disabled={isDisabledByAgency}
+                              className="h-1"
+                            />
                           </FormControl>
+                          <FormMessage />
                         </FormItem>
                       )}
                     />
-
-                    {!form.watch("articleDiscoveryOnlyMode") && (
-                      <FormField
-                        control={form.control}
-                        name="articleDiscoveryRatio"
-                        render={({ field }) => (
-                          <FormItem>
-                            <div className="mb-1 flex items-center justify-between">
-                              <FormLabel className="text-sm font-medium">
-                                Article Post Ratio
-                              </FormLabel>
-                              <span className="text-muted-foreground text-xs">
-                                {Math.round((field.value ?? 0.2) * 100)}%
-                              </span>
-                            </div>
-                            <FormControl>
-                              <Slider
-                                min={0}
-                                max={100}
-                                step={5}
-                                value={[(field.value ?? 0.2) * 100]}
-                                onValueChange={(value) => field.onChange(value[0] / 100)}
-                                className="h-1"
-                              />
-                            </FormControl>
-                            <FormDescription className="mt-1 text-xs">
-                              Probability that the next post will be article-based (1/5 = 20%
-                              default)
-                            </FormDescription>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                    )}
                   </>
                 )}
               </div>

@@ -34,7 +34,16 @@ export const trackFirstAgentStarted = (agentId: string, timeFromSignup: number) 
 // Track how users interact with generated content
 export const trackContentInteraction = (
   action: "approved" | "rejected" | "edited" | "regenerated" | "flagged",
-  contentType: "post" | "reply" | "quote" | "repost" | "like" | "comment" | "upvote" | "downvote",
+  contentType:
+    | "post"
+    | "reply"
+    | "quote"
+    | "repost"
+    | "like"
+    | "comment"
+    | "upvote"
+    | "downvote"
+    | "dm",
   agentId: string,
   editDetails?: { originalLength: number; editedLength: number; regenerationCount?: number },
 ) => {

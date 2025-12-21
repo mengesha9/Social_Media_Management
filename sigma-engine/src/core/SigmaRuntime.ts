@@ -231,6 +231,51 @@ export class SigmaRuntime {
     }
   }
 
+  async generateDMVariations(actionId: string, existingContent: string) {
+    try {
+      const client = this.platformClient as TwitterClient
+      if (!(client instanceof TwitterClient)) {
+        throw new Error("DM variations are only supported for Twitter clients")
+      }
+      const result = await client.generateDMVariations(actionId, existingContent)
+      return result
+    } catch (error) {
+      logger.error("Failed to generate DM variations", {
+        context: "SigmaRuntime.generateDMVariations",
+        agentId: this.agentData.id,
+        userId: this.agentData.userId,
+        platform: this.agentData.client,
+        actionId,
+        error: error instanceof Error ? error.message : String(error),
+        stack: error instanceof Error ? error.stack : undefined,
+        timestamp: new Date().toISOString(),
+      })
+      throw error
+    }
+  }
+
+  async discoverDMTargets(listId: string) {
+    try {
+      const client = this.platformClient as TwitterClient
+      if (!(client instanceof TwitterClient)) {
+        throw new Error("DM target discovery is only supported for Twitter clients")
+      }
+      await client.discoverDMTargets(listId)
+    } catch (error) {
+      logger.error("Failed to discover DM targets", {
+        context: "SigmaRuntime.discoverDMTargets",
+        agentId: this.agentData.id,
+        userId: this.agentData.userId,
+        platform: this.agentData.client,
+        listId,
+        error: error instanceof Error ? error.message : String(error),
+        stack: error instanceof Error ? error.stack : undefined,
+        timestamp: new Date().toISOString(),
+      })
+      throw error
+    }
+  }
+
   async approveAction(action: InferSelectModel<typeof actionsTable>) {
     try {
       const actionClient = (action as any)?.data?.client

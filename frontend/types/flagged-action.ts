@@ -4,7 +4,7 @@ export type FlaggedActionRecord = {
   agentName: string | null
   agentClient: "twitter" | "linkedin" | "reddit"
   status: "flagged"
-  type: "post" | "reply" | "quote" | "like" | "repost" | "comment" | "upvote" | "downvote"
+  type: "post" | "reply" | "quote" | "like" | "repost" | "comment" | "upvote" | "downvote" | "dm"
   createdAt: string
   updatedAt: string
   flaggedAt: string | null

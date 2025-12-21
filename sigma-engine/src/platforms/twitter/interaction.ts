@@ -2776,6 +2776,10 @@ Return your response in this exact JSON format:
             action.quotedTweet.id,
           postedAt: new Date(),
         }
+      case "dm":
+        throw new Error("DM action should be handled by DM client, not interaction client")
+      default:
+        throw new Error(`Unsupported action type: ${(action as any).type}`)
     }
   }
 
