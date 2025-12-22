@@ -10,6 +10,7 @@ const SectionWorkflow = lazy(() => import("./section-workflow"))
 const SectionCollaboration = lazy(() => import("./section-collaboration"))
 const SectionTimeline = lazy(() => import("./section-timeline"))
 // const SectionSecurity = lazy(() => import("./section-security"))
+const SectionPricing = lazy(() => import("./section-pricing"))
 const SectionCTA = lazy(() => import("./section-cta"))
 
 const LandingMain = () => {
@@ -39,6 +40,9 @@ const LandingMain = () => {
         </Suspense> */}
         <Suspense fallback={<div className="h-96" />}>
           <SectionTimeline />
+        </Suspense>
+        <Suspense fallback={<div className="h-96" />}>
+          <SectionPricing />
         </Suspense>
         <Suspense fallback={<div className="h-64" />}>
           <SectionCTA />
