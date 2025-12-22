@@ -19,6 +19,7 @@ interface KnowledgeContentProps {
   userId: string
   userPlan?: "free" | "trial" | "standard" | "pro"
   userCharacters?: any[]
+  userAgencyRole?: "owner" | "admin" | "member" | "viewer" | null
 }
 
 export default function KnowledgeContent({
@@ -27,6 +28,7 @@ export default function KnowledgeContent({
   userId,
   userPlan = "free",
   userCharacters = [],
+  userAgencyRole,
 }: KnowledgeContentProps) {
   return (
     <div className="bg-background-elevated rounded-lg border">
@@ -35,6 +37,7 @@ export default function KnowledgeContent({
         userId={userId}
         userPlan={userPlan}
         userCharacters={userCharacters}
+        userAgencyRole={userAgencyRole}
       />
     </div>
   )

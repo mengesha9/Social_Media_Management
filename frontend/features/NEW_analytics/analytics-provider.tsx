@@ -124,8 +124,38 @@ const agentAnalyticsContext = createContext({
   ) => {},
   actions: [] as ActionInfo[],
   setActions: (actions: ActionInfo[] | ((prev: ActionInfo[]) => ActionInfo[])) => {},
-  user: {} as AnalyticsUserInfo,
-  setUser: (user: AnalyticsUserInfo | ((prev: AnalyticsUserInfo) => AnalyticsUserInfo)) => {},
+  user: {} as UserInfo<{
+    withPreferences: true
+    withCredentials: true
+    withMetadata: true
+    withCharacters: true
+    withAgencyRole: true
+  }>,
+  setUser: (
+    user:
+      | UserInfo<{
+          withPreferences: true
+          withCredentials: true
+          withMetadata: true
+          withCharacters: true
+          withAgencyRole: true
+        }>
+      | ((
+          prev: UserInfo<{
+            withPreferences: true
+            withCredentials: true
+            withMetadata: true
+            withCharacters: true
+            withAgencyRole: true
+          }>,
+        ) => UserInfo<{
+          withPreferences: true
+          withCredentials: true
+          withMetadata: true
+          withCharacters: true
+          withAgencyRole: true
+        }>),
+  ) => {},
   activeTab: "actions" as AgentTab,
   setActiveTab: (tab: AgentTab) => {},
   filters: {} as AgentActionFilters,
@@ -591,6 +621,33 @@ export default function AnalyticsProvider({
     }
     fetchImages()
   }, [agentData.images.length])
+
+  useEffect(() => {
+    const fetchVideos = async () => {
+      // add signedUrls to videos if not present
+      const needsSignedUrls = agentData.videos.filter((vid) => !(vid as VideoUpload).signedUrl)
+      const hasSignedUrls = agentData.videos.filter((vid) => (vid as VideoUpload).signedUrl)
+      if (needsSignedUrls.length > 0) {
+        const { data, error } = await supabase.storage.from("agent-create-files").createSignedUrls(
+          needsSignedUrls.map((vid) => vid.path),
+          3600,
+        ) // 1 hour
+        if (error || !data) {
+          // Don't show toast for videos - it's not critical
+          console.warn("Error fetching video signed URLs:", error)
+          return
+        }
+        needsSignedUrls.forEach((vid, index) => {
+          ;(vid as VideoUpload).signedUrl = data[index].signedUrl
+        })
+        setAgentData((prev) => ({
+          ...prev,
+          videos: [...hasSignedUrls, ...needsSignedUrls],
+        }))
+      }
+    }
+    fetchVideos()
+  }, [agentData.videos.length])
 
   const handleRealtimeUpdate = useCallback(
     (payload: RealtimePayload) => {

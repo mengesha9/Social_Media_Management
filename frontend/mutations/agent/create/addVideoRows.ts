@@ -1,6 +1,7 @@
 "use server"
 
 import { getUserInfo } from "@/fetches/user/getUserInfo"
+import validateAgentAccess from "@/lib/utils/validateAgentAccess"
 import { agentsTable, db, eq, InferSelectModel, videoUploadsTable } from "@squib/db"
 
 export async function addVideoRows(
@@ -8,9 +9,18 @@ export async function addVideoRows(
   agentId: string,
 ) {
   try {
-    const { data: user, error: userError } = await getUserInfo({ withAgents: true })
+    const { data: user, error: userError } = await getUserInfo({
+      withAgents: true,
+      withAgencyRole: true,
+    })
     if (userError || !user) {
       return { data: null, error: "User not found" }
+    }
+
+    // Validate agency access - requires admin role to modify knowledge
+    const hasAccess = await validateAgentAccess(agentId, user.id, "admin")
+    if (!hasAccess) {
+      return { data: null, error: "You do not have permission to modify this agent's knowledge" }
     }
 
     const foundAgent = user.agents.find(

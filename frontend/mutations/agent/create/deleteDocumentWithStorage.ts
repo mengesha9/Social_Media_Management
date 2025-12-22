@@ -1,10 +1,17 @@
 "use server"
 
+import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { createClient } from "@/lib/supabase/server"
+import validateAgentAccess from "@/lib/utils/validateAgentAccess"
 import { and, arrayContains, db, documentUploadsTable, eq, memoriesTable } from "@squib/db"
 
 export async function deleteDocumentWithStorage(documentId: string) {
   try {
+    const { data: user, error: userError } = await getUserInfo({ withAgencyRole: true })
+    if (userError || !user) {
+      return { error: "User not found" }
+    }
+
     // First get the document record to get the paths
     const document = await db.query.documentUploadsTable.findFirst({
       where: eq(documentUploadsTable.id, documentId),
@@ -12,6 +19,16 @@ export async function deleteDocumentWithStorage(documentId: string) {
 
     if (!document) {
       return { error: "Document not found" }
+    }
+
+    if (!document.agentId) {
+      return { error: "Document has no associated agent" }
+    }
+
+    // Validate agency access - requires admin role to modify knowledge
+    const hasAccess = await validateAgentAccess(document.agentId, user.id, "admin")
+    if (!hasAccess) {
+      return { error: "Unauthorized: You do not have permission to modify this agent's knowledge" }
     }
 
     const supabase = await createClient()

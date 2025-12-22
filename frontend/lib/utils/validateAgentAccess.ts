@@ -30,47 +30,102 @@ export default async function validateAgentAccess(
     return false
   }
   if (user.agencyId) {
-    if (!agent.agencyBucketId) {
-      console.error(`Agent ${agentId} does not belong to any agency bucket`)
-      return false
-    }
-    const [userRole, bucket] = await Promise.all([
-      db.query.agencyUserRolesTable.findFirst({
-        where: and(
-          eq(agencyUserRolesTable.userId, user.id),
-          eq(agencyUserRolesTable.agencyId, user.agencyId),
-        ),
-      }),
-      db.query.agencyBucketsTable.findFirst({
-        where: eq(agencyBucketsTable.id, agent.agencyBucketId),
-        with: {
-          users: true,
-        },
-      }),
-    ])
+    // Get user role first (needed for both personal and bucket agents)
+    const userRole = await db.query.agencyUserRolesTable.findFirst({
+      where: and(
+        eq(agencyUserRolesTable.userId, user.id),
+        eq(agencyUserRolesTable.agencyId, user.agencyId),
+      ),
+    })
 
-    if (!userRole || !bucket) {
+    // If agent is not in an agency bucket, check if user owns it (personal agent)
+    if (!agent.agencyBucketId) {
+      if (agent.userId === user.id) {
+        return true
+      }
+      // If user is an owner, check if the agent belongs to a user in their agency
+      if (userRole?.role === "owner" && agent.userId !== null && agent.userId !== undefined) {
+        // Check if the agent's owner is in the same agency
+        // Explicit null check ensures TypeScript knows agent.userId is string
+        const agentUserId: string = agent.userId
+        const agentOwner = await db.query.usersTable.findFirst({
+          where: eq(usersTable.id, agentUserId),
+        })
+        if (agentOwner?.agencyId === user.agencyId) {
+          console.log(
+            `[validateAgentAccess] Owner ${user.id} granted access to personal agent ${agentId} owned by user ${agent.userId} in same agency`,
+          )
+          return true
+        }
+      }
       console.error(
-        `Couldn't find: userRole: ${userRole ? "found" : "not found"} bucket: ${bucket ? "found" : "not found"}`,
+        `Agent ${agentId} does not belong to any agency bucket and user does not own it`,
       )
       return false
     }
-    if (bucket.agencyId !== user.agencyId) {
-      console.error(`User ${user.id} does not have access to agency bucket ${agent.agencyBucketId}`)
+
+    // Agent is in an agency bucket, check agency permissions
+    const bucket = await db.query.agencyBucketsTable.findFirst({
+      where: eq(agencyBucketsTable.id, agent.agencyBucketId),
+      with: {
+        users: true,
+      },
+    })
+
+    if (!bucket) {
+      console.error(
+        `[validateAgentAccess] Bucket ${agent.agencyBucketId} not found for agent ${agentId}. User: ${user.id}, Agency: ${user.agencyId}`,
+      )
       return false
     }
+
+    if (!userRole) {
+      console.error(
+        `[validateAgentAccess] User ${user.id} does not have a role in agency ${user.agencyId}. Agent: ${agentId}, Bucket: ${agent.agencyBucketId}`,
+      )
+      return false
+    }
+
+    if (bucket.agencyId !== user.agencyId) {
+      console.error(
+        `[validateAgentAccess] User ${user.id} does not have access to agency bucket ${agent.agencyBucketId} - bucket belongs to agency ${bucket.agencyId}, user belongs to agency ${user.agencyId}`,
+      )
+      return false
+    }
+
     if (userRole.role === "owner") {
+      // Owners have access to all agents in their agency
       return true
     }
+
+    // For non-owners, check if they're in the bucket
+    if (!bucket.users.some((u) => u.userId === user.id)) {
+      console.error(
+        `[validateAgentAccess] User ${user.id} (role: ${userRole.role}) is not in bucket ${agent.agencyBucketId}. Bucket users: ${bucket.users.map((u) => u.userId).join(", ")}`,
+      )
+      return false
+    }
+
+    // Now check role requirements
     if (requiredRole === "admin" && !["owner", "admin"].includes(userRole.role)) {
-      console.error(`User ${user.id} does not have access to agent ${agentId}`)
+      console.error(
+        `User ${user.id} does not have access to agent ${agentId} - requires admin role`,
+      )
       return false
     }
     if (requiredRole === "member" && !["owner", "admin", "member"].includes(userRole.role)) {
-      console.error(`User ${user.id} does not have access to agent ${agentId}`)
+      console.error(
+        `User ${user.id} does not have access to agent ${agentId} - requires member role`,
+      )
       return false
     }
-    if (!bucket.users.some((u) => u.userId === user.id)) {
+    if (
+      requiredRole === "viewer" &&
+      !["owner", "admin", "member", "viewer"].includes(userRole.role)
+    ) {
+      console.error(
+        `User ${user.id} does not have access to agent ${agentId} - requires viewer role`,
+      )
       return false
     }
   } else {

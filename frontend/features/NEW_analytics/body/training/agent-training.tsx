@@ -494,6 +494,10 @@ export default function AgentTraining() {
           onImagesUpdate={(images) => setAgentData((prev) => ({ ...prev, images }))}
           onDocumentsUpdate={(documents) => setAgentData((prev) => ({ ...prev, documents }))}
           onVideosUpdate={(videos) => setAgentData((prev) => ({ ...prev, videos }))}
+          agencyBucketId={agentData.agencyBucketId}
+          agencyBucket={agentData.agencyBucket}
+          userAgencyRole={user.agencyRole?.role}
+          userId={user.id}
         />
       </div>
 

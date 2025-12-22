@@ -135,6 +135,10 @@ interface UnifiedFileUploadProps {
   onImagesUpdate: (images: any[]) => void
   onDocumentsUpdate: (documents: any[]) => void
   onVideosUpdate?: (videos: any[]) => void
+  agencyBucketId?: string | null
+  agencyBucket?: { users: { userId: string }[] } | null
+  userAgencyRole?: "owner" | "admin" | "member" | "viewer" | null
+  userId?: string
 }
 
 const formatFileSize = (size: number) => {
@@ -177,6 +181,10 @@ export default function UnifiedFileUpload({
   onImagesUpdate,
   onDocumentsUpdate,
   onVideosUpdate,
+  agencyBucketId,
+  agencyBucket,
+  userAgencyRole,
+  userId,
 }: UnifiedFileUploadProps) {
   const [filesQueue, setFilesQueue] = useState<FileWithStatus[]>([])
   const [isUploading, setIsUploading] = useState(false)
@@ -188,6 +196,30 @@ export default function UnifiedFileUpload({
   const [isDeleting, setIsDeleting] = useState(false)
   const [reprocessingDocs, setReprocessingDocs] = useState<Record<string, boolean>>({})
 
+  // Check agency permissions for knowledge modification
+  const isAgencyAgent = !!agencyBucketId
+  const isUserInBucket = agencyBucket?.users?.some((u) => u.userId === userId) ?? false
+
+  // Determine if user can modify knowledge
+  // Viewers and members cannot modify (only view) - even if they own the agent
+  // Owners can modify all agents in their agency
+  // Admins can modify agents they're in buckets for
+  let canModifyKnowledge = true
+  let modificationReason = ""
+
+  // If user is in an agency, check their role
+  if (userAgencyRole) {
+    if (userAgencyRole === "viewer" || userAgencyRole === "member") {
+      // Viewers and members cannot modify knowledge, even if they own the agent
+      canModifyKnowledge = false
+      modificationReason = `${userAgencyRole === "viewer" ? "Viewers" : "Members"} cannot modify knowledge. Only owners and admins can upload or delete files.`
+    } else if (isAgencyAgent && userAgencyRole !== "owner" && !isUserInBucket) {
+      // For agency agents, admins must be in the bucket
+      canModifyKnowledge = false
+      modificationReason = "You must be a member of this bucket to modify knowledge."
+    }
+  }
+
   // Get plan-based file configs
   const FILE_CONFIGS = getFileConfigs(userPlan)
 
@@ -198,6 +230,16 @@ export default function UnifiedFileUpload({
 
   // Handle file drop
   const onDrop = async (acceptedFiles: File[], rejectedFiles: FileRejection[]) => {
+    // Check if user can modify knowledge
+    if (!canModifyKnowledge) {
+      toast({
+        title: "Permission denied",
+        description: modificationReason,
+        variant: "destructive",
+      })
+      return
+    }
+
     // Process rejected files
     const errorMessages: string[] = []
 
@@ -616,7 +658,7 @@ export default function UnifiedFileUpload({
     accept: ALL_ACCEPTED_TYPES,
     maxSize: MAX_FILE_SIZE,
     multiple: true,
-    disabled: isUploading,
+    disabled: isUploading || !canModifyKnowledge,
   })
 
   return (
@@ -704,48 +746,63 @@ export default function UnifiedFileUpload({
             )}
 
           {/* Dropzone */}
-          <div
-            {...getRootProps()}
-            className={`cursor-pointer rounded-lg border-2 border-dashed p-6 text-center transition-all sm:p-8 ${
-              isDragActive
-                ? "border-primary bg-primary/5"
-                : "border-muted-foreground/25 hover:border-primary/50 hover:bg-accent/5"
-            } ${isUploading ? "cursor-not-allowed opacity-50" : ""} `}
-          >
-            <input {...getInputProps()} />
-            <div className="flex flex-col items-center gap-3">
-              {isUploading ? (
-                <>
-                  <Loader2Icon className="text-muted-foreground h-8 w-8 animate-spin sm:h-10 sm:w-10" />
-                  <p className="text-base font-medium sm:text-lg">Uploading files...</p>
-                </>
-              ) : (
-                <>
-                  <div>
-                    <p className="text-base font-medium sm:text-lg">
-                      {isDragActive ? "Drop files here" : "Drag & drop files here"}
-                    </p>
-                    <p className="text-muted-foreground mt-1 text-xs sm:text-sm">
-                      or click to browse
-                    </p>
-                  </div>
-                  <div className="mt-2 flex flex-wrap justify-center gap-2">
-                    <Badge variant="secondary" className="text-xs">
-                      Images: PNG, JPG, WEBP, GIF (max 5MB)
-                    </Badge>
-                    <Badge variant="secondary" className="text-xs">
-                      Docs: PDF, TXT, DOCX (max 250MB)
-                    </Badge>
-                    {onVideosUpdate && (
-                      <Badge variant="secondary" className="text-xs">
-                        Videos: MP4, MOV, WEBM, AVI (max 5GB)
-                      </Badge>
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <div
+                  {...getRootProps()}
+                  className={`rounded-lg border-2 border-dashed p-6 text-center transition-all sm:p-8 ${
+                    isDragActive
+                      ? "border-primary bg-primary/5"
+                      : "border-muted-foreground/25 hover:border-primary/50 hover:bg-accent/5"
+                  } ${
+                    isUploading || !canModifyKnowledge
+                      ? "cursor-not-allowed opacity-50"
+                      : "cursor-pointer"
+                  } `}
+                >
+                  <input {...getInputProps()} />
+                  <div className="flex flex-col items-center gap-3">
+                    {isUploading ? (
+                      <>
+                        <Loader2Icon className="text-muted-foreground h-8 w-8 animate-spin sm:h-10 sm:w-10" />
+                        <p className="text-base font-medium sm:text-lg">Uploading files...</p>
+                      </>
+                    ) : (
+                      <>
+                        <div>
+                          <p className="text-base font-medium sm:text-lg">
+                            {isDragActive ? "Drop files here" : "Drag & drop files here"}
+                          </p>
+                          <p className="text-muted-foreground mt-1 text-xs sm:text-sm">
+                            or click to browse
+                          </p>
+                        </div>
+                        <div className="mt-2 flex flex-wrap justify-center gap-2">
+                          <Badge variant="secondary" className="text-xs">
+                            Images: PNG, JPG, WEBP, GIF (max 5MB)
+                          </Badge>
+                          <Badge variant="secondary" className="text-xs">
+                            Docs: PDF, TXT, DOCX (max 250MB)
+                          </Badge>
+                          {onVideosUpdate && (
+                            <Badge variant="secondary" className="text-xs">
+                              Videos: MP4, MOV, WEBM, AVI (max 5GB)
+                            </Badge>
+                          )}
+                        </div>
+                      </>
                     )}
                   </div>
-                </>
+                </div>
+              </TooltipTrigger>
+              {!canModifyKnowledge && (
+                <TooltipContent>
+                  <p>{modificationReason}</p>
+                </TooltipContent>
               )}
-            </div>
-          </div>
+            </Tooltip>
+          </TooltipProvider>
 
           {/* Upload Queue */}
           {filesQueue.length > 0 && (
@@ -862,6 +919,8 @@ export default function UnifiedFileUpload({
                       setItemToDelete({ type: "image", item: image })
                       setDeleteDialogOpen(true)
                     }}
+                    canModifyKnowledge={canModifyKnowledge}
+                    modificationReason={modificationReason}
                   />
                 ))}
               </div>
@@ -929,6 +988,8 @@ export default function UnifiedFileUpload({
                       setDeleteDialogOpen(true)
                     }}
                     onReprocess={() => handleReprocessDocument(document)}
+                    canModifyKnowledge={canModifyKnowledge}
+                    modificationReason={modificationReason}
                   />
                 ))}
               </div>
@@ -975,6 +1036,8 @@ export default function UnifiedFileUpload({
                         setItemToDelete({ type: "video", item: video })
                         setDeleteDialogOpen(true)
                       }}
+                      canModifyKnowledge={canModifyKnowledge}
+                      modificationReason={modificationReason}
                     />
                   ))}
                 </div>
@@ -1009,10 +1072,31 @@ export default function UnifiedFileUpload({
             >
               Cancel
             </Button>
-            <Button variant="destructive" onClick={handleDelete} disabled={isDeleting}>
-              {isDeleting && <Loader2Icon className="mr-2 h-4 w-4 animate-spin" />}
-              Delete
-            </Button>
+            <TooltipProvider>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <span
+                    className={
+                      !canModifyKnowledge ? "inline-block cursor-not-allowed" : "inline-block"
+                    }
+                  >
+                    <Button
+                      variant="destructive"
+                      onClick={handleDelete}
+                      disabled={isDeleting || !canModifyKnowledge}
+                    >
+                      {isDeleting && <Loader2Icon className="mr-2 h-4 w-4 animate-spin" />}
+                      Delete
+                    </Button>
+                  </span>
+                </TooltipTrigger>
+                {!canModifyKnowledge && (
+                  <TooltipContent>
+                    <p>{modificationReason}</p>
+                  </TooltipContent>
+                )}
+              </Tooltip>
+            </TooltipProvider>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -1021,7 +1105,17 @@ export default function UnifiedFileUpload({
 }
 
 // Image Card Component
-function ImageCard({ image, onDelete }: { image: any; onDelete: () => void }) {
+function ImageCard({
+  image,
+  onDelete,
+  canModifyKnowledge = true,
+  modificationReason = "",
+}: {
+  image: any
+  onDelete: () => void
+  canModifyKnowledge?: boolean
+  modificationReason?: string
+}) {
   const [fileName, fileExt] = formatFileName(image.name, 12)
 
   if (!image.signedUrl) {
@@ -1033,10 +1127,33 @@ function ImageCard({ image, onDelete }: { image: any; onDelete: () => void }) {
       <div className="relative aspect-square">
         <img src={image.signedUrl} alt={image.name} className="h-full w-full object-cover" />
         <div className="absolute inset-0 flex items-center justify-center bg-black/60 opacity-0 transition-opacity group-hover:opacity-100">
-          <Button variant="destructive" size="sm" onClick={onDelete} className="text-xs">
-            <XIcon className="mr-1 h-3 w-3" />
-            Delete
-          </Button>
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span
+                  className={
+                    !canModifyKnowledge ? "inline-block cursor-not-allowed" : "inline-block"
+                  }
+                >
+                  <Button
+                    variant="destructive"
+                    size="sm"
+                    onClick={onDelete}
+                    disabled={!canModifyKnowledge}
+                    className="text-xs"
+                  >
+                    <XIcon className="mr-1 h-3 w-3" />
+                    Delete
+                  </Button>
+                </span>
+              </TooltipTrigger>
+              {!canModifyKnowledge && (
+                <TooltipContent>
+                  <p>{modificationReason}</p>
+                </TooltipContent>
+              )}
+            </Tooltip>
+          </TooltipProvider>
         </div>
       </div>
       <div className="p-1.5 sm:p-2">
@@ -1059,7 +1176,17 @@ function ImageCard({ image, onDelete }: { image: any; onDelete: () => void }) {
 }
 
 // Video Card Component
-function VideoCard({ video, onDelete }: { video: any; onDelete: () => void }) {
+function VideoCard({
+  video,
+  onDelete,
+  canModifyKnowledge = true,
+  modificationReason = "",
+}: {
+  video: any
+  onDelete: () => void
+  canModifyKnowledge?: boolean
+  modificationReason?: string
+}) {
   const [fileName, fileExt] = formatFileName(video.name, 12)
 
   if (!video.signedUrl) {
@@ -1076,10 +1203,33 @@ function VideoCard({ video, onDelete }: { video: any; onDelete: () => void }) {
           muted
         />
         <div className="absolute inset-0 flex items-center justify-center bg-black/60 opacity-0 transition-opacity group-hover:opacity-100">
-          <Button variant="destructive" size="sm" onClick={onDelete} className="text-xs">
-            <XIcon className="mr-1 h-3 w-3" />
-            Delete
-          </Button>
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span
+                  className={
+                    !canModifyKnowledge ? "inline-block cursor-not-allowed" : "inline-block"
+                  }
+                >
+                  <Button
+                    variant="destructive"
+                    size="sm"
+                    onClick={onDelete}
+                    disabled={!canModifyKnowledge}
+                    className="text-xs"
+                  >
+                    <XIcon className="mr-1 h-3 w-3" />
+                    Delete
+                  </Button>
+                </span>
+              </TooltipTrigger>
+              {!canModifyKnowledge && (
+                <TooltipContent>
+                  <p>{modificationReason}</p>
+                </TooltipContent>
+              )}
+            </Tooltip>
+          </TooltipProvider>
         </div>
         <div className="absolute right-1 bottom-1 rounded bg-black/70 px-1.5 py-0.5">
           <VideoIcon className="h-3 w-3 text-white" />
@@ -1105,11 +1255,15 @@ function DocumentCard({
   onDelete,
   onReprocess,
   isReprocessing,
+  canModifyKnowledge = true,
+  modificationReason = "",
 }: {
   document: any
   onDelete: () => void
   onReprocess: () => Promise<void>
   isReprocessing: boolean
+  canModifyKnowledge?: boolean
+  modificationReason?: string
 }) {
   const [fileName, fileExt] = formatFileName(document.name, 25)
 
@@ -1202,18 +1356,49 @@ function DocumentCard({
         </div>
       </div>
       <div className="flex items-center gap-2">
-        <Button
-          variant="outline"
-          size="sm"
-          loading={isReprocessing}
-          onClick={onReprocess}
-          className="h-7 px-2 text-[10px] sm:text-xs"
-        >
-          Re-index
-        </Button>
-        <Button variant="ghost" size="sm" onClick={onDelete} className="h-6 w-6 p-0 sm:h-8 sm:w-8">
-          <XIcon className="h-3 w-3 sm:h-4 sm:w-4" />
-        </Button>
+        <TooltipProvider>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="outline"
+                size="sm"
+                loading={isReprocessing}
+                onClick={onReprocess}
+                disabled={!canModifyKnowledge}
+                className="h-7 px-2 text-[10px] sm:text-xs"
+              >
+                Re-index
+              </Button>
+            </TooltipTrigger>
+            {!canModifyKnowledge && (
+              <TooltipContent>
+                <p>{modificationReason}</p>
+              </TooltipContent>
+            )}
+          </Tooltip>
+        </TooltipProvider>
+        <TooltipProvider>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <span className={!canModifyKnowledge ? "cursor-not-allowed" : ""}>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={onDelete}
+                  disabled={!canModifyKnowledge}
+                  className="h-6 w-6 p-0 sm:h-8 sm:w-8"
+                >
+                  <XIcon className="h-3 w-3 sm:h-4 sm:w-4" />
+                </Button>
+              </span>
+            </TooltipTrigger>
+            {!canModifyKnowledge && (
+              <TooltipContent>
+                <p>{modificationReason}</p>
+              </TooltipContent>
+            )}
+          </Tooltip>
+        </TooltipProvider>
       </div>
     </div>
   )

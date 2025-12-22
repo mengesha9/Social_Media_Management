@@ -2,11 +2,15 @@
 
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { deleteFileFromSupabase } from "@/lib/supabase/storage"
-import { agentsTable, db, eq, InferSelectModel, videoUploadsTable } from "@squib/db"
+import validateAgentAccess from "@/lib/utils/validateAgentAccess"
+import { db, eq, videoUploadsTable } from "@squib/db"
 
 export async function deleteVideoWithStorage(fileId: string) {
   try {
-    const { data: user, error: userError } = await getUserInfo({ withAgents: true })
+    const { data: user, error: userError } = await getUserInfo({
+      withAgents: true,
+      withAgencyRole: true,
+    })
     if (userError || !user) {
       return { data: null, error: "User not found" }
     }
@@ -20,10 +24,17 @@ export async function deleteVideoWithStorage(fileId: string) {
       return { data: null, error: "Video not found" }
     }
 
-    // Verify the video belongs to one of the user's agents
-    const userAgentIds = user.agents.map((agent: InferSelectModel<typeof agentsTable>) => agent.id)
-    if (videoToDelete.agentId && !userAgentIds.includes(videoToDelete.agentId)) {
-      return { data: null, error: "Unauthorized" }
+    if (!videoToDelete.agentId) {
+      return { data: null, error: "Video has no associated agent" }
+    }
+
+    // Validate agency access - requires admin role to modify knowledge
+    const hasAccess = await validateAgentAccess(videoToDelete.agentId, user.id, "admin")
+    if (!hasAccess) {
+      return {
+        data: null,
+        error: "Unauthorized: You do not have permission to modify this agent's knowledge",
+      }
     }
 
     // Delete from storage first

@@ -13,7 +13,7 @@ import { useEffect, useState } from "react"
 import KnowledgeContent from "./knowledge-content"
 
 interface KnowledgePageClientProps {
-  user: UserInfo<{ withAgents: true; withCharacters: true }>
+  user: UserInfo<{ withAgents: true; withCharacters: true; withAgencyRole: true }>
 }
 
 export default function KnowledgePageClient({ user }: KnowledgePageClientProps) {
@@ -115,6 +115,7 @@ export default function KnowledgePageClient({ user }: KnowledgePageClientProps) 
           userId={user.id}
           userPlan={user.plan}
           userCharacters={user.characters}
+          userAgencyRole={user.agencyRole?.role}
         />
       )}
     </div>

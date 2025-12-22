@@ -11,6 +11,7 @@ interface LeadsStandaloneProps {
   userId: string
   userCharacters: any[]
   searchQuery?: string
+  userAgencyRole?: "owner" | "admin" | "member" | "viewer" | null
 }
 
 export default function LeadsStandalone({
@@ -18,6 +19,7 @@ export default function LeadsStandalone({
   userId,
   userCharacters,
   searchQuery = "",
+  userAgencyRole,
 }: LeadsStandaloneProps) {
   const [agentData, setAgentData] = useState<any>(null)
   const [isLoading, setIsLoading] = useState(true)
@@ -85,6 +87,7 @@ export default function LeadsStandalone({
     characters: userCharacters,
     agents: [],
     plan: "pro", // Default to pro to enable all features
+    agencyRole: userAgencyRole ? { role: userAgencyRole } : null,
   }
 
   return (

@@ -2,11 +2,15 @@
 
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { deleteFileFromSupabase } from "@/lib/supabase/storage"
-import { agentsTable, db, eq, imageUploadsTable, InferSelectModel } from "@squib/db"
+import validateAgentAccess from "@/lib/utils/validateAgentAccess"
+import { db, eq, imageUploadsTable } from "@squib/db"
 
 export async function deleteImageWithStorage(fileId: string) {
   try {
-    const { data: user, error: userError } = await getUserInfo({ withAgents: true })
+    const { data: user, error: userError } = await getUserInfo({
+      withAgents: true,
+      withAgencyRole: true,
+    })
     if (userError || !user) {
       return { data: null, error: "User not found" }
     }
@@ -20,10 +24,17 @@ export async function deleteImageWithStorage(fileId: string) {
       return { data: null, error: "Image not found" }
     }
 
-    // Verify the image belongs to one of the user's agents
-    const userAgentIds = user.agents.map((agent: InferSelectModel<typeof agentsTable>) => agent.id)
-    if (imageToDelete.agentId && !userAgentIds.includes(imageToDelete.agentId)) {
-      return { data: null, error: "Unauthorized" }
+    if (!imageToDelete.agentId) {
+      return { data: null, error: "Image has no associated agent" }
+    }
+
+    // Validate agency access - requires admin role to modify knowledge
+    const hasAccess = await validateAgentAccess(imageToDelete.agentId, user.id, "admin")
+    if (!hasAccess) {
+      return {
+        data: null,
+        error: "Unauthorized: You do not have permission to modify this agent's knowledge",
+      }
     }
 
     // Delete from storage first

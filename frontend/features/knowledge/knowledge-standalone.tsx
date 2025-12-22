@@ -2,15 +2,17 @@
 import AnimatedLogoOutline from "@/components/interface/logo/animated-logo-outline"
 import AnalyticsProvider from "@/features/NEW_analytics/analytics-provider"
 import AgentTraining from "@/features/NEW_analytics/body/training/agent-training"
+import { trpc } from "@/lib/trpc/react"
 import { AgentInfo } from "@/types/agent"
 import { toast } from "@/utils/toast"
-import { useEffect, useState } from "react"
+import { useEffect } from "react"
 
 interface KnowledgeStandaloneProps {
   agentId: string
   userId: string
   userPlan?: "free" | "trial" | "standard" | "pro"
   userCharacters: any[]
+  userAgencyRole?: "owner" | "admin" | "member" | "viewer" | null
 }
 
 export default function KnowledgeStandalone({
@@ -18,50 +20,82 @@ export default function KnowledgeStandalone({
   userId,
   userPlan = "free",
   userCharacters,
+  userAgencyRole,
 }: KnowledgeStandaloneProps) {
-  const [agentData, setAgentData] = useState<any>(null)
-  const [isLoading, setIsLoading] = useState(true)
-  const [chartData, setChartData] = useState<any[]>([])
+  // TypeScript type inference issue - trpc.agent is incorrectly inferred as error type
+  // This is a known issue with tRPC type inference in some contexts
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const {
+    data: knowledgeData,
+    isLoading: isLoadingKnowledge,
+    error: knowledgeError,
+  } = (trpc as any).agent.getKnowledgeData.useQuery(
+    { agentId },
+    {
+      enabled: !!agentId,
+      retry: false,
+    },
+  )
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const {
+    data: chartDataResponse,
+    isLoading: isLoadingChart,
+    error: chartError,
+  } = (trpc as any).agent.getChartData.useQuery(
+    { agentId },
+    {
+      enabled: !!agentId,
+      retry: false,
+    },
+  )
+
+  const isLoading = isLoadingKnowledge || isLoadingChart
+  const agentData = knowledgeData?.agentData
+  const chartData = chartDataResponse?.data || []
+
+  // Show error toast only once when error occurs
   useEffect(() => {
-    const fetchAgentData = async () => {
-      try {
-        setIsLoading(true)
-        const [knowledgeResponse, chartResponse] = await Promise.all([
-          fetch(`/api/agent/${agentId}/knowledge-data`).then((res) => res.json()),
-          fetch(`/api/agent/${agentId}/chart-data`).then((res) =>
-            res.ok ? res.json() : { data: [] },
-          ),
-        ])
-
-        if (knowledgeResponse.error) {
-          throw new Error(knowledgeResponse.error)
-        }
-
-        setAgentData(knowledgeResponse.agentData)
-        setChartData(chartResponse.data || [])
-      } catch (error) {
-        console.error("Error fetching agent data:", error)
-        toast({
-          title: "Error loading agent",
-          description: "Failed to load agent knowledge data",
-          variant: "destructive",
-        })
-      } finally {
-        setIsLoading(false)
-      }
+    if (knowledgeError) {
+      const errorMessage =
+        knowledgeError.message === "Access denied"
+          ? "You do not have permission to view this agent's knowledge"
+          : knowledgeError.message || "Failed to load agent knowledge data"
+      toast({
+        title: "Error loading agent",
+        description: errorMessage,
+        variant: "destructive",
+      })
     }
-
-    if (agentId) {
-      fetchAgentData()
+    if (chartError && !knowledgeError) {
+      // Only show chart error if knowledge data loaded successfully
+      console.warn("Failed to load chart data:", chartError)
     }
-  }, [agentId])
+  }, [knowledgeError, chartError])
 
   if (isLoading) {
     return (
       <div className="flex h-[60vh] flex-col items-center justify-center gap-4">
         <AnimatedLogoOutline className="h-20 w-20" strokeWidth="8px" />
         <span className="text-muted-foreground">Loading knowledge base...</span>
+      </div>
+    )
+  }
+
+  if (knowledgeError) {
+    return (
+      <div className="flex h-[60vh] flex-col items-center justify-center gap-4">
+        <p className="text-destructive font-medium">
+          {knowledgeError.message === "Access denied"
+            ? "Access Denied"
+            : "Failed to load agent data"}
+        </p>
+        <p className="text-muted-foreground max-w-md text-center text-sm">
+          {knowledgeError.message === "Access denied"
+            ? "You do not have permission to view this agent's knowledge base."
+            : knowledgeError.message ||
+              "An error occurred while loading the knowledge base. Please try again."}
+        </p>
       </div>
     )
   }
@@ -85,6 +119,7 @@ export default function KnowledgeStandalone({
     characters: userCharacters,
     agents: [],
     plan: userPlan, // Pass the actual user plan
+    agencyRole: userAgencyRole ? { role: userAgencyRole } : null,
   }
 
   return (
