@@ -97,6 +97,7 @@ COPY packages/schemas/src ./packages/schemas/src
 COPY packages/schemas/tsconfig.json ./packages/schemas/tsconfig.json
 COPY packages/twitter-oauth/src ./packages/twitter-oauth/src
 COPY packages/twitter-oauth/tsconfig.json ./packages/twitter-oauth/tsconfig.json
+COPY packages/twitter-oauth/tsup.config.ts ./packages/twitter-oauth/tsup.config.ts
 
 # # Copy tokenizer vocabulary file to both potential locations
 # COPY express-api/bert-base-uncased-tokenizer.json ./express-api/bert-base-uncased-tokenizer.json
@@ -126,7 +127,7 @@ WORKDIR /app/packages/trpc
 RUN tsc
 
 WORKDIR /app/packages/twitter-oauth
-RUN tsc && npx tsc-alias
+RUN pnpm run build
 
 WORKDIR /app/express-api  
 RUN pnpm run build
