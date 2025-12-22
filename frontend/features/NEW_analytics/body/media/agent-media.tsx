@@ -20,7 +20,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { updateActionMedia } from "@/mutations/agent/updateActionMedia"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import { trpc } from "@/lib/trpc/react"
 import { toast } from "@/utils/toast"
 import { formatDistanceToNow } from "date-fns"
 import {
@@ -32,7 +33,7 @@ import {
   VideoIcon,
   XIcon,
 } from "lucide-react"
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import { useAgentAnalytics } from "../../analytics-provider"
 import VideoPlayer from "../timeline/feed/video-player"
 
@@ -56,58 +57,42 @@ type MediaResponse = {
 }
 
 export default function AgentMedia() {
-  const { agentData } = useAgentAnalytics()
-  const [media, setMedia] = useState<MediaItem[]>([])
-  const [isLoading, setIsLoading] = useState(true)
+  const { agentData, user } = useAgentAnalytics()
   const [selectedMedia, setSelectedMedia] = useState<MediaItem | null>(null)
   const [statusFilter, setStatusFilter] = useState<string>("all")
   const [typeFilter, setTypeFilter] = useState<string>("all")
   const [actionTypeFilter, setActionTypeFilter] = useState<string>("all")
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false)
-  const [isDeleting, setIsDeleting] = useState(false)
 
-  useEffect(() => {
-    fetchMedia()
-  }, [agentData.id, statusFilter, typeFilter, actionTypeFilter])
+  // Check if user is a viewer role in agency (can only view, cannot delete)
+  const isViewerRole =
+    agentData &&
+    user &&
+    !!agentData.agencyBucketId && // Agent is in an agency bucket
+    !!user.agencyId && // User is part of an agency
+    user.agencyRole?.role === "viewer"
 
-  const fetchMedia = async () => {
-    setIsLoading(true)
-    try {
-      const params = new URLSearchParams()
-      if (statusFilter !== "all") params.set("status", statusFilter)
-      if (typeFilter !== "all") params.set("type", typeFilter)
-      if (actionTypeFilter !== "all") params.set("actionType", actionTypeFilter)
+  // Use tRPC query for fetching media
+  const { data, isLoading, refetch } = trpc.media.getMedia.useQuery(
+    {
+      agentId: agentData.id,
+      status: statusFilter !== "all" ? statusFilter : undefined,
+      type: typeFilter !== "all" ? typeFilter : undefined,
+      actionType: actionTypeFilter !== "all" ? actionTypeFilter : undefined,
+    },
+    {
+      enabled: !!agentData.id,
+    },
+  )
 
-      const url = `/api/agents/${agentData.id}/media?${params.toString()}`
-      const response = await fetch(url)
+  const media = data?.media || []
 
-      if (!response.ok) {
-        throw new Error("Failed to fetch media")
-      }
-
-      const { data, error }: { data: MediaResponse | null; error: string | null } =
-        await response.json()
-
-      if (error || !data) {
-        throw new Error(error || "Failed to fetch media")
-      }
-
-      setMedia(data.media || [])
-    } catch (error) {
-      toast({
-        title: "Error",
-        description: "Failed to load media. Please try again.",
-        variant: "destructive",
-      })
-    } finally {
-      setIsLoading(false)
-    }
-  }
+  // Use tRPC mutation for updating media
+  const updateMediaMutation = trpc.media.updateMedia.useMutation()
 
   const handleDeleteMedia = async () => {
-    if (!selectedMedia) return
+    if (!selectedMedia || isViewerRole) return
 
-    setIsDeleting(true)
     try {
       const response = await fetch(`/api/actions/${selectedMedia.actionId}`)
       if (!response.ok) {
@@ -139,20 +124,15 @@ export default function AgentMedia() {
 
       actionData[mediaKey] = updatedMedia
 
-      const { error: updateError } = await updateActionMedia(
-        selectedMedia.actionId,
-        updatedMedia,
+      await updateMediaMutation.mutateAsync({
+        actionId: selectedMedia.actionId,
+        mediaReferences: updatedMedia,
         mediaType,
-      )
+      })
 
-      if (updateError) {
-        throw new Error(updateError)
-      }
-
-      setMedia((prev) => prev.filter((m) => m.id !== selectedMedia.id))
       setSelectedMedia(null)
       setDeleteConfirmOpen(false)
-      await fetchMedia()
+      await refetch()
 
       toast({
         title: "Success",
@@ -164,8 +144,6 @@ export default function AgentMedia() {
         description: error instanceof Error ? error.message : "Failed to delete media",
         variant: "destructive",
       })
-    } finally {
-      setIsDeleting(false)
     }
   }
 
@@ -412,25 +390,36 @@ export default function AgentMedia() {
                       Open Full Size
                     </Button>
                     {selectedMedia.actionStatus !== "approved" && (
-                      <Button
-                        variant="destructive"
-                        size="sm"
-                        onClick={() => setDeleteConfirmOpen(true)}
-                        className="gap-2"
-                        disabled={isDeleting}
-                      >
-                        {isDeleting ? (
-                          <>
-                            <Loader2Icon className="size-3 animate-spin" />
-                            Deleting...
-                          </>
-                        ) : (
-                          <>
-                            <Trash2Icon className="size-3" />
-                            Delete
-                          </>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <div>
+                            <Button
+                              variant="destructive"
+                              size="sm"
+                              onClick={() => setDeleteConfirmOpen(true)}
+                              className="gap-2"
+                              disabled={updateMediaMutation.isPending || isViewerRole}
+                            >
+                              {updateMediaMutation.isPending ? (
+                                <>
+                                  <Loader2Icon className="size-3 animate-spin" />
+                                  Deleting...
+                                </>
+                              ) : (
+                                <>
+                                  <Trash2Icon className="size-3" />
+                                  Delete
+                                </>
+                              )}
+                            </Button>
+                          </div>
+                        </TooltipTrigger>
+                        {isViewerRole && (
+                          <TooltipContent variant="outline">
+                            <p>You have viewer access. Only members and above can delete media.</p>
+                          </TooltipContent>
                         )}
-                      </Button>
+                      </Tooltip>
                     )}
                   </div>
                 </div>
@@ -458,16 +447,25 @@ export default function AgentMedia() {
                   Note: Approved actions cannot be modified.
                 </span>
               )}
+              {isViewerRole && (
+                <span className="text-destructive mt-2 block">
+                  Note: You have viewer access and cannot delete media.
+                </span>
+              )}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={isDeleting}>Cancel</AlertDialogCancel>
+            <AlertDialogCancel disabled={updateMediaMutation.isPending}>Cancel</AlertDialogCancel>
             <AlertDialogAction
               onClick={handleDeleteMedia}
-              disabled={isDeleting || selectedMedia?.actionStatus === "approved"}
+              disabled={
+                updateMediaMutation.isPending ||
+                selectedMedia?.actionStatus === "approved" ||
+                isViewerRole
+              }
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
-              {isDeleting ? (
+              {updateMediaMutation.isPending ? (
                 <>
                   <Loader2Icon className="mr-2 size-4 animate-spin" />
                   Deleting...
