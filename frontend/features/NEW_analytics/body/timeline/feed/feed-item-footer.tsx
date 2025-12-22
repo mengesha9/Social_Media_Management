@@ -56,12 +56,18 @@ export default function FeedItemFooter({
   isRejecting?: boolean
   setIsRejecting?: (id: string | null) => void
 }) {
-  const { setActions } = useAgentAnalytics()
+  const { setActions, agentData, user } = useAgentAnalytics()
   const [isLoading, setIsLoading] = useState(false)
   const [isFlagDialogOpen, setIsFlagDialogOpen] = useState(false)
   const [flagReason, setFlagReason] = useState("")
   const rejectionRef = useRef<HTMLInputElement>(null)
   const { agentStatus } = useAgentStatus()
+
+  const isReadOnly =
+    agentData &&
+    user &&
+    !!agentData.agencyBucketId && // Agent is in an agency bucket
+    !user.agencyId // User is NOT part of any agency (they're a client, not an agency member)
 
   const rejectMutation = trpc.actions.reject.useMutation()
   const flagMutation = trpc.actions.flag.useMutation()
@@ -222,6 +228,37 @@ export default function FeedItemFooter({
     } finally {
       setIsLoading(false)
     }
+  }
+
+  if (isReadOnly) {
+    return (
+      <div className="flex gap-2">
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <div>
+              <Button size="sm" disabled>
+                Approve
+              </Button>
+            </div>
+          </TooltipTrigger>
+          <TooltipContent variant="outline">
+            <p>You have read-only access to this agent. You cannot approve or reject actions.</p>
+          </TooltipContent>
+        </Tooltip>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <div>
+              <Button variant="ghost" size="sm" disabled>
+                Reject
+              </Button>
+            </div>
+          </TooltipTrigger>
+          <TooltipContent variant="outline">
+            <p>You have read-only access to this agent. You cannot approve or reject actions.</p>
+          </TooltipContent>
+        </Tooltip>
+      </div>
+    )
   }
 
   if (status === "starting" || status === "stopped") {

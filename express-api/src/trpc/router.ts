@@ -1,6 +1,7 @@
 import { publicProcedure, router } from "@squib/trpc"
 import { actionsRouter } from "./routers/actions-router"
 import { adminRouter } from "./routers/admin-router"
+import { agencyRouter } from "./routers/agency-router"
 import { agentRouter } from "./routers/agent-router"
 import { analyticsRouter } from "./routers/analytics-router"
 import { calendarRouter } from "./routers/calendar-router"
@@ -33,6 +34,7 @@ export const appRouter = router({
   }),
   actions: actionsRouter,
   admin: adminRouter,
+  agency: agencyRouter,
   analytics: analyticsRouter,
   calendar: calendarRouter,
   sigma: sigmaRouter,

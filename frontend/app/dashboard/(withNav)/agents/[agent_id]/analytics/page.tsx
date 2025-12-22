@@ -19,6 +19,7 @@ export default async function page({ params }: { params: Promise<{ agent_id: str
       withCharacters: true,
       withAgents: true,
       withMetadata: true,
+      withAgencyRole: true,
     }),
     getAgentInfo(agentId, {
       withSettings: true,
@@ -39,9 +40,41 @@ export default async function page({ params }: { params: Promise<{ agent_id: str
     return <div>Error: {agentData.error}</div>
   }
   if (!agentData.data.characterId) {
-    return (
-      <div>Opps! No character found. If you believe this is an error, please contact support.</div>
-    )
+    const isAgencyMember = !!user.data.agencyId && !!agentData.data.agencyBucketId
+
+    if (isAgencyMember) {
+      return (
+        <div className="flex min-h-[60vh] flex-col items-center justify-center gap-4 p-8 text-center">
+          <h2 className="text-2xl font-semibold">Agent Setup Required</h2>
+          <p className="text-muted-foreground max-w-md">
+            This agent needs to be set up before you can view analytics. Please complete the
+            onboarding process to configure your agent.
+          </p>
+          <Link
+            href={`/build-agent/${agentId}/setup`}
+            className="bg-primary text-primary-foreground hover:bg-primary/90 mt-4 rounded-md px-6 py-2 font-medium transition-colors"
+          >
+            Complete Setup
+          </Link>
+        </div>
+      )
+    } else {
+      return (
+        <div className="flex min-h-[60vh] flex-col items-center justify-center gap-4 p-8 text-center">
+          <h2 className="text-2xl font-semibold">Agent Setup In Progress</h2>
+          <p className="text-muted-foreground max-w-md">
+            This agent is being set up by the agency. Analytics will be available once the setup is
+            complete.
+          </p>
+          <Link
+            href="/dashboard/agents"
+            className="bg-primary text-primary-foreground hover:bg-primary/90 mt-4 rounded-md px-6 py-2 font-medium transition-colors"
+          >
+            Back to Dashboard
+          </Link>
+        </div>
+      )
+    }
   }
 
   const characters = user.data.characters.filter(

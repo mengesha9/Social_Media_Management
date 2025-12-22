@@ -1,7 +1,8 @@
 "use server"
 
 import { getUserInfo } from "@/fetches/user/getUserInfo"
-import { agentsTable, db, eq, InferSelectModel } from "@squib/db"
+import { checkAgentAccess } from "@/utils/checkAgentAccess"
+import { agentsTable, db, eq } from "@squib/db"
 import { revalidatePath } from "next/cache"
 import deleteAgentHistory from "./deleteAgentHistory"
 
@@ -12,11 +13,9 @@ export default async function deleteAgent(agentId: string) {
       return { error: "Could not get user info" }
     }
 
-    const agent = user.agents.find(
-      (agent: InferSelectModel<typeof agentsTable>) => agent.id === agentId,
-    )
-    if (!agent) {
-      return { error: "Agent not found" }
+    const { hasAccess, error: accessError } = await checkAgentAccess(agentId, user.id, "write")
+    if (!hasAccess) {
+      return { error: accessError || "Access denied" }
     }
     const { error: historyError } = await deleteAgentHistory(agentId)
     if (historyError) {

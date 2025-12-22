@@ -3,6 +3,7 @@ import {
   agencyUserRolesTable,
   agentsTable,
   and,
+  clientAgentAccessTable,
   db,
   eq,
   usersTable,
@@ -73,7 +74,27 @@ export default async function validateAgentAccess(
       return false
     }
   } else {
-    // just validate that user owns agent
+    if (agent.agencyBucketId) {
+      const clientAccess = await db.query.clientAgentAccessTable.findFirst({
+        where: and(
+          eq(clientAgentAccessTable.userId, user.id),
+          eq(clientAgentAccessTable.agentId, agent.id),
+        ),
+      })
+
+      if (!clientAccess) {
+        console.error(`User ${user.id} does not have client access to agent ${agentId}`)
+        return false
+      }
+
+      if (requiredRole !== "viewer") {
+        console.error(`User ${user.id} has read-only access but required role is ${requiredRole}`)
+        return false
+      }
+
+      return true
+    }
+
     if (agent.userId !== user.id) {
       console.error(`User ${user.id} does not have access to agent ${agentId}`)
       return false

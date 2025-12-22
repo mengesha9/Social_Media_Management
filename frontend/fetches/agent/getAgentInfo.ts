@@ -25,7 +25,11 @@ export const getAgentInfo = async (
     withBucket?: boolean
   } = {},
 ) => {
-  const { data, error } = await getUserInfo({ withAgents: true })
+  const { data, error } = await getUserInfo({
+    withAgents: true,
+    withClientAgentAccess: true,
+    withAgencyRole: true,
+  })
   if (error || !data) {
     return { data: null, error: "Error fetching user info" }
   }

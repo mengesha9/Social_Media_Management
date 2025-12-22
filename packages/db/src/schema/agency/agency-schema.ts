@@ -1,5 +1,6 @@
 import { relations } from "drizzle-orm"
-import { pgEnum, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core"
+import { pgEnum, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core"
+import { platformEnum } from "../onboarding/onboarding-schema"
 import { agentsTable, credentialsTable } from "../sigma/sigma-schema"
 import { usersTable } from "../user/user-schema"
 
@@ -8,6 +9,20 @@ export const agencyUserRolesEnum = pgEnum("agency_user_roles_enum", [
   "admin",
   "member",
   "viewer",
+])
+
+export const agencyInviteTypeEnum = pgEnum("agency_invite_type", [
+  "onboarding_oauth_dashboard",
+  "onboarding_oauth",
+  "oauth_dashboard",
+  "oauth_only",
+  "onboarding_only",
+])
+
+export const agencyInviteStatusEnum = pgEnum("agency_invite_status", [
+  "pending",
+  "accepted",
+  "expired",
 ])
 
 export const agencyTable = pgTable("agency", {
@@ -24,6 +39,7 @@ export const agencyRelations = relations(agencyTable, ({ many, one }) => ({
   joinRequests: many(agencyJoinRequestsTable),
   userRoles: many(agencyUserRolesTable),
   credentials: many(credentialsTable),
+  invites: many(agencyInvitesTable),
 }))
 
 export const agencyBucketsTable = pgTable("agency_buckets", {
@@ -109,4 +125,85 @@ export const agencyBucketsRelations = relations(agencyBucketsTable, ({ one, many
   }),
   agents: many(agentsTable),
   users: many(bucketToUsersTable),
+}))
+
+export const agencyInvitesTable = pgTable(
+  "agency_invites",
+  {
+    id: uuid("id").primaryKey().notNull().defaultRandom(),
+    agencyId: uuid("agency_id")
+      .references(() => agencyTable.id, { onDelete: "cascade" })
+      .notNull(),
+    agencyBucketId: uuid("agency_bucket_id")
+      .references(() => agencyBucketsTable.id, { onDelete: "cascade" })
+      .notNull(),
+    email: text("email").notNull(),
+    platform: platformEnum("platform").notNull(),
+    inviteType: agencyInviteTypeEnum("invite_type").notNull(),
+    token: text("token").notNull().unique(),
+    status: agencyInviteStatusEnum("status").notNull().default("pending"),
+    agentId: uuid("agent_id").references(() => agentsTable.id, { onDelete: "set null" }),
+    expiresAt: timestamp("expires_at").notNull(),
+    createdBy: uuid("created_by")
+      .references(() => usersTable.id, { onDelete: "cascade" })
+      .notNull(),
+    acceptedAt: timestamp("accepted_at"),
+    acceptedBy: uuid("accepted_by").references(() => usersTable.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (table) => [uniqueIndex("agency_invites_token_idx").on(table.token)],
+)
+
+export const agencyInvitesRelations = relations(agencyInvitesTable, ({ one }) => ({
+  agency: one(agencyTable, {
+    fields: [agencyInvitesTable.agencyId],
+    references: [agencyTable.id],
+  }),
+  agencyBucket: one(agencyBucketsTable, {
+    fields: [agencyInvitesTable.agencyBucketId],
+    references: [agencyBucketsTable.id],
+  }),
+  agent: one(agentsTable, {
+    fields: [agencyInvitesTable.agentId],
+    references: [agentsTable.id],
+  }),
+  createdByUser: one(usersTable, {
+    fields: [agencyInvitesTable.createdBy],
+    references: [usersTable.id],
+    relationName: "invite_created_by",
+  }),
+  acceptedByUser: one(usersTable, {
+    fields: [agencyInvitesTable.acceptedBy],
+    references: [usersTable.id],
+    relationName: "invite_accepted_by",
+  }),
+}))
+
+export const clientAgentAccessTable = pgTable(
+  "client_agent_access",
+  {
+    id: uuid("id").primaryKey().notNull().defaultRandom(),
+    userId: uuid("user_id")
+      .references(() => usersTable.id, { onDelete: "cascade" })
+      .notNull(),
+    agentId: uuid("agent_id")
+      .references(() => agentsTable.id, { onDelete: "cascade" })
+      .notNull(),
+    accessType: text("access_type").notNull().default("read_only"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (table) => [uniqueIndex("client_agent_access_user_agent_idx").on(table.userId, table.agentId)],
+)
+
+export const clientAgentAccessRelations = relations(clientAgentAccessTable, ({ one }) => ({
+  user: one(usersTable, {
+    fields: [clientAgentAccessTable.userId],
+    references: [usersTable.id],
+  }),
+  agent: one(agentsTable, {
+    fields: [clientAgentAccessTable.agentId],
+    references: [agentsTable.id],
+  }),
 }))

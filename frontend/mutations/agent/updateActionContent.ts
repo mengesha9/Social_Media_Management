@@ -1,6 +1,7 @@
 "use server"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
-import { actionsTable, agentsTable, db, eq, InferSelectModel } from "@squib/db"
+import { checkAgentAccess } from "@/utils/checkAgentAccess"
+import { actionsTable, db, eq } from "@squib/db"
 import logger from "@squib/logger"
 
 export const updateActionContent = async (
@@ -46,11 +47,16 @@ export const updateActionContent = async (
       return { data: null, error: "Action not found" }
     }
 
-    const userOwnsAction = data.agents.some(
-      (agent: InferSelectModel<typeof agentsTable>) => agent.id === currentAction.agentId,
+    const { hasAccess, error: accessError } = await checkAgentAccess(
+      currentAction.agentId,
+      data.id,
+      "write",
     )
-    if (!userOwnsAction) {
-      return { data: null, error: "Unauthorized: You don't have access to this action" }
+    if (!hasAccess) {
+      return {
+        data: null,
+        error: accessError || "Unauthorized: You don't have access to this action",
+      }
     }
 
     // Check if action is already approved

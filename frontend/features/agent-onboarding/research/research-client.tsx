@@ -19,9 +19,11 @@ import { ResearchProvider } from "./research-provider"
 export default function ResearchClient({
   user,
   agent,
+  inviteToken,
 }: {
   user: UserInfoWithOnboarding
   agent: AgentInfo
+  inviteToken?: string
 }) {
   const [isDrawerOpen, setIsDrawerOpen] = useState(false)
   const pathname = usePathname()
@@ -54,7 +56,7 @@ export default function ResearchClient({
   )
 
   return (
-    <ResearchProvider user={user} agent={agent}>
+    <ResearchProvider user={user} agent={agent} inviteToken={inviteToken}>
       <div className="bg-accent-background flex min-h-screen flex-col">
         {/* Desktop Global Header - Fixed at top */}
         <div className="hidden lg:flex lg:items-center lg:justify-end lg:px-8 lg:py-4">

@@ -1,4 +1,5 @@
 import { getUserInfo } from "@/fetches/user/getUserInfo"
+import validateAgentAccess from "@/lib/utils/validateAgentAccess"
 import {
   agentsTable,
   agentUserLogsTable,
@@ -60,7 +61,8 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ data: { errorCount: 0 }, error: null })
     }
 
-    if (!userAgentIds.includes(agentId)) {
+    const hasAccess = await validateAgentAccess(agentId, user.id, "viewer")
+    if (!hasAccess) {
       logger.error("User unauthorized to access agent", {
         endpoint: "/api/errors",
         method: "GET",

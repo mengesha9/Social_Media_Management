@@ -316,7 +316,7 @@ export class LinkedInClient extends PlatformClient {
 
   async approveAction(action: InferSelectModel<typeof actionsTable>): Promise<void> {
     this.ensureAuthenticated()
-    if (action.data.client !== "linkedin" || action.client !== "linkedin") {
+    if (action.client !== "linkedin") {
       throw new Error(
         "Action routed to incorrect client, this is LinkedIn but action isn't for LinkedIn",
       )

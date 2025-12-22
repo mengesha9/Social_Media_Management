@@ -19,6 +19,8 @@ import { useState } from "react"
 
 type Agent = InferSelectModel<typeof agentsTable> & {
   credentials: InferSelectModel<typeof credentialsTable> | null
+  isClientAccess?: boolean
+  accessType?: string
 }
 
 interface AgentCredentialSelectorProps {
@@ -38,7 +40,8 @@ export default function AgentCredentialSelector({
   const { agentStatus, handleStopAgent } = useAgentStatus()
 
   const availableAgents = agents.filter(
-    (agent) => !agent.credentialsId || agent.credentialsId === credential.id,
+    (agent) =>
+      (!agent.credentialsId || agent.credentialsId === credential.id) && !agent.isClientAccess, // Exclude read-only agents
   )
 
   const handleAgentSelect = async (agentId: string) => {

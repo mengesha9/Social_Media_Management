@@ -3,6 +3,7 @@ import {
   agencyUserRolesTable,
   agentsTable,
   and,
+  clientAgentAccessTable,
   db,
   eq,
   usersTable,
@@ -57,13 +58,28 @@ export default async function validateAgentAccess(
       console.error(`User ${user.id} does not have access to agency bucket ${agent.agencyBucketId}`)
       return false
     }
-    if (userRole.role === "owner") {
+    // Check role-based access
+    if (userRole.role === "owner" || userRole.role === "admin") {
+      // Owners and admins have access to all buckets in their agency
+      if (requiredRole === "owner" && userRole.role !== "owner") {
+        return false
+      }
+      if (requiredRole === "admin" && !["owner", "admin"].includes(userRole.role)) {
+        return false
+      }
+      if (requiredRole === "member" && !["owner", "admin", "member"].includes(userRole.role)) {
+        return false
+      }
+      if (
+        requiredRole === "viewer" &&
+        !["owner", "admin", "member", "viewer"].includes(userRole.role)
+      ) {
+        return false
+      }
       return true
     }
-    if (requiredRole === "admin" && !["owner", "admin"].includes(userRole.role)) {
-      console.error(`User ${user.id} does not have access to agent ${agentId}`)
-      return false
-    }
+
+    // For members and viewers, check if they're explicitly in the bucket
     if (requiredRole === "member" && !["owner", "admin", "member"].includes(userRole.role)) {
       console.error(`User ${user.id} does not have access to agent ${agentId}`)
       return false
@@ -79,7 +95,32 @@ export default async function validateAgentAccess(
       return false
     }
   } else {
-    // just validate that user owns agent
+    // User is not part of an agency
+    // If agent is in an agency bucket, check for client access
+    if (agent.agencyBucketId) {
+      const clientAccess = await db.query.clientAgentAccessTable.findFirst({
+        where: and(
+          eq(clientAgentAccessTable.userId, user.id),
+          eq(clientAgentAccessTable.agentId, agent.id),
+        ),
+      })
+
+      if (!clientAccess) {
+        console.error(`User ${user.id} does not have client access to agent ${agentId}`)
+        return false
+      }
+
+      // Client access found - validate based on access type
+      // For now, clients only have "read_only" access, so only allow viewer role
+      if (requiredRole !== "viewer") {
+        console.error(`User ${user.id} has read-only access but required role is ${requiredRole}`)
+        return false
+      }
+
+      return true
+    }
+
+    // Agent is not in an agency bucket, validate direct ownership
     if (agent.userId !== user.id) {
       console.error(`User ${user.id} does not have access to agent ${agentId}`)
       return false

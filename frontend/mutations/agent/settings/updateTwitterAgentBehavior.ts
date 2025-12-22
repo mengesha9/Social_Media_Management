@@ -4,6 +4,7 @@ import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { createServerTRPCClient } from "@/lib/trpc/server"
 import { withUpdateLock } from "@/lib/utils/updateLocks"
 import { twitterAgentBehaviorSchema } from "@/schemas/analytics/agent-settings-schema"
+import { checkAgentAccess } from "@/utils/checkAgentAccess"
 import {
   agentSettingsTable,
   agentsTable,
@@ -27,6 +28,11 @@ export default async function updateTwitterAgentBehavior(
         const { data: user, error } = await getUserInfo({ withAgents: true, withAgencyRole: true })
         if (error || !user) {
           return { error: "Could not get user info" }
+        }
+
+        const { hasAccess, error: accessError } = await checkAgentAccess(agentId, user.id, "write")
+        if (!hasAccess) {
+          return { error: accessError || "Access denied" }
         }
 
         const agent = user.agents.find(

@@ -9,9 +9,9 @@ const OAUTH_COOKIE_MAX_AGE = 10 * 60 // 10 minutes in seconds
 
 export async function POST(request: NextRequest) {
   try {
-    // Parse request body to get optional credentials ID, return URL, migration flag, and context
+    // Parse request body to get optional credentials ID, return URL, migration flag, context, and inviteToken
     const body = await request.json().catch(() => ({}))
-    const { credentialsId, returnUrl, migration, context } = body
+    const { credentialsId, returnUrl, migration, context, inviteToken } = body
 
     // Validate environment variables
     const clientId = process.env.REDDIT_CLIENT_ID
@@ -83,6 +83,16 @@ export async function POST(request: NextRequest) {
     // Store context (user or organization) if provided
     if (context === "organization") {
       response.cookies.set("reddit_oauth_context", "organization", {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "lax",
+        maxAge: OAUTH_COOKIE_MAX_AGE,
+        path: "/",
+      })
+    }
+
+    if (inviteToken) {
+      response.cookies.set("reddit_oauth_invite_token", inviteToken, {
         httpOnly: true,
         secure: process.env.NODE_ENV === "production",
         sameSite: "lax",

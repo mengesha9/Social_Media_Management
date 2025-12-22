@@ -14,7 +14,7 @@ import {
   vector,
 } from "drizzle-orm/pg-core"
 import { actionsTable } from "../actions/action-schema"
-import { agencyBucketsTable, agencyTable } from "../agency/agency-schema"
+import { agencyBucketsTable, agencyTable, clientAgentAccessTable } from "../agency/agency-schema"
 import { charactersTable } from "../character/character-schema"
 import { documentUploadsTable } from "../documents/documents-schema"
 import { imageUploadsTable } from "../images/images-schema"
@@ -383,6 +383,7 @@ export const agentRelations = relations(agentsTable, ({ many, one }) => ({
     fields: [agentsTable.agencyBucketId],
     references: [agencyBucketsTable.id],
   }),
+  clientAccess: many(clientAgentAccessTable),
 }))
 
 // ik this is shitty but i just want ts and to get this done quickly

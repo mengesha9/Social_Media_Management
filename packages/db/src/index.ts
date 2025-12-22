@@ -236,6 +236,10 @@ export const {
   agencyJoinRequestsTable,
   bucketToUsersTable,
   agencyUserRolesTable,
+  agencyInvitesTable,
+  agencyInviteTypeEnum,
+  agencyInviteStatusEnum,
+  clientAgentAccessTable,
 
   // Referral System
   referralCodesTable,

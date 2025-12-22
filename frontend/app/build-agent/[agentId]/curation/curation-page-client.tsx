@@ -46,6 +46,7 @@ interface CurationPageClientProps {
   user: UserInfo<{ withAgents: true }>
   onboarding: InferSelectModel<typeof onboardingTable>
   children: React.ReactNode
+  inviteToken?: string
 }
 
 // Custom feedback context for build-agent
@@ -68,6 +69,7 @@ const FeedbackContext = createContext<{
   setRefinementCount: (count: number) => void
   onboarding: InferSelectModel<typeof onboardingTable>
   refreshPostsAndReplies: () => void
+  inviteToken?: string
 }>({
   fullFeedbackState: [],
   setFullFeedbackState: () => {},
@@ -83,6 +85,7 @@ const FeedbackContext = createContext<{
   setRefinementCount: () => {},
   refreshPostsAndReplies: () => {},
   onboarding: {} as InferSelectModel<typeof onboardingTable>,
+  inviteToken: undefined,
 })
 
 const stepMap = {
@@ -96,12 +99,14 @@ function CurationFeedbackProvider({
   postFeedbackDisplay,
   refreshPostsAndReplies,
   children,
+  inviteToken,
 }: {
   user: UserInfo
   onboarding: InferSelectModel<typeof onboardingTable>
   postFeedbackDisplay: InferSelectModel<typeof postFeedbackDisplayTable>[]
   refreshPostsAndReplies: () => void
   children: React.ReactNode
+  inviteToken?: string
 }) {
   const [fullFeedbackState, setFullFeedbackState] = useState<z.infer<typeof fullFeedbackSchema>>([])
   const [didValuesLoad, setDidValuesLoad] = useState(false)
@@ -169,11 +174,16 @@ function CurationFeedbackProvider({
       )
       if (stepName) {
         // Update URL silently without triggering Next.js navigation
-        const newUrl = `/build-agent/${onboarding.agentId}/curation?step=${stepName}`
+        const params = new URLSearchParams()
+        params.set("step", stepName)
+        if (inviteToken) {
+          params.set("invite", inviteToken)
+        }
+        const newUrl = `/build-agent/${onboarding.agentId}/curation?${params.toString()}`
         window.history.replaceState({ ...window.history.state }, "", newUrl)
       }
     },
-    [formStep, onboarding.agentId],
+    [formStep, onboarding.agentId, inviteToken],
   )
 
   const handleItemStateChange = (
@@ -208,6 +218,7 @@ function CurationFeedbackProvider({
         setRefinementCount,
         refreshPostsAndReplies,
         onboarding,
+        inviteToken,
       }}
     >
       {children}
@@ -228,6 +239,7 @@ export default function CurationPageClient({
   user,
   onboarding,
   children,
+  inviteToken,
 }: CurationPageClientProps) {
   const [postFeedbackDisplay, setPostFeedbackDisplay] = useState<
     InferSelectModel<typeof postFeedbackDisplayTable>[] | null
@@ -363,6 +375,7 @@ export default function CurationPageClient({
       onboarding={onboarding}
       postFeedbackDisplay={postFeedbackDisplay}
       refreshPostsAndReplies={refreshPostsAndReplies}
+      inviteToken={inviteToken}
     >
       <CurationFeedbackUI />
     </CurationFeedbackProvider>
@@ -715,8 +728,15 @@ function RefinementItem({
 
 // Custom Menu Component
 function CurationFeedbackMenu({ setIsDrawerOpen }: { setIsDrawerOpen?: (open: boolean) => void }) {
-  const { didValuesLoad, formStep, handleSetFormStep, isRefining, refinementCount, onboarding } =
-    useFeedback()
+  const {
+    didValuesLoad,
+    formStep,
+    handleSetFormStep,
+    isRefining,
+    refinementCount,
+    onboarding,
+    inviteToken,
+  } = useFeedback()
 
   return (
     <nav className={`${isRefining ? "pointer-events-none opacity-50" : ""}`}>
@@ -766,7 +786,7 @@ function CurationFeedbackMenu({ setIsDrawerOpen }: { setIsDrawerOpen?: (open: bo
               </li>
             </DialogTrigger>
             <DialogContent className="max-w-lg">
-              <FeedbackDialogContent agentId={onboarding.agentId!} />
+              <FeedbackDialogContent agentId={onboarding.agentId!} inviteToken={inviteToken} />
             </DialogContent>
           </Dialog>
         )}
@@ -1030,7 +1050,8 @@ const CurationFeedbackItem = ({ post }: { post: z.infer<typeof feedbackPostSchem
 // Custom Review Component
 function CurationFeedbackReview() {
   const [isRefiningLoading, setIsRefiningLoading] = useState(false)
-  const { fullFeedbackState, handleSetFormStep, refinementCount, onboarding } = useFeedback()
+  const { fullFeedbackState, handleSetFormStep, refinementCount, onboarding, inviteToken } =
+    useFeedback()
 
   const handleBeginRefining = async () => {
     setIsRefiningLoading(true)
@@ -1129,7 +1150,7 @@ function CurationFeedbackReview() {
                 <Button>Complete Refinement</Button>
               </DialogTrigger>
               <DialogContent>
-                <FeedbackDialogContent agentId={onboarding.agentId!} />
+                <FeedbackDialogContent agentId={onboarding.agentId!} inviteToken={inviteToken} />
               </DialogContent>
             </Dialog>
           )}

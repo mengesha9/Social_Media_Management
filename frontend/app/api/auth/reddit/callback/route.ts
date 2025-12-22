@@ -1,7 +1,9 @@
 import { getUserInfo as getDbUserInfo } from "@/fetches/user/getUserInfo"
 import { createClient } from "@/lib/supabase/server"
+import { acceptAgencyInvite } from "@/mutations/agency/acceptAgencyInvite"
+import { validateAgencyInvite } from "@/mutations/agency/validateAgencyInvite"
 import { updateRedditOAuthCredentials } from "@/mutations/credentials/updateRedditOAuthCredentials"
-import { agentsTable, db, eq } from "@squib/db"
+import { agentsTable, and, credentialsTable, db, eq } from "@squib/db"
 import logger from "@squib/logger"
 import { exchangeCodeForTokens, getUserInfo } from "@squib/reddit-oauth"
 import { headers } from "next/headers"
@@ -14,6 +16,7 @@ function clearOAuthCookies(response: NextResponse) {
   response.cookies.delete("reddit_oauth_return_url")
   response.cookies.delete("reddit_oauth_migration")
   response.cookies.delete("reddit_oauth_context")
+  response.cookies.delete("reddit_oauth_invite_token")
 }
 
 export async function GET(request: NextRequest) {
@@ -72,8 +75,28 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: "authentication_required" }, { status: 401 })
     }
 
-    // For organization context, verify user has permission
-    if (oauthContext === "organization") {
+    const inviteToken = request.cookies.get("reddit_oauth_invite_token")?.value
+    let invite: any = null
+    let oauthContextWithInvite = oauthContext
+
+    if (inviteToken) {
+      const { data: inviteData, error: inviteError } = await validateAgencyInvite(inviteToken)
+      if (inviteError || !inviteData) {
+        const response = NextResponse.redirect(
+          new URL(
+            `/invite/${inviteToken}/error?reason=${encodeURIComponent(inviteError || "Invalid invite")}`,
+            request.url,
+          ),
+        )
+        clearOAuthCookies(response)
+        return response
+      }
+      invite = inviteData
+      oauthContextWithInvite = "organization"
+    }
+
+    // For organization context (non-invite), verify user has permission
+    if (oauthContextWithInvite === "organization" && !invite) {
       const { data: dbUser } = await getDbUserInfo({
         withOrganization: true,
         withAgencyRole: true,
@@ -158,11 +181,38 @@ export async function GET(request: NextRequest) {
       },
     }
 
+    // Check for duplicate account for invite flow
+    let finalCredentialsId = credentialsId
+    if (!finalCredentialsId && invite) {
+      const existingCredentials = await db
+        .select()
+        .from(credentialsTable)
+        .where(
+          and(
+            eq(credentialsTable.agencyId, invite.agencyId),
+            eq(credentialsTable.client, "reddit"),
+          ),
+        )
+
+      const duplicateCredential = existingCredentials.find((cred) => {
+        const existingData = cred.data as { userId?: string; username?: string }
+        return (
+          existingData?.userId === userInfo.id ||
+          existingData?.username?.toLowerCase() === userInfo.name.toLowerCase()
+        )
+      })
+
+      if (duplicateCredential) {
+        finalCredentialsId = duplicateCredential.id
+      }
+    }
+
     // Save OAuth credentials using the new function, passing credentials ID and context if available
     const { data: newCredentials, error: saveError } = await updateRedditOAuthCredentials(
       credentialsData,
-      credentialsId,
-      oauthContext,
+      finalCredentialsId,
+      oauthContextWithInvite,
+      invite?.agencyId,
     )
 
     if (saveError || !newCredentials) {
@@ -178,8 +228,34 @@ export async function GET(request: NextRequest) {
       return response
     }
 
+    // Handle invite flow: link credentials to agent and create client access
+    if (invite && newCredentials) {
+      try {
+        const agentId = invite.agentId
+        if (agentId) {
+          await db
+            .update(agentsTable)
+            .set({
+              credentialsId: newCredentials.id,
+              statusReason: null,
+              lastActivity: new Date(),
+              isDraft: false,
+            })
+            .where(eq(agentsTable.id, agentId))
+        }
+
+        await acceptAgencyInvite(invite.id, user.id, newCredentials.id, agentId || "")
+      } catch (error) {
+        logger.error("Failed to handle invite acceptance", {
+          area: "reddit",
+          event: "invite_acceptance_failed",
+          error: error instanceof Error ? error.message : String(error),
+        })
+      }
+    }
+
     // If this was a re-authentication (credentialsId provided), clear agent status reason
-    if (credentialsId) {
+    if (finalCredentialsId) {
       try {
         await db
           .update(agentsTable)
@@ -187,7 +263,7 @@ export async function GET(request: NextRequest) {
             statusReason: null,
             lastActivity: new Date(),
           })
-          .where(eq(agentsTable.credentialsId, credentialsId))
+          .where(eq(agentsTable.credentialsId, finalCredentialsId))
 
         logger.info("Cleared agent status reason for Reddit re-authentication", {
           area: "reddit",
@@ -205,7 +281,10 @@ export async function GET(request: NextRequest) {
     }
 
     // Create response and clear temporary cookies
-    const response = NextResponse.redirect(new URL(`${returnUrl}?status=success`, request.url))
+    const redirectUrl = invite
+      ? `/invite/${inviteToken}/oauth-complete`
+      : `${returnUrl}?status=success`
+    const response = NextResponse.redirect(new URL(redirectUrl, request.url))
     clearOAuthCookies(response)
 
     logger.info("Reddit OAuth callback successful", {

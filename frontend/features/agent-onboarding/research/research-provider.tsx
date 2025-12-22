@@ -216,6 +216,7 @@ const ResearchContext = createContext({
   user: null as UserInfoWithOnboarding | null,
   platform: "twitter" as "twitter" | "linkedin" | "reddit",
   agentId: "" as string,
+  inviteToken: undefined as string | undefined,
   handleInputChange: (
     data:
       | string
@@ -249,10 +250,12 @@ export function ResearchProvider({
   children,
   user,
   agent,
+  inviteToken,
 }: {
   children: React.ReactNode
   user: UserInfoWithOnboarding
   agent: AgentInfo
+  inviteToken?: string
 }) {
   // Platform-specific default values
   const platformDefaults = {
@@ -551,6 +554,7 @@ export function ResearchProvider({
         user,
         platform: agent.client,
         agentId: agent.id,
+        inviteToken,
         isPersonal,
         didValuesLoad,
         fullFormData,

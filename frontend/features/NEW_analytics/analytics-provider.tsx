@@ -114,6 +114,7 @@ type AnalyticsUserInfo = UserInfo<{
   withCredentials: true
   withCharacters: true
   withMetadata: true
+  withAgencyRole: true
 }>
 
 const agentAnalyticsContext = createContext({
@@ -123,34 +124,8 @@ const agentAnalyticsContext = createContext({
   ) => {},
   actions: [] as ActionInfo[],
   setActions: (actions: ActionInfo[] | ((prev: ActionInfo[]) => ActionInfo[])) => {},
-  user: {} as UserInfo<{
-    withPreferences: true
-    withCredentials: true
-    withMetadata: true
-    withCharacters: true
-  }>,
-  setUser: (
-    user:
-      | UserInfo<{
-          withPreferences: true
-          withCredentials: true
-          withMetadata: true
-          withCharacters: true
-        }>
-      | ((
-          prev: UserInfo<{
-            withPreferences: true
-            withCredentials: true
-            withMetadata: true
-            withCharacters: true
-          }>,
-        ) => UserInfo<{
-          withPreferences: true
-          withCredentials: true
-          withMetadata: true
-          withCharacters: true
-        }>),
-  ) => {},
+  user: {} as AnalyticsUserInfo,
+  setUser: (user: AnalyticsUserInfo | ((prev: AnalyticsUserInfo) => AnalyticsUserInfo)) => {},
   activeTab: "actions" as AgentTab,
   setActiveTab: (tab: AgentTab) => {},
   filters: {} as AgentActionFilters,

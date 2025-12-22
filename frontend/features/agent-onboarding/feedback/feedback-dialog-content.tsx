@@ -14,13 +14,19 @@ import { toast } from "@/utils/toast"
 import { useRouter } from "next/navigation"
 import { useState } from "react"
 
-export default function FeedbackDialogContent({ agentId }: { agentId: string }) {
+export default function FeedbackDialogContent({
+  agentId,
+  inviteToken,
+}: {
+  agentId: string
+  inviteToken?: string
+}) {
   const router = useRouter()
   const [isLoading, setIsLoading] = useState(false)
 
   const handleContinue = async () => {
     setIsLoading(true)
-    const { error } = await moveUserToFinalOnboardingStep(agentId)
+    const { error, inviteData } = await moveUserToFinalOnboardingStep(agentId, inviteToken)
     if (error) {
       toast({
         title: "Failed to complete refinement",
@@ -36,7 +42,13 @@ export default function FeedbackDialogContent({ agentId }: { agentId: string }) 
       trackOnboardingStep("curation", "completed", agentId)
       trackOnboardingStep("feedback", "completed", agentId)
       clearAllOnboardingData()
-      router.push("/dashboard/overview")
+
+      // For invites requiring OAuth, redirect to invite page to start OAuth
+      if (inviteData && inviteData.requiresOAuth) {
+        router.push(`/invite/${inviteToken}`)
+      } else {
+        router.push("/dashboard/overview")
+      }
     }
     setIsLoading(false)
   }

@@ -21,6 +21,8 @@ import { useState, useTransition } from "react"
 
 type AgentWithOptionalBucket = AgentInfo<{ withCredentials: true }> & {
   agencyBucket?: AgentInfo<{ withBucket: true }>["agencyBucket"]
+  isClientAccess?: boolean
+  accessType?: string
 }
 
 export default function StartStopButton({
@@ -65,7 +67,11 @@ export default function StartStopButton({
   let hasAgencyPermission = true
   let agencyPermissionReason = ""
 
-  if (isAgencyAgent) {
+  // Check if user has read-only access via client access (invite)
+  if ("isClientAccess" in agent && agent.isClientAccess) {
+    hasAgencyPermission = false
+    agencyPermissionReason = "You have read-only access to this agent"
+  } else if (isAgencyAgent) {
     if (!userRole) {
       // User has no role in this agency
       hasAgencyPermission = false

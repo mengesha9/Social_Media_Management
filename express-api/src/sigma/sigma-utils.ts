@@ -398,18 +398,83 @@ export async function getAgentStatus(
   }
 
   try {
-    // If specific agent IDs are provided, filter by them; otherwise get all user's agents
-    const agents =
-      agentIds && agentIds.length > 0
-        ? await db.query.agentsTable.findMany({
-            where: (agents, { and, eq, inArray }) =>
-              and(eq(agents.userId, ctx.userId!), inArray(agents.id, agentIds)),
-          })
-        : await db.query.agentsTable.findMany({
-            where: eq(agentsTable.userId, ctx.userId),
+    // Get user to check if they're part of an agency
+    const user = await db.query.usersTable.findFirst({
+      where: (users, { eq }) => eq(users.id, ctx.userId!),
+    })
+
+    let allAgents: any[] = []
+
+    // Get user's own agents
+    if (agentIds && agentIds.length > 0) {
+      const userAgents = await db.query.agentsTable.findMany({
+        where: (agents, { and, eq, inArray }) =>
+          and(eq(agents.userId, ctx.userId!), inArray(agents.id, agentIds)),
+      })
+      allAgents = [...userAgents]
+    } else {
+      const userAgents = await db.query.agentsTable.findMany({
+        where: eq(agentsTable.userId, ctx.userId),
+      })
+      allAgents = [...userAgents]
+    }
+
+    // If user is part of an agency, also get agents from agency buckets they have access to
+    if (user?.agencyId) {
+      const userRole = await db.query.agencyUserRolesTable.findFirst({
+        where: (roles, { and, eq }) =>
+          and(eq(roles.userId, ctx.userId!), eq(roles.agencyId, user.agencyId!)),
+      })
+
+      if (userRole) {
+        // If user is owner or admin, get all agents from all agency buckets
+        if (userRole.role === "owner" || userRole.role === "admin") {
+          const agencyBuckets = await db.query.agencyBucketsTable.findMany({
+            where: (buckets, { eq }) => eq(buckets.agencyId, user.agencyId!),
           })
 
-    return agents.map((agent) => ({
+          const bucketIds = agencyBuckets.map((b) => b.id)
+          if (bucketIds.length > 0) {
+            const bucketAgents = await db.query.agentsTable.findMany({
+              where: (agents, { inArray, isNotNull }) =>
+                and(inArray(agents.agencyBucketId, bucketIds), isNotNull(agents.agencyBucketId)),
+            })
+            allAgents = [...allAgents, ...bucketAgents]
+          }
+        } else {
+          // For regular members, get agents from buckets they're assigned to
+          const userBuckets = await db.query.bucketToUsersTable.findMany({
+            where: (bucketUsers, { eq }) => eq(bucketUsers.userId, ctx.userId!),
+          })
+
+          if (userBuckets.length > 0) {
+            const bucketIds = userBuckets.map((b) => b.bucketId)
+            const bucketAgents = await db.query.agentsTable.findMany({
+              where: (agents, { inArray, isNotNull }) =>
+                and(inArray(agents.agencyBucketId, bucketIds), isNotNull(agents.agencyBucketId)),
+            })
+            allAgents = [...allAgents, ...bucketAgents]
+          }
+        }
+      }
+    }
+
+    // Also get agents where user has client access (read-only access via invites)
+    const clientAccessRecords = await db.query.clientAgentAccessTable.findMany({
+      where: (access, { eq }) => eq(access.userId, ctx.userId!),
+      with: {
+        agent: true,
+      },
+    })
+
+    if (clientAccessRecords.length > 0) {
+      const clientAccessAgents = clientAccessRecords.map((record) => record.agent)
+      allAgents = [...allAgents, ...clientAccessAgents]
+    }
+
+    const uniqueAgents = Array.from(new Map(allAgents.map((agent) => [agent.id, agent])).values())
+
+    return uniqueAgents.map((agent) => ({
       id: agent.id,
       type: agent.type,
       client: agent.client,

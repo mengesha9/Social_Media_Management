@@ -3,6 +3,7 @@
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { createServerTRPCClient } from "@/lib/trpc/server"
 import { createOneOffPostSchema, uploadedFileSchema } from "@/schemas/create/upload-schema"
+import { checkAgentAccess } from "@/utils/checkAgentAccess"
 import { agentsTable, bucketToUsersTable, db, eq, InferSelectModel } from "@squib/db"
 import z from "zod"
 
@@ -54,6 +55,14 @@ export async function createPost(
     return {
       data: null,
       error: "User not found",
+    }
+  }
+
+  const { hasAccess, error: accessError } = await checkAgentAccess(agentId, userData.id, "write")
+  if (!hasAccess) {
+    return {
+      data: null,
+      error: accessError || "Access denied",
     }
   }
 

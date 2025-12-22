@@ -26,7 +26,8 @@ import ReviewModal from "./review-modal"
 
 export default function ReviewResearch() {
   const [isTrainingLoading, setIsTrainingLoading] = useState(false)
-  const { fullFormData, handleSetFormStep, platform, agentId, clearResearchData } = useResearch()
+  const { fullFormData, handleSetFormStep, platform, agentId, clearResearchData, inviteToken } =
+    useResearch()
   const router = useRouter()
   const config = getPlatformConfig(platform)
 
@@ -50,7 +51,8 @@ export default function ReviewResearch() {
       clearAgentResearchData(agentId)
       // Track research step completion
       trackOnboardingStep("research", "completed", agentId)
-      router.push(`/build-agent/${agentId}/curation`)
+      const inviteParam = inviteToken ? `?invite=${inviteToken}` : ""
+      router.push(`/build-agent/${agentId}/curation${inviteParam}`)
     } catch (error) {
       toast({
         title: "Error",

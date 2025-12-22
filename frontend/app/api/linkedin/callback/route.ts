@@ -1,6 +1,8 @@
 import { getUserInfo } from "@/fetches/user/getUserInfo"
+import { acceptAgencyInvite } from "@/mutations/agency/acceptAgencyInvite"
+import { validateAgencyInvite } from "@/mutations/agency/validateAgencyInvite"
 import { autoMapCredentials } from "@/mutations/credentials/autoMapCredentials"
-import { and, credentialsTable, db, eq, LinkedInCredentials, sql } from "@squib/db"
+import { agentsTable, and, credentialsTable, db, eq, LinkedInCredentials, sql } from "@squib/db"
 import { encryptToken } from "@squib/encryption"
 import logger from "@squib/logger"
 import { revalidatePath } from "next/cache"
@@ -21,6 +23,8 @@ export async function GET(req: NextRequest) {
     action: "add" as "add" | "update",
     credentialId: undefined as string | undefined,
     context: undefined as "organization" | undefined,
+    inviteToken: undefined as string | undefined,
+    returnUrl: undefined as string | undefined,
   }
   if (stateParam) {
     try {
@@ -37,6 +41,21 @@ export async function GET(req: NextRequest) {
         timestamp: new Date().toISOString(),
       })
     }
+  }
+
+  let invite: any = null
+  if (state.inviteToken) {
+    const { data: inviteData, error: inviteError } = await validateAgencyInvite(state.inviteToken)
+    if (inviteError || !inviteData) {
+      return NextResponse.redirect(
+        new URL(
+          `/invite/${state.inviteToken}/error?reason=${encodeURIComponent(inviteError || "Invalid invite")}`,
+          req.url,
+        ),
+      )
+    }
+    invite = inviteData
+    state.context = "organization"
   }
 
   const defaultReturnUrl =
@@ -159,8 +178,8 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: "Failed to get user info" }, { status: 500 })
     }
 
-    // For organization context, verify user has permission
-    if (state.context === "organization") {
+    // For organization context (non-invite), verify user has permission
+    if (state.context === "organization" && !invite) {
       if (!dbUser.agencyId) {
         return NextResponse.redirect(new URL(`${defaultReturnUrl}?error=no_organization`, req.url))
       }
@@ -215,7 +234,40 @@ export async function GET(req: NextRequest) {
       // Check for duplicate LinkedIn account
       // For organization context, check organization credentials; otherwise check user credentials
       let existingAccount
-      if (state.context === "organization" && dbUser.agencyId) {
+      const agencyIdToCheck = invite?.agencyId || dbUser.agencyId
+
+      if (invite && agencyIdToCheck) {
+        existingAccount = await db.query.credentialsTable.findFirst({
+          where: and(
+            eq(credentialsTable.agencyId, agencyIdToCheck),
+            eq(credentialsTable.client, "linkedin"),
+            sql`data->>'linkedinId' = ${profile.id}`,
+          ),
+        })
+
+        if (existingAccount) {
+          newCredentialId = existingAccount.id
+          await db
+            .update(credentialsTable)
+            .set({
+              data: {
+                client: "linkedin",
+                name: profile.localizedFirstName + " " + profile.localizedLastName,
+                picture: profile.profilePicture?.displayImage || null,
+                email: profile.email,
+                linkedinId: profile.id,
+                idToken: refresh_token,
+                refreshToken: refresh_token,
+                refreshTokenExpiresAt: refreshTokenExpiresAt,
+                accessToken: encryptedAccessToken,
+                expiresAt: expiresAt,
+                scope: scope,
+              } as LinkedInCredentials,
+              updatedAt: new Date(),
+            })
+            .where(eq(credentialsTable.id, existingAccount.id))
+        }
+      } else if (state.context === "organization" && dbUser.agencyId) {
         existingAccount = await db.query.credentialsTable.findFirst({
           where: and(
             eq(credentialsTable.agencyId, dbUser.agencyId),
@@ -233,45 +285,75 @@ export async function GET(req: NextRequest) {
         })
       }
 
-      if (existingAccount) {
-        // Handle duplicate - redirect with error
+      if (existingAccount && !invite) {
+        // Handle duplicate - redirect with error (only if not invite flow)
         return NextResponse.redirect(
           new URL(`${defaultReturnUrl}?error=duplicate_account`, req.url),
         )
       }
 
-      // Create new credential
-      // For organization context, set agencyId instead of userId
-      const [newCredential] = await db
-        .insert(credentialsTable)
-        .values({
-          userId: state.context === "organization" ? null : dbUser.id,
-          agencyId: state.context === "organization" ? dbUser.agencyId : null,
-          client: "linkedin",
-          data: {
+      // Create new credential only if we didn't update an existing one
+      if (!newCredentialId) {
+        // For organization context, set agencyId instead of userId
+        const [newCredential] = await db
+          .insert(credentialsTable)
+          .values({
+            userId: state.context === "organization" || invite ? null : dbUser.id,
+            agencyId: state.context === "organization" || invite ? agencyIdToCheck : null,
             client: "linkedin",
-            name: profile.localizedFirstName + " " + profile.localizedLastName,
-            picture: profile.profilePicture?.displayImage || null,
-            email: profile.email,
-            linkedinId: profile.id,
-            idToken: refresh_token,
-            refreshToken: refresh_token,
-            refreshTokenExpiresAt: refreshTokenExpiresAt,
-            accessToken: encryptedAccessToken,
-            expiresAt: expiresAt,
-            scope: scope,
-          },
-        })
-        .returning({ id: credentialsTable.id })
+            data: {
+              client: "linkedin",
+              name: profile.localizedFirstName + " " + profile.localizedLastName,
+              picture: profile.profilePicture?.displayImage || null,
+              email: profile.email,
+              linkedinId: profile.id,
+              idToken: refresh_token,
+              refreshToken: refresh_token,
+              refreshTokenExpiresAt: refreshTokenExpiresAt,
+              accessToken: encryptedAccessToken,
+              expiresAt: expiresAt,
+              scope: scope,
+            },
+          })
+          .returning({ id: credentialsTable.id })
 
-      newCredentialId = newCredential.id
+        newCredentialId = newCredential.id
 
-      // Attempt auto-mapping for new credentials (only for user context)
-      if (newCredentialId && state.context !== "organization") {
-        const autoMapResult = await autoMapCredentials(dbUser.id, newCredentialId, "linkedin")
-        if (autoMapResult.mapped) {
-          autoMappedAgentName = autoMapResult.agentName
+        // Attempt auto-mapping for new credentials (only for user context)
+        if (newCredentialId && state.context !== "organization" && !invite) {
+          const autoMapResult = await autoMapCredentials(dbUser.id, newCredentialId, "linkedin")
+          if (autoMapResult.mapped) {
+            autoMappedAgentName = autoMapResult.agentName
+          }
         }
+      }
+    }
+
+    if (invite && newCredentialId) {
+      try {
+        const agentId = invite.agentId
+        if (agentId) {
+          await db
+            .update(agentsTable)
+            .set({
+              credentialsId: newCredentialId,
+              statusReason: null,
+              lastActivity: new Date(),
+              isDraft: false,
+            })
+            .where(eq(agentsTable.id, agentId))
+        }
+
+        const { data: currentUser } = await getUserInfo()
+        if (currentUser) {
+          await acceptAgencyInvite(invite.id, currentUser.id, newCredentialId, agentId || "")
+        }
+      } catch (error) {
+        logger.error("Failed to handle invite acceptance", {
+          endpoint: "/api/linkedin/callback",
+          method: "GET",
+          error: error instanceof Error ? error.message : String(error),
+        })
       }
     }
 
@@ -281,8 +363,10 @@ export async function GET(req: NextRequest) {
     }
 
     // Build redirect URL with auto-mapping parameters if applicable
-    let settingsRedirectPath = defaultReturnUrl
-    if (autoMappedAgentName) {
+    let settingsRedirectPath = invite
+      ? `/invite/${state.inviteToken}/oauth-complete`
+      : state.returnUrl || defaultReturnUrl
+    if (autoMappedAgentName && !invite) {
       settingsRedirectPath += `?autoMapped=true&agent=${encodeURIComponent(autoMappedAgentName)}`
     }
 

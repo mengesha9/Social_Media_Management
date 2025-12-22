@@ -8,10 +8,14 @@ type CurationPageProps = {
   params: Promise<{
     agentId: string
   }>
+  searchParams: Promise<{
+    invite?: string
+  }>
 }
 
-export default async function CurationPage({ params }: CurationPageProps) {
+export default async function CurationPage({ params, searchParams }: CurationPageProps) {
   const { agentId } = await params
+  const { invite: inviteToken } = await searchParams
 
   const [{ data: user, error }, onboarding] = await Promise.all([
     getUserInfo({ withAgents: true }),
@@ -29,7 +33,7 @@ export default async function CurationPage({ params }: CurationPageProps) {
   }
 
   return (
-    <CurationPageClient user={user} onboarding={onboarding}>
+    <CurationPageClient user={user} onboarding={onboarding} inviteToken={inviteToken}>
       <BuildAgentDropdown />
     </CurationPageClient>
   )

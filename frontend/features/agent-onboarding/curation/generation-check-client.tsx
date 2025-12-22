@@ -17,7 +17,7 @@ import { InferSelectModel, ProgressData, onboardingTable } from "@squib/db"
 import { format } from "date-fns"
 import { AlertTriangleIcon, CheckCircle2Icon, CircleHelpIcon, Loader2Icon } from "lucide-react"
 import Link from "next/link"
-import { useRouter } from "next/navigation"
+import { useRouter, useSearchParams } from "next/navigation"
 import React, { useEffect, useRef, useState } from "react"
 
 const Loading = () => (
@@ -67,6 +67,8 @@ export default function GenerationCheckClient({
   children: React.ReactNode
 }) {
   const router = useRouter()
+  const searchParams = useSearchParams()
+  const inviteToken = searchParams?.get("invite") || null
   const [generationData, setGenerationData] = useState<GenerationData>({
     status: onboarding.generationStatus,
     data: onboarding.generationStepData as ProgressData,
@@ -306,7 +308,10 @@ export default function GenerationCheckClient({
                 </div>
                 <p className="text-sm font-normal">Your Persona was successfully created!</p>
               </div>
-              <Link href={`/build-agent/${onboarding.agentId}/curation`} className="sm:ml-auto">
+              <Link
+                href={`/build-agent/${onboarding.agentId}/curation${inviteToken ? `?invite=${inviteToken}` : ""}`}
+                className="sm:ml-auto"
+              >
                 <Button hoverArrow variant="outline" className="w-full sm:w-auto">
                   See your Persona
                 </Button>

@@ -4,6 +4,7 @@ import {
   agencyTable,
   agencyUserRolesTable,
   bucketToUsersTable,
+  clientAgentAccessTable,
 } from "../agency/agency-schema"
 import { charactersTable } from "../character/character-schema"
 import { onboardingTable } from "../onboarding/onboarding-schema"
@@ -42,4 +43,5 @@ export const usersTableRelations = relations(usersTable, ({ many, one }) => ({
     fields: [usersTable.id],
     references: [agencyUserRolesTable.userId],
   }),
+  clientAgentAccess: many(clientAgentAccessTable),
 }))

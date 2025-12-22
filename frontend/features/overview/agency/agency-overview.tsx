@@ -1,4 +1,5 @@
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import InvitesList from "@/features/agency/invites-list"
 import getUserBuckets from "@/fetches/user/getUserBuckets"
 import { flowgladServer } from "@/lib/flowglad"
 import { UserInfo } from "@/types/user"
@@ -54,6 +55,10 @@ export default async function AgencyOverview({ user }: AgencyOverviewProps) {
             <p className="text-muted-foreground">Todo: add more bucket button</p>
           </div>
         )}
+      </div>
+
+      <div className="mt-6">
+        <InvitesList />
       </div>
     </div>
   )

@@ -1239,17 +1239,22 @@ app.post("/agents/start/:id", async (req, res) => {
         error: "Agent not found",
       })
     }
-    const user = await db.query.usersTable.findFirst({
-      where: eq(usersTable.id, agent.userId!),
-    })
 
-    // Check concurrent agent limits for the user
-    if (!user) {
-      logger.error(`User not found: ${agent.userId}`)
-      return res.status(404).json({
-        success: false,
-        error: "User not found",
+    // For agency agents (type: "agency"), userId can be null
+    // Skip user check for agency agents as they belong to the agency, not a specific user
+    if (agent.type !== "agency" && agent.userId) {
+      const user = await db.query.usersTable.findFirst({
+        where: eq(usersTable.id, agent.userId),
       })
+
+      // Check concurrent agent limits for the user
+      if (!user) {
+        logger.error(`User not found: ${agent.userId}`)
+        return res.status(404).json({
+          success: false,
+          error: "User not found",
+        })
+      }
     }
 
     const result = await agentManager.startAgent(agentId)

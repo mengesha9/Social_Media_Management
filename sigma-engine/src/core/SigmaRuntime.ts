@@ -278,7 +278,7 @@ export class SigmaRuntime {
 
   async approveAction(action: InferSelectModel<typeof actionsTable>) {
     try {
-      const actionClient = (action as any)?.data?.client
+      const actionClient = action.client
       switch (actionClient) {
         case "twitter":
           const twitterClient = this.platformClient as TwitterClient
@@ -311,7 +311,7 @@ export class SigmaRuntime {
         userId: this.agentData.userId,
         actionId: action.id,
         actionType: action.type,
-        actionClient: (action as any)?.data?.client,
+        actionClient: action.client,
         actionStatus: action.status,
         error: error instanceof Error ? error.message : String(error),
         stack: error instanceof Error ? error.stack : undefined,

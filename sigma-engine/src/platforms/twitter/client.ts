@@ -755,7 +755,7 @@ export class TwitterClient extends PlatformClient {
       return
     }
     this.ensureAuthenticated()
-    if (action.data.client !== "twitter" || action.client !== "twitter") {
+    if (action.client !== "twitter") {
       throw new Error(
         "Action routed to incorred client, this is twitter but action isnt for twitter",
       )

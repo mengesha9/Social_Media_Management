@@ -191,10 +191,11 @@ export class AgentManager {
         }
       }
 
-      if (!agentData.userId) {
+      if (!agentData.userId && agentData.type !== "agency") {
         logger.error("Agent has no userId", {
           context: "AgentManager.startAgent",
           agentId,
+          type: agentData.type,
         })
         return {
           success: false,

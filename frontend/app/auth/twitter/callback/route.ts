@@ -1,5 +1,7 @@
 import { getUserInfo as getDbUserInfo } from "@/fetches/user/getUserInfo"
 import { createClient } from "@/lib/supabase/server"
+import { acceptAgencyInvite } from "@/mutations/agency/acceptAgencyInvite"
+import { validateAgencyInvite } from "@/mutations/agency/validateAgencyInvite"
 import { autoMapCredentials } from "@/mutations/credentials/autoMapCredentials"
 import { updateTwitterOAuthCredentials } from "@/mutations/credentials/updateTwitterOAuthCredentials"
 import { agentsTable, and, credentialsTable, db, eq, inArray } from "@squib/db"
@@ -18,6 +20,7 @@ function clearOAuthCookies(response: NextResponse) {
   response.cookies.delete("twitter_oauth_return_url")
   response.cookies.delete("twitter_oauth_migration")
   response.cookies.delete("twitter_oauth_context")
+  response.cookies.delete("twitter_oauth_invite_token")
 }
 
 export async function GET(request: NextRequest) {
@@ -30,7 +33,7 @@ export async function GET(request: NextRequest) {
     const error = searchParams.get("error")
 
     // Get context and return URL from cookies
-    const oauthContext = request.cookies.get("twitter_oauth_context")?.value as
+    let oauthContext = request.cookies.get("twitter_oauth_context")?.value as
       | "organization"
       | undefined
     const defaultReturnUrl =
@@ -71,8 +74,26 @@ export async function GET(request: NextRequest) {
       )
     }
 
-    // For organization context, verify user has permission
-    if (oauthContext === "organization") {
+    const inviteToken = request.cookies.get("twitter_oauth_invite_token")?.value
+    let invite: any = null
+    if (inviteToken) {
+      const { data: inviteData, error: inviteError } = await validateAgencyInvite(inviteToken)
+      if (inviteError || !inviteData) {
+        const response = NextResponse.redirect(
+          new URL(
+            `/invite/${inviteToken}/error?reason=${encodeURIComponent(inviteError || "Invalid invite")}`,
+            request.url,
+          ),
+        )
+        clearOAuthCookies(response)
+        return response
+      }
+      invite = inviteData
+      oauthContext = "organization"
+    }
+
+    // For organization context (non-invite), verify user has permission
+    if (oauthContext === "organization" && !invite) {
       const { data: dbUser } = await getDbUserInfo({
         withOrganization: true,
         withAgencyRole: true,
@@ -118,7 +139,7 @@ export async function GET(request: NextRequest) {
       return response
     }
 
-    // Get optional credentials ID and migration flag from cookies (returnUrl already defined above)
+    // Get optional credentials ID and migration flag from cookies
     const credentialsId = request.cookies.get("twitter_oauth_credentials_id")?.value
     const isMigration = request.cookies.get("twitter_oauth_migration")?.value === "true"
 
@@ -137,11 +158,40 @@ export async function GET(request: NextRequest) {
     const userInfo = await getUserInfo(tokens.access_token)
 
     // Check for duplicate account (only for new accounts, not re-authentication)
-    if (!credentialsId) {
-      // For organization context, check organization credentials; for user context, check user credentials
+    // For invite flow, check if agency already has this account (allow update)
+    let finalCredentialsId = credentialsId
+    if (!finalCredentialsId) {
       type CredentialRow = typeof credentialsTable.$inferSelect
       let existingCredentials: CredentialRow[] = []
-      if (oauthContext === "organization") {
+      const agencyIdToCheck = invite?.agencyId
+
+      if (invite && agencyIdToCheck) {
+        existingCredentials = await db
+          .select()
+          .from(credentialsTable)
+          .where(
+            and(
+              eq(credentialsTable.agencyId, agencyIdToCheck),
+              eq(credentialsTable.client, "twitter"),
+            ),
+          )
+
+        const duplicateCredential = existingCredentials.find((cred) => {
+          const existingData = cred.data as {
+            oauthData?: { userId: string }
+            username?: string
+          }
+          return (
+            existingData?.oauthData?.userId === userInfo.data.id ||
+            (!existingData?.oauthData &&
+              existingData?.username?.toLowerCase() === userInfo.data.username.toLowerCase())
+          )
+        })
+
+        if (duplicateCredential) {
+          finalCredentialsId = duplicateCredential.id
+        }
+      } else if (oauthContext === "organization") {
         const { data: dbUser } = await getDbUserInfo({ withOrganization: true })
         if (dbUser?.agencyId) {
           existingCredentials = await db
@@ -161,29 +211,31 @@ export async function GET(request: NextRequest) {
           .where(and(eq(credentialsTable.userId, user.id), eq(credentialsTable.client, "twitter")))
       }
 
-      for (const existingCredential of existingCredentials) {
-        const existingData = existingCredential.data as {
-          oauthData?: { userId: string }
-          username?: string
-        }
+      if (!finalCredentialsId) {
+        for (const existingCredential of existingCredentials) {
+          const existingData = existingCredential.data as {
+            oauthData?: { userId: string }
+            username?: string
+          }
 
-        if (existingData?.oauthData?.userId === userInfo.data.id) {
-          const response = NextResponse.redirect(
-            new URL(`${returnUrl}?error=duplicate_account`, request.url),
-          )
-          clearOAuthCookies(response)
-          return response
-        }
+          if (existingData?.oauthData?.userId === userInfo.data.id) {
+            const response = NextResponse.redirect(
+              new URL(`${returnUrl}?error=duplicate_account`, request.url),
+            )
+            clearOAuthCookies(response)
+            return response
+          }
 
-        if (
-          !existingData?.oauthData &&
-          existingData?.username?.toLowerCase() === userInfo.data.username.toLowerCase()
-        ) {
-          const response = NextResponse.redirect(
-            new URL(`${returnUrl}?error=duplicate_account`, request.url),
-          )
-          clearOAuthCookies(response)
-          return response
+          if (
+            !existingData?.oauthData &&
+            existingData?.username?.toLowerCase() === userInfo.data.username.toLowerCase()
+          ) {
+            const response = NextResponse.redirect(
+              new URL(`${returnUrl}?error=duplicate_account`, request.url),
+            )
+            clearOAuthCookies(response)
+            return response
+          }
         }
       }
     }
@@ -211,8 +263,9 @@ export async function GET(request: NextRequest) {
     // Save OAuth credentials using the new function, passing credentials ID and context if available
     const { data: newCredentials, error: saveError } = await updateTwitterOAuthCredentials(
       credentialsData,
-      credentialsId,
+      finalCredentialsId,
       oauthContext,
+      invite?.agencyId,
     )
 
     if (saveError || !newCredentials) {
@@ -222,8 +275,29 @@ export async function GET(request: NextRequest) {
       return response
     }
 
+    if (invite && newCredentials) {
+      try {
+        const agentId = invite.agentId
+        if (agentId) {
+          await db
+            .update(agentsTable)
+            .set({
+              credentialsId: newCredentials.id,
+              statusReason: null,
+              lastActivity: new Date(),
+              isDraft: false,
+            })
+            .where(eq(agentsTable.id, agentId))
+        }
+
+        await acceptAgencyInvite(invite.id, user.id, newCredentials.id, agentId || "")
+      } catch (error) {
+        console.error("Failed to handle invite acceptance:", error)
+      }
+    }
+
     // If this was a re-authentication (credentialsId provided), clear agent status reason
-    if (credentialsId) {
+    if (finalCredentialsId) {
       try {
         await db
           .update(agentsTable)
@@ -231,7 +305,7 @@ export async function GET(request: NextRequest) {
             statusReason: null,
             lastActivity: new Date(),
           })
-          .where(eq(agentsTable.credentialsId, credentialsId))
+          .where(eq(agentsTable.credentialsId, finalCredentialsId))
       } catch (error) {
         console.error("Failed to clear agent status reason:", error)
         // Don't fail the whole flow if this fails, just log it
@@ -303,9 +377,9 @@ export async function GET(request: NextRequest) {
       }
     }
 
-    // Attempt auto-mapping if this is a new credential (not re-auth or migration)
+    // Attempt auto-mapping if this is a new credential (not re-auth, migration, or invite)
     let autoMappedAgentName: string | null = null
-    if (!credentialsId && !isMigration && newCredentials) {
+    if (!finalCredentialsId && !isMigration && !invite && newCredentials) {
       const autoMapResult = await autoMapCredentials(user.id, newCredentials.id, "twitter")
       if (autoMapResult.mapped) {
         autoMappedAgentName = autoMapResult.agentName
@@ -313,8 +387,9 @@ export async function GET(request: NextRequest) {
     }
 
     // Create response and clear temporary cookies
-    const successParam = isMigration ? "twitter_migrated" : "twitter_connected"
-    let redirectUrl = `${returnUrl}?success=${successParam}`
+    let redirectUrl = invite
+      ? `/invite/${inviteToken}/oauth-complete`
+      : `${returnUrl}?success=${isMigration ? "twitter_migrated" : "twitter_connected"}`
 
     // Add auto-mapping parameters if applicable
     if (autoMappedAgentName) {

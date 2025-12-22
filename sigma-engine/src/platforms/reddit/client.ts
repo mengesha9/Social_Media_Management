@@ -540,7 +540,7 @@ export class RedditClient extends PlatformClient {
    * This matches the pattern used by Twitter and LinkedIn clients
    */
   async approveAction(action: InferSelectModel<typeof actionsTable>): Promise<void> {
-    if (action.data.client !== "reddit" || action.client !== "reddit") {
+    if (action.client !== "reddit") {
       throw new Error(
         "Action routed to incorrect client, this is reddit but action isn't for reddit",
       )

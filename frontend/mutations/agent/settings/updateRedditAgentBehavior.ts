@@ -2,6 +2,7 @@
 
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { redditAgentBehaviorSchema } from "@/schemas/analytics/agent-settings-schema"
+import { checkAgentAccess } from "@/utils/checkAgentAccess"
 import {
   agentSettingsTable,
   agentsTable,
@@ -23,6 +24,11 @@ export default async function updateRedditAgentBehavior(
     const { data: user, error } = await getUserInfo({ withAgents: true, withAgencyRole: true })
     if (error || !user) {
       return { error: "Could not get user info" }
+    }
+
+    const { hasAccess, error: accessError } = await checkAgentAccess(agentId, user.id, "write")
+    if (!hasAccess) {
+      return { error: accessError || "Access denied" }
     }
 
     const agent = user.agents.find(

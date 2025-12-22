@@ -1,6 +1,7 @@
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { createAdminClient } from "@/lib/supabase/admin"
-import { actionsTable, agentsTable, db, eq } from "@squib/db"
+import validateAgentAccess from "@/lib/utils/validateAgentAccess"
+import { actionsTable, db, eq } from "@squib/db"
 import logger from "@squib/logger"
 import { NextRequest, NextResponse } from "next/server"
 
@@ -45,19 +46,15 @@ export async function GET(
 
     const action = actions[0]
 
-    // Verify user owns this action by checking the agent
-    const agents = await db
-      .select()
-      .from(agentsTable)
-      .where(eq(agentsTable.id, action.agentId))
-      .limit(1)
+    const hasAccess = await validateAgentAccess(action.agentId, user.id, "viewer")
 
-    if (agents.length === 0 || agents[0].userId !== user.id) {
-      logger.error("User does not own action", {
+    if (!hasAccess) {
+      logger.error("User does not have access to action", {
         endpoint: "/api/actions/[actionId]",
         method: "GET",
         userId: user.id,
         actionId,
+        agentId: action.agentId,
         timestamp: new Date().toISOString(),
       })
       return NextResponse.json({ error: "Unauthorized", action: null }, { status: 403 })

@@ -55,13 +55,7 @@ async function validateActionAccess(
     })
   }
 
-  if (action.agent.userId !== userId) {
-    throw new TRPCError({
-      code: "UNAUTHORIZED",
-      message: "You do not have permission to access this action",
-    })
-  }
-
+  // Check agent access (this handles both user-owned agents and agency bucket agents)
   const canAccess = await validateAgentAccess(action.agentId, userId, requiredRole)
   if (!canAccess) {
     throw new TRPCError({

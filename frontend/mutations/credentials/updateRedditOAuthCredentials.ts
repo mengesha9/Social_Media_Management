@@ -15,6 +15,7 @@ export async function updateRedditOAuthCredentials(
   credentials: RedditCredentialsOAuth,
   credentialsId?: string,
   context?: "user" | "organization",
+  agencyId?: string,
 ) {
   try {
     const { data, error } = await getUserInfo({
@@ -25,8 +26,11 @@ export async function updateRedditOAuthCredentials(
       return { data: null, error: "User not found" }
     }
 
-    // If organization context, verify user has permission
-    if (context === "organization") {
+    // If agencyId is provided (invite flow), use it directly and skip permission check
+    const targetAgencyId = agencyId || data.agencyId
+
+    // If organization context, verify user has permission (unless agencyId provided for invite)
+    if (context === "organization" && !agencyId) {
       if (!data.agencyId) {
         return { data: null, error: "User is not part of an organization" }
       }
@@ -100,7 +104,7 @@ export async function updateRedditOAuthCredentials(
           .values({
             client: "reddit",
             userId: context === "organization" ? null : data.id,
-            agencyId: context === "organization" ? data.agencyId : null,
+            agencyId: context === "organization" ? targetAgencyId : null,
             data: {
               client: credentials.client,
               username: credentials.username,

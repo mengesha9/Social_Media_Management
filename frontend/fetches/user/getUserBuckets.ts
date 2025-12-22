@@ -1,3 +1,5 @@
+"use server"
+
 import { agencyBucketsTable, bucketToUsersTable, db, eq } from "@squib/db"
 import { getUserInfo } from "./getUserInfo"
 

@@ -1,6 +1,7 @@
 "use server"
 
 import { getUserInfo } from "@/fetches/user/getUserInfo"
+import { checkAgentAccess } from "@/utils/checkAgentAccess"
 import {
   agencyBucketsTable,
   agentsTable,
@@ -19,6 +20,11 @@ export async function updateAgentCredentials(agentId: string, credentialsId: str
     })
     if (!data || error) {
       return { foundCredentials: null, error: "User not found" }
+    }
+
+    const { hasAccess, error: accessError } = await checkAgentAccess(agentId, data.id, "write")
+    if (!hasAccess) {
+      return { foundCredentials: null, error: accessError || "Access denied" }
     }
 
     // First, check if this is an agency agent by looking up the agent with its bucket
