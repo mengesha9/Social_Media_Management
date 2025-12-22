@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/dialog"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { useAgentAnalytics } from "@/features/NEW_analytics/analytics-provider"
 import { trackError } from "@/lib/posthog-events"
 import { trackContentInteraction } from "@/lib/posthog-product-events"
@@ -26,7 +27,7 @@ interface RepostApprovalFooterProps {
 }
 
 export default function RepostApprovalFooter({ action, onSuccess }: RepostApprovalFooterProps) {
-  const { setActions } = useAgentAnalytics()
+  const { setActions, agentData, user } = useAgentAnalytics()
   const [isApproving, setIsApproving] = useState(false)
   const [isRejecting, setIsRejecting] = useState(false)
   const [showRejectInput, setShowRejectInput] = useState(false)
@@ -40,6 +41,14 @@ export default function RepostApprovalFooter({ action, onSuccess }: RepostApprov
 
   // Get the reposted tweet data
   const repostedTweet = (action.data as any).repostedTweet
+
+  // Check if user is a viewer role in agency (can only flag, cannot approve/reject)
+  const isViewerRole =
+    agentData &&
+    user &&
+    !!agentData.agencyBucketId && // Agent is in an agency bucket
+    !!user.agencyId && // User is part of an agency
+    user.agencyRole?.role === "viewer"
 
   const handleSubmitFlag = async () => {
     const trimmedReason = flagReason.trim()
@@ -179,6 +188,98 @@ export default function RepostApprovalFooter({ action, onSuccess }: RepostApprov
         <p className="text-muted-foreground text-xs">
           This engagement is paused until an admin reviews it.
         </p>
+      </div>
+    )
+  }
+
+  // Viewer role users can only view and flag, not approve/reject
+  if (isViewerRole) {
+    return (
+      <div className="space-y-3">
+        <div className="flex items-center justify-between border-t pt-3">
+          <div className="flex gap-2">
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <div>
+                  <Button size="sm" disabled>
+                    Approve Repost
+                  </Button>
+                </div>
+              </TooltipTrigger>
+              <TooltipContent variant="outline">
+                <p>You have viewer access. Only members and above can approve reposts.</p>
+              </TooltipContent>
+            </Tooltip>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <div>
+                  <Button size="sm" variant="ghost" disabled>
+                    Reject
+                  </Button>
+                </div>
+              </TooltipTrigger>
+              <TooltipContent variant="outline">
+                <p>You have viewer access. Only members and above can reject reposts.</p>
+              </TooltipContent>
+            </Tooltip>
+            <Dialog
+              open={isFlagDialogOpen}
+              onOpenChange={(open) => {
+                if (isApproving || isRejecting) return
+                setIsFlagDialogOpen(open)
+                if (!open) {
+                  setFlagReason("")
+                }
+              }}
+            >
+              <DialogTrigger asChild>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  loading={isApproving}
+                  onClick={() => setIsFlagDialogOpen(true)}
+                >
+                  <FlagIcon className="mr-2 size-4" />
+                  Flag for Admin
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="sm:max-w-lg">
+                <DialogHeader>
+                  <DialogTitle>Flag for admin review</DialogTitle>
+                  <DialogDescription>
+                    Explain why this engagement needs another look from an admin.
+                  </DialogDescription>
+                </DialogHeader>
+                <div className="space-y-2">
+                  <Label htmlFor="flag-repost-reason">Reason (optional)</Label>
+                  <Textarea
+                    id="flag-repost-reason"
+                    value={flagReason}
+                    onChange={(event) => setFlagReason(event.target.value)}
+                    placeholder="What should the admin double-check?"
+                    maxLength={1500}
+                    className="min-h-[100px]"
+                  />
+                </div>
+                <DialogFooter className="gap-2">
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      setIsFlagDialogOpen(false)
+                      setFlagReason("")
+                    }}
+                    disabled={isApproving}
+                  >
+                    Cancel
+                  </Button>
+                  <Button onClick={handleSubmitFlag} loading={isApproving}>
+                    Submit flag
+                  </Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
+          </div>
+        </div>
       </div>
     )
   }

@@ -69,6 +69,14 @@ export default function FeedItemFooter({
     !!agentData.agencyBucketId && // Agent is in an agency bucket
     !user.agencyId // User is NOT part of any agency (they're a client, not an agency member)
 
+  // Check if user is a viewer role in agency (can only flag and share, cannot approve/reject/regenerate)
+  const isViewerRole =
+    agentData &&
+    user &&
+    !!agentData.agencyBucketId && // Agent is in an agency bucket
+    !!user.agencyId && // User is part of an agency
+    user.agencyRole?.role === "viewer"
+
   const rejectMutation = trpc.actions.reject.useMutation()
   const flagMutation = trpc.actions.flag.useMutation()
 
@@ -258,6 +266,154 @@ export default function FeedItemFooter({
           </TooltipContent>
         </Tooltip>
       </div>
+    )
+  }
+
+  // Viewer role users can only view and flag, not approve/reject/regenerate
+  if (isViewerRole && action.status === "pending") {
+    return (
+      <>
+        {isOriginalPostMissing && (
+          <div className="mb-2 rounded-md border border-yellow-200 bg-yellow-50 p-2 dark:border-yellow-800/50 dark:bg-yellow-900/20">
+            <p className="text-xs text-yellow-800 dark:text-yellow-200">
+              ⚠️ Warning: The original post may no longer be available. This action might fail when
+              approved.
+            </p>
+          </div>
+        )}
+        <div className="flex items-center justify-between">
+          <div className="flex gap-2">
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <div>
+                  <Button size="sm" disabled>
+                    {action.type === "post"
+                      ? "Approve Post"
+                      : action.type === "reply"
+                        ? "Approve Reply"
+                        : action.type === "quote"
+                          ? "Approve Quote"
+                          : "Approve"}
+                  </Button>
+                </div>
+              </TooltipTrigger>
+              <TooltipContent variant="outline">
+                <p>You have viewer access. Only members and above can approve actions.</p>
+              </TooltipContent>
+            </Tooltip>
+
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <div>
+                  <Button size="sm" variant="outline" disabled>
+                    <RefreshCwIcon className="mr-2 size-4" />
+                    Regenerate
+                  </Button>
+                </div>
+              </TooltipTrigger>
+              <TooltipContent variant="outline">
+                <p>You have viewer access. Only members and above can regenerate actions.</p>
+              </TooltipContent>
+            </Tooltip>
+
+            <Dialog
+              open={isFlagDialogOpen}
+              onOpenChange={(open) => {
+                if (isLoading) return
+                setIsFlagDialogOpen(open)
+                if (!open) {
+                  setFlagReason("")
+                }
+              }}
+            >
+              <DialogTrigger asChild>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  loading={isLoading}
+                  onClick={() => setIsFlagDialogOpen(true)}
+                >
+                  <FlagIcon className="mr-2 size-4" />
+                  Flag for Admin
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="sm:max-w-lg">
+                <DialogHeader>
+                  <DialogTitle>Flag for admin review</DialogTitle>
+                  <DialogDescription>
+                    Let the admin team know why this action needs another look. Add context so they
+                    can approve or reject it confidently.
+                  </DialogDescription>
+                </DialogHeader>
+                <div className="space-y-2">
+                  <Label htmlFor="flag-reason">Reason (optional)</Label>
+                  <Textarea
+                    id="flag-reason"
+                    value={flagReason}
+                    onChange={(event) => setFlagReason(event.target.value)}
+                    placeholder="What should the admin double-check?"
+                    maxLength={1500}
+                    className="h-32 resize-none"
+                  />
+                </div>
+                <DialogFooter className="gap-2">
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      setIsFlagDialogOpen(false)
+                      setFlagReason("")
+                    }}
+                    disabled={isLoading}
+                  >
+                    Cancel
+                  </Button>
+                  <Button onClick={handleSubmitFlag} loading={isLoading}>
+                    Submit flag
+                  </Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
+
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <div>
+                  <Button variant="ghost" size="sm" disabled>
+                    Reject
+                  </Button>
+                </div>
+              </TooltipTrigger>
+              <TooltipContent variant="outline">
+                <p>You have viewer access. Only members and above can reject actions.</p>
+              </TooltipContent>
+            </Tooltip>
+          </div>
+          <div className="hidden md:block">
+            <TooltipProvider>
+              <Tooltip delayDuration={0}>
+                <TooltipTrigger asChild>
+                  <button className="border-muted-foreground/40 hover:border-muted-foreground/60 bg-background hover:bg-muted text-muted-foreground hover:text-foreground inline-flex h-6 w-6 cursor-help items-center justify-center rounded-full border text-xs transition-all select-none">
+                    ?
+                  </button>
+                </TooltipTrigger>
+                <TooltipContent
+                  side="left"
+                  className="bg-background/95 border-border text-muted-foreground backdrop-blur-sm"
+                >
+                  <div className="space-y-2">
+                    <p>
+                      Your agent intelligently created this action card based on current relevance.
+                    </p>
+                    <p className="text-xs">
+                      As a viewer, you can only flag actions for admin review. Contact your admin
+                      for approval permissions.
+                    </p>
+                  </div>
+                </TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
+          </div>
+        </div>
+      </>
     )
   }
 
