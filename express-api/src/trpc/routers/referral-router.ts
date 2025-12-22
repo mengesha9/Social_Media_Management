@@ -38,12 +38,17 @@ import {
   getReferralsList,
   getReferralStatsHandler,
   getTiers,
+  getUserAgencyRoleForReferrals,
   trackReferral,
   validateReferralCode,
 } from "../../referrals/referral-user-utils"
 
 export const referralRouter = router({
   // Public/User endpoints
+  getUserAgencyRole: protectedProcedure.query(async ({ ctx }) => {
+    return await getUserAgencyRoleForReferrals({}, ctx)
+  }),
+
   getReferralCode: protectedProcedure.input(getReferralCodeSchema).query(async ({ ctx, input }) => {
     return await getReferralCode(input, ctx)
   }),

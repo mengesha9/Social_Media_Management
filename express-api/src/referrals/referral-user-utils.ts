@@ -1,4 +1,4 @@
-import { db, eq, referralCodesTable, usersTable } from "@squib/db"
+import { agencyUserRolesTable, and, db, eq, referralCodesTable, usersTable } from "@squib/db"
 import logger from "@squib/logger"
 import {
   getReferralCodeSchema,
@@ -22,7 +22,141 @@ import {
 } from "./referral-service"
 
 /**
+ * Get user's agency role info for referrals
+ */
+export async function getUserAgencyRoleForReferrals(
+  input: Record<string, never>,
+  ctx: TRPCContext,
+) {
+  if (!ctx.userId) {
+    throw new TRPCError({
+      code: "UNAUTHORIZED",
+      message: "You must be logged in",
+    })
+  }
+
+  const user = await db.query.usersTable.findFirst({
+    where: eq(usersTable.id, ctx.userId),
+  })
+
+  if (!user) {
+    throw new TRPCError({
+      code: "NOT_FOUND",
+      message: "User not found",
+    })
+  }
+
+  // Non-agency users have full access
+  if (!user.agencyId) {
+    return {
+      isAgencyUser: false,
+      role: null,
+      canAccess: true,
+      isViewOnly: false,
+    }
+  }
+
+  // Get agency role
+  const userRole = await db.query.agencyUserRolesTable.findFirst({
+    where: and(
+      eq(agencyUserRolesTable.userId, ctx.userId),
+      eq(agencyUserRolesTable.agencyId, user.agencyId),
+    ),
+  })
+
+  if (!userRole) {
+    return {
+      isAgencyUser: true,
+      role: null,
+      canAccess: false,
+      isViewOnly: false,
+    }
+  }
+
+  const canAccess = ["owner", "admin", "member"].includes(userRole.role)
+  const isViewOnly = userRole.role === "viewer"
+
+  return {
+    isAgencyUser: true,
+    role: userRole.role,
+    canAccess,
+    isViewOnly,
+  }
+}
+
+/**
+ * Validate that a user has at least viewer role in their agency (can read data)
+ * Returns true if user is not in an agency OR has any agency role
+ * Returns false if user is in an agency but has no role
+ */
+async function validateAgencyViewerAccess(userId: string): Promise<boolean> {
+  const user = await db.query.usersTable.findFirst({
+    where: eq(usersTable.id, userId),
+  })
+
+  if (!user) {
+    return false
+  }
+
+  // Non-agency users have full access
+  if (!user.agencyId) {
+    return true
+  }
+
+  // Agency users must have at least viewer role
+  const userRole = await db.query.agencyUserRolesTable.findFirst({
+    where: and(
+      eq(agencyUserRolesTable.userId, userId),
+      eq(agencyUserRolesTable.agencyId, user.agencyId),
+    ),
+  })
+
+  if (!userRole) {
+    return false
+  }
+
+  // Allow all roles (owner, admin, member, viewer) for read access
+  return ["owner", "admin", "member", "viewer"].includes(userRole.role)
+}
+
+/**
+ * Validate that a user has at least member role in their agency (can modify data)
+ * Returns true if user is not in an agency (non-agency users can always access)
+ * Returns false if user is in an agency but doesn't have member role or higher
+ */
+async function validateAgencyMemberAccess(userId: string): Promise<boolean> {
+  const user = await db.query.usersTable.findFirst({
+    where: eq(usersTable.id, userId),
+  })
+
+  if (!user) {
+    return false
+  }
+
+  // Non-agency users have full access
+  if (!user.agencyId) {
+    return true
+  }
+
+  // Agency users must have member role or higher
+  const userRole = await db.query.agencyUserRolesTable.findFirst({
+    where: and(
+      eq(agencyUserRolesTable.userId, userId),
+      eq(agencyUserRolesTable.agencyId, user.agencyId),
+    ),
+  })
+
+  if (!userRole) {
+    return false
+  }
+
+  // Allow owner, admin, member - deny viewer
+  return ["owner", "admin", "member"].includes(userRole.role)
+}
+
+/**
  * Get or create referral code for authenticated user
+ * Viewers can see existing codes but cannot create new ones
  */
 export async function getReferralCode(
   input: z.infer<typeof getReferralCodeSchema>,
@@ -32,6 +166,15 @@ export async function getReferralCode(
     throw new TRPCError({
       code: "UNAUTHORIZED",
       message: "You must be logged in to get your referral code",
+    })
+  }
+
+  // Validate agency viewer access (read-only)
+  const hasAccess = await validateAgencyViewerAccess(ctx.userId)
+  if (!hasAccess) {
+    throw new TRPCError({
+      code: "FORBIDDEN",
+      message: "You do not have access to view referrals",
     })
   }
 
@@ -52,6 +195,7 @@ export async function getReferralCode(
 
 /**
  * Get referral statistics for authenticated user
+ * Viewers can see stats in read-only mode
  */
 export async function getReferralStatsHandler(
   input: z.infer<typeof getReferralStatsSchema>,
@@ -61,6 +205,15 @@ export async function getReferralStatsHandler(
     throw new TRPCError({
       code: "UNAUTHORIZED",
       message: "You must be logged in to get referral stats",
+    })
+  }
+
+  // Validate agency viewer access (read-only)
+  const hasAccess = await validateAgencyViewerAccess(ctx.userId)
+  if (!hasAccess) {
+    throw new TRPCError({
+      code: "FORBIDDEN",
+      message: "You do not have access to view referrals",
     })
   }
 
@@ -81,6 +234,7 @@ export async function getReferralStatsHandler(
 
 /**
  * Get list of referrals for authenticated user
+ * Viewers can see the list in read-only mode
  */
 export async function getReferralsList(
   input: z.infer<typeof getReferralsListSchema>,
@@ -90,6 +244,15 @@ export async function getReferralsList(
     throw new TRPCError({
       code: "UNAUTHORIZED",
       message: "You must be logged in to get referrals list",
+    })
+  }
+
+  // Validate agency viewer access (read-only)
+  const hasAccess = await validateAgencyViewerAccess(ctx.userId)
+  if (!hasAccess) {
+    throw new TRPCError({
+      code: "FORBIDDEN",
+      message: "You do not have access to view referrals",
     })
   }
 

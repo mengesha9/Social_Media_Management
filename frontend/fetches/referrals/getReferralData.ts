@@ -1,5 +1,17 @@
 import { trpc } from "@/lib/trpc/client"
 
+export async function getUserAgencyRole() {
+  try {
+    const result = await trpc.referral.getUserAgencyRole.query()
+    return { data: result, error: null }
+  } catch (error: any) {
+    return {
+      data: null,
+      error: error?.message || "Failed to get user agency role",
+    }
+  }
+}
+
 export async function getReferralCode() {
   try {
     const result = await trpc.referral.getReferralCode.query({})

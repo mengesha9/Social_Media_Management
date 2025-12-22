@@ -11,11 +11,13 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import {
   getReferralCode,
   getReferralStats,
   getReferralsList,
   getTierConfigs,
+  getUserAgencyRole,
 } from "@/fetches/referrals/getReferralData"
 import { CheckCircle2, Clock, Copy, DollarSign, RefreshCw, TrendingUp, Users } from "lucide-react"
 import { QRCodeSVG } from "qrcode.react"
@@ -35,6 +37,12 @@ export default function ReferralsPageClient() {
   const [lastUpdated, setLastUpdated] = useState<Date>(new Date())
   const intervalRef = useRef<NodeJS.Timeout | null>(null)
   const isVisibleRef = useRef(true)
+  const [userRole, setUserRole] = useState<{
+    isAgencyUser: boolean
+    role: string | null
+    canAccess: boolean
+    isViewOnly: boolean
+  } | null>(null)
 
   // Extract loadData function for reuse
   const loadData = async (isRefresh = false) => {
@@ -43,6 +51,21 @@ export default function ReferralsPageClient() {
         setIsRefreshing(true)
       }
 
+      // First, get the user role to determine access level
+      const roleResult = await getUserAgencyRole()
+
+      if (roleResult.data) {
+        setUserRole(roleResult.data)
+      }
+
+      // Check for role fetch error
+      if (roleResult.error) {
+        setError(`Failed to load user role: ${roleResult.error}`)
+        return
+      }
+
+      // Fetch all referral data for all users (including viewers for read-only viewing)
+      // Viewers can see the data, they just can't interact with it
       const [codeResult, statsResult, referralsResult, tiersResult] = await Promise.all([
         getReferralCode(),
         getReferralStats(),
@@ -146,6 +169,9 @@ export default function ReferralsPageClient() {
   }, [referralCode])
 
   const copyToClipboard = () => {
+    if (userRole?.isViewOnly) {
+      return
+    }
     navigator.clipboard.writeText(referralLink)
     setCopied(true)
     setTimeout(() => setCopied(false), 2000)
@@ -309,28 +335,60 @@ export default function ReferralsPageClient() {
             <div className="bg-muted flex-1 rounded-md border px-4 py-2 font-mono text-sm">
               {referralLink}
             </div>
-            <Button
-              onClick={copyToClipboard}
-              variant="outline"
-              className="gap-2"
-              aria-label={
-                copied ? "Referral link copied to clipboard" : "Copy referral link to clipboard"
-              }
-            >
-              <Copy className="size-4" aria-hidden="true" />
-              {copied ? "Copied!" : "Copy"}
-            </Button>
+            <TooltipProvider>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <div>
+                    <Button
+                      onClick={copyToClipboard}
+                      variant="outline"
+                      className="gap-2"
+                      disabled={userRole?.isViewOnly}
+                      aria-label={
+                        copied
+                          ? "Referral link copied to clipboard"
+                          : "Copy referral link to clipboard"
+                      }
+                    >
+                      <Copy className="size-4" aria-hidden="true" />
+                      {copied ? "Copied!" : "Copy"}
+                    </Button>
+                  </div>
+                </TooltipTrigger>
+                {userRole?.isViewOnly && (
+                  <TooltipContent>
+                    <p>Viewers can only view referral actions. Members and above can copy links.</p>
+                  </TooltipContent>
+                )}
+              </Tooltip>
+            </TooltipProvider>
           </div>
 
           <div className="flex gap-2">
-            <Button
-              onClick={() => setShowQR(!showQR)}
-              variant="outline"
-              size="sm"
-              aria-label={showQR ? "Hide QR code" : "Show QR code for referral link"}
-            >
-              {showQR ? "Hide" : "Show"} QR Code
-            </Button>
+            <TooltipProvider>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <div>
+                    <Button
+                      onClick={() => setShowQR(!showQR)}
+                      variant="outline"
+                      size="sm"
+                      disabled={userRole?.isViewOnly}
+                      aria-label={showQR ? "Hide QR code" : "Show QR code for referral link"}
+                    >
+                      {showQR ? "Hide" : "Show"} QR Code
+                    </Button>
+                  </div>
+                </TooltipTrigger>
+                {userRole?.isViewOnly && (
+                  <TooltipContent>
+                    <p>
+                      Viewers can only view referral actions. Members and above can access QR codes.
+                    </p>
+                  </TooltipContent>
+                )}
+              </Tooltip>
+            </TooltipProvider>
           </div>
 
           {showQR && (
