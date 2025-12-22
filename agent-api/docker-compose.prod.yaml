@@ -28,6 +28,7 @@ services:
       - LOG_LEVEL=warn
       - BETTERSTACK_SOURCE_TOKEN=${BETTERSTACK_SOURCE_TOKEN}
       - BETTERSTACK_INGESTING_HOST=${BETTERSTACK_INGESTING_HOST}
+      - GOOGLE_API_KEY=${GOOGLE_API_KEY}
     deploy:
       labels:
         com.app.deploy.timestamp: "20250705223305"
@@ -77,7 +78,7 @@ services:
       - PROMPTLAYER_API_KEY=${PROMPTLAYER_API_KEY}
       - ENCRYPTION_KEY=${ENCRYPTION_KEY}
       - LINKEDIN_CLIENT_ID=${LINKEDIN_CLIENT_ID}
-      - SIGMA_ENVIRONMENT=${SIGMA_ENVIRONMENT}
+      - SIGMA_ENVIRONMENT=production
       - FORCE_BATCH_PROCESSING=true
       - LINKEDIN_CLIENT_SECRET=${LINKEDIN_CLIENT_SECRET}
       - REDDIT_CLIENT_ID=${REDDIT_CLIENT_ID}
@@ -117,6 +118,7 @@ services:
       - FLOWGLAD_CONCURRENT_AGENTS_FEATURE_SLUG=${FLOWGLAD_CONCURRENT_AGENTS_FEATURE_SLUG}
       - NEXT_PUBLIC_USE_FLOWGLAD=${NEXT_PUBLIC_USE_FLOWGLAD}
       - USE_FLOWGLAD=${USE_FLOWGLAD}
+      - GOOGLE_API_KEY=${GOOGLE_API_KEY}
     deploy:
       labels:
         com.app.deploy.timestamp: "20250705223305"
@@ -165,7 +167,8 @@ services:
 
   express-api:
     image: magacek/express-api:prod-20250730-14be4420
-    # Internal service - no ports exposed publicly
+    ports:
+      - "127.0.0.1:8081:8081" # Expose to localhost for nginx
     networks:
       backend:
         aliases:
@@ -227,6 +230,7 @@ services:
       - FLOWGLAD_CONCURRENT_AGENTS_FEATURE_SLUG=${FLOWGLAD_CONCURRENT_AGENTS_FEATURE_SLUG}
       - NEXT_PUBLIC_USE_FLOWGLAD=${NEXT_PUBLIC_USE_FLOWGLAD}
       - USE_FLOWGLAD=${USE_FLOWGLAD}
+      - GOOGLE_API_KEY=${GOOGLE_API_KEY}
     deploy:
       labels:
         com.app.deploy.timestamp: "20250705223305"
