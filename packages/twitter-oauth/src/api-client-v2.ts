@@ -959,7 +959,8 @@ export class TwitterOAuthClient {
 
     while (results.length < maxLimit) {
       const remaining = maxLimit - results.length
-      const maxPerRequest = Math.min(remaining, 100)
+      // Twitter API requires max_results to be between 10 and 100
+      const maxPerRequest = Math.max(10, Math.min(remaining, 100))
 
       const params = new URLSearchParams({
         query: sanitizedQuery,
@@ -994,9 +995,13 @@ export class TwitterOAuthClient {
           )
         }
 
-        throw new Error(
-          `Topic search failed: ${response.status} - ${data.detail || data.error || JSON.stringify(data)}`,
-        )
+        // Log detailed error for debugging
+        const errorDetail = data?.detail || data?.error || data?.title || JSON.stringify(data)
+        const errorMessage = `Topic search failed: ${response.status} - ${errorDetail}`
+        console.error(`[TwitterOAuth] Search query that failed: "${sanitizedQuery}"`)
+        console.error(`[TwitterOAuth] Full error response:`, JSON.stringify(data, null, 2))
+
+        throw new Error(errorMessage)
       }
 
       const authorContext = new Map<string, string>()
@@ -1116,6 +1121,99 @@ export class TwitterOAuthClient {
         throw new Error(
           `Failed to resolve usernames: ${response.status} - ${data?.detail || data?.error || JSON.stringify(data)}`,
         )
+      }
+
+      const batchResults = Array.isArray(data?.data)
+        ? data.data.map((user: any) => ({
+            userId: String(user.id),
+            username: String(user.username || ""),
+            name: String(user.name || ""),
+            bio: typeof user.description === "string" ? user.description : "",
+            profileImageUrl:
+              typeof user.profile_image_url === "string" ? user.profile_image_url : undefined,
+            followerCount: Number(user.public_metrics?.followers_count ?? 0),
+            followingCount: Number(user.public_metrics?.following_count ?? 0),
+            tweetCount: Number(user.public_metrics?.tweet_count ?? 0),
+            isVerified: Boolean(user.verified),
+            accountCreatedAt: user.created_at ? new Date(user.created_at) : undefined,
+          }))
+        : []
+
+      results.push(...batchResults)
+    }
+
+    const unique = new Map<string, (typeof results)[number]>()
+    for (const r of results) {
+      if (!unique.has(r.userId)) {
+        unique.set(r.userId, r)
+      }
+    }
+    return Array.from(unique.values())
+  }
+
+  /**
+   * Resolve user IDs to user profiles (normalized)
+   */
+  async getUsersByIds(userIds: string[]): Promise<
+    Array<{
+      userId: string
+      username: string
+      name: string
+      bio: string
+      profileImageUrl?: string
+      followerCount: number
+      followingCount: number
+      tweetCount: number
+      isVerified: boolean
+      accountCreatedAt?: Date
+    }>
+  > {
+    const results: Array<{
+      userId: string
+      username: string
+      name: string
+      bio: string
+      profileImageUrl?: string
+      followerCount: number
+      followingCount: number
+      tweetCount: number
+      isVerified: boolean
+      accountCreatedAt?: Date
+    }> = []
+
+    const cleaned = Array.from(
+      new Set(
+        userIds.map((id) => String(id || "").trim()).filter((id) => /^\d+$/.test(id)), // Only numeric IDs
+      ),
+    )
+    if (cleaned.length === 0) return results
+
+    // Twitter API allows up to 100 user IDs per request
+    for (let i = 0; i < cleaned.length; i += 100) {
+      const batch = cleaned.slice(i, i + 100)
+      const params = new URLSearchParams({
+        ids: batch.join(","),
+        "user.fields": "description,public_metrics,verified,profile_image_url,created_at",
+      })
+      const url = `https://api.twitter.com/2/users?${params.toString()}`
+
+      const { response, data } = await this.makeAuthenticatedRequest(url, {
+        method: "GET",
+      })
+
+      if (!response.ok) {
+        // For critical errors (401, 403), throw to trigger token refresh
+        // For other errors, log and continue with other batches (partial results)
+        if (response.status === 401 || response.status === 403) {
+          throw new Error(
+            `Failed to fetch users by IDs (batch ${i / 100 + 1}): ${response.status} - ${data?.detail || data?.error || JSON.stringify(data)}`,
+          )
+        }
+        // Log error but continue with other batches for non-auth errors
+        console.warn(
+          `[TwitterOAuth] Failed to fetch users by IDs (batch ${i / 100 + 1}): ${response.status} - ${data?.detail || data?.error || JSON.stringify(data)}`,
+        )
+        continue
       }
 
       const batchResults = Array.isArray(data?.data)

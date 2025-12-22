@@ -40,18 +40,14 @@ export default function AgentGrowth() {
 
       setLoading(true)
       try {
-        const res = await getFollowSettings(agentData.id)
-        if (res.ok && res.body?.success) {
-          setSettings(res.body.settings as FollowSettings)
+        const result = await getFollowSettings(agentData.id)
+        if (result.success) {
+          setSettings(result.settings as FollowSettings)
         } else {
-          // Request succeeded but returned an error response
-          console.error("[agent-growth] Failed to load settings:", {
-            status: res.status,
-            body: res.body,
-          })
+          console.error("[agent-growth] Failed to load settings:", result)
           toast({
             title: "Failed to load growth settings",
-            description: res.body?.error || "Please try again later",
+            description: "Please try again later",
             variant: "destructive",
           })
         }
@@ -76,8 +72,8 @@ export default function AgentGrowth() {
     if (!agentData?.id) return
 
     try {
-      const res = await updateFollowSettings({ agentId: agentData.id, patch })
-      if (res.ok && res.body?.success) {
+      const result = await updateFollowSettings({ agentId: agentData.id, patch })
+      if (result.success) {
         // Update local state with the patch
         setSettings((prev) => (prev ? { ...prev, ...patch } : null))
       } else {

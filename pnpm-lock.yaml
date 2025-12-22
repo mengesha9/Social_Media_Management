@@ -87,6 +87,9 @@ importers:
       '@squib/trpc':
         specifier: workspace:*
         version: link:../packages/trpc
+      '@squib/twitter-oauth':
+        specifier: workspace:*
+        version: link:../packages/twitter-oauth
       '@supabase/supabase-js':
         specifier: ^2.50.0
         version: 2.50.3

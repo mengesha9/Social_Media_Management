@@ -220,6 +220,12 @@ export class TwitterFollowScheduler {
 
       // Process each candidate
       for (const candidate of candidates) {
+        // Check if scheduler was paused (e.g., due to rate limit)
+        if (!this.isRunning) {
+          logger.info(`[FollowScheduler] Scheduler paused, stopping follow queue processing`)
+          break
+        }
+
         try {
           await this.followCandidate(candidate, settings)
 
@@ -237,6 +243,14 @@ export class TwitterFollowScheduler {
             `[FollowScheduler] Error following candidate ${candidate.targetUsername}:`,
             error,
           )
+
+          // Check if scheduler was paused during error handling (e.g., rate limit)
+          if (!this.isRunning) {
+            logger.info(
+              `[FollowScheduler] Scheduler paused during error handling, stopping follow queue processing`,
+            )
+            break
+          }
 
           // Check if we should pause on errors
           if (settings.pauseOnErrors) {
@@ -306,6 +320,12 @@ export class TwitterFollowScheduler {
 
       // Process each user
       for (const followRecord of usersToUnfollow) {
+        // Check if scheduler was paused (e.g., due to rate limit)
+        if (!this.isRunning) {
+          logger.info(`[FollowScheduler] Scheduler paused, stopping unfollow queue processing`)
+          break
+        }
+
         try {
           await this.unfollowUser(followRecord, settings)
 
@@ -323,6 +343,14 @@ export class TwitterFollowScheduler {
             `[FollowScheduler] Error unfollowing user ${followRecord.targetUsername}:`,
             error,
           )
+
+          // Check if scheduler was paused during error handling (e.g., rate limit)
+          if (!this.isRunning) {
+            logger.info(
+              `[FollowScheduler] Scheduler paused during error handling, stopping unfollow queue processing`,
+            )
+            break
+          }
 
           // Check if we should pause on errors
           if (settings.pauseOnErrors) {
@@ -633,6 +661,8 @@ export class TwitterFollowScheduler {
       // Handle rate limit errors specially
       if (isRateLimitError && settings.pauseOnRateLimit) {
         await this.pauseScheduler("Rate limit exceeded", rateLimitCooldownMs ?? undefined)
+        // Don't re-throw error after pausing - scheduler is stopped, return early
+        return
       }
 
       // Handle auth errors
@@ -642,6 +672,8 @@ export class TwitterFollowScheduler {
           error: errorMessage,
         })
         await this.pauseScheduler("Authentication failed - re-authorization required")
+        // Don't re-throw error after pausing - scheduler is stopped, return early
+        return
       }
 
       throw error
@@ -757,6 +789,8 @@ export class TwitterFollowScheduler {
           "Rate limit exceeded during unfollow",
           rateLimitCooldownMs ?? undefined,
         )
+        // Don't re-throw error after pausing - scheduler is stopped, return early
+        return
       }
 
       // Handle auth errors
@@ -771,6 +805,8 @@ export class TwitterFollowScheduler {
         await this.pauseScheduler(
           "Authentication failed during unfollow - re-authorization required",
         )
+        // Don't re-throw error after pausing - scheduler is stopped, return early
+        return
       }
 
       throw error

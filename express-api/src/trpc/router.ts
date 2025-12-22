@@ -7,6 +7,7 @@ import { analyticsRouter } from "./routers/analytics-router"
 import { calendarRouter } from "./routers/calendar-router"
 import { deltaRouter } from "./routers/delta-router"
 import { dmRouter } from "./routers/dm-router"
+import { growthRouter } from "./routers/growth-router"
 import { mediaRouter } from "./routers/media-router"
 import { referralRouter } from "./routers/referral-router"
 import { sigmaRouter } from "./routers/sigma-router"
@@ -41,6 +42,7 @@ export const appRouter = router({
   sigma: sigmaRouter,
   delta: deltaRouter,
   agent: agentRouter,
+  growth: growthRouter,
   referral: referralRouter,
   dm: dmRouter,
   media: mediaRouter,

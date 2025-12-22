@@ -182,45 +182,6 @@ export default function FollowSettingsPanel({ agentId, initial, onSave }: Props)
             min={0}
           />
         </div>
-        <div>
-          <label className="text-sm">Min relevance score (0–1)</label>
-          <input
-            type="number"
-            step="0.05"
-            className="border-input h-9 w-full rounded-md border px-2"
-            value={form.minRelevanceScore}
-            onChange={(e) => set("minRelevanceScore", Number(e.target.value || 0))}
-            min={0}
-            max={1}
-          />
-        </div>
-        <div className="flex items-center gap-2">
-          <label className="text-sm">Pause on rate limit</label>
-          <input
-            type="checkbox"
-            checked={form.pauseOnRateLimit}
-            onChange={(e) => set("pauseOnRateLimit", e.target.checked)}
-          />
-        </div>
-        <div className="flex items-center gap-2">
-          <label className="text-sm">Pause on errors</label>
-          <input
-            type="checkbox"
-            checked={form.pauseOnErrors}
-            onChange={(e) => set("pauseOnErrors", e.target.checked)}
-          />
-        </div>
-        <div>
-          <label className="text-sm">Error threshold</label>
-          <input
-            type="number"
-            className="border-input h-9 w-full rounded-md border px-2"
-            value={form.errorThreshold}
-            onChange={(e) => set("errorThreshold", Number(e.target.value || 1))}
-            min={1}
-            max={1000}
-          />
-        </div>
       </div>
 
       <div className="flex justify-end">

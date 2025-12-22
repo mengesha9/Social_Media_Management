@@ -334,23 +334,81 @@ export class TwitterFollowDiscoveryService {
 
       logger.info(`[FollowDiscovery] Extracted ${userIds.size} unique user IDs from engagements`)
 
-      // For each user, create a scored candidate
+      // Filter out users we're already following or have as candidates BEFORE fetching profiles
+      const userIdsArray = Array.from(userIds).slice(0, 100) // Limit to 100
+      if (userIdsArray.length === 0) {
+        return []
+      }
+
+      // Pre-filter: Check database BEFORE making API calls
+      const existingUserIds = await this.getExistingUserIds(userIdsArray)
+      const filteredUserIds = userIdsArray.filter((id) => !existingUserIds.has(id))
+
+      if (filteredUserIds.length === 0) {
+        logger.info(
+          `[FollowDiscovery] All ${userIdsArray.length} users already exist in database, skipping profile fetch`,
+        )
+        return []
+      }
+
+      logger.info(
+        `[FollowDiscovery] Pre-filtered: ${userIdsArray.length} -> ${filteredUserIds.length} (skipped ${userIdsArray.length - filteredUserIds.length} existing users)`,
+      )
+
+      // Fetch real user profiles from Twitter API (only for new users)
+      let profiles: Array<{
+        userId: string
+        username: string
+        name: string
+        bio: string
+        profileImageUrl?: string
+        followerCount: number
+        followingCount: number
+        tweetCount: number
+        isVerified: boolean
+        accountCreatedAt?: Date
+      }> = []
+
+      try {
+        logger.info(
+          `[FollowDiscovery] Fetching ${filteredUserIds.length} user profiles from Twitter API...`,
+        )
+        profiles = await this.oauthClient.getUsersByIds(filteredUserIds)
+        logger.info(`[FollowDiscovery] Successfully fetched ${profiles.length} user profiles`)
+      } catch (error) {
+        logger.error(`[FollowDiscovery] Error fetching user profiles:`, error)
+        // Continue with empty profiles - will skip this discovery method
+        return []
+      }
+
+      // Create scored candidates from real profiles
       const candidates: ScoredCandidate[] = []
 
-      for (const userId of Array.from(userIds).slice(0, 100)) {
-        // Limit to 100 to avoid overwhelming the system
+      for (const profile of profiles) {
         try {
-          // We don't have full user profile data, so we'll create partial candidates
-          // The scheduler will handle API calls to get full profiles when following
-          const candidate = this.createPartialCandidate(
-            userId,
-            "post_engagers",
-            userContextMap.get(userId),
-          )
+          const candidate = this.scoreCandidate({
+            userId: profile.userId,
+            username: profile.username,
+            name: profile.name,
+            bio: profile.bio,
+            profileImageUrl: profile.profileImageUrl,
+            followerCount: profile.followerCount,
+            followingCount: profile.followingCount,
+            tweetCount: profile.tweetCount,
+            isVerified: profile.isVerified,
+            accountCreatedAt: profile.accountCreatedAt,
+          })
+
+          candidate.discoveryMethod = "post_engagers"
+          candidate.discoveryContext = userContextMap.get(profile.userId)
+          candidate.discoveredFrom = undefined
 
           candidates.push(candidate)
         } catch (error) {
-          logger.warn(`[FollowDiscovery] Error creating candidate for user ${userId}:`, error)
+          logger.warn(
+            `[FollowDiscovery] Error scoring candidate for user ${profile.userId}:`,
+            error,
+          )
         }
       }
 
@@ -421,22 +479,98 @@ export class TwitterFollowDiscoveryService {
         }
       }
 
+      // Filter out users we're already following or have as candidates BEFORE fetching profiles
+      const userIdsArray = Array.from(userIds).slice(0, 100) // Limit to 100
+      if (userIdsArray.length === 0) {
+        return []
+      }
+
+      // Pre-filter: Check database BEFORE making API calls
+      const existingUserIds = await this.getExistingUserIds(userIdsArray)
+      const filteredUserIds = userIdsArray.filter((id) => !existingUserIds.has(id))
+
+      if (filteredUserIds.length === 0) {
+        logger.info(
+          `[FollowDiscovery] All ${userIdsArray.length} users from memories already exist in database, skipping profile fetch`,
+        )
+        return []
+      }
+
+      logger.info(
+        `[FollowDiscovery] Pre-filtered memories: ${userIdsArray.length} -> ${filteredUserIds.length} (skipped ${userIdsArray.length - filteredUserIds.length} existing users)`,
+      )
+
+      // Fetch real user profiles from Twitter API (only for new users)
+      let profiles: Array<{
+        userId: string
+        username: string
+        name: string
+        bio: string
+        profileImageUrl?: string
+        followerCount: number
+        followingCount: number
+        tweetCount: number
+        isVerified: boolean
+        accountCreatedAt?: Date
+      }> = []
+
+      try {
+        logger.info(
+          `[FollowDiscovery] Fetching ${filteredUserIds.length} user profiles from memories...`,
+        )
+        profiles = await this.oauthClient.getUsersByIds(filteredUserIds)
+        logger.info(
+          `[FollowDiscovery] Successfully fetched ${profiles.length} user profiles from memories`,
+        )
+      } catch (error) {
+        logger.error(`[FollowDiscovery] Error fetching user profiles from memories:`, error)
+        // Continue with empty profiles - will skip this discovery method
+        return []
+      }
+
+      // Create scored candidates from real profiles
       const candidates: ScoredCandidate[] = []
 
-      for (const userId of Array.from(userIds).slice(0, 100)) {
-        const engagementCount = userEngagementCount.get(userId) || 0
+      for (const profile of profiles) {
+        try {
+          const engagementCount = userEngagementCount.get(profile.userId) || 0
 
-        // Higher engagement score for users we've interacted with more
-        const engagementBonus = Math.min(engagementCount * 0.1, 0.3)
+          // Higher engagement score for users we've interacted with more
+          const engagementBonus = Math.min(engagementCount * 0.1, 0.3)
 
-        const candidate = this.createPartialCandidate(
-          userId,
-          "post_engagers",
-          userContextMap.get(userId),
-          engagementBonus,
-        )
+          const candidate = this.scoreCandidate({
+            userId: profile.userId,
+            username: profile.username,
+            name: profile.name,
+            bio: profile.bio,
+            profileImageUrl: profile.profileImageUrl,
+            followerCount: profile.followerCount,
+            followingCount: profile.followingCount,
+            tweetCount: profile.tweetCount,
+            isVerified: profile.isVerified,
+            accountCreatedAt: profile.accountCreatedAt,
+          })
 
-        candidates.push(candidate)
+          // Adjust engagement score with bonus
+          candidate.engagementScore = Math.min(1.0, candidate.engagementScore + engagementBonus)
+          // Recalculate total score with updated engagement score
+          candidate.totalScore =
+            candidate.relevanceScore * 0.4 +
+            candidate.activityScore * 0.2 +
+            candidate.healthScore * 0.2 +
+            candidate.engagementScore * 0.2
+
+          candidate.discoveryMethod = "post_engagers"
+          candidate.discoveryContext = userContextMap.get(profile.userId)
+          candidate.discoveredFrom = undefined
+
+          candidates.push(candidate)
+        } catch (error) {
+          logger.warn(
+            `[FollowDiscovery] Error scoring candidate for user ${profile.userId}:`,
+            error,
+          )
+        }
       }
 
       return candidates
@@ -466,6 +600,12 @@ export class TwitterFollowDiscoveryService {
 
       for (const topic of topicsToQuery) {
         const query = this.buildTopicQuery(topic, settings)
+
+        // Skip empty queries (invalid topics)
+        if (!query || query.trim().length === 0) {
+          logger.warn(`[FollowDiscovery] Skipping invalid topic: "${topic}"`)
+          continue
+        }
 
         try {
           const results = await this.oauthClient.searchUsersByTopic(query, 40)
@@ -525,16 +665,24 @@ export class TwitterFollowDiscoveryService {
 
   private buildTopicQuery(topic: string, settings: FollowSettings): string {
     const sanitized = topic.replace(/["']/g, "").trim()
-    if (!sanitized) {
-      return topic
+    if (!sanitized || sanitized.length < 2) {
+      // Skip very short topics as they're likely invalid
+      return ""
     }
 
-    // Default language filter (can be expanded based on settings in the future)
-    const baseQuery = `"${sanitized}" lang:en -is:retweet`
+    // Twitter API v2 search requires proper query format
+    // For single words, use the word directly without quotes (quotes are for exact phrases)
+    // For multi-word topics, use quotes for exact phrase matching
+    const isMultiWord = sanitized.includes(" ") || sanitized.length > 15
+
+    // Build query: use quotes only for multi-word phrases, add language and exclude retweets
+    const baseQuery = isMultiWord
+      ? `"${sanitized}" lang:en -is:retweet`
+      : `${sanitized} lang:en -is:retweet`
 
     // If follow settings include persona keywords in mode auto, broaden query slightly
     if (settings.mode === "auto") {
-      return `${baseQuery}`
+      return baseQuery
     }
 
     return baseQuery
@@ -604,55 +752,6 @@ export class TwitterFollowDiscoveryService {
     } catch (error) {
       logger.error(`[FollowDiscovery] Error discovering similar account followers:`, error)
       return []
-    }
-  }
-
-  /**
-   * Create a partial candidate with estimated scores
-   * (We'll get full profile data when we actually follow them)
-   */
-  private createPartialCandidate(
-    userId: string,
-    discoveryMethod: ScoredCandidate["discoveryMethod"],
-    context?: string,
-    engagementBonus: number = 0,
-  ): ScoredCandidate {
-    // Validate that userId is numeric (Twitter user IDs are always numeric)
-    if (!/^\d+$/.test(userId)) {
-      logger.error(`[FollowDiscovery] Invalid userId format (must be numeric): ${userId}`)
-      throw new Error(`Invalid userId format: ${userId}`)
-    }
-
-    // Estimate scores based on discovery method and context
-    const relevanceScore = 0.7 + engagementBonus // Base relevance for engagers
-    const activityScore = 0.8 // Assume they're active (they engaged recently)
-    const healthScore = 0.7 // Assume healthy account
-    const engagementScore = 0.5 + engagementBonus
-
-    // Calculate total score (weighted average)
-    const totalScore =
-      relevanceScore * 0.4 + // 40% weight on relevance
-      activityScore * 0.2 + // 20% weight on activity
-      healthScore * 0.2 + // 20% weight on health
-      engagementScore * 0.2 // 20% weight on engagement
-
-    return {
-      userId: userId,
-      username: `unknown_${userId.substring(0, 8)}`, // Placeholder until we fetch actual profile
-      name: `User ID ${userId.substring(0, 8)}...`,
-      bio: "",
-      profileImageUrl: undefined,
-      followerCount: 0,
-      followingCount: 0,
-      tweetCount: 0,
-      isVerified: false,
-      relevanceScore,
-      activityScore,
-      healthScore,
-      engagementScore,
-      totalScore,
-      discoveryMethod,
-      discoveryContext: context,
     }
   }
 
@@ -794,13 +893,31 @@ export class TwitterFollowDiscoveryService {
 
   /**
    * Calculate health score based on follower/following ratio
+   * Accounts with 0 followers can still be good if they have bio, tweets, etc.
    */
   private calculateHealthScore(profile: UserProfile): number {
     const followers = profile.followerCount || 0
     const following = profile.followingCount || 0
+    const tweetCount = profile.tweetCount || 0
+    const hasBio = !!profile.bio && profile.bio.trim().length > 0
 
-    // Filter out spam/bot accounts with suspicious ratios
-    if (following === 0) return 0.5 // Can't calculate ratio
+    // Special handling for new accounts (0 followers)
+    // If they have bio and tweets, they might be legitimate new accounts
+    if (followers === 0) {
+      // New account with bio and some tweets = potentially good
+      if (hasBio && tweetCount > 0) {
+        return 0.6 // Neutral-positive score for new accounts with content
+      }
+      // New account with bio but no tweets = might be setting up
+      if (hasBio) {
+        return 0.5 // Neutral score
+      }
+      // New account with no bio and no tweets = suspicious
+      return 0.3 // Lower score but still allow through if other scores are good
+    }
+
+    // Can't calculate ratio if not following anyone
+    if (following === 0) return 0.5 // Neutral score
 
     const ratio = followers / following
 
@@ -871,12 +988,13 @@ export class TwitterFollowDiscoveryService {
   }
 
   /**
-   * Filter out users we're already following or have attempted
+   * Get set of user IDs that already exist in follow_activity or follow_candidates
+   * Used to pre-filter BEFORE fetching profiles from Twitter API
    */
-  private async filterExistingFollows(candidates: ScoredCandidate[]): Promise<ScoredCandidate[]> {
-    if (candidates.length === 0) return []
+  private async getExistingUserIds(userIds: string[]): Promise<Set<string>> {
+    if (userIds.length === 0) return new Set()
 
-    const userIds = candidates.map((c) => c.userId)
+    const existingUserIds = new Set<string>()
 
     // Check follow_activity table for existing follows
     const existingFollows = await db
@@ -886,13 +1004,15 @@ export class TwitterFollowDiscoveryService {
         and(
           eq(followActivityTable.agentId, this.agentId),
           inArray(followActivityTable.targetUserId, userIds),
-          inArray(followActivityTable.status, ["queued", "followed", "unfollowed"]),
+          inArray(followActivityTable.status, ["queued", "followed", "unfollowed", "skipped"]),
         ),
       )
 
-    const existingUserIds = new Set(existingFollows.map((f) => f.targetUserId))
+    for (const follow of existingFollows) {
+      existingUserIds.add(follow.targetUserId)
+    }
 
-    // Check follow_candidates table for pending candidates
+    // Check follow_candidates table for pending/existing candidates
     const existingCandidates = await db
       .select({ targetUserId: followCandidatesTable.targetUserId })
       .from(followCandidatesTable)
@@ -900,13 +1020,25 @@ export class TwitterFollowDiscoveryService {
         and(
           eq(followCandidatesTable.agentId, this.agentId),
           inArray(followCandidatesTable.targetUserId, userIds),
-          inArray(followCandidatesTable.status, ["pending", "followed"]),
+          inArray(followCandidatesTable.status, ["pending", "followed", "skipped"]),
         ),
       )
 
     for (const candidate of existingCandidates) {
       existingUserIds.add(candidate.targetUserId)
     }
+
+    return existingUserIds
+  }
+
+  /**
+   * Filter out users we're already following or have attempted
+   */
+  private async filterExistingFollows(candidates: ScoredCandidate[]): Promise<ScoredCandidate[]> {
+    if (candidates.length === 0) return []
+
+    const userIds = candidates.map((c) => c.userId)
+    const existingUserIds = await this.getExistingUserIds(userIds)
 
     // Filter out existing
     const filtered = candidates.filter((c) => !existingUserIds.has(c.userId))

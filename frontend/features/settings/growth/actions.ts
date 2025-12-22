@@ -1,10 +1,5 @@
 "use server"
 
-// import {
-//   setWhitelist as _setWhitelist,
-//   uploadManualFollowCandidates,
-// } from "@/lib/growth/express-client"
-
 import { setWhitelist as _setWhitelist, uploadManualFollowCandidates } from "./growth-actions"
 
 export async function uploadManualCandidatesAction(payload: {
@@ -13,35 +8,35 @@ export async function uploadManualCandidatesAction(payload: {
   userIdsText?: string
   label?: string
 }) {
-  const usernames = (payload.handlesText || "")
-    .split(/[\s,]+/)
-    .map((s) => s.trim())
-    .filter((s) => s.length > 0)
+  try {
+    const usernames = (payload.handlesText || "")
+      .split(/[\s,]+/)
+      .map((s) => s.trim())
+      .filter((s) => s.length > 0)
 
-  const userIds = (payload.userIdsText || "")
-    .split(/[\s,]+/)
-    .map((s) => s.trim())
-    .filter((s) => /^\d+$/.test(s))
+    const userIds = (payload.userIdsText || "")
+      .split(/[\s,]+/)
+      .map((s) => s.trim())
+      .filter((s) => /^\d+$/.test(s))
 
-  const res = await uploadManualFollowCandidates({
-    agentId: payload.agentId,
-    usernames: usernames.length ? usernames : undefined,
-    userIds: userIds.length ? userIds : undefined,
-    label: payload.label?.trim() || undefined,
-  })
+    const result = await uploadManualFollowCandidates({
+      agentId: payload.agentId,
+      usernames: usernames.length ? usernames : undefined,
+      userIds: userIds.length ? userIds : undefined,
+      label: payload.label?.trim() || undefined,
+    })
 
-  if (!res.ok) {
+    return {
+      success: true,
+      status: 200,
+      summary: result,
+    }
+  } catch (error) {
     return {
       success: false,
-      status: res.status,
-      error: res.body && (res.body as any).error ? (res.body as any).error : "Upload failed",
+      status: 500,
+      error: error instanceof Error ? error.message : "Upload failed",
     }
-  }
-
-  return {
-    success: true,
-    status: res.status,
-    summary: res.body,
   }
 }
 
@@ -52,20 +47,18 @@ export async function toggleWhitelistAction(payload: {
   isWhitelisted: boolean
   reason?: string
 }) {
-  const res = await _setWhitelist(payload)
-  if (!res.ok || !res.body?.success) {
+  try {
+    const result = await _setWhitelist(payload)
+    return {
+      success: true,
+      status: 200,
+      data: result,
+    }
+  } catch (error) {
     return {
       success: false,
-      status: res.status,
-      error:
-        res.body && (res.body as any).error
-          ? (res.body as any).error
-          : "Failed to toggle whitelist",
+      status: 500,
+      error: error instanceof Error ? error.message : "Failed to toggle whitelist",
     }
-  }
-  return {
-    success: true,
-    status: res.status,
-    data: res.body,
   }
 }
