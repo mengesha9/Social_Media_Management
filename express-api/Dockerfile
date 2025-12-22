@@ -67,6 +67,7 @@ COPY packages/llm/package.json ./packages/llm/
 COPY packages/logger/package.json ./packages/logger/
 COPY packages/trpc/package.json ./packages/trpc/
 COPY packages/schemas/package.json ./packages/schemas/
+COPY packages/twitter-oauth/package.json ./packages/twitter-oauth/
 
 # Install all dependencies first (including dev)
 # Add platform config to handle native modules
@@ -94,6 +95,8 @@ COPY packages/trpc/src ./packages/trpc/src
 COPY packages/trpc/tsconfig.json ./packages/trpc/tsconfig.json
 COPY packages/schemas/src ./packages/schemas/src
 COPY packages/schemas/tsconfig.json ./packages/schemas/tsconfig.json
+COPY packages/twitter-oauth/src ./packages/twitter-oauth/src
+COPY packages/twitter-oauth/tsconfig.json ./packages/twitter-oauth/tsconfig.json
 
 # # Copy tokenizer vocabulary file to both potential locations
 # COPY express-api/bert-base-uncased-tokenizer.json ./express-api/bert-base-uncased-tokenizer.json
@@ -121,6 +124,9 @@ RUN tsc && npx tsc-alias
 
 WORKDIR /app/packages/trpc
 RUN tsc
+
+WORKDIR /app/packages/twitter-oauth
+RUN tsc && npx tsc-alias
 
 WORKDIR /app/express-api  
 RUN pnpm run build
