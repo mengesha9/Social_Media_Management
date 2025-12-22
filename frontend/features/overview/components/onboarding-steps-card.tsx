@@ -6,6 +6,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import CreateAgentButton from "@/features/navigation/right-side-menu/create-agent-button"
 import { AgentInfo } from "@/types/agent"
 import { UserInfo } from "@/types/user"
+import { toast } from "@/utils/toast"
 import { cn } from "@/utils/ui/utils"
 import {
   ArrowRightIcon,
@@ -104,6 +105,93 @@ export function OnboardingStepsCard({
   // Check if refinement is complete (has characterId and no longer in draft)
   const isRefinementComplete = hasCharacterId && !isDraft
 
+  // Helper function to initiate OAuth redirect for new agents
+  const initiateOAuthRedirect = async () => {
+    if (!agent || !agent.client) {
+      // Fallback to platforms page if no agent or client
+      router.push("/dashboard/settings/platforms")
+      return
+    }
+
+    const returnUrl = window.location.pathname + window.location.search
+
+    try {
+      if (agent.client === "twitter") {
+        // Call the OAuth initiation endpoint for Twitter
+        const response = await fetch("/api/auth/twitter/oauth", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ returnUrl }),
+        })
+
+        if (!response.ok) {
+          throw new Error("Failed to initiate Twitter OAuth flow")
+        }
+
+        const { authUrl } = await response.json()
+        window.location.href = authUrl
+        return
+      }
+
+      if (agent.client === "reddit") {
+        // Call the OAuth initiation endpoint for Reddit
+        const response = await fetch("/api/auth/reddit/oauth", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            returnUrl,
+            credentialsId: undefined,
+          }),
+        })
+
+        if (!response.ok) {
+          throw new Error("Failed to initiate Reddit OAuth flow")
+        }
+
+        const { authUrl } = await response.json()
+        window.location.href = authUrl
+        return
+      }
+
+      if (agent.client === "linkedin") {
+        // Construct LinkedIn OAuth URL directly
+        const clientId = process.env.NEXT_PUBLIC_LINKEDIN_CLIENT_ID
+
+        if (!clientId) {
+          throw new Error("Missing LinkedIn client configuration")
+        }
+
+        const appUrl =
+          process.env.NEXT_PUBLIC_APP_URL || window.location.origin || "http://localhost:3001"
+        const redirectUri = `${appUrl}/api/linkedin/callback`
+        const scope =
+          "r_organization_social_feed r_organization_social r_organization_followers r_1st_connections_size r_basicprofile r_member_postAnalytics w_organization_social w_member_social_feed w_organization_social_feed w_member_social r_member_profileAnalytics"
+        const state = JSON.stringify({ action: "add", agentId: agent.id })
+
+        const authUrl = `https://www.linkedin.com/oauth/v2/authorization?response_type=code&client_id=${clientId}&redirect_uri=${encodeURIComponent(redirectUri)}&scope=${encodeURIComponent(scope)}&state=${encodeURIComponent(state)}`
+
+        window.location.href = authUrl
+        return
+      }
+
+      // Fallback to platforms page for unknown clients
+      router.push("/dashboard/settings/platforms")
+    } catch (error) {
+      console.error("OAuth initiation error:", error)
+      toast({
+        title: "Error",
+        description: "Failed to start authentication flow. Redirecting to platform settings.",
+        variant: "destructive",
+      })
+      // Fallback to platforms page on error
+      router.push("/dashboard/settings/platforms")
+    }
+  }
+
   const steps: Step[] = [
     {
       id: 1,
@@ -140,7 +228,15 @@ export function OnboardingStepsCard({
       description: "Connect platform",
       icon: <KeyIcon className="h-5 w-5" />,
       status: !isRefinementComplete ? "disabled" : hasCredentials ? "completed" : "active",
-      action: () => router.push("/dashboard/settings/platforms"),
+      action: () => {
+        // If agent has no credentials (new agent), redirect to OAuth
+        if (agent && !hasCredentials && isRefinementComplete) {
+          initiateOAuthRedirect()
+        } else {
+          // Otherwise, go to platforms page
+          router.push("/dashboard/settings/platforms")
+        }
+      },
       href: isRefinementComplete ? "/dashboard/settings/platforms" : undefined,
     },
     {
