@@ -1,5 +1,7 @@
 import { EditableTextWithSelection } from "@/components/custom/editable-text-with-selection"
 import HoverArrow from "@/components/custom/hover-arrow"
+import { LinkedInAuthorAvatar } from "@/components/linkedin/linkedin-author-avatar"
+import { LinkedInCredentialsAvatar } from "@/components/linkedin/linkedin-credentials-avatar"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
@@ -907,16 +909,15 @@ export default function FeedItemContentWithVariationsLinkedIn({
                 </span>
               </a>
             ) : (
-              <div className="flex w-fit items-center gap-2 text-sm">
-                <div className="bg-muted text-muted-foreground flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold">
-                  {(agentData.credentials?.data as LinkedInCredentials).name?.charAt(0) || (
-                    <UserIcon className="size-4" />
-                  )}
-                </div>
-                <span className="text-muted-foreground">
-                  {(agentData.credentials?.data as LinkedInCredentials).name}
-                </span>
-              </div>
+              agentData.credentials?.data && (
+                <LinkedInCredentialsAvatar
+                  credentials={agentData.credentials.data as LinkedInCredentials}
+                  credentialsId={agentData.credentialsId || undefined}
+                  size="md"
+                  showName={true}
+                  nameClassName="text-sm"
+                />
+              )
             )
           ) : (
             <Link
@@ -1149,22 +1150,16 @@ export default function FeedItemContentWithVariationsLinkedIn({
                     </div>
                   )
                 }
+
                 return (
                   <>
                     <div className="mb-2 flex items-center gap-2">
-                      {linkedInPost.authorUrl ? (
-                        <a
-                          href={linkedInPost.authorUrl}
-                          target="_blank"
-                          className="bg-muted text-muted-foreground hover:text-foreground flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold"
-                        >
-                          {linkedInPost.authorName.charAt(0)}
-                        </a>
-                      ) : (
-                        <div className="bg-muted text-muted-foreground flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold">
-                          {linkedInPost.authorName.charAt(0)}
-                        </div>
-                      )}
+                      <LinkedInAuthorAvatar
+                        authorId={linkedInPost.authorId}
+                        authorName={linkedInPost.authorName}
+                        authorUrl={linkedInPost.authorUrl}
+                        size="md"
+                      />
                       <div className="flex flex-col">
                         {linkedInPost.authorUrl ? (
                           <a
@@ -1328,11 +1323,11 @@ export default function FeedItemContentWithVariationsLinkedIn({
                 target="_blank"
                 className="group/arrow flex w-fit items-center gap-2 text-sm"
               >
-                <div className="bg-muted text-muted-foreground group-hover/arrow:text-foreground flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold">
-                  {(agentData.credentials.data as LinkedInCredentials).name?.charAt(0) || (
-                    <UserIcon className="size-4" />
-                  )}
-                </div>
+                <LinkedInCredentialsAvatar
+                  credentials={agentData.credentials.data as LinkedInCredentials}
+                  credentialsId={agentData.credentialsId || undefined}
+                  size="md"
+                />
                 <span className="text-muted-foreground group-hover/arrow:text-foreground flex items-center gap-1">
                   {(agentData.credentials.data as LinkedInCredentials).name}
                   <HoverArrow overrideGroupName />

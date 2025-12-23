@@ -1,5 +1,7 @@
 import { EditableText } from "@/components/custom/editable-text"
 import HoverArrow from "@/components/custom/hover-arrow"
+import { LinkedInAuthorAvatar } from "@/components/linkedin/linkedin-author-avatar"
+import { LinkedInCredentialsAvatar } from "@/components/linkedin/linkedin-credentials-avatar"
 import { useAgentAnalytics } from "@/features/NEW_analytics/analytics-provider"
 import { uploadUserMediaFiles } from "@/lib/upload-user-media"
 import { updateActionContent } from "@/mutations/agent/updateActionContent"
@@ -63,9 +65,12 @@ export default function FeedItemContent({
           {likedPost && (
             <div className="border-muted border-l-2 pl-3">
               <div className="mb-2 flex items-center gap-2">
-                <div className="bg-muted text-muted-foreground flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold">
-                  {likedPost.authorName.charAt(0)}
-                </div>
+                <LinkedInAuthorAvatar
+                  authorId={likedPost.authorId}
+                  authorName={likedPost.authorName}
+                  authorUrl={likedPost.authorUrl}
+                  size="sm"
+                />
                 <div className="flex flex-col">
                   <span className="text-sm font-medium">{likedPost.authorName}</span>
                   <span className="text-muted-foreground text-xs">{likedPost.authorTitle}</span>
@@ -108,9 +113,12 @@ export default function FeedItemContent({
           {originalPost && (
             <div className="bg-background-secondary rounded-md border p-3">
               <div className="mb-2 flex items-center gap-2">
-                <div className="bg-muted text-muted-foreground flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold">
-                  {originalPost.authorName.charAt(0)}
-                </div>
+                <LinkedInAuthorAvatar
+                  authorId={originalPost.authorId}
+                  authorName={originalPost.authorName}
+                  authorUrl={originalPost.authorUrl}
+                  size="sm"
+                />
                 <div className="flex flex-col">
                   <span className="text-sm font-medium">{originalPost.authorName}</span>
                   <span className="text-muted-foreground text-xs">{originalPost.authorTitle}</span>
@@ -129,23 +137,15 @@ export default function FeedItemContent({
 
           {/* Display the reply content */}
           <div className="bg-background-secondary flex flex-col gap-4 rounded-md border p-3">
-            {(agentData.credentials?.data as LinkedInCredentials)?.name ? (
-              <div className="flex w-fit items-center gap-2 text-sm">
-                <div className="bg-muted text-muted-foreground flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold">
-                  {(agentData.credentials?.data as LinkedInCredentials).picture ? (
-                    <img
-                      src={(agentData.credentials?.data as LinkedInCredentials).picture}
-                      className="h-8 w-8 rounded-full object-cover"
-                      alt={(agentData.credentials?.data as LinkedInCredentials).name}
-                    />
-                  ) : (
-                    (agentData.credentials?.data as LinkedInCredentials).name.charAt(0)
-                  )}
-                </div>
-                <span className="text-muted-foreground">
-                  {(agentData.credentials?.data as LinkedInCredentials).name}
-                </span>
-              </div>
+            {agentData.credentials?.data &&
+            (agentData.credentials.data as LinkedInCredentials)?.name ? (
+              <LinkedInCredentialsAvatar
+                credentials={agentData.credentials.data as LinkedInCredentials}
+                credentialsId={agentData.credentialsId || undefined}
+                size="md"
+                showName={true}
+                nameClassName="text-sm"
+              />
             ) : null}
 
             <div className="text-sm whitespace-pre-wrap">{action.data.content}</div>
@@ -188,9 +188,12 @@ export default function FeedItemContent({
           {repostedPost && (
             <div className="border-muted border-l-2 pl-3">
               <div className="mb-2 flex items-center gap-2">
-                <div className="bg-muted text-muted-foreground flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold">
-                  {repostedPost.authorName.charAt(0)}
-                </div>
+                <LinkedInAuthorAvatar
+                  authorId={repostedPost.authorId}
+                  authorName={repostedPost.authorName}
+                  authorUrl={repostedPost.authorUrl}
+                  size="sm"
+                />
                 <div className="flex flex-col">
                   <span className="text-sm font-medium">{repostedPost.authorName}</span>
                   <span className="text-muted-foreground text-xs">{repostedPost.authorTitle}</span>

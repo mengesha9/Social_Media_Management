@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { getLinkedInAuthors } from "@/fetches/linkedin/getLinkedInAuthors"
 import { format } from "date-fns"
-import { Search } from "lucide-react"
+import { Search, UserIcon } from "lucide-react"
 import Link from "next/link"
 import { useEffect, useState } from "react"
 
@@ -14,6 +14,7 @@ interface Author {
   name: string
   title: string
   authorURL?: string
+  avatar?: string | null
   experience: any[]
   education: any[]
   createdAt: Date
@@ -128,42 +129,64 @@ export function AuthorList({ onRefresh }: AuthorListProps) {
               <Card key={author.id} className="border-l-primary border-l-4">
                 <CardContent className="pt-4">
                   <div className="flex items-start justify-between">
-                    <div className="flex-1">
-                      <h3 className="text-lg font-semibold">{author.name}</h3>
-                      <p className="text-muted-foreground mb-2">{author.title}</p>
-                      {author.authorURL && (
-                        <div className="mb-2">
-                          <Link
-                            href={author.authorURL}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-primary hover:text-primary/80 text-sm underline"
-                          >
-                            View LinkedIn Profile
-                          </Link>
+                    <div className="flex flex-1 items-start gap-3">
+                      <div className="bg-muted flex size-12 flex-shrink-0 items-center justify-center overflow-hidden rounded-full">
+                        {author.avatar ? (
+                          <img
+                            src={author.avatar}
+                            alt={author.name}
+                            className="size-12 rounded-full object-cover"
+                            onError={(e) => {
+                              const target = e.currentTarget as HTMLImageElement
+                              target.style.display = "none"
+                              const fallback = target.nextElementSibling as HTMLElement
+                              fallback.style.display = "flex"
+                            }}
+                          />
+                        ) : null}
+                        <div
+                          className={`${author.avatar ? "hidden" : "flex"} bg-muted size-12 items-center justify-center rounded-full`}
+                        >
+                          <UserIcon className="text-muted-foreground size-6" />
                         </div>
-                      )}
-
-                      <div className="mb-2 flex flex-wrap gap-2">
-                        {author.experience.length > 0 && (
-                          <Badge variant="secondary">
-                            {author.experience.length} Experience
-                            {author.experience.length !== 1 ? "s" : ""}
-                          </Badge>
+                      </div>
+                      <div className="flex-1">
+                        <h3 className="text-lg font-semibold">{author.name}</h3>
+                        <p className="text-muted-foreground mb-2">{author.title}</p>
+                        {author.authorURL && (
+                          <div className="mb-2">
+                            <Link
+                              href={author.authorURL}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-primary hover:text-primary/80 text-sm underline"
+                            >
+                              View LinkedIn Profile
+                            </Link>
+                          </div>
                         )}
-                        {author.education.length > 0 && (
-                          <Badge variant="outline">
-                            {author.education.length} Education
-                            {author.education.length !== 1 ? "s" : ""}
-                          </Badge>
+
+                        <div className="mb-2 flex flex-wrap gap-2">
+                          {author.experience.length > 0 && (
+                            <Badge variant="secondary">
+                              {author.experience.length} Experience
+                              {author.experience.length !== 1 ? "s" : ""}
+                            </Badge>
+                          )}
+                          {author.education.length > 0 && (
+                            <Badge variant="outline">
+                              {author.education.length} Education
+                              {author.education.length !== 1 ? "s" : ""}
+                            </Badge>
+                          )}
+                        </div>
+
+                        {author.experience.length > 0 && (
+                          <div className="text-muted-foreground text-sm">
+                            Latest: {author.experience[0]?.company} - {author.experience[0]?.title}
+                          </div>
                         )}
                       </div>
-
-                      {author.experience.length > 0 && (
-                        <div className="text-muted-foreground text-sm">
-                          Latest: {author.experience[0]?.company} - {author.experience[0]?.title}
-                        </div>
-                      )}
                     </div>
 
                     <div className="text-muted-foreground ml-4 text-right text-sm">

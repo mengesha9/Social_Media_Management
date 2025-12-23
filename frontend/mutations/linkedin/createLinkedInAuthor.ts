@@ -1,6 +1,7 @@
 "use server"
 
 import checkIsAdmin from "@/fetches/checkIsAdmin"
+import { fetchLinkedInAvatar } from "@/lib/linkedin/fetchLinkedInAvatar"
 import {
   createLinkedinAuthorSchema,
   type CreateLinkedinAuthorInput,
@@ -25,10 +26,8 @@ export async function createLinkedInAuthor(input: CreateLinkedinAuthorInput) {
   }
 
   try {
-    // Validate input
     const validatedInput = createLinkedinAuthorSchema.parse(input)
 
-    // Create a comprehensive profile text for embedding
     const experienceText = validatedInput.experience
       ?.map(
         (exp) =>
@@ -46,7 +45,6 @@ export async function createLinkedInAuthor(input: CreateLinkedinAuthorInput) {
     const profileText =
       `${validatedInput.name}. ${validatedInput.title}. Experience: ${experienceText}. Education: ${educationText}`.trim()
 
-    // Generate embedding for author profile
     const embeddingResponse = await together.embeddings.create({
       model: "BAAI/bge-large-en-v1.5",
       input: profileText,
@@ -57,12 +55,22 @@ export async function createLinkedInAuthor(input: CreateLinkedinAuthorInput) {
       throw new Error("Failed to generate embedding")
     }
 
+    let avatar: string | null = null
+    if (validatedInput.authorURL) {
+      try {
+        avatar = await fetchLinkedInAvatar(validatedInput.authorURL)
+      } catch (error) {
+        logger.error(`Failed to fetch LinkedIn avatar for ${validatedInput.authorURL}:`, error)
+      }
+    }
+
     const [author] = await db
       .insert(linkedinAuthorDumpTable)
       .values({
         name: validatedInput.name,
         title: validatedInput.title,
         authorURL: validatedInput.authorURL,
+        avatar: avatar,
         experience: validatedInput.experience || [],
         education: validatedInput.education || [],
         embedding: embedding,
