@@ -23,7 +23,7 @@ const WorkflowCard = memo(
         whileInView={{ opacity: 1, y: 0 }}
         transition={{ delay, duration: 0.3 }}
         viewport={{ once: true, margin: "-100px" }}
-        className="bg-background relative z-10 w-full rounded-lg border sm:w-[320px]"
+        className="bg-background relative z-10 w-full rounded-lg border sm:w-[320px] xl:w-[280px] 2xl:w-[300px]"
       >
         <div className="flex items-center justify-between border-b border-zinc-300 p-3 dark:border-zinc-800">
           <span className="text-foreground text-base font-medium sm:text-lg">{title}</span>
@@ -79,7 +79,7 @@ const Connector = memo(
       <div
         className={cn(
           "relative",
-          vertical ? "h-12 w-[2px]" : "hidden h-[2px] w-12 lg:block",
+          vertical ? "h-12 w-[2px]" : "hidden h-[2px] w-8 xl:block xl:w-10 2xl:w-12",
           className,
         )}
       >
@@ -251,12 +251,14 @@ const DeployScale = () => (
       Client Persona Status
     </label>
     <div className="border-border bg-accent-background rounded-lg border p-2.5 sm:p-3">
-      <div className="mb-3 flex items-center justify-between">
+      <div className="mb-3 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <div className="h-2 w-2 animate-pulse rounded-full bg-green-500"></div>
+          <div className="h-2 w-2 flex-shrink-0 animate-pulse rounded-full bg-green-500"></div>
           <span className="text-foreground text-xs font-medium sm:text-sm">Active</span>
         </div>
-        <span className="text-muted-foreground text-[10px] sm:text-xs">24/7 Operation</span>
+        <span className="text-muted-foreground flex-shrink-0 text-[10px] whitespace-nowrap sm:text-xs">
+          24/7 Operation
+        </span>
       </div>
       <div className="grid grid-cols-3 gap-2 text-center">
         <div>
@@ -356,7 +358,7 @@ export default function SectionWorkflow() {
         </motion.div>
       </div>
 
-      <div className="relative flex min-h-[1200px] items-center justify-center overflow-hidden rounded-xl p-4 py-12 sm:min-h-[600px] sm:p-8 sm:py-16 lg:py-32">
+      <div className="relative flex min-h-[1200px] items-center justify-center overflow-x-auto overflow-y-hidden rounded-xl p-4 py-12 sm:min-h-[600px] sm:p-8 sm:py-16 xl:py-32">
         <DotPattern />
 
         <motion.div
@@ -365,23 +367,23 @@ export default function SectionWorkflow() {
           animate={shouldAnimate ? { opacity: 1 } : {}}
           transition={{ duration: 0.5 }}
           viewport={{ once: true, margin: "-100px" }}
-          className="relative z-10 flex flex-col flex-wrap items-center justify-center gap-3 sm:gap-4 lg:flex-row"
+          className="relative z-10 flex flex-col items-center justify-center gap-3 sm:gap-4 xl:flex-row xl:flex-nowrap xl:gap-3 2xl:gap-4"
         >
           <WorkflowCard title={workflowSteps[0].title} items={workflowSteps[0].items} delay={0}>
             {workflowSteps[0].component}
           </WorkflowCard>
           <Connector delay={0.5} />
-          <Connector delay={0.5} vertical className="lg:hidden" />
+          <Connector delay={0.5} vertical className="xl:hidden" />
           <WorkflowCard title={workflowSteps[1].title} items={workflowSteps[1].items} delay={0.7}>
             {workflowSteps[1].component}
           </WorkflowCard>
           <Connector delay={1.2} />
-          <Connector delay={1.2} vertical className="lg:hidden" />
+          <Connector delay={1.2} vertical className="xl:hidden" />
           <WorkflowCard title={workflowSteps[2].title} items={workflowSteps[2].items} delay={1.4}>
             {workflowSteps[2].component}
           </WorkflowCard>
           <Connector delay={1.9} />
-          <Connector delay={1.9} vertical className="lg:hidden" />
+          <Connector delay={1.9} vertical className="xl:hidden" />
           <WorkflowCard title={workflowSteps[3].title} items={workflowSteps[3].items} delay={2.1}>
             {workflowSteps[3].component}
           </WorkflowCard>
