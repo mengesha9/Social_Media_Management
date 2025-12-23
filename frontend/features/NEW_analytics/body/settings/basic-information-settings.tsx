@@ -29,11 +29,13 @@ import { useEffect, useState } from "react"
 import { useForm } from "react-hook-form"
 import { z } from "zod"
 import { useAgentAnalytics } from "../../analytics-provider"
+import { useSettingsAccess } from "../../hooks/useSettingsAccess"
 
 type OnboardingData = InferSelectModel<typeof onboardingTable>
 
 export const BasicInformationSettings = () => {
   const { agentData } = useAgentAnalytics()
+  const { canEdit, disabledReason } = useSettingsAccess()
   const [onboardingData, setOnboardingData] = useState<OnboardingData | null>(null)
   const [isLoadingData, setIsLoadingData] = useState(true)
 
@@ -105,6 +107,7 @@ export const BasicInformationSettings = () => {
   const isPersonal = personalOrBrand === "personal"
 
   const onSubmit = async (values: z.infer<typeof researchBasicInformationSchema>) => {
+    if (!canEdit) return
     console.log("[CLIENT] Saving basic information...")
     const result = await updateBasicInformation(values, agentData.id)
     console.log("[CLIENT] Update result:", result)
@@ -450,17 +453,28 @@ export const BasicInformationSettings = () => {
         </div>
 
         <div className="flex items-center gap-2">
-          <Button
-            type="submit"
-            disabled={!form.formState.isDirty}
-            loading={form.formState.isSubmitting}
-          >
-            Save changes
-          </Button>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <span>
+                <Button
+                  type="submit"
+                  disabled={!canEdit || !form.formState.isDirty}
+                  loading={form.formState.isSubmitting}
+                >
+                  Save changes
+                </Button>
+              </span>
+            </TooltipTrigger>
+            {!canEdit && (
+              <TooltipContent variant="outline">
+                <p>{disabledReason}</p>
+              </TooltipContent>
+            )}
+          </Tooltip>
           <Button
             type="button"
             variant="outline"
-            disabled={!form.formState.isDirty || form.formState.isSubmitting}
+            disabled={!canEdit || !form.formState.isDirty || form.formState.isSubmitting}
             onClick={() => form.reset()}
           >
             Undo changes

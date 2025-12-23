@@ -4,6 +4,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion"
+import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import {
   Form,
@@ -15,14 +16,16 @@ import {
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
 import { Separator } from "@/components/ui/separator"
-import updateAgentName from "@/mutations/agent/settings/updateAgentName"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import { trpc } from "@/lib/trpc/react"
 import { agentSettingsSchema } from "@/schemas/analytics/agent-settings-schema"
 import { toast } from "@/utils/toast"
-import { ChevronDownIcon, ChevronRightIcon } from "lucide-react"
+import { ChevronDownIcon, ChevronRightIcon, InfoIcon } from "lucide-react"
 import Link from "next/link"
 import { useForm } from "react-hook-form"
 import z from "zod"
 import { useAgentAnalytics } from "../../analytics-provider"
+import { useSettingsAccess } from "../../hooks/useSettingsAccess"
 import { BasicInformationSettings } from "./basic-information-settings"
 import AgentDangerZoneForm from "./danger-zone"
 import { GoalsSettings } from "./goals-settings"
@@ -32,9 +35,19 @@ import { VoiceAndToneSettings } from "./voice-and-tone-settings"
 
 export default function AgentSettings() {
   const { agentData } = useAgentAnalytics()
+  const { canEdit, isAgencyAgent } = useSettingsAccess()
 
   return (
     <div className="flex flex-col gap-6">
+      {isAgencyAgent && !canEdit && (
+        <Alert>
+          <InfoIcon className="size-4" />
+          <AlertDescription>
+            You are viewing settings in read-only mode. Only admins and owners can modify agency
+            agent settings.
+          </AlertDescription>
+        </Alert>
+      )}
       <div className="space-y-3">
         <h2 className="text-lg font-semibold">Advanced Settings</h2>
         <div className="grid gap-3">
@@ -148,32 +161,39 @@ export default function AgentSettings() {
 
 export const AgentNameForm = () => {
   const { agentData, setAgentData } = useAgentAnalytics()
+  const { canEdit, disabledReason } = useSettingsAccess()
   const form = useForm<z.infer<typeof agentSettingsSchema>>({
     defaultValues: {
       name: agentData.name,
     },
   })
 
-  const onSubmit = async (values: z.infer<typeof agentSettingsSchema>) => {
-    const { error } = await updateAgentName(values.name, agentData.id)
-    if (error) {
-      toast({
-        title: "Error",
-        description: error,
-        variant: "destructive",
-      })
-    } else {
+  const updateAgentNameMutation = trpc.settings.updateAgentName.useMutation({
+    onSuccess: () => {
       toast({
         title: "Success",
         description: "Persona name updated",
       })
       setAgentData((prev) => ({
         ...prev,
-        name: values.name,
+        name: form.getValues("name"),
       }))
-      form.reset(values)
-    }
+      form.reset(form.getValues())
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to update persona name",
+        variant: "destructive",
+      })
+    },
+  })
+
+  const onSubmit = async (values: z.infer<typeof agentSettingsSchema>) => {
+    if (!canEdit) return
+    updateAgentNameMutation.mutate({ agentId: agentData.id, name: values.name })
   }
+
   return (
     <Form {...form}>
       <form className="flex flex-col gap-2" onSubmit={form.handleSubmit(onSubmit)}>
@@ -185,7 +205,16 @@ export const AgentNameForm = () => {
               <FormLabel>Persona Name</FormLabel>
 
               <FormControl>
-                <Input {...field} className="bg-background-secondary" />
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Input {...field} className="bg-background-secondary" disabled={!canEdit} />
+                  </TooltipTrigger>
+                  {!canEdit && (
+                    <TooltipContent variant="outline">
+                      <p>{disabledReason}</p>
+                    </TooltipContent>
+                  )}
+                </Tooltip>
               </FormControl>
 
               <FormMessage />
@@ -193,17 +222,28 @@ export const AgentNameForm = () => {
           )}
         />
         <div className="flex items-center gap-2">
-          <Button
-            type="submit"
-            disabled={!form.formState.isDirty}
-            loading={form.formState.isSubmitting}
-          >
-            Update name
-          </Button>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <span>
+                <Button
+                  type="submit"
+                  disabled={!canEdit || !form.formState.isDirty}
+                  loading={updateAgentNameMutation.isPending}
+                >
+                  Update name
+                </Button>
+              </span>
+            </TooltipTrigger>
+            {!canEdit && (
+              <TooltipContent variant="outline">
+                <p>{disabledReason}</p>
+              </TooltipContent>
+            )}
+          </Tooltip>
           <Button
             type="button"
             variant="outline"
-            disabled={!form.formState.isDirty || form.formState.isSubmitting}
+            disabled={!canEdit || !form.formState.isDirty || updateAgentNameMutation.isPending}
             onClick={() => form.reset()}
           >
             Undo changes

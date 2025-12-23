@@ -14,6 +14,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import deleteAgent from "@/mutations/agent/settings/deleteAgent"
 import deleteAgentHistory from "@/mutations/agent/settings/deleteAgentHistory"
 import { adjustSubscriptionMetadata } from "@/mutations/flowglad/adjustSubscription"
@@ -24,9 +25,12 @@ import { ChevronDownIcon, Trash2Icon } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { useState } from "react"
 import { useAgentAnalytics } from "../../analytics-provider"
+import { useSettingsAccess } from "../../hooks/useSettingsAccess"
 import CredentialSelector from "./credential-selector"
 
 export default function AgentDangerZoneForm() {
+  const { canEdit, disabledReason } = useSettingsAccess()
+
   return (
     <div className="flex flex-col gap-6 pb-8">
       <CredentialSelector />
@@ -52,21 +56,33 @@ export default function AgentDangerZoneForm() {
                   </p>
                 </div>
               </div>
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="mt-2 w-full gap-2 border-orange-300 hover:border-orange-400 hover:bg-orange-50 sm:mt-0 sm:w-auto dark:border-orange-800 dark:hover:border-orange-700 dark:hover:bg-orange-950/30"
-                  >
-                    Delete
-                    <ChevronDownIcon className="h-4 w-4" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-56">
-                  <DeleteAgentHistoryDropdownItem />
-                </DropdownMenuContent>
-              </DropdownMenu>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <span>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          disabled={!canEdit}
+                          className="mt-2 w-full gap-2 border-orange-300 hover:border-orange-400 hover:bg-orange-50 sm:mt-0 sm:w-auto dark:border-orange-800 dark:hover:border-orange-700 dark:hover:bg-orange-950/30"
+                        >
+                          Delete
+                          <ChevronDownIcon className="h-4 w-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end" className="w-56">
+                        <DeleteAgentHistoryDropdownItem />
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </span>
+                </TooltipTrigger>
+                {!canEdit && (
+                  <TooltipContent variant="outline">
+                    <p>{disabledReason}</p>
+                  </TooltipContent>
+                )}
+              </Tooltip>
             </div>
           </div>
 
@@ -84,21 +100,33 @@ export default function AgentDangerZoneForm() {
                   </p>
                 </div>
               </div>
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="mt-2 w-full gap-2 border-red-300 hover:border-red-400 hover:bg-red-50 sm:mt-0 sm:w-auto dark:border-red-800 dark:hover:border-red-700 dark:hover:bg-red-950/30"
-                  >
-                    Delete
-                    <ChevronDownIcon className="h-4 w-4" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-56">
-                  <DeleteAgentDropdownItem />
-                </DropdownMenuContent>
-              </DropdownMenu>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <span>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          disabled={!canEdit}
+                          className="mt-2 w-full gap-2 border-red-300 hover:border-red-400 hover:bg-red-50 sm:mt-0 sm:w-auto dark:border-red-800 dark:hover:border-red-700 dark:hover:bg-red-950/30"
+                        >
+                          Delete
+                          <ChevronDownIcon className="h-4 w-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end" className="w-56">
+                        <DeleteAgentDropdownItem />
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </span>
+                </TooltipTrigger>
+                {!canEdit && (
+                  <TooltipContent variant="outline">
+                    <p>{disabledReason}</p>
+                  </TooltipContent>
+                )}
+              </Tooltip>
             </div>
           </div>
         </div>

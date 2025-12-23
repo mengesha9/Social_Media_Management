@@ -1,5 +1,5 @@
-import { getAgentInfo } from "@/fetches/agent/getAgentInfo"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
+import { checkAgentAccess } from "@/utils/checkAgentAccess"
 import { db, eq, onboardingTable } from "@squib/db"
 import logger from "@squib/logger"
 import { NextResponse } from "next/server"
@@ -14,16 +14,10 @@ export async function GET(request: Request, { params }: { params: Promise<{ agen
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
     }
 
-    // Fetch agent to verify ownership
-    const agentResponse = await getAgentInfo(agentId)
-
-    if (agentResponse.error || !agentResponse.data) {
-      return NextResponse.json({ error: agentResponse.error || "Agent not found" }, { status: 404 })
-    }
-
-    // Verify user owns this agent
-    if (agentResponse.data.userId !== user.id) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 403 })
+    // Check if user has read access to this agent (includes agency viewers)
+    const { hasAccess, error: accessError } = await checkAgentAccess(agentId, user.id, "read")
+    if (!hasAccess) {
+      return NextResponse.json({ error: accessError || "Unauthorized" }, { status: 403 })
     }
 
     // Fetch onboarding data

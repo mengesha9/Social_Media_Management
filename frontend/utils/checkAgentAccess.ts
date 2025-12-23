@@ -34,11 +34,20 @@ export async function checkAgentAccess(
     return { hasAccess: true }
   }
 
-  // Check if user has agency access (agency member with write access)
+  // Check if user has agency access
   if (agent.agencyBucketId && user.agencyId) {
     const role = user.agencyRole?.role
-    if (role === "owner" || role === "admin" || role === "member") {
-      return { hasAccess: true }
+    // For write access: owner, admin, member can write
+    // For read access: all agency roles including viewer can read
+    if (requiredAccess === "read") {
+      if (role === "owner" || role === "admin" || role === "member" || role === "viewer") {
+        return { hasAccess: true }
+      }
+    } else {
+      // Write access - only owner, admin, member
+      if (role === "owner" || role === "admin" || role === "member") {
+        return { hasAccess: true }
+      }
     }
   }
 
