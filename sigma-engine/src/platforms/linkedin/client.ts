@@ -13,6 +13,7 @@ import { decryptToken } from "@squib/encryption"
 import logger from "@squib/logger"
 import { SigmaRuntime } from "../../core/SigmaRuntime"
 import { FullLinkedinAgent } from "../../types/agent"
+import { AgentProxyConfig } from "../../utils/getAgentProxy"
 import { getSupabase } from "../../utils/getSupabase"
 import { sendReauthNotification } from "../../utils/sendReauthNotification"
 import {
@@ -39,12 +40,18 @@ export class LinkedInClient extends PlatformClient {
   private runtime: SigmaRuntime
   private reauthNotified: boolean = false
   private expiringSoonNotified: boolean = false
+  private proxyConfig: AgentProxyConfig
 
-  constructor(agentData: FullLinkedinAgent, runtime?: SigmaRuntime) {
+  constructor(
+    agentData: FullLinkedinAgent,
+    runtime?: SigmaRuntime,
+    proxyConfig?: AgentProxyConfig,
+  ) {
     super()
     this.agentData = agentData
     this.agentSettings = agentData.settings.settings
     this.credentials = agentData.credentials.data
+    this.proxyConfig = proxyConfig || { enabled: false }
     this.postClient = new LinkedInPostClient(agentData, runtime!)
     this.interactionClient = new LinkedInInteractionClient(agentData, runtime!)
     this.runtime = runtime!

@@ -18,7 +18,7 @@ import { getFlowgladClient } from "../flowglad"
 import validateAgentAccess from "../utils/validateAgentAccess"
 
 export async function startAgent(input: z.infer<typeof startAgentSchema>, ctx: TRPCContext) {
-  const { id } = input
+  const { id, proxyLocation } = input
   const flowglad = await getFlowgladClient()
 
   if (!ctx.userId) {
@@ -54,6 +54,19 @@ export async function startAgent(input: z.infer<typeof startAgentSchema>, ctx: T
       code: "NOT_FOUND",
       message: "Agent not found",
     })
+  }
+
+  if (proxyLocation) {
+    await db
+      .update(agentsTable)
+      .set({
+        proxyCountry: proxyLocation.country,
+        proxyState: proxyLocation.state || null,
+        proxyCity: proxyLocation.city || null,
+        proxyZip: proxyLocation.zip || null,
+        proxyLocationSelected: true,
+      })
+      .where(eq(agentsTable.id, id))
   }
 
   // Check payment eligibility before starting agent

@@ -2,6 +2,14 @@ import { z } from "zod"
 
 export const startAgentSchema = z.object({
   id: z.string(),
+  proxyLocation: z
+    .object({
+      country: z.string(),
+      state: z.string().optional(),
+      city: z.string().optional(),
+      zip: z.string().optional(),
+    })
+    .optional(),
 })
 
 export const stopAgentSchema = z.object({

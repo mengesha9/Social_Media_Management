@@ -9,6 +9,7 @@ import { deltaRouter } from "./routers/delta-router"
 import { dmRouter } from "./routers/dm-router"
 import { growthRouter } from "./routers/growth-router"
 import { mediaRouter } from "./routers/media-router"
+import { proxyRouter } from "./routers/proxy-router"
 import { referralRouter } from "./routers/referral-router"
 import { sigmaRouter } from "./routers/sigma-router"
 
@@ -46,6 +47,7 @@ export const appRouter = router({
   referral: referralRouter,
   dm: dmRouter,
   media: mediaRouter,
+  proxy: proxyRouter,
 })
 
 export type AppRouter = typeof appRouter

@@ -7,8 +7,22 @@ export interface AgentProxyConfig {
   ca?: string
 }
 
+interface ProxyLocationData {
+  country: string
+  state?: string | null
+  city?: string | null
+  zip?: string | null
+}
+
 export function getAgentProxyConfig(
-  userData: InferSelectModel<typeof userMetadataTable>,
+  userData: InferSelectModel<typeof userMetadataTable> | null,
+  agentProxyLocation?: {
+    proxyCountry: string | null
+    proxyState: string | null
+    proxyCity: string | null
+    proxyZip: string | null
+    proxyLocationSelected: boolean
+  } | null,
 ): AgentProxyConfig {
   try {
     // Check if we're using Oxylabs
@@ -24,16 +38,30 @@ export function getAgentProxyConfig(
       }
     }
 
-    if (!userData) {
-      logger.warn(`No proxy configuration found for user`)
+    let locationData: ProxyLocationData | null = null
+
+    if (agentProxyLocation?.proxyLocationSelected && agentProxyLocation.proxyCountry) {
+      locationData = {
+        country: agentProxyLocation.proxyCountry,
+        state: agentProxyLocation.proxyState || undefined,
+        city: agentProxyLocation.proxyCity || undefined,
+        zip: agentProxyLocation.proxyZip || undefined,
+      }
+    } else if (userData?.country) {
+      locationData = {
+        country: userData.country,
+        state: userData.state || undefined,
+        city: userData.city || undefined,
+        zip: userData.zip || undefined,
+      }
+    }
+
+    if (!locationData || !locationData.country) {
+      logger.warn(`No proxy configuration found (agent-specific or user metadata)`)
       return { enabled: false }
     }
 
-    const { country, state, city, zip } = userData
-    if (!country) {
-      logger.warn(`No country found for user`)
-      return { enabled: false }
-    }
+    const { country, state, city, zip } = locationData
 
     let proxyUrl: string
 

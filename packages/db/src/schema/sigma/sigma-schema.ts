@@ -354,6 +354,11 @@ export const agentsTable = agentSchema.table("agents", {
   }),
   isDraft: boolean("is_draft").notNull().default(false),
   createdAt: timestamp("created_at").defaultNow().notNull(),
+  proxyCountry: text("proxy_country"),
+  proxyState: text("proxy_state"),
+  proxyCity: text("proxy_city"),
+  proxyZip: text("proxy_zip"),
+  proxyLocationSelected: boolean("proxy_location_selected").notNull().default(false),
 })
 
 export const agentRelations = relations(agentsTable, ({ many, one }) => ({

@@ -1,3 +1,4 @@
+import { ProxyLocationModal } from "@/components/agent/proxy-location-modal"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -7,6 +8,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
+import { ProxyLocation } from "@/fetches/proxy/getProxyLocations"
 import { Credential } from "@/fetches/user/getUserInfo"
 import { trackAgentStarted, trackAgentStopped } from "@/lib/posthog-events"
 import { updateAgentCredentials } from "@/mutations/credentials/updateAgentCredentials"
@@ -51,11 +53,12 @@ export default function StartStopButton({
   const [isPending, startTransition] = useTransition()
   const [isLinking, setIsLinking] = useState(false)
 
+  const [proxyModalOpen, setProxyModalOpen] = useState(false)
+
   const agentStatusData = agentStatus?.find((a) => a.id === agent.id)
   const status = agentStatusData?.status || "stopped"
   const statusReason = agentStatusData?.statusReason
 
-  // Check if OAuth re-authentication is required
   const needsOAuthReauth = statusReason?.includes("OAuth re-authentication required")
 
   // Check agency permissions for agency bucket agents
@@ -86,6 +89,12 @@ export default function StartStopButton({
       agencyPermissionReason = "You must be a member of this bucket to control this agent"
     }
   }
+
+  const SHOW_PROXY_MODAL_ON_EVERY_START = true
+
+  const proxyLocationSelected = (agent as any).proxyLocationSelected ?? false
+  const needsProxySelection =
+    status === "stopped" && (SHOW_PROXY_MODAL_ON_EVERY_START || !proxyLocationSelected)
 
   const handleOAuthReauth = async () => {
     try {
@@ -372,6 +381,11 @@ export default function StartStopButton({
       return
     }
 
+    if (needsProxySelection) {
+      setProxyModalOpen(true)
+      return
+    }
+
     if (agent.type === "engagement_only") {
       const currentRunningOfType =
         agentStatus?.filter((a) => a.type === "engagement_only" && status !== "stopped").length ?? 0
@@ -404,6 +418,54 @@ export default function StartStopButton({
 
     trackAgentStarted(agent.id, agent.name)
     handleStartAgent(agent.id)
+  }
+
+  const handleProxyLocationConfirm = async (location: ProxyLocation | null) => {
+    if (!location) {
+      toast({
+        title: "Error",
+        description: "Please select a proxy location",
+        variant: "destructive",
+      })
+      return
+    }
+
+    if (agent.type === "engagement_only") {
+      const currentRunningOfType =
+        agentStatus?.filter((a) => a.type === "engagement_only" && status !== "stopped").length ?? 0
+      const limit =
+        currentSubscriptions?.filter((s) =>
+          s.subscriptionItems.some((i) => i.price?.slug?.includes("engagement_only")),
+        ).length ?? 0
+      if (currentRunningOfType >= limit) {
+        setConcurrencyLimitDialogOpen(true)
+        return
+      }
+    }
+    if (agent.type === "full_access") {
+      const currentRunningOfType =
+        agentStatus?.filter(
+          (a) => a.client === agent.client && a.type === "full_access" && status !== "stopped",
+        ).length ?? 0
+      const limit =
+        currentSubscriptions?.filter((s) =>
+          s.subscriptionItems.some(
+            (i) => i.price?.slug?.includes("full_access") || i.price?.slug?.includes("agency"),
+          ),
+        ).length ?? 0
+      if (currentRunningOfType >= limit) {
+        setConcurrencyLimitDialogOpen(true)
+        return
+      }
+    }
+
+    trackAgentStarted(agent.id, agent.name)
+    handleStartAgent(agent.id, {
+      country: location.country,
+      state: location.state,
+      city: location.city,
+      zip: location.zip,
+    })
   }
 
   const handleStop = () => {
@@ -469,31 +531,51 @@ export default function StartStopButton({
   }
 
   return (
-    <Button
-      onClick={() =>
-        status === "starting" ? undefined : status === "running" ? handleStop() : handleStart()
-      }
-      className={`${size === "sm" ? "h-9 min-w-[80px]" : ""} ${className || ""}`}
-      loading={status === "starting"}
-      variant={getButtonVariant()}
-      size={size}
-    >
-      {status === "running" ? (
-        <>
-          <StopIcon className={size === "sm" ? "h-3.5 w-3.5" : "h-4 w-4"} />
-          Stop
-        </>
-      ) : needsOAuthReauth ? (
-        <>
-          <PlayIcon className={size === "sm" ? "h-3.5 w-3.5" : "h-4 w-4"} />
-          Re-authenticate
-        </>
-      ) : (
-        <>
-          <PlayIcon className={size === "sm" ? "h-3.5 w-3.5" : "h-4 w-4"} />
-          Start
-        </>
-      )}
-    </Button>
+    <>
+      <Button
+        onClick={() =>
+          status === "starting" ? undefined : status === "running" ? handleStop() : handleStart()
+        }
+        className={`${size === "sm" ? "h-9 min-w-[80px]" : ""} ${className || ""}`}
+        loading={status === "starting"}
+        variant={getButtonVariant()}
+        size={size}
+      >
+        {status === "running" ? (
+          <>
+            <StopIcon className={size === "sm" ? "h-3.5 w-3.5" : "h-4 w-4"} />
+            Stop
+          </>
+        ) : needsOAuthReauth ? (
+          <>
+            <PlayIcon className={size === "sm" ? "h-3.5 w-3.5" : "h-4 w-4"} />
+            Re-authenticate
+          </>
+        ) : (
+          <>
+            <PlayIcon className={size === "sm" ? "h-3.5 w-3.5" : "h-4 w-4"} />
+            Start
+          </>
+        )}
+      </Button>
+
+      <ProxyLocationModal
+        open={proxyModalOpen}
+        onOpenChange={setProxyModalOpen}
+        onConfirm={handleProxyLocationConfirm}
+        agentName={agent.name}
+        defaultLocation={
+          (agent as any).proxyCountry
+            ? {
+                country: (agent as any).proxyCountry || "",
+                state: (agent as any).proxyState || undefined,
+                city: (agent as any).proxyCity || undefined,
+                zip: (agent as any).proxyZip || undefined,
+                label: "",
+              }
+            : null
+        }
+      />
+    </>
   )
 }

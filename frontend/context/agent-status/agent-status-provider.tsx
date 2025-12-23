@@ -29,7 +29,15 @@ export type AgentStatus = {
 
 interface AgentStatusContextType {
   agentStatus: AgentStatus[] | null
-  handleStartAgent: (agentId: string) => Promise<void>
+  handleStartAgent: (
+    agentId: string,
+    proxyLocation?: {
+      country: string
+      state?: string
+      city?: string
+      zip?: string
+    },
+  ) => Promise<void>
   handleStopAgent: (agentId: string) => Promise<void>
   concurrencyLimitDialogOpen: boolean
   setConcurrencyLimitDialogOpen: (open: boolean) => void
@@ -39,7 +47,15 @@ interface AgentStatusContextType {
 
 const AgentStatusContext = createContext<AgentStatusContextType>({
   agentStatus: null,
-  handleStartAgent: async (_agentId: string) => {},
+  handleStartAgent: async (
+    _agentId: string,
+    _proxyLocation?: {
+      country: string
+      state?: string
+      city?: string
+      zip?: string
+    },
+  ) => {},
   handleStopAgent: async (_agentId: string) => {},
   concurrencyLimitDialogOpen: false,
   setConcurrencyLimitDialogOpen: () => {},
@@ -208,7 +224,15 @@ export function AgentStatusProvider({ userInfo, children }: AgentStatusProviderP
     }
   }
 
-  const handleStartAgent = async (agentId: string) => {
+  const handleStartAgent = async (
+    agentId: string,
+    proxyLocation?: {
+      country: string
+      state?: string
+      city?: string
+      zip?: string
+    },
+  ) => {
     if (!agentStatus) return
     if (channelRef.current) {
       toast({
@@ -230,7 +254,17 @@ export function AgentStatusProvider({ userInfo, children }: AgentStatusProviderP
           if (status === "SUBSCRIBED") {
             // Only make the API call once when successfully subscribed
             try {
-              await trpc.sigma.startAgent.mutate({ id: agentId })
+              await trpc.sigma.startAgent.mutate({
+                id: agentId,
+                proxyLocation: proxyLocation
+                  ? {
+                      country: proxyLocation.country,
+                      state: proxyLocation.state,
+                      city: proxyLocation.city,
+                      zip: proxyLocation.zip,
+                    }
+                  : undefined,
+              })
 
               // Update to running status - let server-provided lastActivity be used
               setAgentStatus((prev) => {

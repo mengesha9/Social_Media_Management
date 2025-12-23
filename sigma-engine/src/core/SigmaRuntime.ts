@@ -443,7 +443,13 @@ export class SigmaRuntime {
 
     switch (agentData.client) {
       case "twitter":
-        const proxyConfig = getAgentProxyConfig(agentData.user.metadata)
+        const proxyConfig = getAgentProxyConfig(agentData.user.metadata, {
+          proxyCountry: agentData.proxyCountry,
+          proxyState: agentData.proxyState,
+          proxyCity: agentData.proxyCity,
+          proxyZip: agentData.proxyZip,
+          proxyLocationSelected: agentData.proxyLocationSelected,
+        })
         const databaseScheduler = this.agentManager?.getDatabaseScheduler()
         const twitterClient = new TwitterClient(
           agentData as FullTwitterAgent,
@@ -454,11 +460,28 @@ export class SigmaRuntime {
         client = twitterClient
         break
       case "linkedin":
-        const linkedinClient = new LinkedInClient(agentData as FullLinkedinAgent, this)
+        const linkedinProxyConfig = getAgentProxyConfig(agentData.user.metadata, {
+          proxyCountry: agentData.proxyCountry,
+          proxyState: agentData.proxyState,
+          proxyCity: agentData.proxyCity,
+          proxyZip: agentData.proxyZip,
+          proxyLocationSelected: agentData.proxyLocationSelected,
+        })
+        const linkedinClient = new LinkedInClient(
+          agentData as FullLinkedinAgent,
+          this,
+          linkedinProxyConfig,
+        )
         client = linkedinClient
         break
       case "reddit":
-        const redditProxyConfig = getAgentProxyConfig(agentData.user.metadata)
+        const redditProxyConfig = getAgentProxyConfig(agentData.user.metadata, {
+          proxyCountry: agentData.proxyCountry,
+          proxyState: agentData.proxyState,
+          proxyCity: agentData.proxyCity,
+          proxyZip: agentData.proxyZip,
+          proxyLocationSelected: agentData.proxyLocationSelected,
+        })
         const redditDatabaseScheduler = this.agentManager?.getDatabaseScheduler()
         const redditClient = new RedditClient(
           agentData as FullRedditAgent,
