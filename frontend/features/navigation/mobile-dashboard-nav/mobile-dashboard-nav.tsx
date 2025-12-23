@@ -14,7 +14,9 @@ import { createClient } from "@/lib/supabase/client"
 import {
   AppWindowMac,
   BotIcon,
+  BriefcaseIcon,
   BringToFront,
+  Building2Icon,
   ChevronDown,
   Ellipsis,
   Gift,
@@ -118,14 +120,34 @@ const MobileDrawerLinks = ({ setIsOpen }: { setIsOpen: (isOpen: boolean) => void
     tab = pathname?.split("/")[3] || "account"
   }
 
+  const [isInOrganization, setIsInOrganization] = useState(false)
+  const [isOrganizationOpen, setIsOrganizationOpen] = useState(splitPath === "organization")
   const [isAgentsOpen, setIsAgentsOpen] = useState(
     splitPath === "agents" || splitPath === "knowledge" || splitPath === "logs",
   )
   const [isSettingsOpen, setIsSettingsOpen] = useState(
     splitPath === "settings" || splitPath === "referrals",
   )
+  const organizationRef = useRef<HTMLDivElement>(null)
   const agentsRef = useRef<HTMLDivElement>(null)
   const settingsRef = useRef<HTMLDivElement>(null)
+
+  // Check if user is in organization
+  useEffect(() => {
+    const checkUserOrganization = async () => {
+      const supabase = createClient()
+      const { data: userData } = await supabase.auth.getUser()
+      if (!userData?.user) {
+        return
+      }
+      if (!userData.user.user_metadata.agency_id) {
+        setIsInOrganization(false)
+      } else {
+        setIsInOrganization(true)
+      }
+    }
+    checkUserOrganization()
+  }, [])
 
   return (
     <div className="flex flex-col gap-2 pt-4">
@@ -140,6 +162,57 @@ const MobileDrawerLinks = ({ setIsOpen }: { setIsOpen: (isOpen: boolean) => void
         <LayoutGridIcon className="h-5 w-5 flex-shrink-0" />
         Overview
       </Link>
+      {isInOrganization && (
+        <>
+          <div
+            onClick={() => setIsOrganizationOpen(!isOrganizationOpen)}
+            className={`animate-pop-up-in ${isOrganizationOpen || splitPath === "organization" ? "text-foreground bg-accent border-border-hover" : "border-transparent"} flex items-center gap-2 rounded-md border px-3 py-2 transition-colors duration-200`}
+            style={{
+              animationDelay: "0.20s",
+            }}
+          >
+            <Building2Icon className="h-5 w-5 flex-shrink-0" />
+            Organization
+            <ChevronDown
+              className={`ml-auto h-4 w-4 transition-transform duration-200 ${isOrganizationOpen ? "rotate-180" : ""}`}
+            />
+          </div>
+          <div
+            ref={organizationRef}
+            className="animate-pop-up-in overflow-y-hidden transition-all duration-300"
+            style={{
+              animationDelay: "0.22s",
+              height: isOrganizationOpen ? organizationRef.current?.scrollHeight : "0px",
+            }}
+          >
+            <Link
+              href="/dashboard/organization/clients"
+              onClick={() => setIsOpen(false)}
+              className={`${isOrganizationOpen ? "translate-y-0 opacity-100 delay-75 duration-300" : "translate-y-4 opacity-5 duration-100"} ${pathname?.includes("/organization/clients") ? "text-foreground bg-accent border-border-hover" : "border-transparent"} flex items-center gap-2 rounded-md border px-3 py-2 transition-all`}
+            >
+              <BriefcaseIcon className="h-4 w-4 flex-shrink-0" />
+              Clients
+            </Link>
+            <Link
+              href="/dashboard/organization/platforms"
+              onClick={() => setIsOpen(false)}
+              className={`${isOrganizationOpen ? "translate-y-0 opacity-100 delay-100 duration-300" : "translate-y-4 opacity-5 duration-100"} ${pathname?.includes("/organization/platforms") ? "text-foreground bg-accent border-border-hover" : "border-transparent"} flex items-center gap-2 rounded-md border px-3 py-2 transition-all`}
+            >
+              <AppWindowMac className="h-4 w-4 flex-shrink-0" />
+              Platforms
+            </Link>
+            <Link
+              href="/dashboard/organization/settings"
+              onClick={() => setIsOpen(false)}
+              className={`${isOrganizationOpen ? "translate-y-0 opacity-100 delay-125 duration-300" : "translate-y-4 opacity-5 duration-100"} ${pathname?.includes("/organization/settings") ? "text-foreground bg-accent border-border-hover" : "border-transparent"} flex items-center gap-2 rounded-md border px-3 py-2 transition-all`}
+            >
+              <WrenchIcon className="h-4 w-4 flex-shrink-0" />
+              Admin
+            </Link>
+            <Separator className="mt-2" />
+          </div>
+        </>
+      )}
       <div
         onClick={() => setIsAgentsOpen(!isAgentsOpen)}
         className={`animate-pop-up-in ${isAgentsOpen || splitPath === "agents" || splitPath === "knowledge" || splitPath === "logs" ? "text-foreground bg-accent border-border-hover" : "border-transparent"} flex items-center gap-2 rounded-md border px-3 py-2 transition-colors duration-200`}

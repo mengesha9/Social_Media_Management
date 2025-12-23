@@ -235,8 +235,8 @@ export default function DashboardNavLinks() {
                     />
                     <DashboardNavLink
                       href="/dashboard/organization/settings"
-                      icon={<Settings className="h-4 w-4" />}
-                      label="Settings"
+                      icon={<WrenchIcon className="h-4 w-4" />}
+                      label="Admin"
                       pathname={pathname}
                       overrideActive
                     />
