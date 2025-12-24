@@ -11,6 +11,7 @@ import { growthRouter } from "./routers/growth-router"
 import { mediaRouter } from "./routers/media-router"
 import { proxyRouter } from "./routers/proxy-router"
 import { referralRouter } from "./routers/referral-router"
+import { reviewRouter } from "./routers/review-router"
 import { settingsRouter } from "./routers/settings-router"
 import { sigmaRouter } from "./routers/sigma-router"
 
@@ -44,6 +45,7 @@ export const appRouter = router({
   sigma: sigmaRouter,
   delta: deltaRouter,
   agent: agentRouter,
+  review: reviewRouter,
   growth: growthRouter,
   referral: referralRouter,
   dm: dmRouter,

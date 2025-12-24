@@ -124,38 +124,8 @@ const agentAnalyticsContext = createContext({
   ) => {},
   actions: [] as ActionInfo[],
   setActions: (actions: ActionInfo[] | ((prev: ActionInfo[]) => ActionInfo[])) => {},
-  user: {} as UserInfo<{
-    withPreferences: true
-    withCredentials: true
-    withMetadata: true
-    withCharacters: true
-    withAgencyRole: true
-  }>,
-  setUser: (
-    user:
-      | UserInfo<{
-          withPreferences: true
-          withCredentials: true
-          withMetadata: true
-          withCharacters: true
-          withAgencyRole: true
-        }>
-      | ((
-          prev: UserInfo<{
-            withPreferences: true
-            withCredentials: true
-            withMetadata: true
-            withCharacters: true
-            withAgencyRole: true
-          }>,
-        ) => UserInfo<{
-          withPreferences: true
-          withCredentials: true
-          withMetadata: true
-          withCharacters: true
-          withAgencyRole: true
-        }>),
-  ) => {},
+  user: {} as AnalyticsUserInfo,
+  setUser: (user: AnalyticsUserInfo | ((prev: AnalyticsUserInfo) => AnalyticsUserInfo)) => {},
   activeTab: "actions" as AgentTab,
   setActiveTab: (tab: AgentTab) => {},
   filters: {} as AgentActionFilters,
@@ -219,6 +189,8 @@ const agentAnalyticsContext = createContext({
   ) => {},
   // Agent data refresh
   refreshAgentData: async () => {},
+  // User role for access control
+  userRole: null as "owner" | "admin" | "member" | "viewer" | null,
 })
 
 export type ActionOverviewData = {
@@ -1513,6 +1485,9 @@ export default function AnalyticsProvider({
     }
   }, [agentData.client])
 
+  // Compute user role for access control
+  const userRole = user.agencyRole?.role ?? null
+
   return (
     <agentAnalyticsContext.Provider
       value={{
@@ -1574,6 +1549,7 @@ export default function AnalyticsProvider({
         setReviewFilters,
         reviewPagination,
         setReviewPage,
+        userRole,
       }}
     >
       {children}

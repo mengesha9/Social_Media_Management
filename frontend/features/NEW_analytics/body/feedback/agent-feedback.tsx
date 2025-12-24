@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Textarea } from "@/components/ui/textarea"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import {
   getActionMediaReferences,
   getActionTitleFromData,
@@ -45,8 +46,18 @@ export default function AgentFeedback() {
     setReviewFilters,
     reviewPagination,
     setReviewPage,
+    userRole,
   } = useAgentAnalytics()
   const [searchValue, setSearchValue] = useState(reviewFilters.search)
+
+  // Check if user can manage feedback (admin or owner roles only)
+  const canManageFeedback = useMemo(() => {
+    if (!userRole) return true // Non-agency users (standalone) have full access
+    return userRole === "owner" || userRole === "admin"
+  }, [userRole])
+
+  // tRPC mutation for revoking review links
+  const revokeMutation = trpc.review.revokeReviewLink.useMutation()
 
   useEffect(() => {
     setSearchValue(reviewFilters.search)
@@ -105,15 +116,10 @@ export default function AgentFeedback() {
     })
 
     try {
-      const response = await fetch(`/api/review/links/${reviewLinkId}/revoke`, {
-        method: "POST",
+      await revokeMutation.mutateAsync({
+        reviewLinkId,
+        agentId: agentData.id,
       })
-
-      const data = (await response.json()) as { success?: boolean; error?: string }
-
-      if (!response.ok || !data?.success) {
-        throw new Error(data?.error || "Failed to revoke review link")
-      }
 
       toast.dismiss(toastId)
       toast({
@@ -122,6 +128,7 @@ export default function AgentFeedback() {
         variant: "success",
       })
 
+      // Optimistically update the UI
       setReviewLinks((prev) =>
         prev.map((link) =>
           link.id === reviewLinkId
@@ -133,6 +140,7 @@ export default function AgentFeedback() {
         ),
       )
 
+      // Refresh to get the latest data
       refreshReviewLinks().catch(() => {
         toast({
           title: "Link revoked, but refresh failed",
@@ -354,16 +362,35 @@ export default function AgentFeedback() {
                     <ClipboardIcon className="size-4" />
                     Copy share link
                   </Button>
-                  {link.status === "active" && (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="text-destructive hover:text-destructive"
-                      onClick={() => revokeShareLink(link.id)}
-                    >
-                      Revoke link
-                    </Button>
-                  )}
+                  {link.status === "active" &&
+                    (canManageFeedback ? (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="text-destructive hover:text-destructive"
+                        onClick={() => revokeShareLink(link.id)}
+                      >
+                        Revoke link
+                      </Button>
+                    ) : (
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <div>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="text-destructive hover:text-destructive"
+                              disabled
+                            >
+                              Revoke link
+                            </Button>
+                          </div>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                          Only agency owners and admins can revoke review links
+                        </TooltipContent>
+                      </Tooltip>
+                    ))}
                 </div>
               </CardHeader>
               <CardContent className="grid gap-6">
@@ -562,6 +589,7 @@ function FeedbackActionControls({
   onRefresh: () => Promise<void> | void
   onRefreshAgent?: () => Promise<void> | void
 }) {
+  const { userRole } = useAgentAnalytics()
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isRejectDialogOpen, setIsRejectDialogOpen] = useState(false)
   const [rejectReason, setRejectReason] = useState("")
@@ -573,6 +601,9 @@ function FeedbackActionControls({
   if (!actionable) {
     return null
   }
+
+  // Check if user can manage feedback (admin or owner roles only)
+  const canManageFeedback = !userRole || userRole === "owner" || userRole === "admin"
 
   const runRefresh = async () => {
     await Promise.resolve(onRefresh())
@@ -637,17 +668,44 @@ function FeedbackActionControls({
   return (
     <>
       <div className="flex flex-wrap items-center justify-end gap-2 text-xs">
-        <Button size="sm" onClick={handleApprove} loading={isSubmitting}>
-          Approve
-        </Button>
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={() => setIsRejectDialogOpen(true)}
-          disabled={isSubmitting}
-        >
-          Request changes
-        </Button>
+        {canManageFeedback ? (
+          <>
+            <Button size="sm" onClick={handleApprove} loading={isSubmitting}>
+              Approve
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => setIsRejectDialogOpen(true)}
+              disabled={isSubmitting}
+            >
+              Request changes
+            </Button>
+          </>
+        ) : (
+          <>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <div>
+                  <Button size="sm" disabled>
+                    Approve
+                  </Button>
+                </div>
+              </TooltipTrigger>
+              <TooltipContent>Only agency owners and admins can approve content</TooltipContent>
+            </Tooltip>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <div>
+                  <Button size="sm" variant="outline" disabled>
+                    Request changes
+                  </Button>
+                </div>
+              </TooltipTrigger>
+              <TooltipContent>Only agency owners and admins can request changes</TooltipContent>
+            </Tooltip>
+          </>
+        )}
       </div>
       <Dialog open={isRejectDialogOpen} onOpenChange={setIsRejectDialogOpen}>
         <DialogContent>
