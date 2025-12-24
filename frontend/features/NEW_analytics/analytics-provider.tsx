@@ -2,6 +2,7 @@
 import { AgentStatus } from "@/context/agent-status/agent-status-provider"
 import { fetchCalendarEntries } from "@/fetches/calendar"
 import { createClient } from "@/lib/supabase/client"
+import { trpc } from "@/lib/trpc/react"
 import { ActionInfo, AgentErrorInfo, AgentInfo } from "@/types/agent"
 import { UserInfo } from "@/types/user"
 import { toast } from "@/utils/toast"
@@ -393,6 +394,8 @@ export default function AnalyticsProvider({
   // Track if fetchPendingActions is in progress to prevent duplicate calls and multiple error toasts
   const isFetchingPendingRef = useRef(false)
 
+  const trpcUtils = trpc.useUtils()
+
   const loadReviewLinks = useCallback(
     async (options?: { silent?: boolean }) => {
       if (!agentData.id) {
@@ -418,40 +421,19 @@ export default function AnalyticsProvider({
       }
 
       try {
-        const params = new URLSearchParams({
-          limit: String(REVIEW_PAGE_SIZE),
-          page: String(reviewPagination.page),
+        const data = await trpcUtils.review.getAgentReviewLinks.fetch({
+          agentId: agentData.id,
+          limit: REVIEW_PAGE_SIZE,
+          page: reviewPagination.page,
+          status: reviewFilters.status !== "all" ? reviewFilters.status : undefined,
+          search: reviewFilters.search || undefined,
         })
 
-        if (reviewFilters.status && reviewFilters.status !== "all") {
-          params.set("status", reviewFilters.status)
+        if (!Array.isArray(data.reviewLinks)) {
+          throw new Error("Failed to load client feedback")
         }
 
-        if (reviewFilters.search) {
-          params.set("search", reviewFilters.search)
-        }
-
-        const response = await fetch(
-          `/api/review/agent/${agentData.id}/links?${params.toString()}`,
-          {
-            method: "GET",
-            cache: "no-store",
-          },
-        )
-        const data = (await response.json()) as {
-          success: boolean
-          reviewLinks?: AgentReviewLinkSummary[]
-          totalCount?: number
-          page?: number
-          limit?: number
-          error?: string
-        }
-
-        if (!response.ok || !data?.success || !Array.isArray(data.reviewLinks)) {
-          throw new Error(data?.error || "Failed to load client feedback")
-        }
-
-        setReviewLinks(data.reviewLinks)
+        setReviewLinks(data.reviewLinks as AgentReviewLinkSummary[])
         setReviewPagination((prev) => {
           const nextPage = typeof data.page === "number" ? data.page : prev.page
           const nextTotal =
@@ -481,7 +463,7 @@ export default function AnalyticsProvider({
         }
       }
     },
-    [agentData.id, reviewFilters.search, reviewFilters.status, reviewPagination.page],
+    [agentData.id, reviewFilters.search, reviewFilters.status, reviewPagination.page, trpcUtils],
   )
 
   const refreshReviewLinks = useCallback(async () => {
