@@ -31,6 +31,14 @@ export default async function getAgencyInvites() {
           id: true,
           name: true,
         },
+        with: {
+          agents: {
+            columns: {
+              id: true,
+              name: true,
+            },
+          },
+        },
       },
       createdByUser: true,
       acceptedByUser: true,

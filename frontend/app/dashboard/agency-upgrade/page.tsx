@@ -14,9 +14,13 @@ export default async function page({
   const { checkout } = await searchParams
 
   if (checkout === "success") {
-    const { data, error } = await getUserInfo()
+    const { data, error } = await getUserInfo({ withOrganization: true })
     if (error || !data) {
       return notFound()
+    }
+
+    if (data.agencyId) {
+      redirect("/dashboard/overview")
     }
 
     try {

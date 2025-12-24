@@ -30,18 +30,19 @@ export default function ActivateBucket() {
     router.push(`/dashboard/organization/clients/${data}`)
   }
   return (
-    <div
-      className={`hover:border-primary flex cursor-pointer flex-col items-center justify-center rounded-lg border p-3 md:p-4 ${isLoading ? "pointer-events-none" : ""}`}
+    <button
+      className={`hover:border-primary flex cursor-pointer items-center gap-2 rounded-lg border px-4 py-2 transition-colors ${isLoading ? "pointer-events-none opacity-50" : ""}`}
       onClick={handleActivate}
+      disabled={isLoading}
     >
       {isLoading ? (
-        <Loader2 className="size-8 animate-spin" />
-      ) : (
         <>
-          <h3 className="font-display text-lg font-medium">Available Bucket</h3>
-          <p>Click to activate</p>
+          <Loader2 className="h-4 w-4 animate-spin" />
+          <span>Activating...</span>
         </>
+      ) : (
+        <span>Activate Bucket</span>
       )}
-    </div>
+    </button>
   )
 }
