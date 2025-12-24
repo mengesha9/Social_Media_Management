@@ -52,3 +52,15 @@ export const agentUserLogsLevelEnum = pgEnum("agent_user_logs_level", [
 ])
 
 export const agentStatusEnum = pgEnum("agent_status", ["stopped", "running", "starting"])
+
+export const linkedinScrapeJobStatusEnum = pgEnum("linkedin_scrape_job_status", [
+  "running",
+  "completed",
+  "failed",
+])
+
+export const linkedinScrapeLogLevelEnum = pgEnum("linkedin_scrape_log_level", [
+  "info",
+  "warn",
+  "error",
+])

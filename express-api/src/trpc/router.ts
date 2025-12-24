@@ -8,6 +8,7 @@ import { calendarRouter } from "./routers/calendar-router"
 import { deltaRouter } from "./routers/delta-router"
 import { dmRouter } from "./routers/dm-router"
 import { growthRouter } from "./routers/growth-router"
+import { linkedinRouter } from "./routers/linkedin-router"
 import { mediaRouter } from "./routers/media-router"
 import { proxyRouter } from "./routers/proxy-router"
 import { referralRouter } from "./routers/referral-router"
@@ -50,6 +51,7 @@ export const appRouter = router({
   media: mediaRouter,
   proxy: proxyRouter,
   settings: settingsRouter,
+  linkedin: linkedinRouter,
 })
 
 export type AppRouter = typeof appRouter
