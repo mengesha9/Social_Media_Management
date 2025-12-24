@@ -18,6 +18,10 @@ import { Copy, Loader2, Mail, RefreshCw } from "lucide-react"
 import { useEffect, useState } from "react"
 import InviteClientDialog from "./invite-client-dialog"
 
+interface InvitesListProps {
+  canManageInvites?: boolean
+}
+
 const inviteTypeLabels: Record<string, string> = {
   onboarding_oauth_dashboard: "Onboarding + OAuth + Dashboard",
   onboarding_oauth: "Onboarding + OAuth",
@@ -61,7 +65,7 @@ function isExpired(expiresAt: Date): boolean {
   return new Date(expiresAt) < new Date()
 }
 
-export default function InvitesList() {
+export default function InvitesList({ canManageInvites = false }: InvitesListProps) {
   const [invites, setInvites] = useState<AgencyInvite[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [isDialogOpen, setIsDialogOpen] = useState(false)
@@ -75,7 +79,7 @@ export default function InvitesList() {
     setIsLoading(true)
     try {
       const result = await getAgencyInvites()
-      if (result.error || !result.data) {
+      if (result.error) {
         toast({
           title: "Error",
           description: result.error || "Failed to load invites",
@@ -83,7 +87,7 @@ export default function InvitesList() {
         })
         return
       }
-      setInvites(result.data)
+      setInvites(result.data || [])
     } catch (error) {
       toast({
         title: "Error",
@@ -154,15 +158,19 @@ export default function InvitesList() {
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <h2 className="text-2xl font-semibold">Client Invites</h2>
-        <InviteClientDialog
-          isOpen={isDialogOpen}
-          onOpenChange={setIsDialogOpen}
-          onInviteCreated={loadInvites}
-        />
-        <Button onClick={() => setIsDialogOpen(true)}>
-          <Mail className="mr-2 h-4 w-4" />
-          Create Invite
-        </Button>
+        {canManageInvites && (
+          <>
+            <InviteClientDialog
+              isOpen={isDialogOpen}
+              onOpenChange={setIsDialogOpen}
+              onInviteCreated={loadInvites}
+            />
+            <Button onClick={() => setIsDialogOpen(true)}>
+              <Mail className="mr-2 h-4 w-4" />
+              Create Invite
+            </Button>
+          </>
+        )}
       </div>
 
       {invites.length === 0 ? (

@@ -49,8 +49,12 @@ export default async function validateAgentAccess(
         return true
       }
 
-      // If user is an owner, check if the agent belongs to a user in their agency
-      if (userRole?.role === "owner" && agent.userId !== null && agent.userId !== undefined) {
+      // If user is an owner or admin, check if the agent belongs to a user in their agency
+      if (
+        (userRole?.role === "owner" || userRole?.role === "admin") &&
+        agent.userId !== null &&
+        agent.userId !== undefined
+      ) {
         // Check if the agent's owner is in the same agency
         // Explicit null check ensures TypeScript knows agent.userId is string
         const agentUserId: string = agent.userId
@@ -60,12 +64,12 @@ export default async function validateAgentAccess(
 
         if (agentOwner?.agencyId === user.agencyId) {
           console.log(
-            `[validateAgentAccess] ✅ Owner ${user.id} granted access to personal agent ${agentId} owned by user ${agent.userId} in agency ${user.agencyId}`,
+            `[validateAgentAccess] ✅ ${userRole.role} ${user.id} granted access to personal agent ${agentId} owned by user ${agent.userId} in agency ${user.agencyId}`,
           )
           return true
         } else {
           console.error(
-            `[validateAgentAccess] ❌ Owner ${user.id} denied - agent owner ${agent.userId} agency: ${agentOwner?.agencyId || "none"}, user agency: ${user.agencyId}`,
+            `[validateAgentAccess] ❌ ${userRole.role} ${user.id} denied - agent owner ${agent.userId} agency: ${agentOwner?.agencyId || "none"}, user agency: ${user.agencyId}`,
           )
         }
       } else {
@@ -107,15 +111,15 @@ export default async function validateAgentAccess(
       )
       return false
     }
-    if (userRole.role === "owner") {
-      // Owners have access to all agents in their agency
+    if (userRole.role === "owner" || userRole.role === "admin") {
+      // Owners and admins have access to all agents in their agency
       console.log(
-        `[validateAgentAccess] Owner ${user.id} granted access to agent ${agentId} in bucket ${agent.agencyBucketId} (agency ${user.agencyId})`,
+        `[validateAgentAccess] ${userRole.role} ${user.id} granted access to agent ${agentId} in bucket ${agent.agencyBucketId} (agency ${user.agencyId})`,
       )
       return true
     }
 
-    // For non-owners, check if they're in the bucket
+    // For members and viewers, check if they're in the bucket
     if (!bucket.users.some((u) => u.userId === user.id)) {
       console.error(
         `[validateAgentAccess] User ${user.id} (role: ${userRole.role}) is not in bucket ${agent.agencyBucketId}. Bucket users: ${bucket.users.map((u) => u.userId).join(", ")}`,

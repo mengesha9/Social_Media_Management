@@ -13,7 +13,17 @@ interface AgencyOverviewProps {
 
 export default async function AgencyOverview({ user }: AgencyOverviewProps) {
   const { data: buckets, error, isOrgAdmin } = await getUserBuckets()
-  const { currentSubscriptions } = await flowgladServer.getBilling()
+
+  let currentSubscriptions: any[] | undefined
+  if (isOrgAdmin) {
+    try {
+      const billing = await flowgladServer.getBilling()
+      currentSubscriptions = billing.currentSubscriptions
+    } catch (billingError) {
+      console.error("Error fetching billing info:", billingError)
+    }
+  }
+
   if (error || buckets === null) {
     console.error(error)
     return (
@@ -23,10 +33,11 @@ export default async function AgencyOverview({ user }: AgencyOverviewProps) {
     )
   }
 
-  const unusedBuckets =
-    (currentSubscriptions?.filter((subscription) =>
-      (subscription.metadata?.plan as string).includes("agency"),
-    ).length ?? 0) - (buckets.length ?? 0)
+  const unusedBuckets = isOrgAdmin
+    ? (currentSubscriptions?.filter((subscription) =>
+        (subscription.metadata?.plan as string).includes("agency"),
+      ).length ?? 0) - (buckets.length ?? 0)
+    : 0
 
   console.log("isOrgAdmin", buckets)
   return (
@@ -58,7 +69,7 @@ export default async function AgencyOverview({ user }: AgencyOverviewProps) {
       </div>
 
       <div className="mt-6">
-        <InvitesList />
+        <InvitesList canManageInvites={isOrgAdmin} />
       </div>
     </div>
   )

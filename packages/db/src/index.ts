@@ -237,6 +237,7 @@ export const {
   bucketToUsersTable,
   agencyUserRolesTable,
   agencyInvitesTable,
+  agencyTeamMemberInvitesTable,
   agencyInviteTypeEnum,
   agencyInviteStatusEnum,
   clientAgentAccessTable,

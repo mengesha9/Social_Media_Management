@@ -64,7 +64,10 @@ export default function StartStopButton({
   // Check agency permissions for agency bucket agents
   const userRole = user.agencyRole?.role
   const isAgencyAgent = !!agent.agencyBucketId
-  const isUserInBucket = agent.agencyBucket?.users?.some((u) => u.userId === user.id) ?? false
+  const hasBucketUsersData = !!agent.agencyBucket?.users
+  const isUserInBucket = hasBucketUsersData
+    ? (agent.agencyBucket?.users?.some((u) => u.userId === user.id) ?? false)
+    : undefined
 
   // Determine if user has permission to control this agent
   let hasAgencyPermission = true
@@ -83,8 +86,12 @@ export default function StartStopButton({
       // Viewers cannot start/stop agents
       hasAgencyPermission = false
       agencyPermissionReason = "Viewers do not have permission to control agents"
-    } else if (userRole !== "owner" && !isUserInBucket) {
-      // Non-owners must be members of the bucket
+    } else if (
+      userRole !== "owner" &&
+      userRole !== "admin" &&
+      hasBucketUsersData &&
+      isUserInBucket === false
+    ) {
       hasAgencyPermission = false
       agencyPermissionReason = "You must be a member of this bucket to control this agent"
     }

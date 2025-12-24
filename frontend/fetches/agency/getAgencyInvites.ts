@@ -19,7 +19,7 @@ export default async function getAgencyInvites() {
 
   const userRole = user.agencyRole?.role
   if (userRole !== "owner" && userRole !== "admin") {
-    return { data: null, error: "You do not have permission to view invites" }
+    return { data: [], error: null }
   }
 
   const invites = await db.query.agencyInvitesTable.findMany({

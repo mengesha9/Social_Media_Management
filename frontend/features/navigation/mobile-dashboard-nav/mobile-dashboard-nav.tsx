@@ -26,6 +26,7 @@ import {
   LogsIcon,
   Settings,
   SquaresExclude,
+  Users,
   WrenchIcon,
 } from "lucide-react"
 import Link from "next/link"
@@ -129,10 +130,10 @@ const MobileDrawerLinks = ({ setIsOpen }: { setIsOpen: (isOpen: boolean) => void
     splitPath === "settings" || splitPath === "referrals",
   )
   const organizationRef = useRef<HTMLDivElement>(null)
+  const [canManageTeam, setCanManageTeam] = useState(false)
   const agentsRef = useRef<HTMLDivElement>(null)
   const settingsRef = useRef<HTMLDivElement>(null)
 
-  // Check if user is in organization
   useEffect(() => {
     const checkUserOrganization = async () => {
       const supabase = createClient()
@@ -142,8 +143,18 @@ const MobileDrawerLinks = ({ setIsOpen }: { setIsOpen: (isOpen: boolean) => void
       }
       if (!userData.user.user_metadata.agency_id) {
         setIsInOrganization(false)
+        setCanManageTeam(false)
       } else {
         setIsInOrganization(true)
+        try {
+          const response = await fetch("/api/user/team-access")
+          if (response.ok) {
+            const data = await response.json()
+            setCanManageTeam(data.canManageTeam || false)
+          }
+        } catch (error) {
+          setCanManageTeam(false)
+        }
       }
     }
     checkUserOrganization()
@@ -297,14 +308,26 @@ const MobileDrawerLinks = ({ setIsOpen }: { setIsOpen: (isOpen: boolean) => void
           <BringToFront className="h-5 w-5 flex-shrink-0" />
           Subscription
         </Link>
-        <Link
-          href="/dashboard/settings/platforms"
-          onClick={() => setIsOpen(false)}
-          className={`${isSettingsOpen ? "translate-y-0 opacity-100 delay-125 duration-300" : "translate-y-4 opacity-5 duration-100"} ${tab! === "platforms" ? "text-foreground bg-accent border-border-hover" : "border-transparent"} flex items-center gap-2 rounded-md border px-3 py-2 transition-all`}
-        >
-          <AppWindowMac className="h-5 w-5 flex-shrink-0" />
-          Platforms
-        </Link>
+        {!isInOrganization && (
+          <Link
+            href="/dashboard/settings/platforms"
+            onClick={() => setIsOpen(false)}
+            className={`${isSettingsOpen ? "translate-y-0 opacity-100 delay-125 duration-300" : "translate-y-4 opacity-5 duration-100"} ${tab! === "platforms" ? "text-foreground bg-accent border-border-hover" : "border-transparent"} flex items-center gap-2 rounded-md border px-3 py-2 transition-all`}
+          >
+            <AppWindowMac className="h-5 w-5 flex-shrink-0" />
+            Platforms
+          </Link>
+        )}
+        {canManageTeam && (
+          <Link
+            href="/dashboard/settings/team"
+            onClick={() => setIsOpen(false)}
+            className={`${isSettingsOpen ? "translate-y-0 opacity-100 delay-150 duration-300" : "translate-y-4 opacity-5 duration-100"} ${tab! === "team" ? "text-foreground bg-accent border-border-hover" : "border-transparent"} flex items-center gap-2 rounded-md border px-3 py-2 transition-all`}
+          >
+            <Users className="h-5 w-5 flex-shrink-0" />
+            Team Seats
+          </Link>
+        )}
         <Link
           href="/dashboard/referrals"
           onClick={() => setIsOpen(false)}

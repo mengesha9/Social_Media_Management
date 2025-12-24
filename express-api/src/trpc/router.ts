@@ -14,6 +14,7 @@ import { referralRouter } from "./routers/referral-router"
 import { reviewRouter } from "./routers/review-router"
 import { settingsRouter } from "./routers/settings-router"
 import { sigmaRouter } from "./routers/sigma-router"
+import { teamRouter } from "./routers/team-router"
 
 /**
  * Main tRPC router
@@ -52,6 +53,7 @@ export const appRouter = router({
   media: mediaRouter,
   proxy: proxyRouter,
   settings: settingsRouter,
+  team: teamRouter,
 })
 
 export type AppRouter = typeof appRouter

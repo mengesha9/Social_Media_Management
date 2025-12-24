@@ -25,6 +25,7 @@ import {
   LogsIcon,
   Settings,
   SquaresExclude,
+  Users,
   WrenchIcon,
 } from "lucide-react"
 import Link from "next/link"
@@ -39,6 +40,7 @@ export default function DashboardNavLinks() {
   const [errorCount, setErrorCount] = useState(0)
   const [isAdmin, setIsAdmin] = useState(false)
   const [isInOrganization, setIsInOrganization] = useState(false)
+  const [canManageTeam, setCanManageTeam] = useState(false)
   const organizationContentRef = useRef<HTMLDivElement>(null)
   const agentsContentRef = useRef<HTMLDivElement>(null)
   // Determine which accordions should be forced open based on current path
@@ -74,8 +76,19 @@ export default function DashboardNavLinks() {
       }
       if (!userData.user.user_metadata.agency_id) {
         setIsInOrganization(false)
+        setCanManageTeam(false)
       } else {
         setIsInOrganization(true)
+        // Check if user can manage team (owner or admin)
+        try {
+          const response = await fetch("/api/user/team-access")
+          if (response.ok) {
+            const data = await response.json()
+            setCanManageTeam(data.canManageTeam || false)
+          }
+        } catch (error) {
+          setCanManageTeam(false)
+        }
       }
     }
     checkUserOrganization()
@@ -370,6 +383,15 @@ export default function DashboardNavLinks() {
                       href="/dashboard/settings/platforms"
                       icon={<AppWindowMac className="h-4 w-4" />}
                       label="Platforms"
+                      pathname={pathname}
+                      overrideActive
+                    />
+                  )}
+                  {canManageTeam && (
+                    <DashboardNavLink
+                      href="/dashboard/settings/team"
+                      icon={<Users className="h-4 w-4" />}
+                      label="Team Seats"
                       pathname={pathname}
                       overrideActive
                     />

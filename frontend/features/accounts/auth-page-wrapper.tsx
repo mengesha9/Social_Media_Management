@@ -15,6 +15,7 @@ type AuthRoute =
   | "reset-password"
   | "checkout"
   | "update-password"
+  | "accept-team-invite"
 
 interface AuthPageWrapperProps {
   currentRoute: AuthRoute
@@ -46,6 +47,10 @@ const PAGE_CONTENT: Record<AuthRoute, { title: string; description: string }> = 
   "reset-password": {
     title: "Reset Password",
     description: "Enter your new password to complete the reset process",
+  },
+  "accept-team-invite": {
+    title: "Accept Team Invite",
+    description: "Join your team on Squib",
   },
 }
 
@@ -101,10 +106,12 @@ export default function AuthPageWrapper({
       </nav>
 
       <div className="mx-auto mt-24 flex w-full flex-col items-center gap-4 sm:max-w-[320px]">
-        <div className="flex flex-col items-center gap-2">
-          <h3 className="text-center text-2xl font-semibold">{pageContent.title}</h3>
-          <p className="text-muted-foreground text-center text-base">{pageContent.description}</p>
-        </div>
+        {pageContent && currentRoute !== "accept-team-invite" && (
+          <div className="flex flex-col items-center gap-2">
+            <h3 className="text-center text-2xl font-semibold">{pageContent.title}</h3>
+            <p className="text-muted-foreground text-center text-base">{pageContent.description}</p>
+          </div>
+        )}
         {(currentRoute === "sign-in" || currentRoute === "sign-up") && (
           <Tabs defaultValue={currentRoute} className="flex w-full flex-col gap-4">
             <TabsList className="grid w-full grid-cols-2">
