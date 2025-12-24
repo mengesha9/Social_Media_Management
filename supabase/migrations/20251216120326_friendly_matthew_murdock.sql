@@ -1,1 +1,0 @@
-ALTER TABLE "agents"."daily_topics" ADD CONSTRAINT "daily_topics_agent_id_unique" UNIQUE("agent_id");
