@@ -6,8 +6,20 @@ import TwitterIcon from "@/components/interface/brand-icons/twitter-icon"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
 import { UserBuckets } from "@/fetches/user/getUserBuckets"
-import { Building2Icon, ChevronLeftIcon, ChevronRightIcon, InfoIcon } from "lucide-react"
+import createNewAgent from "@/mutations/agent/createNewAgent"
+import {
+  Building2Icon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  InfoIcon,
+  Loader2,
+  Plus,
+} from "lucide-react"
+import { useRouter } from "next/navigation"
+import { useState } from "react"
+import { toast } from "sonner"
 
 interface BucketProfileCardProps {
   bucket: UserBuckets[number]
@@ -17,6 +29,8 @@ interface BucketProfileCardProps {
   hasNext?: boolean
 }
 
+const ALL_PLATFORMS: Array<"reddit" | "linkedin" | "twitter"> = ["reddit", "linkedin", "twitter"]
+
 export function BucketProfileCard({
   bucket,
   onPrevious,
@@ -24,14 +38,62 @@ export function BucketProfileCard({
   hasPrevious = false,
   hasNext = false,
 }: BucketProfileCardProps) {
-  // Get unique platforms from agents in this bucket
-  const platforms = new Set(bucket.agents?.map((agent) => agent.client) || [])
+  const router = useRouter()
+  const { agentStatus } = useAgentStatus()
+  const [creatingAgent, setCreatingAgent] = useState<"reddit" | "linkedin" | "twitter" | null>(null)
 
-  // Check if each platform has at least one active agent (status === "running")
+  const hasPlatformAgent = (platform: string) => {
+    return bucket.agents?.some((agent) => agent.client === platform) || false
+  }
+
   const getPlatformStatus = (platform: string) => {
     const platformAgents = bucket.agents?.filter((agent) => agent.client === platform) || []
-    const hasActiveAgent = platformAgents.some((agent) => agent.status === "running")
-    return hasActiveAgent ? "Active" : "Inactive"
+
+    if (platformAgents.length === 0) {
+      return null
+    }
+
+    const hasDraftAgent = platformAgents.some((agent) => agent.isDraft === true)
+    if (hasDraftAgent) {
+      return "Draft"
+    }
+
+    for (const agent of platformAgents) {
+      let currentStatus: "running" | "stopped" | "starting" = "stopped"
+
+      if (!agentStatus) {
+        currentStatus = agent.status === "running" ? "running" : "stopped"
+      } else {
+        const realTimeStatus = agentStatus.find((status) => status.id === agent.id)
+        if (realTimeStatus) {
+          currentStatus = realTimeStatus.status === "running" ? "running" : "stopped"
+        } else {
+          currentStatus = agent.status === "running" ? "running" : "stopped"
+        }
+      }
+
+      if (currentStatus === "running") {
+        return "Running"
+      }
+    }
+
+    return "Stopped"
+  }
+
+  const handleCreateAgent = async (client: "reddit" | "linkedin" | "twitter") => {
+    setCreatingAgent(client)
+    try {
+      const { data, error } = await createNewAgent(client, "agency", bucket.id)
+      if (error || !data) {
+        toast.error("Failed to create agent")
+        return
+      }
+      router.push(`/build-agent/${data.id}/setup`)
+    } catch (error) {
+      toast.error("Failed to create agent")
+    } finally {
+      setCreatingAgent(null)
+    }
   }
 
   const getPlatformIcon = (platform: string) => {
@@ -122,39 +184,63 @@ export function BucketProfileCard({
 
         {/* Platforms grid */}
         <div className="grid flex-1 grid-cols-1 gap-2 sm:gap-3">
-          {Array.from(platforms).map((platform) => {
+          {ALL_PLATFORMS.map((platform) => {
+            const hasAgent = hasPlatformAgent(platform)
             const status = getPlatformStatus(platform)
-            const isActive = status === "Active"
+            const isRunning = status === "Running"
+            const isStopped = status === "Stopped"
+            const isDraft = status === "Draft"
+            const isCreating = creatingAgent === platform
 
             return (
               <div
                 key={platform}
-                className="bg-muted/30 flex items-center justify-between rounded-lg p-2 sm:p-3"
+                className="bg-muted/30 flex min-w-0 items-center justify-between gap-1.5 overflow-hidden rounded-lg p-1.5 sm:gap-2 sm:p-2"
               >
-                <div className="flex items-center gap-2 sm:gap-3">
-                  {getPlatformIcon(platform)}
-                  <span className="text-xs font-medium sm:text-sm">
+                <div className="flex min-w-0 flex-1 items-center gap-1.5 sm:gap-2">
+                  <div className="flex-shrink-0">{getPlatformIcon(platform)}</div>
+                  <span className="min-w-0 truncate text-xs font-medium sm:text-sm">
                     {getPlatformName(platform)}
                   </span>
                 </div>
-                <Badge
-                  variant={isActive ? "default" : "secondary"}
-                  className={
-                    isActive
-                      ? "border-green-500/40 bg-green-500/20 text-green-600 dark:text-green-400"
-                      : "border-gray-500/40 bg-gray-500/20 text-gray-600 dark:text-gray-400"
-                  }
-                >
-                  {status}
-                </Badge>
+                <div className="flex-shrink-0">
+                  {hasAgent && status ? (
+                    <Badge
+                      variant={isRunning ? "default" : "secondary"}
+                      className={
+                        isRunning
+                          ? "border-green-500/40 bg-green-500/20 text-green-600 dark:text-green-400"
+                          : isStopped
+                            ? "border-red-500/40 bg-red-500/20 text-red-600 dark:text-red-400"
+                            : isDraft
+                              ? "border-primary/40 bg-primary/20 text-primary dark:text-primary"
+                              : "border-gray-500/40 bg-gray-500/20 text-gray-600 dark:text-gray-400"
+                      }
+                    >
+                      {status}
+                    </Badge>
+                  ) : (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handleCreateAgent(platform)}
+                      disabled={isCreating || creatingAgent !== null}
+                      className="h-6 px-1.5 text-xs whitespace-nowrap sm:h-7 sm:px-2"
+                    >
+                      {isCreating ? (
+                        <Loader2 className="h-3 w-3 animate-spin" />
+                      ) : (
+                        <>
+                          <Plus className="h-3 w-3 sm:mr-1" />
+                          <span className="hidden sm:inline">Create</span>
+                        </>
+                      )}
+                    </Button>
+                  )}
+                </div>
               </div>
             )
           })}
-          {platforms.size === 0 && (
-            <div className="bg-muted/30 flex items-center justify-center rounded-lg p-2 sm:p-3">
-              <span className="text-muted-foreground text-xs sm:text-sm">No platforms</span>
-            </div>
-          )}
         </div>
       </div>
     </div>
