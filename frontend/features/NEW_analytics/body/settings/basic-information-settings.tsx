@@ -255,7 +255,7 @@ export const BasicInformationSettings = () => {
                         : "We build software for small businesses..."
                     }
                     className="bg-background-secondary min-h-[80px]"
-                    maxLength={400}
+                    maxLength={2000}
                   />
                 </FormControl>
                 <FormMessage />
@@ -278,7 +278,7 @@ export const BasicInformationSettings = () => {
                       {...field}
                       placeholder="I grew up in San Francisco and went to Stanford..."
                       className="bg-background-secondary min-h-[80px]"
-                      maxLength={400}
+                      maxLength={2000}
                     />
                   </FormControl>
                   <FormMessage />
@@ -335,7 +335,7 @@ export const BasicInformationSettings = () => {
                         : "We help small businesses with their marketing..."
                     }
                     className="bg-background-secondary min-h-[80px]"
-                    maxLength={400}
+                    maxLength={2000}
                   />
                 </FormControl>
                 <FormMessage />

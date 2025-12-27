@@ -252,7 +252,7 @@ export default function ReferencesResearch({
                     {...field}
                     className="h-24"
                     placeholder="I love hiking and I'm a big fan of the outdoors..."
-                    maxLength={400}
+                    maxLength={2000}
                     onBlur={(e) => {
                       handleInputChange(e.target.value, "additionalReferencesInfo")
                     }}
