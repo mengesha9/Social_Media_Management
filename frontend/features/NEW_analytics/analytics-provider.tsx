@@ -379,6 +379,8 @@ export default function AnalyticsProvider({
   const actionFetchAbortRef = useRef<AbortController | null>(null)
   const errorFetchAbortRef = useRef<AbortController | null>(null)
   const filterChangeRef = useRef(false)
+  const filtersRef = useRef(filters)
+  const errorFiltersRef = useRef(errorFilters)
   const supabase = createClient()
 
   // Calendar-specific state
@@ -603,102 +605,22 @@ export default function AnalyticsProvider({
     fetchVideos()
   }, [agentData.videos.length])
 
-  const handleRealtimeUpdate = useCallback(
-    (payload: RealtimePayload) => {
-      setActions((prev) => {
-        const prevCopy = [...prev]
-        const parsedPayload = parseSupabasePayload(payload)
-        const normalizedPayload = {
-          ...parsedPayload,
-          flaggedAt: parsedPayload.flaggedAt ? new Date(parsedPayload.flaggedAt) : null,
-        }
-
-        // Validate LinkedIn action data structure for real-time updates
-        if (parsedPayload.client === "linkedin" && parsedPayload.data) {
-          const actionData = parsedPayload.data as any
-
-          // Ensure required fields exist
-          if (!actionData.type && parsedPayload.type) {
-            console.warn("[Analytics] LinkedIn real-time update missing data.type, recovering", {
-              actionId: parsedPayload.id,
-              actionType: parsedPayload.type,
-            })
-            actionData.type = parsedPayload.type
-          }
-
-          if (!actionData.client) {
-            actionData.client = "linkedin"
-          }
-
-          if (!actionData.content || typeof actionData.content !== "object") {
-            actionData.content = {
-              type: "text",
-              text: actionData?.text || "[Content unavailable]",
-            }
-          }
-
-          if (!Array.isArray(actionData.variations)) {
-            actionData.variations = []
-          }
-
-          if (typeof actionData.selectedIndex !== "number") {
-            actionData.selectedIndex = 0
-          }
-
-          parsedPayload.data = actionData
-        }
-
-        const index = prevCopy.findIndex((action) => action.id === payload.new.id)
-
-        if (index !== -1) {
-          // Check if the updated action still matches our current filters
-          let shouldKeep = true
-
-          if (filters.actionType.length > 0) {
-            if (!filters.actionType.includes(normalizedPayload.type)) {
-              shouldKeep = false
-            }
-          }
-          if (filters.approvalState.length > 0) {
-            if (!filters.approvalState.includes(normalizedPayload.status)) {
-              shouldKeep = false
-            }
-          }
-          if (filters.startDate && normalizedPayload.createdAt < filters.startDate) {
-            shouldKeep = false
-          }
-          if (filters.endDate && normalizedPayload.createdAt > filters.endDate) {
-            shouldKeep = false
-          }
-
-          if (shouldKeep) {
-            // Merge the update with existing data to preserve any fields not in the update
-            prevCopy[index] = {
-              ...prevCopy[index],
-              ...normalizedPayload,
-            }
-          } else {
-            prevCopy.splice(index, 1)
-          }
-        }
-
-        return prevCopy
-      })
-    },
-    [filters],
-  )
-
-  const handleRealtimeInsert = useCallback(
-    (payload: RealtimePayload) => {
+  const handleRealtimeUpdate = useCallback((payload: RealtimePayload) => {
+    setActions((prev) => {
+      const prevCopy = [...prev]
       const parsedPayload = parseSupabasePayload(payload)
+      const normalizedPayload = {
+        ...parsedPayload,
+        flaggedAt: parsedPayload.flaggedAt ? new Date(parsedPayload.flaggedAt) : null,
+      }
 
-      // Validate LinkedIn action data structure for real-time inserts
+      // Validate LinkedIn action data structure for real-time updates
       if (parsedPayload.client === "linkedin" && parsedPayload.data) {
         const actionData = parsedPayload.data as any
 
         // Ensure required fields exist
         if (!actionData.type && parsedPayload.type) {
-          console.warn("[Analytics] LinkedIn real-time action missing data.type, recovering", {
+          console.warn("[Analytics] LinkedIn real-time update missing data.type, recovering", {
             actionId: parsedPayload.id,
             actionType: parsedPayload.type,
           })
@@ -727,39 +649,115 @@ export default function AnalyticsProvider({
         parsedPayload.data = actionData
       }
 
-      const normalizedPayload = {
-        ...parsedPayload,
-        flaggedAt: parsedPayload.flaggedAt ? new Date(parsedPayload.flaggedAt) : null,
+      const index = prevCopy.findIndex((action) => action.id === payload.new.id)
+
+      if (index !== -1) {
+        // Check if the updated action still matches our current filters
+        const currentFilters = filtersRef.current
+        let shouldKeep = true
+
+        if (currentFilters.actionType.length > 0) {
+          if (!currentFilters.actionType.includes(normalizedPayload.type)) {
+            shouldKeep = false
+          }
+        }
+        if (currentFilters.approvalState.length > 0) {
+          if (!currentFilters.approvalState.includes(normalizedPayload.status)) {
+            shouldKeep = false
+          }
+        }
+        if (currentFilters.startDate && normalizedPayload.createdAt < currentFilters.startDate) {
+          shouldKeep = false
+        }
+        if (currentFilters.endDate && normalizedPayload.createdAt > currentFilters.endDate) {
+          shouldKeep = false
+        }
+
+        if (shouldKeep) {
+          // Merge the update with existing data to preserve any fields not in the update
+          prevCopy[index] = {
+            ...prevCopy[index],
+            ...normalizedPayload,
+          }
+        } else {
+          prevCopy.splice(index, 1)
+        }
       }
 
-      // check if it fits our current filters
-      if (filters.actionType.length > 0) {
-        if (!filters.actionType.includes(normalizedPayload.type)) {
-          return
-        }
-      }
-      if (filters.approvalState.length > 0) {
-        if (!filters.approvalState.includes(normalizedPayload.status)) {
-          return
-        }
-      }
-      if (filters.startDate && normalizedPayload.createdAt < filters.startDate) {
-        return
-      }
-      if (filters.endDate && normalizedPayload.createdAt > filters.endDate) {
-        return
+      return prevCopy
+    })
+  }, [])
+
+  const handleRealtimeInsert = useCallback((payload: RealtimePayload) => {
+    const parsedPayload = parseSupabasePayload(payload)
+
+    // Validate LinkedIn action data structure for real-time inserts
+    if (parsedPayload.client === "linkedin" && parsedPayload.data) {
+      const actionData = parsedPayload.data as any
+
+      // Ensure required fields exist
+      if (!actionData.type && parsedPayload.type) {
+        console.warn("[Analytics] LinkedIn real-time action missing data.type, recovering", {
+          actionId: parsedPayload.id,
+          actionType: parsedPayload.type,
+        })
+        actionData.type = parsedPayload.type
       }
 
-      setActions((prev) => {
-        const newActions = [{ ...normalizedPayload, isNew: true }, ...prev]
-        if (newActions.length > 100) {
-          return newActions.slice(0, 100)
+      if (!actionData.client) {
+        actionData.client = "linkedin"
+      }
+
+      if (!actionData.content || typeof actionData.content !== "object") {
+        actionData.content = {
+          type: "text",
+          text: actionData?.text || "[Content unavailable]",
         }
-        return newActions
-      })
-    },
-    [filters],
-  )
+      }
+
+      if (!Array.isArray(actionData.variations)) {
+        actionData.variations = []
+      }
+
+      if (typeof actionData.selectedIndex !== "number") {
+        actionData.selectedIndex = 0
+      }
+
+      parsedPayload.data = actionData
+    }
+
+    const normalizedPayload = {
+      ...parsedPayload,
+      flaggedAt: parsedPayload.flaggedAt ? new Date(parsedPayload.flaggedAt) : null,
+    }
+
+    // check if it fits our current filters
+    const currentFilters = filtersRef.current
+    if (currentFilters.actionType.length > 0) {
+      if (!currentFilters.actionType.includes(normalizedPayload.type)) {
+        return
+      }
+    }
+    if (currentFilters.approvalState.length > 0) {
+      if (!currentFilters.approvalState.includes(normalizedPayload.status)) {
+        return
+      }
+    }
+    if (currentFilters.startDate && normalizedPayload.createdAt < currentFilters.startDate) {
+      return
+    }
+    if (currentFilters.endDate && normalizedPayload.createdAt > currentFilters.endDate) {
+      return
+    }
+
+    setActions((prev) => {
+      const newActions = [{ ...normalizedPayload, isNew: true }, ...prev]
+      if (newActions.length > 100) {
+        return newActions.slice(0, 100)
+      }
+      return newActions
+    })
+  }, [])
 
   const handleRealtimeErrorUpdate = useCallback((payload: RealtimeErrorPayload) => {
     const parsedPayload = parseSupabaseErrorPayload(payload)
@@ -773,32 +771,30 @@ export default function AnalyticsProvider({
     })
   }, [])
 
-  const handleRealtimeErrorInsert = useCallback(
-    (payload: RealtimeErrorPayload) => {
-      const parsedPayload = parseSupabaseErrorPayload(payload)
+  const handleRealtimeErrorInsert = useCallback((payload: RealtimeErrorPayload) => {
+    const parsedPayload = parseSupabaseErrorPayload(payload)
 
-      // check if it fits our current filters
-      if (errorFilters.level.length === 0) {
-        return
-      }
-      if (!errorFilters.level.includes(parsedPayload.level)) {
-        return
-      }
-      if (errorFilters.startDate && parsedPayload.createdAt < errorFilters.startDate) {
-        return
-      }
-      if (errorFilters.endDate && parsedPayload.createdAt > errorFilters.endDate) {
-        return
-      }
+    // check if it fits our current filters
+    const currentErrorFilters = errorFiltersRef.current
+    if (currentErrorFilters.level.length === 0) {
+      return
+    }
+    if (!currentErrorFilters.level.includes(parsedPayload.level)) {
+      return
+    }
+    if (currentErrorFilters.startDate && parsedPayload.createdAt < currentErrorFilters.startDate) {
+      return
+    }
+    if (currentErrorFilters.endDate && parsedPayload.createdAt > currentErrorFilters.endDate) {
+      return
+    }
 
-      setErrors((prev) => {
-        const prevCopy = [...prev]
-        prevCopy.push(parsedPayload)
-        return prevCopy
-      })
-    },
-    [errorFilters],
-  )
+    setErrors((prev) => {
+      const prevCopy = [...prev]
+      prevCopy.push(parsedPayload)
+      return prevCopy
+    })
+  }, [])
 
   // separate schema listeners - public & agents
   useEffect(() => {
@@ -864,6 +860,8 @@ export default function AnalyticsProvider({
   }, [agentInfo.id, supabase, handleRealtimeErrorInsert, handleRealtimeErrorUpdate])
 
   useEffect(() => {
+    // Update filters ref whenever filters change
+    filtersRef.current = filters
     setPage(0)
     setPrefetchedActions({})
     filterChangeRef.current = true
@@ -1087,6 +1085,11 @@ export default function AnalyticsProvider({
     }
     prefetchPages()
   }, [visiblePages])
+
+  useEffect(() => {
+    // Update errorFilters ref whenever errorFilters change
+    errorFiltersRef.current = errorFilters
+  }, [errorFilters])
 
   useEffect(() => {
     const fetchErrors = async () => {

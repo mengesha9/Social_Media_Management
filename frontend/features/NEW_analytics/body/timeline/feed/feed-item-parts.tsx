@@ -35,12 +35,19 @@ export function FeedItemScheduled({ action }: { action: InferSelectModel<typeof 
   const timezone = useTimezone(user?.metadata?.timezone)
   const cancelScheduledMutation = trpc.actions.cancelScheduled.useMutation()
 
+  const getValidPostAt = (postAtValue: string | Date | null | undefined): Date | null => {
+    if (!postAtValue) return null
+    const date = postAtValue instanceof Date ? postAtValue : new Date(postAtValue)
+    return isNaN(date.getTime()) ? null : date
+  }
+
   const formattedDate = useMemo(() => {
-    if (!action.postAt || !(action.postAt instanceof Date) || isNaN(action.postAt.getTime())) {
+    const validPostAt = getValidPostAt(action.postAt)
+    if (!validPostAt) {
       return null
     }
 
-    return formatInTimezone(action.postAt, timezone)
+    return formatInTimezone(validPostAt, timezone)
   }, [action.postAt, timezone])
 
   const handleCancel = async () => {
@@ -181,12 +188,25 @@ export const FeedItemHeader = ({
 
   const [createdAt, setCreatedAt] = useState<Date | null>(getValidDate(action.createdAt))
 
+  // Initialize createdAt from action.createdAt when it changes
+  useEffect(() => {
+    setCreatedAt(getValidDate(action.createdAt))
+  }, [action.createdAt])
+
+  // Update every 30 seconds to refresh relative time display
+  // This is separate from the initialization to avoid recreating the interval
   useEffect(() => {
     const interval = setInterval(() => {
-      setCreatedAt(getValidDate(action.createdAt))
+      // Force a re-render by updating state, but keep the same timestamp
+      setCreatedAt((prev) => {
+        // Return a new Date object with the same time to trigger re-render
+        // This allows relative time displays (like "2 minutes ago") to update
+        // If prev is null, the initialization effect will handle it
+        return prev ? new Date(prev.getTime()) : prev
+      })
     }, 30000)
     return () => clearInterval(interval)
-  }, [action.createdAt])
+  }, []) // Empty deps - interval should run independently
 
   // Validate date - if invalid, use current date as fallback
   const validDate =

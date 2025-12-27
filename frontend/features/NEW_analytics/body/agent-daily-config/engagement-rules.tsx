@@ -13,7 +13,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { fetchWithAuthClient } from "@/lib/fetches/fetchWithAuthClient"
 import { toast } from "@/utils/toast"
 import { ChevronDownIcon, Info } from "lucide-react"
-import React, { useEffect, useState } from "react"
+import React, { useEffect, useRef, useState } from "react"
 import { useAgentAnalytics } from "../../analytics-provider"
 import { useDailyConfig } from "./daily-config-provider"
 
@@ -23,6 +23,8 @@ export default function EngagementRules() {
   const [guidelines, setGuidelines] = useState<Record<string, string>>({})
   const [isLoading, setIsLoading] = useState(false)
   const [openValue, setOpenValue] = useState<string[]>([])
+  const activeDailyTopicsRef = useRef<string[]>([])
+  const prevActiveDailyTopicsKeyRef = useRef<string>("")
 
   // Get existing engagement rules from agentData
   const character = agentData?.character as any
@@ -41,7 +43,14 @@ export default function EngagementRules() {
         return now <= expiryDate
       })
       .map((topicItem) => topicItem.topic)
+      .sort() // Sort for stable comparison
   }, [localTopics])
+
+  const activeDailyTopicsKey = React.useMemo(() => activeDailyTopics.join(","), [activeDailyTopics])
+
+  useEffect(() => {
+    activeDailyTopicsRef.current = activeDailyTopics
+  }, [activeDailyTopics])
 
   // Load existing engagement rules
   useEffect(() => {
@@ -56,17 +65,33 @@ export default function EngagementRules() {
 
   // Clean up guidelines when topics are removed
   useEffect(() => {
+    if (activeDailyTopicsKey === prevActiveDailyTopicsKeyRef.current) {
+      return
+    }
+
+    prevActiveDailyTopicsKeyRef.current = activeDailyTopicsKey
+    const currentTopics = activeDailyTopicsRef.current
+
     setGuidelines((prev) => {
+      const activeTopicsSet = new Set(currentTopics)
+      const prevTopics = Object.keys(prev)
+
+      const needsCleanup = prevTopics.some((topic) => !activeTopicsSet.has(topic))
+
+      if (!needsCleanup) {
+        return prev
+      }
+
       const newGuidelines: Record<string, string> = {}
       // Only keep guidelines for topics that are still in activeDailyTopics
-      activeDailyTopics.forEach((topic) => {
+      currentTopics.forEach((topic) => {
         if (prev[topic]) {
           newGuidelines[topic] = prev[topic]
         }
       })
       return newGuidelines
     })
-  }, [activeDailyTopics])
+  }, [activeDailyTopicsKey])
 
   const handleGuidelineChange = (topic: string, value: string) => {
     setGuidelines((prev) => ({
