@@ -1,6 +1,7 @@
 "use client"
 import AnimatedLogoOutline from "@/components/interface/logo/animated-logo-outline"
 import ErrorItem from "@/features/NEW_analytics/body/errors/error-item"
+import { createClient } from "@/lib/supabase/client"
 import { AgentErrorInfo } from "@/types/agent"
 import { AlertTriangle, CheckCircleIcon, FilterIcon } from "lucide-react"
 import { useEffect, useState } from "react"
@@ -29,13 +30,59 @@ export default function LogsContent({
   useEffect(() => {
     fetchLogs()
 
-    // Set up polling since we can't subscribe to the agents schema
-    const interval = setInterval(() => {
-      fetchLogs()
-    }, 30000) // Poll every 30 seconds
+    // Set up realtime subscription for new errors
+    const supabase = createClient()
+    const channel = supabase
+      .channel(`agent-user-logs-${agentId}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "INSERT",
+          schema: "agents",
+          table: "agent_user_logs",
+          filter: `agent_id=eq.${agentId}`,
+        },
+        (payload) => {
+          // Map database column names (snake_case) to TypeScript interface (camelCase)
+          const rawError = payload.new as any
+          const newError: AgentErrorInfo = {
+            id: rawError.id,
+            agentId: rawError.agent_id,
+            level: rawError.level,
+            data: rawError.data,
+            createdAt: new Date(rawError.created_at),
+          }
+
+          // Check if the new error matches the current filters
+          if (selectedLevels.length > 0 && selectedLevels.length < 4) {
+            if (!selectedLevels.includes(newError.level as "error" | "warn" | "info" | "other")) {
+              return
+            }
+          }
+
+          // Check if it matches the search query
+          if (searchQuery) {
+            const searchLower = searchQuery.toLowerCase()
+            const message = newError.data?.message?.toLowerCase() || ""
+            const context = JSON.stringify(newError.data).toLowerCase()
+            if (!message.includes(searchLower) && !context.includes(searchLower)) {
+              return
+            }
+          }
+
+          // Prepend the new error to the logs array
+          setLogs((prev) => [newError, ...prev])
+
+          // Increment error count if it's an error level
+          if (newError.level === "error") {
+            setErrorCount((prev) => prev + 1)
+          }
+        },
+      )
+      .subscribe()
 
     return () => {
-      clearInterval(interval)
+      channel.unsubscribe()
     }
   }, [agentId, selectedLevels, searchQuery])
 

@@ -127,16 +127,33 @@ export default function DashboardNavLinks() {
           setErrorCount(data?.errorCount || 0)
         }
       } catch (err) {
-        console.error("Error fetching error count:", err)
+        console.error("[ErrorCountBadge] Error fetching error count:", err)
       }
     }
 
     fetchErrorCount()
 
-    // Set up interval to refresh error count
-    const interval = setInterval(fetchErrorCount, 60000)
+    // Set up realtime subscription for error count updates
+    const supabase = createClient()
+    const channel = supabase
+      .channel("error-count-badge")
+      .on(
+        "postgres_changes",
+        {
+          event: "*", // Listen to INSERT and DELETE events
+          schema: "agents",
+          table: "agent_user_logs",
+        },
+        () => {
+          // Re-fetch the error count whenever any error is inserted or deleted
+          fetchErrorCount()
+        },
+      )
+      .subscribe()
 
-    return () => clearInterval(interval)
+    return () => {
+      channel.unsubscribe()
+    }
   }, [])
 
   // Check if user is admin
