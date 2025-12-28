@@ -156,6 +156,9 @@ export const {
   // Linkedin Dumps
   linkedinPostDumpTable,
   linkedinAuthorDumpTable,
+  linkedinKeywordSearchesTable,
+  linkedinScrapeJobsTable,
+  linkedinScrapeLogsTable,
 
   // Support
   supportTable,

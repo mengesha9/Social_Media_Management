@@ -13,11 +13,13 @@
     "test": "jest",
     "lint": "eslint src --ext .ts,.tsx",
     "lint:fix": "eslint src --ext .ts,.tsx --fix",
-    "knip": "knip"
+    "knip": "knip",
+    "linkedin:dry-run": "tsx scripts/linkedin-keyword-dry-run.ts"
   },
   "dependencies": {
     "@sigma/promptlayer-integration": "workspace:*",
     "@squib/db": "workspace:*",
+    "@squib/schemas": "workspace:*",
     "@squib/encryption": "workspace:*",
     "@squib/llm": "workspace:*",
     "@squib/logger": "workspace:*",

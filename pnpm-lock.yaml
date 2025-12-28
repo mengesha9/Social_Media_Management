@@ -129,6 +129,9 @@ importers:
       rettiwt-api:
         specifier: ^5.0.1
         version: 5.0.1
+      sigma-engine:
+        specifier: workspace:*
+        version: link:../sigma-engine
       stripe:
         specifier: ^17.7.0
         version: 17.7.0
@@ -691,6 +694,9 @@ importers:
       '@squib/reddit-oauth':
         specifier: workspace:*
         version: link:../packages/reddit-oauth
+      '@squib/schemas':
+        specifier: workspace:*
+        version: link:../packages/schemas
       '@squib/twitter-oauth':
         specifier: workspace:*
         version: link:../packages/twitter-oauth
