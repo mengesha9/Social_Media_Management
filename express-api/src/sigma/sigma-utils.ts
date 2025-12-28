@@ -580,7 +580,9 @@ export async function createPost(input: z.infer<typeof createPostSchema>, ctx: T
       requestBody.urlContext = urlContext
     }
 
-    const response = await fetch(`${sigmaUrl}/create-post`, {
+    // Fire-and-forget: Don't await the response since post generation takes 2-3 minutes
+    // and would cause HTTP timeouts. The post will be created in the background.
+    fetch(`${sigmaUrl}/create-post`, {
       method: "POST",
       headers: {
         "X-Sigma-Secret": sigmaSecret,
@@ -588,25 +590,28 @@ export async function createPost(input: z.infer<typeof createPostSchema>, ctx: T
       },
       body: JSON.stringify(requestBody),
     })
-
-    if (!response.ok) {
-      const errorData = await response.json().catch(() => ({}))
-
-      logger.error("Sigma create post failed", {
-        agentId,
-        status: response.status,
-        statusText: response.statusText,
-        error: errorData,
+      .then(async (response) => {
+        if (!response.ok) {
+          const errorData = await response.json().catch(() => ({}))
+          logger.error("Sigma create post failed", {
+            agentId,
+            status: response.status,
+            statusText: response.statusText,
+            error: errorData,
+          })
+        } else {
+          logger.info("Sigma create post initiated successfully", { agentId })
+        }
+      })
+      .catch((error) => {
+        logger.error("Sigma create post request failed", {
+          agentId,
+          error: error instanceof Error ? error.message : String(error),
+        })
       })
 
-      throw new TRPCError({
-        code: "INTERNAL_SERVER_ERROR",
-        message: errorData.message || "Failed to create post",
-      })
-    }
-
-    const data = await response.json()
-    return data
+    // Return immediately - the post will be created in the background
+    return { success: true, message: "Post creation initiated" }
   } catch (error) {
     if (error instanceof TRPCError) {
       throw error
