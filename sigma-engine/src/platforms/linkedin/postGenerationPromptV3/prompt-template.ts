@@ -27,6 +27,7 @@ export interface PromptTemplateData {
     tactical: number
   } | null
   activePresetName?: string
+  recentPosts?: string[]
 }
 
 export function getPromptTemplate(data: PromptTemplateData) {
@@ -199,6 +200,15 @@ DO NOT ignore this context - it should be visible in what you write.
 
 ${data.styleAndStructureInstructions.length > 0 ? `<style_and_structure>\n${data.styleAndStructureInstructions}\n</style_and_structure>` : ""}
 
+${
+  data.recentPosts && data.recentPosts.length > 0
+    ? `<recent_posts>
+These are your most recent posts. CRITICAL: You must NOT repeat these hooks, structures, or angles:
+${data.recentPosts.map((post, i) => `${i + 1}. "${post}"`).join("\n")}
+</recent_posts>`
+    : ""
+}
+
 ${data.imageContext ? `\n<images>\n${data.imageContext}\n</images>` : ""}
 
 ${data.documentKnowledgeBlock ? `${data.documentKnowledgeBlock}\n` : ""}
@@ -212,6 +222,7 @@ ${focusInstruction}
 - The post should demonstrate professional expertise and provide value
 - CRITICAL: Follow all constraints and avoid patterns mentioned in the constraints section
 - CRITICAL: Pay attention to topic preferences and style guidelines from user feedback
+- CRITICAL: You must NOT use the same opening hook, sentence structure, or topic angle as posts in <recent_posts>. Your new post must be distinct.
 - Use insights from your bio, lore, and areas of expertise
 - LinkedIn posts should be professional yet personable, insightful yet accessible
 - Length: ${data.minLength}-${data.maxLength} characters (LinkedIn's optimal range)

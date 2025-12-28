@@ -1,5 +1,5 @@
 import logger from "@squib/logger"
-import { RedditComment, RedditPost, SubredditInfo } from "./types.js"
+import { RedditComment, RedditPost, SubredditInfo } from "./types"
 
 interface RateLimitInfo {
   remaining: number

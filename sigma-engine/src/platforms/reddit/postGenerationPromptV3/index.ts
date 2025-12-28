@@ -28,6 +28,7 @@ export interface PostGenerationPromptV3Params {
     tactical: number
   } | null
   activePresetName?: string
+  recentPosts?: string[]
 }
 
 export async function buildEnhancedPostGenerationPromptV3(
@@ -60,6 +61,7 @@ export async function buildEnhancedPostGenerationPromptV3(
     `   Ephemeral Context: ${ephemeralContext ? `"${ephemeralContext.substring(0, 50)}..."` : "none"}`,
   )
   logger.info(`   Subreddit: r/${subreddit}`)
+  logger.info(`   Recent Posts: ${params.recentPosts?.length || 0}`)
   logger.info(`   Length: ${finalMinLength}-${finalMaxLength} chars`)
 
   if (params.toneDistribution && params.activePresetName) {
@@ -100,6 +102,7 @@ export async function buildEnhancedPostGenerationPromptV3(
     dailyEngagementRules: params.dailyEngagementRules,
     toneDistribution: params.toneDistribution,
     activePresetName: params.activePresetName,
+    recentPosts: params.recentPosts,
   })
 
   logger.info("=".repeat(80))

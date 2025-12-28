@@ -19,6 +19,7 @@ export interface PromptTemplateParams {
   dailyTopics?: string[] | null
   dailyEngagementRules?: Array<{ topic: string; guideline: string }> | null
   documentKnowledgeBlock?: string
+  recentPosts?: string[]
 }
 
 /**
@@ -148,6 +149,15 @@ ${data.documentKnowledgeBlock ? `${data.documentKnowledgeBlock}\n` : ""}
 
 ${data.styleAndStructureInstructions.length > 0 ? `<style_and_structure>\n${data.styleAndStructureInstructions}\n</style_and_structure>` : ""}
 
+${
+  data.recentPosts && data.recentPosts.length > 0
+    ? `<recent_posts>
+These are your most recent posts. CRITICAL: You must NOT repeat these hooks, structures, or angles:
+${data.recentPosts.map((post, i) => `${i + 1}. "${post}"`).join("\n")}
+</recent_posts>`
+    : ""
+}
+
 ${data.imageContext ? `\n<images>\n${data.imageContext}\n</images>` : ""}
 
 <task>
@@ -160,6 +170,7 @@ ${focusInstruction}
 - The post should be engaging and authentic
 - CRITICAL: Follow all constraints and avoid patterns mentioned in memories
 - CRITICAL: Pay attention to style and structure guidance above
+- CRITICAL: You must NOT use the same opening hook, sentence structure, or topic angle as posts in <recent_posts>. Your new post must be distinct.
 - Use insights from your bio, lore, and areas of expertise
 - Keep it concise and impactful for Twitter
 - Length: ${data.minLength}-${data.maxLength} characters (strict Twitter limits)

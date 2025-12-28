@@ -3,6 +3,7 @@ import {
   actionsTable,
   and,
   db,
+  desc,
   eq,
   gte,
   memoriesTable,
@@ -874,6 +875,25 @@ Generate ONE natural, conversational title that delves slightly into the article
       })
     }
 
+    // Fetch recent posts for deduplication (any status - we don't want similar content even if rejected)
+    const recentActions = await db.query.actionsTable.findMany({
+      where: and(
+        eq(actionsTable.agentId, this.agentData.id),
+        eq(actionsTable.client, "reddit"),
+        eq(actionsTable.type, "post"),
+      ),
+      orderBy: [desc(actionsTable.createdAt)],
+      limit: 10,
+    })
+    const recentPosts = recentActions
+      .map((action) => {
+        const data = action.data as { content?: string; title?: string }
+        return data?.content || data?.title
+      })
+      .filter((text): text is string => !!text)
+
+    logger.info(`[RedditPostClient] Fetched ${recentPosts.length} recent posts for deduplication`)
+
     // Build V3 prompt with user content
     const prompt = await buildEnhancedPostGenerationPromptV3({
       character,
@@ -888,6 +908,7 @@ Generate ONE natural, conversational title that delves slightly into the article
       maxLength: 300,
       toneDistribution: toneDistributionForPrompt,
       activePresetName: activePreset?.name,
+      recentPosts,
     })
 
     // Add simplified output instruction for manual posts
@@ -1145,6 +1166,27 @@ Rules:
           : undefined
     }
 
+    // Fetch recent posts for deduplication (any status - we don't want similar content even if rejected)
+    const recentActionsAuto = await db.query.actionsTable.findMany({
+      where: and(
+        eq(actionsTable.agentId, this.agentData.id),
+        eq(actionsTable.client, "reddit"),
+        eq(actionsTable.type, "post"),
+      ),
+      orderBy: [desc(actionsTable.createdAt)],
+      limit: 10,
+    })
+    const recentPostsAuto = recentActionsAuto
+      .map((action) => {
+        const data = action.data as { content?: string; title?: string }
+        return data?.content || data?.title
+      })
+      .filter((text): text is string => !!text)
+
+    logger.info(
+      `[RedditPostClient] Fetched ${recentPostsAuto.length} recent posts for deduplication`,
+    )
+
     // Build V3 prompt using the modular system (V3 handles daily topics shuffling)
     const prompt = await buildEnhancedPostGenerationPromptV3({
       character,
@@ -1160,6 +1202,7 @@ Rules:
       toneDistribution: toneDistributionForPrompt,
       activePresetName: activePreset?.name,
       userContent: articleContext || undefined,
+      recentPosts: recentPostsAuto,
     })
 
     // Append subreddit requirements to the V3 prompt

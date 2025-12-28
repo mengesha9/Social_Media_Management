@@ -25,6 +25,7 @@ export interface PostGenerationPromptV3Params {
   knowledgeSnippets?: KnowledgeSnippet[]
   knowledgeMode?: "off" | "loose" | "strict"
   documentKnowledgeBlock?: string
+  recentPosts?: string[]
 }
 
 /**
@@ -62,6 +63,7 @@ export async function buildEnhancedPostGenerationPromptV3(
       `   Ephemeral Context: ${params.ephemeralContext ? `"${params.ephemeralContext.substring(0, 50)}..."` : "none"}`,
     )
     logger.info(`   Image Context: ${params.imageContext ? "YES" : "NO"}`)
+    logger.info(`   Recent Posts: ${params.recentPosts?.length || 0}`)
     logger.info(`   Length: ${minLength}-${maxLength} chars`)
     logger.info("=".repeat(80))
 
@@ -96,6 +98,7 @@ export async function buildEnhancedPostGenerationPromptV3(
       dailyTopics: params.dailyTopics,
       dailyEngagementRules: params.dailyEngagementRules,
       documentKnowledgeBlock: params.documentKnowledgeBlock,
+      recentPosts: params.recentPosts,
     })
 
     logger.info("=".repeat(80))
