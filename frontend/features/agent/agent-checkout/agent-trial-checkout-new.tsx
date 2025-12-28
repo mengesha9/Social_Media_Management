@@ -78,21 +78,26 @@ export default function AgentTrialCheckoutNew({ user }: AgentTrialCheckoutNewPro
       (txt) => txt.charAt(0).toUpperCase() + txt.substring(1).toLowerCase(),
     )
   }
-  const plans: Plan[] = filteredPlans.map(
-    (plan: PricingModelDetailsRecord.Product): Plan => ({
-      id: getPlanId(plan) || "",
-      priceId: plan.defaultPrice.id,
-      name: capitalize(plan.name),
-      price: stringifyPrice(plan.defaultPrice.unitPrice),
-      trialPeriodDays: plan.defaultPrice.trialPeriodDays ?? undefined,
-      description: plan.description || "",
-      features: plan.features.map((feature: any) => ({
-        text: feature.name,
-        included: true,
-        icon: Image,
-      })),
-    }),
-  )
+  const plans: Plan[] = filteredPlans
+    .map(
+      (plan: PricingModelDetailsRecord.Product): Plan => ({
+        id: getPlanId(plan) || "",
+        priceId: plan.defaultPrice.id,
+        name: capitalize(plan.name),
+        price: stringifyPrice(plan.defaultPrice.unitPrice),
+        trialPeriodDays: plan.defaultPrice.trialPeriodDays ?? undefined,
+        description: plan.description || "",
+        features: plan.features.map((feature: any) => ({
+          text: feature.name,
+          included: true,
+          icon: Image,
+        })),
+      }),
+    )
+    .filter((plan, index, self) => {
+      // Deduplicate plans by keeping only the first occurrence of each plan ID
+      return index === self.findIndex((p) => p.id === plan.id && p.id !== "")
+    })
 
   // Check if user has trial availability
   const shouldUseTrial = !subscriptions?.some((subscription) => !subscription.isFreePlan)
