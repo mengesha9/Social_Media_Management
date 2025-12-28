@@ -10,9 +10,13 @@ import AgentStatusFilter from "../agents-page/agent-status-filter"
 
 interface OverviewAgentListClientProps {
   user: UserInfo<{ withAgents: true; withCredentials: true }>
+  title?: string
 }
 
-export default function OverviewAgentListClient({ user }: OverviewAgentListClientProps) {
+export default function OverviewAgentListClient({
+  user,
+  title = "Your Agents",
+}: OverviewAgentListClientProps) {
   const { agentStatus } = useAgentStatus()
   const [selectedStatuses, setSelectedStatuses] = useState<string[]>([])
   const [filteredAgents, setFilteredAgents] = useState(user.agents)
@@ -63,7 +67,7 @@ export default function OverviewAgentListClient({ user }: OverviewAgentListClien
   return (
     <>
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <h2 className="text-base font-medium sm:text-lg">Your Agents</h2>
+        <h2 className="text-base font-medium sm:text-lg">{title}</h2>
         <AgentStatusFilter
           selectedStatuses={selectedStatuses}
           onStatusChange={setSelectedStatuses}

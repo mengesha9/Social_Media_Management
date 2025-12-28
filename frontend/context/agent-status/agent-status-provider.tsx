@@ -70,13 +70,12 @@ interface AgentStatusProviderProps {
 
 export function AgentStatusProvider({ userInfo, children }: AgentStatusProviderProps) {
   const [agentStatus, setAgentStatus] = useState<AgentStatus[] | null>(null)
-  const timerRef = useRef<NodeJS.Timeout | null>(null)
   const abortControllerRef = useRef<AbortController | null>(null)
-  const counterRef = useRef<number>(0)
   const supabase = createClient()
   const userIdRef = useRef<string | null>(null)
   const channelRef = useRef<RealtimeChannel | null>(null)
   const oauthChannelRef = useRef<RealtimeChannel | null>(null)
+  const agentStatusChannelRef = useRef<RealtimeChannel | null>(null)
   const [twoFactorOpen, setTwoFactorOpen] = useState<boolean>(false)
   const [twoFactorError, setTwoFactorError] = useState<string | null>(null)
   const [concurrencyLimitDialogOpen, setConcurrencyLimitDialogOpen] = useState<boolean>(false)
@@ -110,14 +109,12 @@ export function AgentStatusProvider({ userInfo, children }: AgentStatusProviderP
         // Ignore abort errors
         return
       }
-      counterRef.current++
-      if (counterRef.current % 4 === 0) {
-        toast({
-          title: "Error fetching agent status",
-          description: "Please try again later",
-          variant: "destructive",
-        })
-      }
+      console.error("[AgentStatus] Error fetching agent status:", error)
+      toast({
+        title: "Error fetching agent status",
+        description: "Please try again later",
+        variant: "destructive",
+      })
     }
   }
 
@@ -131,34 +128,128 @@ export function AgentStatusProvider({ userInfo, children }: AgentStatusProviderP
     userIdRef.current = user.id
   }
 
-  // get agent status every 5 seconds for more responsive updates
+  // Setup realtime subscriptions for agent status updates
   useEffect(() => {
+    console.log("[AgentStatus] Setting up realtime subscriptions...")
+
     setUserRef().then(() => {
+      // Initial fetch to populate state
       fetchAgentStatus()
 
-      // Subscribe to OAuth failures for this user
       if (userIdRef.current) {
+        console.log("[AgentStatus] User ID:", userIdRef.current)
+
+        // Subscribe to OAuth failures for this user
         const oauthChannel = supabase
           .channel(`oauth-failure-${userIdRef.current}`)
           .on("broadcast", { event: "oauth_failure" }, onChannelMessage)
           .subscribe()
 
+        // Subscribe to realtime agent status changes
+        console.log(
+          "[AgentStatus] Subscribing to agents table with filter:",
+          `user_id=eq.${userIdRef.current}`,
+        )
+
+        const agentStatusChannel = supabase
+          .channel("agent-status-changes")
+          .on(
+            "postgres_changes",
+            {
+              event: "*", // Listen to INSERT, UPDATE, DELETE
+              schema: "agents",
+              table: "agents",
+              filter: `user_id=eq.${userIdRef.current}`,
+            },
+            (payload) => {
+              console.log("[AgentStatus] ✅ Realtime update received:", payload)
+
+              if (payload.eventType === "UPDATE" || payload.eventType === "INSERT") {
+                const newAgent = payload.new as {
+                  id: string
+                  client: "twitter" | "linkedin" | "reddit"
+                  type: "engagement_only" | "full_access" | "agency"
+                  status: "running" | "starting" | "stopped"
+                  last_activity: string | null
+                  status_reason: string | null
+                }
+
+                setAgentStatus((prev) => {
+                  if (!prev) return prev
+
+                  const existingIndex = prev.findIndex((agent) => agent.id === newAgent.id)
+
+                  if (existingIndex !== -1) {
+                    // Update existing agent
+                    const updated = [...prev]
+                    updated[existingIndex] = {
+                      id: newAgent.id,
+                      client: newAgent.client,
+                      type: newAgent.type,
+                      status: newAgent.status,
+                      lastActivity: newAgent.last_activity
+                        ? new Date(newAgent.last_activity)
+                        : null,
+                      statusReason: newAgent.status_reason,
+                    }
+                    return updated
+                  } else {
+                    // Add new agent
+                    return [
+                      ...prev,
+                      {
+                        id: newAgent.id,
+                        client: newAgent.client,
+                        type: newAgent.type,
+                        status: newAgent.status,
+                        lastActivity: newAgent.last_activity
+                          ? new Date(newAgent.last_activity)
+                          : null,
+                        statusReason: newAgent.status_reason,
+                      },
+                    ]
+                  }
+                })
+              } else if (payload.eventType === "DELETE") {
+                const oldAgent = payload.old as { id: string }
+                setAgentStatus((prev) => prev?.filter((agent) => agent.id !== oldAgent.id) || null)
+              }
+            },
+          )
+          .subscribe((status, err) => {
+            if (err) {
+              console.error("[AgentStatus] ❌ Subscription error:", err)
+            } else {
+              console.log("[AgentStatus] Subscription status:", status)
+            }
+
+            if (status === "SUBSCRIBED") {
+              console.log("[AgentStatus] ✅ Successfully subscribed to agent status changes!")
+            } else if (status === "CHANNEL_ERROR") {
+              console.error(
+                "[AgentStatus] ❌ Channel error - check RLS policies and table publication",
+              )
+            } else if (status === "TIMED_OUT") {
+              console.error("[AgentStatus] ❌ Subscription timed out")
+            } else if (status === "CLOSED") {
+              console.warn("[AgentStatus] ⚠️ Subscription closed")
+            }
+          })
+
         // Store references for cleanup
         oauthChannelRef.current = oauthChannel
+        agentStatusChannelRef.current = agentStatusChannel
       }
     })
 
-    // Check status every 5 seconds
-    timerRef.current = setInterval(() => {
-      fetchAgentStatus()
-    }, 5000)
-
     return () => {
-      clearInterval(timerRef.current!)
       abortControllerRef.current?.abort()
-      // Cleanup OAuth channel
+      // Cleanup channels
       if (oauthChannelRef.current) {
         oauthChannelRef.current.unsubscribe()
+      }
+      if (agentStatusChannelRef.current) {
+        agentStatusChannelRef.current.unsubscribe()
       }
     }
   }, [])

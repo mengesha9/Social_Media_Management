@@ -1,5 +1,5 @@
 import { relations } from "drizzle-orm"
-import { pgEnum, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core"
+import { jsonb, pgEnum, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core"
 import { platformEnum } from "../onboarding/onboarding-schema"
 import { agentsTable, credentialsTable } from "../sigma/sigma-schema"
 import { usersTable } from "../user/user-schema"
@@ -40,6 +40,7 @@ export const agencyRelations = relations(agencyTable, ({ many, one }) => ({
   userRoles: many(agencyUserRolesTable),
   credentials: many(credentialsTable),
   invites: many(agencyInvitesTable),
+  teamMemberInvites: many(agencyTeamMemberInvitesTable),
 }))
 
 export const agencyBucketsTable = pgTable("agency_buckets", {
@@ -207,3 +208,47 @@ export const clientAgentAccessRelations = relations(clientAgentAccessTable, ({ o
     references: [agentsTable.id],
   }),
 }))
+
+export const agencyTeamMemberInvitesTable = pgTable(
+  "agency_team_member_invites",
+  {
+    id: uuid("id").primaryKey().notNull().defaultRandom(),
+    agencyId: uuid("agency_id")
+      .references(() => agencyTable.id, { onDelete: "cascade" })
+      .notNull(),
+    email: text("email").notNull(),
+    role: agencyUserRolesEnum("role").notNull(),
+    token: text("token").notNull().unique(),
+    status: agencyInviteStatusEnum("status").notNull().default("pending"),
+    expiresAt: timestamp("expires_at").notNull(),
+    createdBy: uuid("created_by")
+      .references(() => usersTable.id, { onDelete: "cascade" })
+      .notNull(),
+    acceptedAt: timestamp("accepted_at"),
+    acceptedBy: uuid("accepted_by").references(() => usersTable.id, { onDelete: "set null" }),
+    bucketIds: jsonb("bucket_ids").$type<string[]>().notNull().default([]),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (table) => [uniqueIndex("agency_team_member_invites_token_idx").on(table.token)],
+)
+
+export const agencyTeamMemberInvitesRelations = relations(
+  agencyTeamMemberInvitesTable,
+  ({ one }) => ({
+    agency: one(agencyTable, {
+      fields: [agencyTeamMemberInvitesTable.agencyId],
+      references: [agencyTable.id],
+    }),
+    createdByUser: one(usersTable, {
+      fields: [agencyTeamMemberInvitesTable.createdBy],
+      references: [usersTable.id],
+      relationName: "team_member_invite_created_by",
+    }),
+    acceptedByUser: one(usersTable, {
+      fields: [agencyTeamMemberInvitesTable.acceptedBy],
+      references: [usersTable.id],
+      relationName: "team_member_invite_accepted_by",
+    }),
+  }),
+)

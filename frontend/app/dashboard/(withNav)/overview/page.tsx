@@ -1,7 +1,6 @@
 import PageHeader from "@/components/interface/page-header"
 import { OAuthMigrationProvider } from "@/components/oauth-migration-provider"
 import EmailAlert from "@/features/accounts/email-verify-alert/email-alert"
-import AgencyOnboardingSteps from "@/features/overview/agency/agency-onboarding-steps"
 import AgencyOverview from "@/features/overview/agency/agency-overview"
 import OverviewAgentList from "@/features/overview/overview-agent-list"
 import OverviewDataView from "@/features/overview/overview-data-view"
@@ -71,10 +70,7 @@ async function OverviewContent() {
             {data.plan === "pro" && shouldShowSlackCard && <SlackConnectCard userId={data.id} />}
 
             {data.organization ? (
-              <>
-                <AgencyOnboardingSteps user={data} />
-                <AgencyOverview user={data} />
-              </>
+              <AgencyOverview user={data} />
             ) : (
               <>
                 <OverviewDataView

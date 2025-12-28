@@ -95,7 +95,7 @@ export default function AgentGrowth() {
   return (
     <div className="space-y-8 p-4">
       <div>
-        <h1 className="text-2xl font-semibold">Follower Farming</h1>
+        <h1 className="text-2xl font-semibold">Targeted engagement</h1>
         <p className="text-muted-foreground mt-1 text-sm">
           Manage automated follow/unfollow settings and curated target accounts
         </p>

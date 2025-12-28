@@ -25,6 +25,7 @@ import {
   LogsIcon,
   Settings,
   SquaresExclude,
+  Users,
   WrenchIcon,
 } from "lucide-react"
 import Link from "next/link"
@@ -39,6 +40,7 @@ export default function DashboardNavLinks() {
   const [errorCount, setErrorCount] = useState(0)
   const [isAdmin, setIsAdmin] = useState(false)
   const [isInOrganization, setIsInOrganization] = useState(false)
+  const [canManageTeam, setCanManageTeam] = useState(false)
   const organizationContentRef = useRef<HTMLDivElement>(null)
   const agentsContentRef = useRef<HTMLDivElement>(null)
   // Determine which accordions should be forced open based on current path
@@ -74,8 +76,19 @@ export default function DashboardNavLinks() {
       }
       if (!userData.user.user_metadata.agency_id) {
         setIsInOrganization(false)
+        setCanManageTeam(false)
       } else {
         setIsInOrganization(true)
+        // Check if user can manage team (owner or admin)
+        try {
+          const response = await fetch("/api/user/team-access")
+          if (response.ok) {
+            const data = await response.json()
+            setCanManageTeam(data.canManageTeam || false)
+          }
+        } catch (error) {
+          setCanManageTeam(false)
+        }
       }
     }
     checkUserOrganization()
@@ -114,16 +127,33 @@ export default function DashboardNavLinks() {
           setErrorCount(data?.errorCount || 0)
         }
       } catch (err) {
-        console.error("Error fetching error count:", err)
+        console.error("[ErrorCountBadge] Error fetching error count:", err)
       }
     }
 
     fetchErrorCount()
 
-    // Set up interval to refresh error count
-    const interval = setInterval(fetchErrorCount, 60000)
+    // Set up realtime subscription for error count updates
+    const supabase = createClient()
+    const channel = supabase
+      .channel("error-count-badge")
+      .on(
+        "postgres_changes",
+        {
+          event: "*", // Listen to INSERT and DELETE events
+          schema: "agents",
+          table: "agent_user_logs",
+        },
+        () => {
+          // Re-fetch the error count whenever any error is inserted or deleted
+          fetchErrorCount()
+        },
+      )
+      .subscribe()
 
-    return () => clearInterval(interval)
+    return () => {
+      channel.unsubscribe()
+    }
   }, [])
 
   // Check if user is admin
@@ -370,6 +400,15 @@ export default function DashboardNavLinks() {
                       href="/dashboard/settings/platforms"
                       icon={<AppWindowMac className="h-4 w-4" />}
                       label="Platforms"
+                      pathname={pathname}
+                      overrideActive
+                    />
+                  )}
+                  {canManageTeam && (
+                    <DashboardNavLink
+                      href="/dashboard/settings/team"
+                      icon={<Users className="h-4 w-4" />}
+                      label="Team Seats"
                       pathname={pathname}
                       overrideActive
                     />

@@ -2,6 +2,7 @@
 import { AgentStatus } from "@/context/agent-status/agent-status-provider"
 import { fetchCalendarEntries } from "@/fetches/calendar"
 import { createClient } from "@/lib/supabase/client"
+import { trpc } from "@/lib/trpc/react"
 import { ActionInfo, AgentErrorInfo, AgentInfo } from "@/types/agent"
 import { UserInfo } from "@/types/user"
 import { toast } from "@/utils/toast"
@@ -124,38 +125,8 @@ const agentAnalyticsContext = createContext({
   ) => {},
   actions: [] as ActionInfo[],
   setActions: (actions: ActionInfo[] | ((prev: ActionInfo[]) => ActionInfo[])) => {},
-  user: {} as UserInfo<{
-    withPreferences: true
-    withCredentials: true
-    withMetadata: true
-    withCharacters: true
-    withAgencyRole: true
-  }>,
-  setUser: (
-    user:
-      | UserInfo<{
-          withPreferences: true
-          withCredentials: true
-          withMetadata: true
-          withCharacters: true
-          withAgencyRole: true
-        }>
-      | ((
-          prev: UserInfo<{
-            withPreferences: true
-            withCredentials: true
-            withMetadata: true
-            withCharacters: true
-            withAgencyRole: true
-          }>,
-        ) => UserInfo<{
-          withPreferences: true
-          withCredentials: true
-          withMetadata: true
-          withCharacters: true
-          withAgencyRole: true
-        }>),
-  ) => {},
+  user: {} as AnalyticsUserInfo,
+  setUser: (user: AnalyticsUserInfo | ((prev: AnalyticsUserInfo) => AnalyticsUserInfo)) => {},
   activeTab: "actions" as AgentTab,
   setActiveTab: (tab: AgentTab) => {},
   filters: {} as AgentActionFilters,
@@ -219,6 +190,8 @@ const agentAnalyticsContext = createContext({
   ) => {},
   // Agent data refresh
   refreshAgentData: async () => {},
+  // User role for access control
+  userRole: null as "owner" | "admin" | "member" | "viewer" | null,
 })
 
 export type ActionOverviewData = {
@@ -406,6 +379,8 @@ export default function AnalyticsProvider({
   const actionFetchAbortRef = useRef<AbortController | null>(null)
   const errorFetchAbortRef = useRef<AbortController | null>(null)
   const filterChangeRef = useRef(false)
+  const filtersRef = useRef(filters)
+  const errorFiltersRef = useRef(errorFilters)
   const supabase = createClient()
 
   // Calendar-specific state
@@ -420,6 +395,8 @@ export default function AnalyticsProvider({
   const calendarFetchAbortRef = useRef<AbortController | null>(null)
   // Track if fetchPendingActions is in progress to prevent duplicate calls and multiple error toasts
   const isFetchingPendingRef = useRef(false)
+
+  const trpcUtils = trpc.useUtils()
 
   const loadReviewLinks = useCallback(
     async (options?: { silent?: boolean }) => {
@@ -446,40 +423,19 @@ export default function AnalyticsProvider({
       }
 
       try {
-        const params = new URLSearchParams({
-          limit: String(REVIEW_PAGE_SIZE),
-          page: String(reviewPagination.page),
+        const data = await trpcUtils.review.getAgentReviewLinks.fetch({
+          agentId: agentData.id,
+          limit: REVIEW_PAGE_SIZE,
+          page: reviewPagination.page,
+          status: reviewFilters.status !== "all" ? reviewFilters.status : undefined,
+          search: reviewFilters.search || undefined,
         })
 
-        if (reviewFilters.status && reviewFilters.status !== "all") {
-          params.set("status", reviewFilters.status)
+        if (!Array.isArray(data.reviewLinks)) {
+          throw new Error("Failed to load client feedback")
         }
 
-        if (reviewFilters.search) {
-          params.set("search", reviewFilters.search)
-        }
-
-        const response = await fetch(
-          `/api/review/agent/${agentData.id}/links?${params.toString()}`,
-          {
-            method: "GET",
-            cache: "no-store",
-          },
-        )
-        const data = (await response.json()) as {
-          success: boolean
-          reviewLinks?: AgentReviewLinkSummary[]
-          totalCount?: number
-          page?: number
-          limit?: number
-          error?: string
-        }
-
-        if (!response.ok || !data?.success || !Array.isArray(data.reviewLinks)) {
-          throw new Error(data?.error || "Failed to load client feedback")
-        }
-
-        setReviewLinks(data.reviewLinks)
+        setReviewLinks(data.reviewLinks as AgentReviewLinkSummary[])
         setReviewPagination((prev) => {
           const nextPage = typeof data.page === "number" ? data.page : prev.page
           const nextTotal =
@@ -509,7 +465,7 @@ export default function AnalyticsProvider({
         }
       }
     },
-    [agentData.id, reviewFilters.search, reviewFilters.status, reviewPagination.page],
+    [agentData.id, reviewFilters.search, reviewFilters.status, reviewPagination.page, trpcUtils],
   )
 
   const refreshReviewLinks = useCallback(async () => {
@@ -649,102 +605,22 @@ export default function AnalyticsProvider({
     fetchVideos()
   }, [agentData.videos.length])
 
-  const handleRealtimeUpdate = useCallback(
-    (payload: RealtimePayload) => {
-      setActions((prev) => {
-        const prevCopy = [...prev]
-        const parsedPayload = parseSupabasePayload(payload)
-        const normalizedPayload = {
-          ...parsedPayload,
-          flaggedAt: parsedPayload.flaggedAt ? new Date(parsedPayload.flaggedAt) : null,
-        }
-
-        // Validate LinkedIn action data structure for real-time updates
-        if (parsedPayload.client === "linkedin" && parsedPayload.data) {
-          const actionData = parsedPayload.data as any
-
-          // Ensure required fields exist
-          if (!actionData.type && parsedPayload.type) {
-            console.warn("[Analytics] LinkedIn real-time update missing data.type, recovering", {
-              actionId: parsedPayload.id,
-              actionType: parsedPayload.type,
-            })
-            actionData.type = parsedPayload.type
-          }
-
-          if (!actionData.client) {
-            actionData.client = "linkedin"
-          }
-
-          if (!actionData.content || typeof actionData.content !== "object") {
-            actionData.content = {
-              type: "text",
-              text: actionData?.text || "[Content unavailable]",
-            }
-          }
-
-          if (!Array.isArray(actionData.variations)) {
-            actionData.variations = []
-          }
-
-          if (typeof actionData.selectedIndex !== "number") {
-            actionData.selectedIndex = 0
-          }
-
-          parsedPayload.data = actionData
-        }
-
-        const index = prevCopy.findIndex((action) => action.id === payload.new.id)
-
-        if (index !== -1) {
-          // Check if the updated action still matches our current filters
-          let shouldKeep = true
-
-          if (filters.actionType.length > 0) {
-            if (!filters.actionType.includes(normalizedPayload.type)) {
-              shouldKeep = false
-            }
-          }
-          if (filters.approvalState.length > 0) {
-            if (!filters.approvalState.includes(normalizedPayload.status)) {
-              shouldKeep = false
-            }
-          }
-          if (filters.startDate && normalizedPayload.createdAt < filters.startDate) {
-            shouldKeep = false
-          }
-          if (filters.endDate && normalizedPayload.createdAt > filters.endDate) {
-            shouldKeep = false
-          }
-
-          if (shouldKeep) {
-            // Merge the update with existing data to preserve any fields not in the update
-            prevCopy[index] = {
-              ...prevCopy[index],
-              ...normalizedPayload,
-            }
-          } else {
-            prevCopy.splice(index, 1)
-          }
-        }
-
-        return prevCopy
-      })
-    },
-    [filters],
-  )
-
-  const handleRealtimeInsert = useCallback(
-    (payload: RealtimePayload) => {
+  const handleRealtimeUpdate = useCallback((payload: RealtimePayload) => {
+    setActions((prev) => {
+      const prevCopy = [...prev]
       const parsedPayload = parseSupabasePayload(payload)
+      const normalizedPayload = {
+        ...parsedPayload,
+        flaggedAt: parsedPayload.flaggedAt ? new Date(parsedPayload.flaggedAt) : null,
+      }
 
-      // Validate LinkedIn action data structure for real-time inserts
+      // Validate LinkedIn action data structure for real-time updates
       if (parsedPayload.client === "linkedin" && parsedPayload.data) {
         const actionData = parsedPayload.data as any
 
         // Ensure required fields exist
         if (!actionData.type && parsedPayload.type) {
-          console.warn("[Analytics] LinkedIn real-time action missing data.type, recovering", {
+          console.warn("[Analytics] LinkedIn real-time update missing data.type, recovering", {
             actionId: parsedPayload.id,
             actionType: parsedPayload.type,
           })
@@ -773,39 +649,115 @@ export default function AnalyticsProvider({
         parsedPayload.data = actionData
       }
 
-      const normalizedPayload = {
-        ...parsedPayload,
-        flaggedAt: parsedPayload.flaggedAt ? new Date(parsedPayload.flaggedAt) : null,
+      const index = prevCopy.findIndex((action) => action.id === payload.new.id)
+
+      if (index !== -1) {
+        // Check if the updated action still matches our current filters
+        const currentFilters = filtersRef.current
+        let shouldKeep = true
+
+        if (currentFilters.actionType.length > 0) {
+          if (!currentFilters.actionType.includes(normalizedPayload.type)) {
+            shouldKeep = false
+          }
+        }
+        if (currentFilters.approvalState.length > 0) {
+          if (!currentFilters.approvalState.includes(normalizedPayload.status)) {
+            shouldKeep = false
+          }
+        }
+        if (currentFilters.startDate && normalizedPayload.createdAt < currentFilters.startDate) {
+          shouldKeep = false
+        }
+        if (currentFilters.endDate && normalizedPayload.createdAt > currentFilters.endDate) {
+          shouldKeep = false
+        }
+
+        if (shouldKeep) {
+          // Merge the update with existing data to preserve any fields not in the update
+          prevCopy[index] = {
+            ...prevCopy[index],
+            ...normalizedPayload,
+          }
+        } else {
+          prevCopy.splice(index, 1)
+        }
       }
 
-      // check if it fits our current filters
-      if (filters.actionType.length > 0) {
-        if (!filters.actionType.includes(normalizedPayload.type)) {
-          return
-        }
-      }
-      if (filters.approvalState.length > 0) {
-        if (!filters.approvalState.includes(normalizedPayload.status)) {
-          return
-        }
-      }
-      if (filters.startDate && normalizedPayload.createdAt < filters.startDate) {
-        return
-      }
-      if (filters.endDate && normalizedPayload.createdAt > filters.endDate) {
-        return
+      return prevCopy
+    })
+  }, [])
+
+  const handleRealtimeInsert = useCallback((payload: RealtimePayload) => {
+    const parsedPayload = parseSupabasePayload(payload)
+
+    // Validate LinkedIn action data structure for real-time inserts
+    if (parsedPayload.client === "linkedin" && parsedPayload.data) {
+      const actionData = parsedPayload.data as any
+
+      // Ensure required fields exist
+      if (!actionData.type && parsedPayload.type) {
+        console.warn("[Analytics] LinkedIn real-time action missing data.type, recovering", {
+          actionId: parsedPayload.id,
+          actionType: parsedPayload.type,
+        })
+        actionData.type = parsedPayload.type
       }
 
-      setActions((prev) => {
-        const newActions = [{ ...normalizedPayload, isNew: true }, ...prev]
-        if (newActions.length > 100) {
-          return newActions.slice(0, 100)
+      if (!actionData.client) {
+        actionData.client = "linkedin"
+      }
+
+      if (!actionData.content || typeof actionData.content !== "object") {
+        actionData.content = {
+          type: "text",
+          text: actionData?.text || "[Content unavailable]",
         }
-        return newActions
-      })
-    },
-    [filters],
-  )
+      }
+
+      if (!Array.isArray(actionData.variations)) {
+        actionData.variations = []
+      }
+
+      if (typeof actionData.selectedIndex !== "number") {
+        actionData.selectedIndex = 0
+      }
+
+      parsedPayload.data = actionData
+    }
+
+    const normalizedPayload = {
+      ...parsedPayload,
+      flaggedAt: parsedPayload.flaggedAt ? new Date(parsedPayload.flaggedAt) : null,
+    }
+
+    // check if it fits our current filters
+    const currentFilters = filtersRef.current
+    if (currentFilters.actionType.length > 0) {
+      if (!currentFilters.actionType.includes(normalizedPayload.type)) {
+        return
+      }
+    }
+    if (currentFilters.approvalState.length > 0) {
+      if (!currentFilters.approvalState.includes(normalizedPayload.status)) {
+        return
+      }
+    }
+    if (currentFilters.startDate && normalizedPayload.createdAt < currentFilters.startDate) {
+      return
+    }
+    if (currentFilters.endDate && normalizedPayload.createdAt > currentFilters.endDate) {
+      return
+    }
+
+    setActions((prev) => {
+      const newActions = [{ ...normalizedPayload, isNew: true }, ...prev]
+      if (newActions.length > 100) {
+        return newActions.slice(0, 100)
+      }
+      return newActions
+    })
+  }, [])
 
   const handleRealtimeErrorUpdate = useCallback((payload: RealtimeErrorPayload) => {
     const parsedPayload = parseSupabaseErrorPayload(payload)
@@ -819,32 +771,30 @@ export default function AnalyticsProvider({
     })
   }, [])
 
-  const handleRealtimeErrorInsert = useCallback(
-    (payload: RealtimeErrorPayload) => {
-      const parsedPayload = parseSupabaseErrorPayload(payload)
+  const handleRealtimeErrorInsert = useCallback((payload: RealtimeErrorPayload) => {
+    const parsedPayload = parseSupabaseErrorPayload(payload)
 
-      // check if it fits our current filters
-      if (errorFilters.level.length === 0) {
-        return
-      }
-      if (!errorFilters.level.includes(parsedPayload.level)) {
-        return
-      }
-      if (errorFilters.startDate && parsedPayload.createdAt < errorFilters.startDate) {
-        return
-      }
-      if (errorFilters.endDate && parsedPayload.createdAt > errorFilters.endDate) {
-        return
-      }
+    // check if it fits our current filters
+    const currentErrorFilters = errorFiltersRef.current
+    if (currentErrorFilters.level.length === 0) {
+      return
+    }
+    if (!currentErrorFilters.level.includes(parsedPayload.level)) {
+      return
+    }
+    if (currentErrorFilters.startDate && parsedPayload.createdAt < currentErrorFilters.startDate) {
+      return
+    }
+    if (currentErrorFilters.endDate && parsedPayload.createdAt > currentErrorFilters.endDate) {
+      return
+    }
 
-      setErrors((prev) => {
-        const prevCopy = [...prev]
-        prevCopy.push(parsedPayload)
-        return prevCopy
-      })
-    },
-    [errorFilters],
-  )
+    setErrors((prev) => {
+      const prevCopy = [...prev]
+      prevCopy.push(parsedPayload)
+      return prevCopy
+    })
+  }, [])
 
   // separate schema listeners - public & agents
   useEffect(() => {
@@ -910,6 +860,8 @@ export default function AnalyticsProvider({
   }, [agentInfo.id, supabase, handleRealtimeErrorInsert, handleRealtimeErrorUpdate])
 
   useEffect(() => {
+    // Update filters ref whenever filters change
+    filtersRef.current = filters
     setPage(0)
     setPrefetchedActions({})
     filterChangeRef.current = true
@@ -1133,6 +1085,11 @@ export default function AnalyticsProvider({
     }
     prefetchPages()
   }, [visiblePages])
+
+  useEffect(() => {
+    // Update errorFilters ref whenever errorFilters change
+    errorFiltersRef.current = errorFilters
+  }, [errorFilters])
 
   useEffect(() => {
     const fetchErrors = async () => {
@@ -1513,6 +1470,9 @@ export default function AnalyticsProvider({
     }
   }, [agentData.client])
 
+  // Compute user role for access control
+  const userRole = user.agencyRole?.role ?? null
+
   return (
     <agentAnalyticsContext.Provider
       value={{
@@ -1574,6 +1534,7 @@ export default function AnalyticsProvider({
         setReviewFilters,
         reviewPagination,
         setReviewPage,
+        userRole,
       }}
     >
       {children}

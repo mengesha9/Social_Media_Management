@@ -172,7 +172,7 @@ export default function VoiceResearch({
                       {...field}
                       className="h-20"
                       placeholder={config.voice.fields.communicationApproach.placeholder}
-                      maxLength={400}
+                      maxLength={2000}
                       onBlur={(e) => {
                         handleInputChange(e.target.value, "communicationApproach")
                       }}
@@ -222,7 +222,7 @@ export default function VoiceResearch({
                       {...field}
                       className="h-20"
                       placeholder={config.voice.fields.professionalTone.placeholder}
-                      maxLength={400}
+                      maxLength={2000}
                       onBlur={(e) => {
                         handleInputChange(e.target.value, "professionalTone")
                       }}
@@ -271,7 +271,7 @@ export default function VoiceResearch({
                       {...field}
                       className="h-20"
                       placeholder={config.voice.fields.contentTypes.placeholder}
-                      maxLength={400}
+                      maxLength={2000}
                       onBlur={(e) => {
                         handleInputChange(e.target.value, "contentTypes")
                       }}
@@ -350,7 +350,7 @@ export default function VoiceResearch({
                     {...field}
                     className="h-24"
                     placeholder="Make sure to mention that I love dogs..."
-                    maxLength={400}
+                    maxLength={2000}
                     onBlur={(e) => {
                       handleInputChange(e.target.value, "additionalVoiceInfo")
                     }}

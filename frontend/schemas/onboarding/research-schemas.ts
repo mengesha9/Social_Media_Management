@@ -53,9 +53,9 @@ export const researchLocalStorageSchema = z.object({
   userId: z.string().optional(),
   personalOrBrand: z.enum(["personal", "brand", ""]),
   name: z.string().max(100, "Name must be less than 100 characters"),
-  shortDescription: z.string().max(400, "Short description must be less than 400 characters"),
-  background: z.string().max(400, "Background must be less than 400 characters"),
-  serviceDescription: z.string().max(400, "Service description must be less than 400 characters"),
+  shortDescription: z.string().max(2000, "Short description must be less than 2000 characters"),
+  background: z.string().max(2000, "Background must be less than 2000 characters"),
+  serviceDescription: z.string().max(2000, "Service description must be less than 2000 characters"),
   location: z.string().max(100, "Location must be less than 100 characters"),
   industry: z.string().max(100, "Industry must be less than 100 characters"),
 
@@ -69,26 +69,28 @@ export const researchLocalStorageSchema = z.object({
   overallGoals: z.array(
     z.enum(researchGoalsCheckboxItems.map((item) => item.value) as [string, ...string[]]),
   ),
-  audienceTarget: z.string().max(400, "Audience target must be less than 400 characters"),
-  targetFunnel: z.string().max(400, "Target funnel must be less than 400 characters"),
-  accountGrowthGoals: z.string().max(400, "Account growth goals must be less than 400 characters"),
-  productDescription: z.string().max(400, "Product description must be less than 400 characters"),
+  audienceTarget: z.string().max(2000, "Audience target must be less than 2000 characters"),
+  targetFunnel: z.string().max(2000, "Target funnel must be less than 2000 characters"),
+  accountGrowthGoals: z
+    .string()
+    .max(2000, "Account growth goals must be less than 2000 characters"),
+  productDescription: z.string().max(2000, "Product description must be less than 2000 characters"),
   productValueProposition: z
     .string()
-    .max(400, "Product value proposition must be less than 400 characters"),
+    .max(2000, "Product value proposition must be less than 2000 characters"),
   brandAwarenessFeatures: z
     .string()
-    .max(400, "Brand awareness features must be less than 400 characters"),
-  additionalGoals: z.string().max(400, "Additional goals must be less than 400 characters"),
+    .max(2000, "Brand awareness features must be less than 2000 characters"),
+  additionalGoals: z.string().max(2000, "Additional goals must be less than 2000 characters"),
 
   // LinkedIn-specific goals fields
   thoughtLeadershipFocus: z
     .string()
-    .max(400, "Thought leadership focus must be less than 400 characters"),
+    .max(2000, "Thought leadership focus must be less than 2000 characters"),
   professionalObjectives: z
     .string()
-    .max(400, "Professional objectives must be less than 400 characters"),
-  contentStrategy: z.string().max(400, "Content strategy must be less than 400 characters"),
+    .max(2000, "Professional objectives must be less than 2000 characters"),
+  contentStrategy: z.string().max(2000, "Content strategy must be less than 2000 characters"),
 
   phrases: z.array(phraseSchema),
 
@@ -118,18 +120,18 @@ export const researchLocalStorageSchema = z.object({
 
   additionalVoiceInfo: z
     .string()
-    .max(400, "Additional voice info must be less than 400 characters"),
+    .max(2000, "Additional voice info must be less than 2000 characters"),
 
   // LinkedIn-specific voice fields (optional)
   communicationApproach: z
     .string()
-    .max(400, "Communication approach must be less than 400 characters")
+    .max(2000, "Communication approach must be less than 2000 characters")
     .optional(),
   professionalTone: z
     .string()
-    .max(400, "Professional tone must be less than 400 characters")
+    .max(2000, "Professional tone must be less than 2000 characters")
     .optional(),
-  contentTypes: z.string().max(400, "Content types must be less than 400 characters").optional(),
+  contentTypes: z.string().max(2000, "Content types must be less than 2000 characters").optional(),
 
   // Reddit-specific fields
   targetSubreddits: z.array(z.string()).optional(),
@@ -182,12 +184,14 @@ export const researchLocalStorageSchema = z.object({
     .max(MAX_FILE_COUNT, `Maximum ${MAX_FILE_COUNT} files allowed`),
   additionalReferencesInfo: z
     .string()
-    .max(400, "Additional references info must be less than 400 characters"),
+    .max(2000, "Additional references info must be less than 2000 characters"),
 
   // LinkedIn-specific reference fields
-  linkedinInfluencers: z.string().max(400, "LinkedIn influencers must be less than 400 characters"),
-  peopleToEmulate: z.string().max(400, "People to emulate must be less than 400 characters"),
-  competitors: z.string().max(400, "Competitors must be less than 400 characters"),
+  linkedinInfluencers: z
+    .string()
+    .max(2000, "LinkedIn influencers must be less than 2000 characters"),
+  peopleToEmulate: z.string().max(2000, "People to emulate must be less than 2000 characters"),
+  competitors: z.string().max(2000, "Competitors must be less than 2000 characters"),
 })
 
 export const researchBasicInformationSchema = z.object({
@@ -195,12 +199,12 @@ export const researchBasicInformationSchema = z.object({
   name: z.string().min(1, "Name is required").max(100, "Name must be less than 100 characters"),
   shortDescription: z
     .string()
-    .min(1, "Short description must be less than 400 characters")
-    .max(400, "Short Description must be less than 400 characters."),
+    .min(1, "Short description must be less than 2000 characters")
+    .max(2000, "Short Description must be less than 2000 characters."),
 
-  background: z.string().max(400, "Background must be less than 400 characters"),
+  background: z.string().max(2000, "Background must be less than 2000 characters"),
 
-  serviceDescription: z.string().max(400, "Service description must be less than 400 characters"),
+  serviceDescription: z.string().max(2000, "Service description must be less than 2000 characters"),
 
   location: z.string().max(100, "Location must be less than 100 characters"),
   industry: z.string().max(100, "Industry must be less than 100 characters"),
@@ -218,24 +222,26 @@ export const researchGoalsSchema = z.object({
     .array(z.enum(researchGoalsCheckboxItems.map((item) => item.value) as [string, ...string[]]))
     .min(1, "At least one goal must be selected"),
 
-  audienceTarget: z.string().max(400, "Audience target must be less than 400 characters"), // describe the audience you want to target
-  targetFunnel: z.string().max(400, "Target funnel must be less than 400 characters"),
-  accountGrowthGoals: z.string().max(400, "Account growth goals must be less than 400 characters"),
-  productDescription: z.string().max(400, "Product description must be less than 400 characters"),
-  productValueProposition: z.string().max(400, "Product value must be less than 400 characters"),
+  audienceTarget: z.string().max(2000, "Audience target must be less than 2000 characters"), // describe the audience you want to target
+  targetFunnel: z.string().max(2000, "Target funnel must be less than 2000 characters"),
+  accountGrowthGoals: z
+    .string()
+    .max(2000, "Account growth goals must be less than 2000 characters"),
+  productDescription: z.string().max(2000, "Product description must be less than 2000 characters"),
+  productValueProposition: z.string().max(2000, "Product value must be less than 2000 characters"),
   brandAwarenessFeatures: z
     .string()
-    .max(400, "Brand awareness features must be less than 400 characters"),
-  additionalGoals: z.string().max(400, "Additional goals must be less than 400 characters"),
+    .max(2000, "Brand awareness features must be less than 2000 characters"),
+  additionalGoals: z.string().max(2000, "Additional goals must be less than 2000 characters"),
 
   // LinkedIn-specific goals fields
   thoughtLeadershipFocus: z
     .string()
-    .max(400, "Thought leadership focus must be less than 400 characters"),
+    .max(2000, "Thought leadership focus must be less than 2000 characters"),
   professionalObjectives: z
     .string()
-    .max(400, "Professional objectives must be less than 400 characters"),
-  contentStrategy: z.string().max(400, "Content strategy must be less than 400 characters"),
+    .max(2000, "Professional objectives must be less than 2000 characters"),
+  contentStrategy: z.string().max(2000, "Content strategy must be less than 2000 characters"),
 })
 
 // Base voice schema with common fields
@@ -267,26 +273,26 @@ const baseVoiceSchema = z.object({
 
   additionalVoiceInfo: z
     .string()
-    .max(400, "Additional voice info must be less than 400 characters"),
+    .max(2000, "Additional voice info must be less than 2000 characters"),
 
   // LinkedIn-specific voice fields (optional)
   communicationApproach: z
     .string()
-    .max(400, "Communication approach must be less than 400 characters")
+    .max(2000, "Communication approach must be less than 2000 characters")
     .optional(),
   professionalTone: z
     .string()
-    .max(400, "Professional tone must be less than 400 characters")
+    .max(2000, "Professional tone must be less than 2000 characters")
     .optional(),
-  contentTypes: z.string().max(400, "Content types must be less than 400 characters").optional(),
-  commentStyle: z.string().max(400, "Comment style must be less than 400 characters").optional(),
+  contentTypes: z.string().max(2000, "Content types must be less than 2000 characters").optional(),
+  commentStyle: z.string().max(2000, "Comment style must be less than 2000 characters").optional(),
   storytellingApproach: z
     .string()
-    .max(400, "Storytelling approach must be less than 400 characters")
+    .max(2000, "Storytelling approach must be less than 2000 characters")
     .optional(),
   thoughtLeadershipStyle: z
     .string()
-    .max(400, "Thought leadership style must be less than 400 characters")
+    .max(2000, "Thought leadership style must be less than 2000 characters")
     .optional(),
 })
 
@@ -346,12 +352,14 @@ export const researchReferencesSchema = z.object({
   }, "Please enter a valid LinkedIn URL"),
   additionalReferencesInfo: z
     .string()
-    .max(400, "Additional references info must be less than 400 characters"),
+    .max(2000, "Additional references info must be less than 2000 characters"),
 
   // LinkedIn-specific fields
-  linkedinInfluencers: z.string().max(400, "LinkedIn influencers must be less than 400 characters"),
-  peopleToEmulate: z.string().max(400, "People to emulate must be less than 400 characters"),
-  competitors: z.string().max(400, "Competitors must be less than 400 characters"),
+  linkedinInfluencers: z
+    .string()
+    .max(2000, "LinkedIn influencers must be less than 2000 characters"),
+  peopleToEmulate: z.string().max(2000, "People to emulate must be less than 2000 characters"),
+  competitors: z.string().max(2000, "Competitors must be less than 2000 characters"),
 })
 
 export const researchFullSchema = researchBasicInformationSchema

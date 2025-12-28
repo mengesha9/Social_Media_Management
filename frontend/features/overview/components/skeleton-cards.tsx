@@ -144,3 +144,41 @@ export function CalendarViewCardSkeleton() {
     </div>
   )
 }
+
+export function BucketProfileCardSkeleton() {
+  return (
+    <div className="bg-card relative flex h-full flex-col rounded-lg border p-3 sm:p-4">
+      <InfoIcon className="text-muted-foreground absolute top-2 left-2 h-4 w-4 sm:top-3 sm:left-3" />
+      <div className="absolute top-2 right-2 flex items-center -space-x-1 sm:top-3 sm:right-3 sm:-space-x-2">
+        <Button variant="ghost" size="icon" className="h-8 w-8 sm:h-12 sm:w-12" disabled>
+          <ChevronLeftIcon className="h-8 w-8 sm:h-12 sm:w-12" />
+        </Button>
+        <Button variant="ghost" size="icon" className="h-8 w-8 sm:h-12 sm:w-12" disabled>
+          <ChevronRightIcon className="h-5 w-5 sm:h-7 sm:w-7" />
+        </Button>
+      </div>
+
+      <div className="flex flex-1 flex-col">
+        <div className="mt-4 mb-4 flex items-center gap-4 sm:mb-6">
+          <Skeleton className="h-14 w-14 rounded-full sm:h-16 sm:w-16" />
+          <div className="min-w-0 flex-1">
+            <Skeleton className="mb-1.5 h-5 w-32 sm:mb-2 sm:h-6" />
+            <Skeleton className="h-4 w-16 rounded-md sm:h-5" />
+          </div>
+        </div>
+
+        <div className="grid flex-1 grid-cols-2 gap-2 sm:gap-3">
+          {[...Array(4)].map((_, i) => (
+            <div key={i} className="bg-muted/30 flex flex-col rounded-lg p-2.5 sm:p-3">
+              <div className="text-muted-foreground mb-1 flex items-center gap-2">
+                <Skeleton className="h-3 w-3 rounded-full sm:h-3.5 sm:w-3.5" />
+                <Skeleton className="h-3 w-16" />
+              </div>
+              <Skeleton className="h-4 w-20" />
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  )
+}

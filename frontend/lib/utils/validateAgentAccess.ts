@@ -93,12 +93,12 @@ export default async function validateAgentAccess(
       return false
     }
 
-    if (userRole.role === "owner") {
-      // Owners have access to all agents in their agency
+    if (userRole.role === "owner" || userRole.role === "admin") {
+      // Owners and admins have access to all agents in their agency
       return true
     }
 
-    // For non-owners, check if they're in the bucket
+    // For members and viewers, check if they're in the bucket
     if (!bucket.users.some((u) => u.userId === user.id)) {
       console.error(
         `[validateAgentAccess] User ${user.id} (role: ${userRole.role}) is not in bucket ${agent.agencyBucketId}. Bucket users: ${bucket.users.map((u) => u.userId).join(", ")}`,

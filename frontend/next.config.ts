@@ -18,6 +18,8 @@ const nextConfig: NextConfig = {
     "pdfjs-dist",
     "@napi-rs/canvas",
     "canvas",
+    "postgres",
+    "@squib/db",
   ],
 
   // ? we don't use webpack

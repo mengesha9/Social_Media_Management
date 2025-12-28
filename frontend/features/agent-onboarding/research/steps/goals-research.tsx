@@ -165,7 +165,7 @@ export default function GoalsResearch({
                     {...field}
                     className="h-24"
                     placeholder="Founders, business owners, and entrepreneurs who are..."
-                    maxLength={400}
+                    maxLength={2000}
                     onBlur={(e) => {
                       handleInputChange(e.target.value, "audienceTarget")
                     }}
@@ -188,7 +188,7 @@ export default function GoalsResearch({
                       {...field}
                       className="h-24"
                       placeholder="I want to highlight our brands commitment to sustainability..."
-                      maxLength={400}
+                      maxLength={2000}
                       onBlur={(e) => {
                         handleInputChange(e.target.value, "brandAwarenessFeatures")
                       }}
@@ -213,7 +213,7 @@ export default function GoalsResearch({
                         {...field}
                         className="h-24"
                         placeholder="Our product is a high-quality drone that is easy to use and has a long battery life..."
-                        maxLength={400}
+                        maxLength={2000}
                         onBlur={(e) => {
                           handleInputChange(e.target.value, "productDescription")
                         }}
@@ -235,7 +235,7 @@ export default function GoalsResearch({
                         {...field}
                         className="h-24"
                         placeholder="Our drone can be flown autonomously..."
-                        maxLength={400}
+                        maxLength={2000}
                         onBlur={(e) => {
                           handleInputChange(e.target.value, "productValueProposition")
                         }}
@@ -261,7 +261,7 @@ export default function GoalsResearch({
                       {...field}
                       className="h-24"
                       placeholder="We want to organically drive users to our website, then we want to..."
-                      maxLength={400}
+                      maxLength={2000}
                       onBlur={(e) => {
                         handleInputChange(e.target.value, "targetFunnel")
                       }}
@@ -285,7 +285,7 @@ export default function GoalsResearch({
                       {...field}
                       className="h-24"
                       placeholder="I want to grow a following of entrepreneurs focused on..."
-                      maxLength={400}
+                      maxLength={2000}
                       onBlur={(e) => {
                         handleInputChange(e.target.value, "accountGrowthGoals")
                       }}
@@ -333,7 +333,7 @@ export default function GoalsResearch({
                     {...field}
                     className="h-24"
                     placeholder="I want to get Nikita Biers to repost one of my posts..."
-                    maxLength={400}
+                    maxLength={2000}
                     onBlur={(e) => {
                       handleInputChange(e.target.value, "additionalGoals")
                     }}

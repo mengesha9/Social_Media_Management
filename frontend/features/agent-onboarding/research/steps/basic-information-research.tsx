@@ -204,7 +204,7 @@ export default function BasicInformationResearch({
                               ? "border-destructive focus:ring-destructive"
                               : ""
                           }`}
-                          maxLength={400}
+                          maxLength={2000}
                           placeholder={
                             fieldConfig?.placeholder ||
                             (isPersonal
@@ -244,7 +244,7 @@ export default function BasicInformationResearch({
                                 ? "border-destructive focus:ring-destructive"
                                 : ""
                             }`}
-                            maxLength={400}
+                            maxLength={2000}
                             placeholder={
                               fieldConfig?.placeholder ||
                               "I grew up in San Francisco and went to Stanford..."
@@ -310,7 +310,7 @@ export default function BasicInformationResearch({
                         <TextareaWithLimit
                           {...field}
                           className="h-32"
-                          maxLength={400}
+                          maxLength={2000}
                           placeholder={
                             fieldConfig?.placeholder ||
                             (isPersonal

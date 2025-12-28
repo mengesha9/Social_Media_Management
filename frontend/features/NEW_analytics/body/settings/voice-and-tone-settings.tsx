@@ -493,7 +493,7 @@ export const VoiceAndToneSettings = () => {
                       {...field}
                       placeholder="I want to be a thought leader who provides advice on..."
                       className="bg-background-secondary min-h-[80px]"
-                      maxLength={400}
+                      maxLength={2000}
                     />
                   </FormControl>
                   <FormMessage />
@@ -540,7 +540,7 @@ export const VoiceAndToneSettings = () => {
                       {...field}
                       placeholder="I want to maintain a professional yet approachable tone..."
                       className="bg-background-secondary min-h-[80px]"
-                      maxLength={400}
+                      maxLength={2000}
                     />
                   </FormControl>
                   <FormMessage />
@@ -584,7 +584,7 @@ export const VoiceAndToneSettings = () => {
                       {...field}
                       placeholder="Industry insights, personal stories, how-to guides..."
                       className="bg-background-secondary min-h-[80px]"
-                      maxLength={400}
+                      maxLength={2000}
                     />
                   </FormControl>
                   <FormMessage />
@@ -634,7 +634,7 @@ export const VoiceAndToneSettings = () => {
                   {...field}
                   placeholder="Make sure to mention that I love dogs..."
                   className="bg-background-secondary min-h-[80px]"
-                  maxLength={400}
+                  maxLength={2000}
                 />
               </FormControl>
               <FormMessage />

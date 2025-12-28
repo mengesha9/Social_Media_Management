@@ -251,7 +251,7 @@ export const ReferencesSettings = () => {
                       {...field}
                       placeholder="e.g., Simon Sinek, Brené Brown..."
                       className="bg-background-secondary min-h-[80px] cursor-not-allowed opacity-60"
-                      maxLength={400}
+                      maxLength={2000}
                       disabled={true}
                     />
                   </FormControl>
@@ -274,7 +274,7 @@ export const ReferencesSettings = () => {
                       {...field}
                       placeholder="Describe communication styles you want to emulate..."
                       className="bg-background-secondary min-h-[80px]"
-                      maxLength={400}
+                      maxLength={2000}
                     />
                   </FormControl>
                   <FormMessage />
@@ -293,7 +293,7 @@ export const ReferencesSettings = () => {
                       {...field}
                       placeholder="Help differentiate from others in your professional space..."
                       className="bg-background-secondary min-h-[80px]"
-                      maxLength={400}
+                      maxLength={2000}
                     />
                   </FormControl>
                   <FormMessage />
@@ -343,7 +343,7 @@ export const ReferencesSettings = () => {
                   {...field}
                   placeholder="I love hiking and I'm a big fan of the outdoors..."
                   className="bg-background-secondary min-h-[80px]"
-                  maxLength={400}
+                  maxLength={2000}
                 />
               </FormControl>
               <FormMessage />

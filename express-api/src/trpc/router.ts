@@ -12,8 +12,10 @@ import { linkedinRouter } from "./routers/linkedin-router"
 import { mediaRouter } from "./routers/media-router"
 import { proxyRouter } from "./routers/proxy-router"
 import { referralRouter } from "./routers/referral-router"
+import { reviewRouter } from "./routers/review-router"
 import { settingsRouter } from "./routers/settings-router"
 import { sigmaRouter } from "./routers/sigma-router"
+import { teamRouter } from "./routers/team-router"
 
 /**
  * Main tRPC router
@@ -45,6 +47,7 @@ export const appRouter = router({
   sigma: sigmaRouter,
   delta: deltaRouter,
   agent: agentRouter,
+  review: reviewRouter,
   growth: growthRouter,
   referral: referralRouter,
   dm: dmRouter,
@@ -52,6 +55,7 @@ export const appRouter = router({
   proxy: proxyRouter,
   settings: settingsRouter,
   linkedin: linkedinRouter,
+  team: teamRouter,
 })
 
 export type AppRouter = typeof appRouter

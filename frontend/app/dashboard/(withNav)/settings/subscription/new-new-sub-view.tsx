@@ -40,7 +40,11 @@ const INDIVIDUAL_PLANS = [
 
 const plans = [AGENCY_PLAN, ...INDIVIDUAL_PLANS]
 
-export default function NewNewSubView() {
+interface NewNewSubViewProps {
+  hasAgency?: boolean
+}
+
+export default function NewNewSubView({ hasAgency = false }: NewNewSubViewProps) {
   const { catalog, subscriptions, currentSubscriptions, createCheckoutSession, reload, loaded } =
     useBilling()
   const [showAgencyUpgradeDialog, setShowAgencyUpgradeDialog] = useState(false)
@@ -88,10 +92,10 @@ export default function NewNewSubView() {
 
       const hasTrialPeriod = product.defaultPrice.trialPeriodDays && shouldUseTrial
 
-      // If this is an agency upgrade, redirect to the agency-upgrade page
-      const successUrl = isAgencyUpgrade
-        ? `${window.location.origin}/dashboard/agency-upgrade?checkout=success`
-        : `${window.location.origin}/dashboard/overview?${hasTrialPeriod ? "trial" : "checkout"}=success&plan=${plan.slug}`
+      const successUrl =
+        isAgencyUpgrade && !hasAgency
+          ? `${window.location.origin}/dashboard/agency-upgrade?checkout=success`
+          : `${window.location.origin}/dashboard/overview?${hasTrialPeriod ? "trial" : "checkout"}=success&plan=${plan.slug}`
       const cancelUrl = `${window.location.origin}/dashboard/settings/subscription?error=cancel`
 
       createCheckoutSession({

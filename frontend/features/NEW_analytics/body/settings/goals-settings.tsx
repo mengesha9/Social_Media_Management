@@ -220,7 +220,7 @@ export const GoalsSettings = () => {
                   {...field}
                   placeholder="Founders, business owners, and entrepreneurs who are..."
                   className="bg-background-secondary min-h-[80px]"
-                  maxLength={400}
+                  maxLength={2000}
                 />
               </FormControl>
               <FormMessage />
@@ -244,7 +244,7 @@ export const GoalsSettings = () => {
                     {...field}
                     placeholder="We want to organically drive users to our website, then we want to..."
                     className="bg-background-secondary min-h-[80px]"
-                    maxLength={400}
+                    maxLength={2000}
                   />
                 </FormControl>
                 <FormMessage />
@@ -268,7 +268,7 @@ export const GoalsSettings = () => {
                     {...field}
                     placeholder="I want to grow a following of entrepreneurs focused on..."
                     className="bg-background-secondary min-h-[80px]"
-                    maxLength={400}
+                    maxLength={2000}
                   />
                 </FormControl>
                 <FormMessage />
@@ -293,7 +293,7 @@ export const GoalsSettings = () => {
                       {...field}
                       placeholder="Our product is a high-quality drone that is easy to use and has a long battery life..."
                       className="bg-background-secondary min-h-[80px]"
-                      maxLength={400}
+                      maxLength={2000}
                     />
                   </FormControl>
                   <FormMessage />
@@ -315,7 +315,7 @@ export const GoalsSettings = () => {
                       {...field}
                       placeholder="Our drone can be flown autonomously..."
                       className="bg-background-secondary min-h-[80px]"
-                      maxLength={400}
+                      maxLength={2000}
                     />
                   </FormControl>
                   <FormMessage />
@@ -340,7 +340,7 @@ export const GoalsSettings = () => {
                     {...field}
                     placeholder="I want to highlight our brands commitment to sustainability..."
                     className="bg-background-secondary min-h-[80px]"
-                    maxLength={400}
+                    maxLength={2000}
                   />
                 </FormControl>
                 <FormMessage />
@@ -364,7 +364,7 @@ export const GoalsSettings = () => {
                       {...field}
                       placeholder="e.g., AI/ML trends, Digital transformation..."
                       className="bg-background-secondary min-h-[80px]"
-                      maxLength={400}
+                      maxLength={2000}
                     />
                   </FormControl>
                   <FormMessage />
@@ -383,7 +383,7 @@ export const GoalsSettings = () => {
                       {...field}
                       placeholder="e.g., Build personal brand, Generate leads..."
                       className="bg-background-secondary min-h-[80px]"
-                      maxLength={400}
+                      maxLength={2000}
                     />
                   </FormControl>
                   <FormMessage />
@@ -402,7 +402,7 @@ export const GoalsSettings = () => {
                       {...field}
                       placeholder="e.g., Share industry insights, Personal experiences..."
                       className="bg-background-secondary min-h-[80px]"
-                      maxLength={400}
+                      maxLength={2000}
                     />
                   </FormControl>
                   <FormMessage />
@@ -452,7 +452,7 @@ export const GoalsSettings = () => {
                   {...field}
                   placeholder="I want to get Nikita Biers to repost one of my posts..."
                   className="bg-background-secondary min-h-[80px]"
-                  maxLength={400}
+                  maxLength={2000}
                 />
               </FormControl>
               <FormMessage />

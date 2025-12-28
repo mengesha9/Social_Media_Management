@@ -33,22 +33,28 @@ type AgentTrialCheckoutNewProps = {
   user: UserInfo
 }
 
+// Match exact productIds from subscription flow (working flow)
+const PLAN_PRODUCT_IDS = {
+  standard: "prod_8koolHjS2xPjyWKUPBFpi", // engagement_only
+  premium: "prod_0UDzCBGe4OxT80jaqTRkh", // full_access
+  agency: "prod_ZHxRWNHCkFLhMJfQT1sxA", // agency
+} as const
+
 export default function AgentTrialCheckoutNew({ user }: AgentTrialCheckoutNewProps) {
   const searchParams = useSearchParams()
   const planFromUrl = searchParams?.get("plan") as "standard" | "premium" | "agency" | null
 
   const { catalog, subscriptions, createCheckoutSession, loaded, reload } = useBilling()
-  const [pricing, setPricing] = useState<PricingModelDetailsRecord | null>(null)
   const [isLoading, setIsLoading] = useState<"standard" | "premium" | "agency" | null>(null)
-  const [reloaded, setReloaded] = useState(false)
   const [selectedPlan, setSelectedPlan] = useState<"standard" | "premium" | "agency">(
     planFromUrl || "premium",
   )
   const [pendingAgentType, setPendingAgentType] = useState<"twitter" | "linkedin" | "reddit">()
   const billingInterval = "monthly"
 
+  // Use catalog from useBilling() instead of separate pricing fetch (matches working subscription flow)
   const filteredPlans: PricingModelDetailsRecord.Product[] =
-    pricing?.products?.filter(
+    catalog?.products?.filter(
       (plan: PricingModelDetailsRecord.Product) =>
         plan.defaultPrice.unitPrice > 0 && !plan.name.includes("(no trial)"),
     ) || []
@@ -78,21 +84,26 @@ export default function AgentTrialCheckoutNew({ user }: AgentTrialCheckoutNewPro
       (txt) => txt.charAt(0).toUpperCase() + txt.substring(1).toLowerCase(),
     )
   }
-  const plans: Plan[] = filteredPlans.map(
-    (plan: PricingModelDetailsRecord.Product): Plan => ({
-      id: getPlanId(plan) || "",
-      priceId: plan.defaultPrice.id,
-      name: capitalize(plan.name),
-      price: stringifyPrice(plan.defaultPrice.unitPrice),
-      trialPeriodDays: plan.defaultPrice.trialPeriodDays ?? undefined,
-      description: plan.description || "",
-      features: plan.features.map((feature: any) => ({
-        text: feature.name,
-        included: true,
-        icon: Image,
-      })),
-    }),
-  )
+  const plans: Plan[] = filteredPlans
+    .map(
+      (plan: PricingModelDetailsRecord.Product): Plan => ({
+        id: getPlanId(plan) || "",
+        priceId: plan.defaultPrice.id,
+        name: capitalize(plan.name),
+        price: stringifyPrice(plan.defaultPrice.unitPrice),
+        trialPeriodDays: plan.defaultPrice.trialPeriodDays ?? undefined,
+        description: plan.description || "",
+        features: plan.features.map((feature: any) => ({
+          text: feature.name,
+          included: true,
+          icon: Image,
+        })),
+      }),
+    )
+    .filter((plan, index, self) => {
+      // Deduplicate plans by keeping only the first occurrence of each plan ID
+      return index === self.findIndex((p) => p.id === plan.id && p.id !== "")
+    })
 
   // Check if user has trial availability
   const shouldUseTrial = !subscriptions?.some((subscription) => !subscription.isFreePlan)
@@ -108,34 +119,12 @@ export default function AgentTrialCheckoutNew({ user }: AgentTrialCheckoutNewPro
     {} as Record<string, string>,
   )
 
-  useEffect(() => {
-    const fetchPricing = async () => {
-      const response = await fetch("/api/flowglad/pricing")
-      const data = await response.json()
-      setPricing(data.pricingModel)
-    }
-    fetchPricing()
-
-    if (reload && !reloaded) {
-      reload()
-    }
-  }, [])
+  // Removed separate pricing fetch - now using catalog from useBilling() (matches working subscription flow)
 
   // Ensure Flowglad billing is refreshed on mount before any logic runs
   useEffect(() => {
-    let mounted = true
-    const init = async () => {
-      try {
-        if (process.env.NEXT_PUBLIC_USE_FLOWGLAD === "true" && reload) {
-          await reload()
-        }
-      } finally {
-        if (mounted) setReloaded(true)
-      }
-    }
-    void init()
-    return () => {
-      mounted = false
+    if (process.env.NEXT_PUBLIC_USE_FLOWGLAD === "true" && reload) {
+      void reload()
     }
   }, [reload])
 
@@ -177,11 +166,7 @@ export default function AgentTrialCheckoutNew({ user }: AgentTrialCheckoutNewPro
     throw new Error("Flowglad billing not ready")
   }
 
-  const handleTrialCheckout = async (
-    planType: "standard" | "premium" | "agency",
-    priceId: string,
-    unitPrice: string,
-  ) => {
+  const handleTrialCheckout = async (planType: "standard" | "premium" | "agency") => {
     try {
       setIsLoading(planType)
       // Clear the pending agent type from sessionStorage after successful checkout
@@ -190,81 +175,38 @@ export default function AgentTrialCheckoutNew({ user }: AgentTrialCheckoutNewPro
       }
       console.log("checkout pendingAgentType", pendingAgentType)
 
-      // if (!reload) throw new Error("reload is not available")
-      // await ensureCheckoutAvailable(3, 400, reload)
       if (!createCheckoutSession) throw new Error("createCheckoutSession is not available")
 
-      if (!shouldUseTrial) {
-        const successUrl = pendingAgentType
-          ? `${window.location.origin}/dashboard/overview?checkout=success&createAgent=${pendingAgentType}&plan=${planType}&priceId=${priceId}&unitPrice=${unitPrice}`
-          : `${window.location.origin}/dashboard/overview?checkout=success&plan=${planType}&priceId=${priceId}&unitPrice=${unitPrice}`
-        const cancelUrl = `${window.location.origin}/dashboard/agents/checkout-new?error=cancel`
-        const noTrialPriceId = noTrialPriceIds[planType]
-        const nonce = crypto.randomUUID()
-        sessionStorage.setItem("checkoutNonce", nonce)
-        createCheckoutSession({
-          priceId: noTrialPriceId,
-          quantity: 1,
-          successUrl,
-          cancelUrl,
-          autoRedirect: true,
-          type: "product",
-          outputMetadata: { plan: planType },
-        })
-      } else {
-        const nonce = crypto.randomUUID()
-        const successUrl = pendingAgentType
-          ? `${window.location.origin}/dashboard/overview?trial=success&createAgent=${pendingAgentType}&plan=${planType}&priceId=${priceId}&unitPrice=${unitPrice}&nonce=${nonce}`
-          : `${window.location.origin}/dashboard/overview?trial=success&plan=${planType}&priceId=${priceId}&unitPrice=${unitPrice}&nonce=${nonce}`
-        const cancelUrl = `${window.location.origin}/dashboard/agents/checkout-new?error=cancel`
-        sessionStorage.setItem("checkoutNonce", nonce)
-        const data = await createCheckoutSession({
-          priceId,
-          quantity: 1,
-          successUrl,
-          cancelUrl,
-          autoRedirect: false,
-          type: "product",
-          outputMetadata: { plan: planType },
-        })
-        if ("error" in data) {
-          console.error(`Failed to create checkout session (${data.error.code})`)
-          toast({
-            title: "Failed to start checkout",
-            description: `Failed to create checkout session (${data.error.code})`,
-            variant: "destructive",
-          })
-          return
-        }
-        const { id, url } = data
-        try {
-          const response = await fetch("/api/flowglad/checkouts", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              action: "start",
-              nonce,
-              sessionId: id,
-              userId: user.id,
-            }),
-          })
-
-          if (!response.ok) {
-            throw new Error(await response.text())
-          }
-        } catch (dbError) {
-          console.error("Failed to record checkout session", dbError)
-          toast({
-            title: "Could not start checkout",
-            description: "Please refresh the page and try again.",
-            variant: "destructive",
-          })
-          return
-        }
-
-        // redirect to the checkout url
-        window.location.href = url
+      // Find the product from catalog using exact productId (matching working subscription flow)
+      const productId = PLAN_PRODUCT_IDS[planType]
+      const product = catalog?.products?.find((p) => p.id === productId)
+      if (!product) {
+        throw new Error(`Product not found for plan type: ${planType} (productId: ${productId})`)
       }
+
+      // Use the same product regardless of trial eligibility (Flowglad handles trial logic)
+      // This matches the working subscription flow exactly
+      const hasTrialPeriod = product.defaultPrice.trialPeriodDays && shouldUseTrial
+
+      const successUrl = hasTrialPeriod
+        ? pendingAgentType
+          ? `${window.location.origin}/dashboard/overview?trial=success&createAgent=${pendingAgentType}&plan=${planType}`
+          : `${window.location.origin}/dashboard/overview?trial=success&plan=${planType}`
+        : pendingAgentType
+          ? `${window.location.origin}/dashboard/overview?checkout=success&createAgent=${pendingAgentType}&plan=${planType}`
+          : `${window.location.origin}/dashboard/overview?checkout=success&plan=${planType}`
+      const cancelUrl = `${window.location.origin}/dashboard/agents/checkout-new?error=cancel`
+
+      // Use autoRedirect: true to match subscription flow behavior
+      createCheckoutSession({
+        priceId: product.defaultPrice.id,
+        quantity: 1,
+        successUrl,
+        cancelUrl,
+        autoRedirect: true,
+        type: "product",
+        outputMetadata: { plan: planType },
+      })
     } catch (error) {
       console.log("error in handleTrialCheckout", error)
       toast({
@@ -369,11 +311,7 @@ export default function AgentTrialCheckoutNew({ user }: AgentTrialCheckoutNewPro
                 <Button
                   onClick={(e) => {
                     e.stopPropagation()
-                    handleTrialCheckout(
-                      plan.id as "standard" | "premium" | "agency",
-                      plan.priceId,
-                      plan.price,
-                    )
+                    handleTrialCheckout(plan.id as "standard" | "premium" | "agency")
                   }}
                   disabled={isLoading !== null}
                   className="w-full"

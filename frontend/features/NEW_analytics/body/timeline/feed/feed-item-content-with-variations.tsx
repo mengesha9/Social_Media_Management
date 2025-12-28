@@ -610,11 +610,19 @@ export default function FeedItemContentWithVariations({
   }, [actionData.variations])
 
   React.useEffect(() => {
+    if (action.createdAt) {
+      setCreatedAt(new Date(action.createdAt))
+    }
+  }, [action.createdAt])
+
+  React.useEffect(() => {
     const interval = setInterval(() => {
-      setCreatedAt(action.createdAt ? new Date(action.createdAt) : new Date())
+      setCreatedAt((prev) => {
+        return prev ? new Date(prev.getTime()) : new Date()
+      })
     }, 30000)
     return () => clearInterval(interval)
-  }, [action.createdAt])
+  }, [])
 
   const handleVariationNavigation = async (direction: "prev" | "next" | number) => {
     const newIndex =
