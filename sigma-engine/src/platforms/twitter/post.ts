@@ -958,6 +958,27 @@ ${docKnowledge}
         })
       }
 
+      // Fetch recent posts for deduplication (any status - we don't want similar content even if rejected)
+      const recentActions = await db.query.actionsTable.findMany({
+        where: and(
+          eq(actionsTable.agentId, this.agentData.id),
+          eq(actionsTable.client, "twitter"),
+          eq(actionsTable.type, "post"),
+        ),
+        orderBy: [desc(actionsTable.createdAt)],
+        limit: 10,
+      })
+      const recentPosts = recentActions
+        .map((action) => {
+          const data = action.data as { content?: { text?: string } }
+          return data?.content?.text
+        })
+        .filter((text): text is string => !!text)
+
+      logger.info(
+        `[TwitterPostClient] Fetched ${recentPosts.length} recent posts for deduplication`,
+      )
+
       // First generate the original post
       while (retryCount < maxRetries && !success) {
         try {
@@ -978,6 +999,7 @@ ${docKnowledge}
             knowledgeSnippets,
             knowledgeMode: effectiveKnowledgeMode,
             documentKnowledgeBlock,
+            recentPosts,
           })
 
           // Generate post using LLM

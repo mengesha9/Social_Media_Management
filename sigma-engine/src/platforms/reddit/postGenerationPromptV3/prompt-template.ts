@@ -25,6 +25,7 @@ export interface PromptTemplateData {
     tactical: number
   } | null
   activePresetName?: string
+  recentPosts?: string[]
 }
 
 export function getPromptTemplate(data: PromptTemplateData): string {
@@ -173,6 +174,15 @@ DO NOT ignore this context - it should be visible in what you write about the to
 
 ${data.styleAndStructureInstructions ? `<style_and_structure>\n${data.styleAndStructureInstructions}\n</style_and_structure>` : ""}
 
+${
+  data.recentPosts && data.recentPosts.length > 0
+    ? `<recent_posts>
+These are your most recent posts. CRITICAL: You must NOT repeat these hooks, structures, or angles:
+${data.recentPosts.map((post, i) => `${i + 1}. "${post}"`).join("\n")}
+</recent_posts>`
+    : ""
+}
+
 <task>
 ${focusInstruction}
 </task>
@@ -184,6 +194,7 @@ ${focusInstruction}
 - Length: ${data.minLength}-${data.maxLength} characters (keep it concise)
 - DO NOT copy or closely paraphrase recent posts listed above
 - CRITICAL: Follow all constraints and avoid patterns mentioned in memories
+- CRITICAL: You must NOT use the same opening hook, sentence structure, or topic angle as posts in <recent_posts>. Your new post must be distinct.
 - Use insights from your bio, lore, and areas of interest
 - Make the post valuable or interesting for the subreddit community
 - Think about what you want to share, then write it naturally

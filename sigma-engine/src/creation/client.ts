@@ -1215,9 +1215,14 @@ Return ONLY the subreddit names as a JSON array.`
       }
 
       // Update onboarding with generated subreddits
-      const existingInfo = this.onboarding.additionalReferencesInfo
-        ? JSON.parse(this.onboarding.additionalReferencesInfo)
-        : {}
+      let existingInfo: Record<string, unknown> = {}
+      if (this.onboarding.additionalReferencesInfo) {
+        try {
+          existingInfo = JSON.parse(this.onboarding.additionalReferencesInfo)
+        } catch {
+          logger.warn("[CreationClient] additionalReferencesInfo is not valid JSON, starting fresh")
+        }
+      }
 
       const updatedInfo = {
         ...existingInfo,

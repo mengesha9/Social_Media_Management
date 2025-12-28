@@ -66,6 +66,9 @@ export class CreationPostGenerationService {
         where: eq(onboardingTable.agentId, agentId),
       })
 
+      // Track generated posts for deduplication within the batch
+      const generatedContents: string[] = []
+
       // Generate posts one by one to ensure variety
       for (let i = 0; i < count; i++) {
         try {
@@ -81,8 +84,10 @@ export class CreationPostGenerationService {
             platform,
             agent.characterId || undefined,
             onboarding?.userId,
+            generatedContents,
           )
           results.push(result)
+          generatedContents.push(result.post)
 
           // Update progress after successful generation
           if (progressCallback) {
@@ -117,6 +122,7 @@ export class CreationPostGenerationService {
     platform: "twitter" | "linkedin" | "reddit",
     characterId?: string,
     userId?: string,
+    recentPosts?: string[],
   ): Promise<PostGenerationResult> {
     // Select random topic and adjective
     const selectedTopic =
@@ -163,6 +169,9 @@ export class CreationPostGenerationService {
     logger.info(
       `[CreationPostGenerationService] Using post length constraints for ${platform} example posts: min=${minLength}, max=${maxLength} (from character: ${!!characterFile.postLengthConstraints})`,
     )
+    logger.info(
+      `[CreationPostGenerationService] Recent posts for deduplication: ${recentPosts?.length || 0}`,
+    )
 
     // Retry logic for post generation with length constraints
     const maxRetries = 3
@@ -184,6 +193,7 @@ export class CreationPostGenerationService {
           memoryResponse.categorizedMemories,
           retryCount > 0 ? postContent.length : undefined, // Pass previous length on retry
           mediaContext, // Pass media context (video and image summaries)
+          recentPosts,
         )
 
         // Generate post
@@ -287,6 +297,7 @@ export class CreationPostGenerationService {
     categorizedMemories: any,
     previousLength?: number,
     mediaContext?: string | null,
+    recentPosts?: string[],
   ): string {
     const bioText = Array.isArray(characterFile.bio)
       ? characterFile.bio.join(" ")
@@ -367,6 +378,14 @@ ${postExamples}
 
 ${contextSections.join("\n\n")}
 ${mediaSection}
+${
+  recentPosts && recentPosts.length > 0
+    ? `\n<recent_posts>
+These are your most recent posts. CRITICAL: You must NOT repeat these hooks, structures, or angles:
+${recentPosts.map((post, i) => `${i + 1}. "${post}"`).join("\n")}
+</recent_posts>`
+    : ""
+}
 <task>
 Create a ${platform} post about "${selectedTopic}" with a ${selectedAdjective} tone/perspective.
 </task>
@@ -375,6 +394,7 @@ Create a ${platform} post about "${selectedTopic}" with a ${selectedAdjective} t
 - Write in the character's authentic voice
 - CRITICAL: Length MUST be ${minLength}-${maxLength} characters (including spaces and punctuation)
 - Be engaging and true to the character
+- CRITICAL: You must NOT use the same opening hook, sentence structure, or topic angle as posts in <recent_posts>. Your new post must be distinct.
 - ${
       platform === "linkedin"
         ? "Professional tone appropriate for LinkedIn"
