@@ -193,7 +193,7 @@ export default function FeedItemLinkedin({
             </div>
             <div className="bg-muted-foreground/30 h-3/4 w-0.5 flex-grow rounded-full" />
           </div>
-          <div className="flex flex-grow flex-col gap-2">
+          <div className="flex min-w-0 flex-grow flex-col gap-2">
             <div className="rounded border border-yellow-200 bg-yellow-50 p-2 dark:border-yellow-800 dark:bg-yellow-900/20">
               <p className="text-xs text-yellow-800 dark:text-yellow-200">
                 ⚠️ This LinkedIn action has incomplete data. Some features may be limited.
@@ -238,7 +238,7 @@ export default function FeedItemLinkedin({
           </div>
           <div className="bg-muted-foreground/30 h-3/4 w-0.5 flex-grow rounded-full" />
         </div>
-        <div className="flex flex-grow flex-col gap-2">
+        <div className="flex min-w-0 flex-grow flex-col gap-2">
           {actionData.type === "post" || actionData.type === "reply" ? (
             <>
               <FeedItemContentWithVariationsLinkedIn

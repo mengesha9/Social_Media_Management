@@ -282,18 +282,21 @@ export default function FeedItemFooter({
           </div>
         )}
         <div className="flex items-center justify-between">
-          <div className="flex gap-2">
+          <div className="flex min-w-0 flex-wrap gap-2">
             <Tooltip>
               <TooltipTrigger asChild>
                 <div>
                   <Button size="sm" disabled>
-                    {action.type === "post"
-                      ? "Approve Post"
-                      : action.type === "reply"
-                        ? "Approve Reply"
-                        : action.type === "quote"
-                          ? "Approve Quote"
-                          : "Approve"}
+                    <span className="hidden sm:inline">
+                      {action.type === "post"
+                        ? "Approve Post"
+                        : action.type === "reply"
+                          ? "Approve Reply"
+                          : action.type === "quote"
+                            ? "Approve Quote"
+                            : "Approve"}
+                    </span>
+                    <span className="sm:hidden">Approve</span>
                   </Button>
                 </div>
               </TooltipTrigger>
@@ -306,8 +309,8 @@ export default function FeedItemFooter({
               <TooltipTrigger asChild>
                 <div>
                   <Button size="sm" variant="outline" disabled>
-                    <RefreshCwIcon className="mr-2 size-4" />
-                    Regenerate
+                    <RefreshCwIcon className="size-4 sm:mr-2" />
+                    <span className="hidden sm:inline">Regenerate</span>
                   </Button>
                 </div>
               </TooltipTrigger>
@@ -333,8 +336,8 @@ export default function FeedItemFooter({
                   loading={isLoading}
                   onClick={() => setIsFlagDialogOpen(true)}
                 >
-                  <FlagIcon className="mr-2 size-4" />
-                  Flag for Admin
+                  <FlagIcon className="size-4 sm:mr-2" />
+                  <span className="hidden sm:inline">Flag for Admin</span>
                 </Button>
               </DialogTrigger>
               <DialogContent className="sm:max-w-lg">
@@ -469,7 +472,7 @@ export default function FeedItemFooter({
           />
         )}
         <div className="flex items-center justify-between">
-          <div className="flex gap-2">
+          <div className="flex min-w-0 flex-wrap gap-2">
             {isRejectingState ? (
               <Button variant="destructive" loading={isLoading} onClick={handleReject} size="sm">
                 Reject
@@ -478,13 +481,16 @@ export default function FeedItemFooter({
               <Dialog open={isOpen} onOpenChange={setIsOpen}>
                 <DialogTrigger asChild>
                   <Button size="sm" loading={isLoading}>
-                    {action.type === "post"
-                      ? "Approve Post"
-                      : action.type === "reply"
-                        ? "Approve Reply"
-                        : action.type === "quote"
-                          ? "Approve Quote"
-                          : "Approve"}
+                    <span className="hidden sm:inline">
+                      {action.type === "post"
+                        ? "Approve Post"
+                        : action.type === "reply"
+                          ? "Approve Reply"
+                          : action.type === "quote"
+                            ? "Approve Quote"
+                            : "Approve"}
+                    </span>
+                    <span className="sm:hidden">Approve</span>
                   </Button>
                 </DialogTrigger>
                 <DialogContent className="max-w-2xl!">
@@ -506,8 +512,8 @@ export default function FeedItemFooter({
               <Dialog open={isRegenerateOpen} onOpenChange={setIsRegenerateOpen}>
                 <DialogTrigger asChild>
                   <Button size="sm" variant="outline" loading={isLoading}>
-                    <RefreshCwIcon className="mr-2 size-4" />
-                    Regenerate
+                    <RefreshCwIcon className="size-4 sm:mr-2" />
+                    <span className="hidden sm:inline">Regenerate</span>
                   </Button>
                 </DialogTrigger>
                 <DialogContent className="max-w-2xl!">
@@ -539,8 +545,8 @@ export default function FeedItemFooter({
                   loading={isLoading}
                   onClick={() => setIsFlagDialogOpen(true)}
                 >
-                  <FlagIcon className="mr-2 size-4" />
-                  Flag for Admin
+                  <FlagIcon className="size-4 sm:mr-2" />
+                  <span className="hidden sm:inline">Flag for Admin</span>
                 </Button>
               </DialogTrigger>
               <DialogContent className="sm:max-w-lg">
