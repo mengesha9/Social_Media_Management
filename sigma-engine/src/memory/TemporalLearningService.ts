@@ -325,6 +325,13 @@ export class TemporalLearningService {
             memory,
           )
 
+          if (immediateAnalysis.instructions.length === 0) {
+            logger.warn(
+              "Gate passed but no instructions generated from feedback. Consider reviewing feedback analysis.",
+              { feedbackText: feedback.feedbackText, agentId },
+            )
+          }
+
           const updateResult = await applyImmediateCharacterUpdates(
             agentId,
             agent.character,
@@ -348,6 +355,11 @@ export class TemporalLearningService {
             return
           } else if (updateResult.error) {
             logger.error("Failed to apply immediate changes:", updateResult.error)
+          } else if (immediateAnalysis.instructions.length > 0) {
+            logger.warn("Instructions generated but none passed confidence threshold", {
+              instructionCount: immediateAnalysis.instructions.length,
+              agentId,
+            })
           }
         } else {
           logger.debug(
@@ -526,7 +538,7 @@ export class TemporalLearningService {
             content: memory.content,
           }
         : null
-      const prompt = `You are analyzing user feedback to determine if it contains clear, immediate instructions about style or topics that should be directly applied to an AI character.
+      const prompt = `You are analyzing user feedback to determine if it contains instructions or critique that implies changes to an AI character's style, topics, or behavior.
 
 ${
   memoryContext
@@ -571,25 +583,23 @@ ${character.bio?.join(", ")}
 }
 
 <task>
-    Analyze this feedback to determine if it contains clear, immediate instructions about style or topics that should be directly applied to an AI character. This is feedback from a user for an AI system, so any instruction around how it should behave, what it should say, etc. should be applied.
-True examples:
-- "Don't use hashtags in posts"
-- "Never talk about politics"
-- "Use more emojis"
-- "Don't mention farming"
-- "Be more professional in all communications"
-- "Talk about cryptocurrency"
+Analyze this feedback to determine if it contains explicit instructions OR implicit critique that suggests changes to style, topics, tone, or behavior. This is feedback from a user for an AI system.
 
-False examples:
-- "This post was bad"
-- "Try to be better"
-- "I don't like this"
-- "Make it more interesting"
+Return TRUE for:
+1. Direct instructions: "Don't use hashtags", "Never talk about politics", "Use more emojis"
+2. Implicit style critique: "This is too formal", "Too casual", "Sounds robotic", "Too long", "Too short"
+3. Tone feedback: "Too aggressive", "Not engaging enough", "Boring", "Too salesy"
+4. Topic-related: "Why are you talking about this?", "Stay on topic", "This isn't relevant"
+5. Quality critique that implies a fix: "This doesn't sound like me", "Too generic", "Needs more personality"
 
-If it does, return true. If it does not, return false.
-If you are not sure, return false.
+Return FALSE only for:
+- Pure emotional reactions with no implied fix: "I hate this", "This sucks"
+- Questions without critique: "What is this?"
+- Completely unrelated messages
 
-IMPORTANT: The shouldApply field must be a boolean value (true or false), not a string.
+IMPORTANT: When in doubt, return TRUE. It's better to analyze feedback that might not apply than to miss feedback that should update the character.
+
+The shouldApply field must be a boolean value (true or false), not a string.
 
 Provide a short reasoning for your decision.
 </task>`
@@ -646,7 +656,7 @@ Provide a short reasoning for your decision.
           }
         : null
 
-      const prompt = `You are analyzing user feedback to determine changes that should be made to an AI character.
+      const prompt = `You are analyzing user feedback to determine changes that should be made to an AI character. Your job is to INFER actionable changes from both explicit instructions AND implicit critique.
 
 ${
   memoryContext
@@ -661,8 +671,6 @@ Content: "${memoryContext.content || "unknown"}"
 <feedback>
 "${feedbackText}"
 </feedback>
-
-<task>
 
 <current_character>
 <style_all>
@@ -688,54 +696,48 @@ ${currentCharacter.bio?.join(", ")}
 </bio>
 </current_character>
 
-Analyze this feedback ONLY for clear, immediate instructions about:
+<task>
+Analyze the feedback and generate character updates. You should INFER changes from both explicit instructions AND implicit critique.
 
-1. STYLE instructions (how the character should communicate):
-   - Format: "Don't use hashtags", "Use more emojis", "Be more professional", "Don't use caps"
-   - Target context: all communications, chat only, or posts only
-   - Action: add new rule, remove existing behavior, or both and and remove to replace items
+PROPERTY TYPES:
+1. style_all / style_chat / style_post - How the character communicates
+2. topics - What subjects the character discusses
+3. knowledge - Facts the character knows
+4. lore - Character's backstory
+5. bio - Character's self-description
 
-2. TOPICS instructions (what the character should talk about):
-   - Format: "Don't talk about farming", "Talk about C++", "Never mention politics", "Focus on AI"
-   - Action: add new topic or remove existing topic or both and and remove to replace items
-   
-3. KNOWLEDGE instructions (what the character should know):
-   - Format: "The iPhone 14 pro only has three cameras" - in response to a post about the iPhone 14 pro.
-   - Action: add new knowledge or remove existing knowledge or both and and remove to replace items
-   
-4. LORE instructions (what the characters backstory is):
-   - Format: "Talk more about how you were a software engineer in college", "Don't mention you were a farmer"
-   - Action: add new lore or remove existing lore or both and and remove to replace items
-  
-5. BIO instructions (what the character should say about themselves):
-   - Format: "You did not go to college at MIT" - in response to a post about you going to MIT. "You are a software engineer" - in response to a post about you working at a grocery store.
-   - Action: add new bio or remove existing bio or both and and remove to replace items
+INFERENCE RULES - Convert critique into actionable changes:
 
-CRITICAL: Only identify instructions that are:
-- Clear and specific (not vague suggestions)
-- Immediately actionable (can be directly applied to character config)
-- About concrete behavior changes (not general feedback)
+| Feedback | Inferred Change |
+|----------|-----------------|
+| "This is too formal" | style: ADD "Use casual, conversational tone" |
+| "Too casual" | style: ADD "Be more professional and polished" |
+| "This is boring" | style: ADD "Be more engaging and dynamic" |
+| "Too long" | style: ADD "Keep posts concise and punchy" |
+| "Too short" | style: ADD "Provide more detail and depth" |
+| "Sounds robotic" | style: ADD "Write with natural, human voice" |
+| "Too salesy" | style: ADD "Avoid promotional language" |
+| "Too aggressive" | style: ADD "Be more friendly and approachable" |
+| "Not engaging" | style: ADD "Ask questions, use hooks" |
+| "Too generic" | style: ADD "Be more specific and unique" |
+| "Why talking about X?" | topics: REMOVE "X" |
+| "Stay on topic" | style: ADD "Stay focused on core topics" |
+| "This doesn't sound like me" | style: ADD "Match the authentic voice" |
 
-Examples of IMMEDIATE instructions:
-- "Don't use hashtags in posts" → Style instruction
-- "Never talk about politics" → Topic instruction  
-- "Use more emojis" → Style instruction
-- "Don't mention farming" → Topic instruction
-- "Be more professional in all communications" → Style instruction
+EXPLICIT INSTRUCTIONS - Apply directly:
+- "Don't use hashtags" → style_post: ADD "Never use hashtags"
+- "Never talk about politics" → topics: REMOVE "politics"
+- "Use more emojis" → style: ADD "Use emojis liberally"
+- "Be more professional" → style: ADD "Maintain professional tone"
 
-Examples of NOT immediate instructions:
-- "This post was bad" → General feedback, not immediate
-- "Try to be better" → Too vague
-- "I don't like this" → Not actionable
-- "Make it more interesting" → Too subjective
+OUTPUT REQUIREMENTS:
+- For each change, specify targetProperty, add/remove arrays, confidence (0.5-1.0), and reasoning
+- Use confidence 0.7+ for explicit instructions
+- Use confidence 0.5-0.7 for inferred changes from implicit feedback
+- ALWAYS try to generate at least one change if the feedback implies any dissatisfaction
+- The add/remove arrays should contain SHORT, actionable style rules (not long sentences)
 
-For each clear instruction found, provide:
-- The exact instruction text
-- Target context (all/chat/post for style, N/A for topics)
-- Action type (add/remove/replace)
-- Confidence level (0-1)
-
-If no clear immediate instructions are found, set hasImmediateInstruction to false.
+If truly no actionable feedback is present, return an empty array.
 </task>`
 
       const response = await callLLM<z.infer<typeof immediateFeedbackAnalysisSchema>>(prompt, {
