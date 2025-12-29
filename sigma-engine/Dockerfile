@@ -18,6 +18,8 @@ COPY packages/llm ./packages/llm/
 COPY packages/logger ./packages/logger/
 COPY packages/twitter-oauth ./packages/twitter-oauth/
 COPY packages/reddit-oauth ./packages/reddit-oauth/
+COPY packages/schemas ./packages/schemas/
+COPY packages/promptlayer-integration ./packages/promptlayer-integration/
 
 # Copy sigma-engine package files
 COPY sigma-engine/package.json sigma-engine/tsconfig.json ./sigma-engine/
