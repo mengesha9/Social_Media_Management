@@ -80,7 +80,7 @@ export default function AgencyBucketPopover({
   agent: AgentInfo<{ withCredentials: true; withIsDraft: true }>
   user: UserInfo<{ withCredentials: true }>
 }) {
-  const { agentStatus, handleStartAgent, handleStopAgent } = useAgentStatus()
+  const { agentStatus, handleStartAgent, handleStopAgent, user: statusUser } = useAgentStatus()
   const router = useRouter()
   const [deleteModalOpen, setDeleteModalOpen] = useState(false)
   const [isRelinkingCredentialsOpen, setIsRelinkingCredentialsOpen] = useState(false)
@@ -88,6 +88,36 @@ export default function AgencyBucketPopover({
 
   const status: "starting" | "running" | "stopped" =
     agentStatus?.find((agentStatus) => agentStatus.id === agent.id)?.status || "starting"
+
+  const currentUser = statusUser || user
+  const userRole = currentUser.agencyRole?.role
+  const isAgencyAgent = !!agent.agencyBucketId
+  const agentWithBucket = agent as typeof agent & {
+    agencyBucket?: { users?: Array<{ userId: string }> }
+  }
+  const hasBucketUsersData = !!agentWithBucket.agencyBucket?.users
+  const isUserInBucket = hasBucketUsersData
+    ? (agentWithBucket.agencyBucket?.users?.some((u) => u.userId === currentUser.id) ?? false)
+    : undefined
+
+  let hasAgencyPermission = true
+
+  if ("isClientAccess" in agent && agent.isClientAccess) {
+    hasAgencyPermission = false
+  } else if (isAgencyAgent) {
+    if (!userRole) {
+      hasAgencyPermission = false
+    } else if (userRole === "viewer") {
+      hasAgencyPermission = false
+    } else if (
+      userRole !== "owner" &&
+      userRole !== "admin" &&
+      hasBucketUsersData &&
+      isUserInBucket === false
+    ) {
+      hasAgencyPermission = false
+    }
+  }
 
   const handleDelete = async () => {
     setIsDeleting(true)
@@ -237,24 +267,28 @@ export default function AgencyBucketPopover({
                   </DropdownMenuItem>
                 </>
               )}
-              <DropdownMenuSeparator />
-              <DropdownMenuItem asChild>
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    setDeleteModalOpen(true)
-                  }}
-                  disabled={status === "starting"}
-                  className="hover:bg-destructive-background! group text-destructive flex w-full cursor-pointer items-center justify-between gap-6 rounded px-1.5 py-1 text-sm font-medium transition-colors duration-75 disabled:pointer-events-none disabled:cursor-default disabled:opacity-50"
-                >
-                  Delete agent
-                  {status === "starting" ? (
-                    <Loader2 className="text-destructive h-4 w-4 animate-spin" />
-                  ) : (
-                    <TrashIcon className="text-destructive h-4 w-4" />
-                  )}
-                </button>
-              </DropdownMenuItem>
+              {hasAgencyPermission && (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem asChild>
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        setDeleteModalOpen(true)
+                      }}
+                      disabled={status === "starting"}
+                      className="hover:bg-destructive-background! group text-destructive flex w-full cursor-pointer items-center justify-between gap-6 rounded px-1.5 py-1 text-sm font-medium transition-colors duration-75 disabled:pointer-events-none disabled:cursor-default disabled:opacity-50"
+                    >
+                      Delete agent
+                      {status === "starting" ? (
+                        <Loader2 className="text-destructive h-4 w-4 animate-spin" />
+                      ) : (
+                        <TrashIcon className="text-destructive h-4 w-4" />
+                      )}
+                    </button>
+                  </DropdownMenuItem>
+                </>
+              )}
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
