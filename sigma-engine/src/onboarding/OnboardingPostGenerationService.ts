@@ -48,6 +48,7 @@ export class OnboardingPostGenerationService {
     agentData: FullAgent,
     n: number,
     typicalPostLength?: [number, number],
+    progressCallback?: (progress: number) => Promise<void>,
   ): Promise<GeneratedPost[]> {
     try {
       // Security: Enforce resource limits to prevent exhaustion attacks
@@ -81,6 +82,17 @@ export class OnboardingPostGenerationService {
             allPosts.push(result.value)
           } else {
             logger.error("Failed to generate post:", result.reason)
+          }
+        }
+
+        // Update progress after each batch completes
+        if (progressCallback) {
+          try {
+            const batchProgress = (i + 1) / batches
+            await progressCallback(batchProgress)
+          } catch (error) {
+            // Don't let progress callback errors stop post generation
+            logger.error("Progress callback failed:", error)
           }
         }
       }
@@ -160,6 +172,7 @@ Respond in JSON format:
       provider: "anthropic",
       modelSize: "medium",
       apiKey: ANTHROPIC_KEY,
+      maxTimeout: 60000, // 60 second timeout per post generation
       zodSchema: schema,
     })) as z.infer<typeof schema>
 

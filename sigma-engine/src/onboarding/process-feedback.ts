@@ -82,24 +82,11 @@ export default async function processOnboardingFeedback(
       return
     }
 
-    // Step 1: Analyze each feedback item individually
-    logger.info(`Analyzing ${rejectedPosts.length} feedback items individually`)
+    // Step 1: Analyze each feedback item in parallel for faster processing
+    logger.info(`Analyzing ${rejectedPosts.length} feedback items in parallel`)
 
-    const allActions: Array<{
-      type: "add" | "remove" | "replace"
-      field: string
-      value: string
-      replaceTarget?: string
-      reason: string
-    }> = []
-
-    // Process each feedback item separately
-    for (let i = 0; i < rejectedPosts.length; i++) {
-      const rejectedPost = rejectedPosts[i]
-
-      const feedbackPrompt = `You are analyzing specific user feedback to generate precise actions for modifying a character file.
-
-Current Character File:
+    // Cache character file serialization to avoid repeated JSON.stringify calls
+    const characterFileContext = `Current Character File:
 - Name: ${character.name}
 - Bio: ${JSON.stringify(character.bio)}
 - Lore: ${JSON.stringify(character.lore)}
@@ -107,7 +94,13 @@ Current Character File:
 - Topics: ${JSON.stringify(character.topics)}
 - Adjectives: ${JSON.stringify(character.adjectives)}
 - Style: ${JSON.stringify(character.style)}
-- System: ${character.system || "No system prompt set"}
+- System: ${character.system || "No system prompt set"}`
+
+    // Process all feedback items in parallel instead of sequentially
+    const feedbackAnalysisPromises = rejectedPosts.map((rejectedPost) => {
+      const feedbackPrompt = `You are analyzing specific user feedback to generate precise actions for modifying a character file.
+
+${characterFileContext}
 
 Rejected Post:
 Content: "${rejectedPost.post}"
@@ -129,39 +122,69 @@ For example, if the user says "dont use any hashtags":
 
 Be specific and surgical with your actions. Only create actions that directly address this particular feedback.`
 
-      const actionResult = await callLLM<z.infer<typeof feedbackActionSchema>>(feedbackPrompt, {
+      return callLLM<z.infer<typeof feedbackActionSchema>>(feedbackPrompt, {
         apiKey: ANTHROPIC_KEY,
         provider: "anthropic",
         modelSize: "medium",
         maxTokens: 2000,
         temperature: 0.3,
+        maxTimeout: 60000, // 60 second timeout per feedback analysis
         zodSchema: feedbackActionSchema,
       })
+    })
 
-      if (actionResult && actionResult.actions) {
-        allActions.push(...actionResult.actions)
+    // Wait for all feedback analyses to complete in parallel
+    const feedbackResults = await Promise.allSettled(feedbackAnalysisPromises)
+
+    // Collect all actions from successful analyses
+    const allActions: Array<{
+      type: "add" | "remove" | "replace"
+      field: string
+      value: string
+      replaceTarget?: string
+      reason: string
+    }> = []
+
+    for (const result of feedbackResults) {
+      if (result.status === "fulfilled" && result.value?.actions) {
+        allActions.push(...result.value.actions)
+      } else if (result.status === "rejected") {
+        logger.error("Failed to analyze feedback:", result.reason)
       }
-
-      // Update progress
-      const progressPercent = ((i + 1) / rejectedPosts.length) * 0.5
-      progressObject[0].data[0].progress = Math.min(1, progressPercent * 2)
-      progressObject[0].data[1].progress = Math.min(1, progressPercent * 1.8)
-
-      await db
-        .update(onboardingTable)
-        .set({
-          generationStepData: progressObject,
-        })
-        .where(eq(onboardingTable.id, onboarding.id))
     }
 
+    // Update progress once after all parallel analyses complete
     progressObject[0].data[0].progress = 1
     progressObject[0].data[1].progress = 1
 
-    // Step 2: Apply all actions to character file while avoiding redundancies
-    logger.info(`Applying ${allActions.length} actions to character file`)
+    await db
+      .update(onboardingTable)
+      .set({
+        generationStepData: progressObject,
+      })
+      .where(eq(onboardingTable.id, onboarding.id))
 
-    const applyActionsPrompt = `You need to apply a series of modification actions to a character file while avoiding redundancies.
+    // Check if we have any actions to apply
+    if (allActions.length === 0) {
+      logger.warn("No actions generated from feedback analysis. All analyses may have failed.")
+      logger.info(
+        "Proceeding with character update using original character (no changes from feedback)",
+      )
+    }
+
+    // Step 2: Apply all actions to character file while avoiding redundancies
+    let updatedCharacter: typeof character & {
+      feedbackApplied: string[]
+      previousId: string
+      postLengthConstraints: typeof character.postLengthConstraints
+      replyLengthConstraints: typeof character.replyLengthConstraints
+    }
+
+    // Only apply actions if we have any
+    if (allActions.length > 0) {
+      logger.info(`Applying ${allActions.length} actions to character file`)
+
+      const applyActionsPrompt = `You need to apply a series of modification actions to a character file while avoiding redundancies.
 
 Current Character File:
 - Name: ${character.name}
@@ -185,21 +208,56 @@ Apply all these actions to create the updated character file. Important:
 
 Return the complete updated character file with all fields.`
 
-    const updatedCharacterResult = await callLLM<z.infer<typeof applyActionsSchema>>(
-      applyActionsPrompt,
-      {
-        apiKey: ANTHROPIC_KEY,
-        provider: "anthropic",
-        modelSize: "medium",
-        maxTokens: 4000,
-        temperature: 0.3,
-        zodSchema: applyActionsSchema,
-      },
-    )
+      const updatedCharacterResult = await callLLM<z.infer<typeof applyActionsSchema>>(
+        applyActionsPrompt,
+        {
+          apiKey: ANTHROPIC_KEY,
+          provider: "anthropic",
+          modelSize: "medium",
+          maxTokens: 4000,
+          temperature: 0.3,
+          maxTimeout: 90000, // 90 second timeout for applying all actions
+          zodSchema: applyActionsSchema,
+        },
+      )
+
+      if (!updatedCharacterResult) {
+        throw new Error("Failed to apply character improvements")
+      }
+
+      // Use the updated character from LLM
+      updatedCharacter = {
+        ...character,
+        bio: updatedCharacterResult.bio,
+        lore: updatedCharacterResult.lore,
+        postExamples: updatedCharacterResult.postExamples,
+        topics: updatedCharacterResult.topics,
+        adjectives: updatedCharacterResult.adjectives,
+        style: updatedCharacterResult.style,
+        system: updatedCharacterResult.system,
+        feedbackApplied: [...character.feedbackApplied, updatedCharacterResult.summary],
+        previousId: character.id,
+        // Preserve length constraints from original character
+        postLengthConstraints: character.postLengthConstraints,
+        replyLengthConstraints: character.replyLengthConstraints,
+      }
+    } else {
+      // No actions to apply, use original character but mark as processed
+      logger.info("No actions to apply, using original character")
+      updatedCharacter = {
+        ...character,
+        feedbackApplied: [
+          ...character.feedbackApplied,
+          "No changes applied - all feedback analyses failed or produced no actionable changes",
+        ],
+        previousId: character.id,
+        postLengthConstraints: character.postLengthConstraints,
+        replyLengthConstraints: character.replyLengthConstraints,
+      }
+    }
 
     progressObject[1].data[0].progress = 1
     progressObject[1].data[1].progress = 1
-    progressObject[1].data[2].progress = 0.23
 
     await db
       .update(onboardingTable)
@@ -208,27 +266,8 @@ Return the complete updated character file with all fields.`
       })
       .where(eq(onboardingTable.id, onboarding.id))
 
-    if (!updatedCharacterResult) {
-      throw new Error("Failed to apply character improvements")
-    }
-
-    const updatedCharacter = {
-      ...character,
-      bio: updatedCharacterResult.bio,
-      lore: updatedCharacterResult.lore,
-      postExamples: updatedCharacterResult.postExamples,
-      topics: updatedCharacterResult.topics,
-      adjectives: updatedCharacterResult.adjectives,
-      style: updatedCharacterResult.style,
-      system: updatedCharacterResult.system,
-      feedbackApplied: [...character.feedbackApplied, updatedCharacterResult.summary],
-      previousId: character.id,
-      // Preserve length constraints from original character
-      postLengthConstraints: character.postLengthConstraints,
-      replyLengthConstraints: character.replyLengthConstraints,
-    }
-
     // Create new character version in database
+    logger.info("Creating new character version in database")
     const [newCharacter] = await db
       .insert(charactersTable)
       .values({
@@ -239,14 +278,16 @@ Return the complete updated character file with all fields.`
       .returning()
 
     // Update agent to use new character
+    logger.info("Updating agent to use new character")
     const [updatedAgent] = await db
       .update(agentsTable)
       .set({ characterId: newCharacter.id })
       .where(eq(agentsTable.id, agentId))
       .returning()
 
+    // Mark "Optimizing character consistency" as complete BEFORE post generation
     progressObject[1].data[2].progress = 1
-    progressObject[2].data[0].progress = 0.12
+    progressObject[2].data[0].progress = 0.1 // Start post generation progress
 
     await db
       .update(onboardingTable)
@@ -259,11 +300,31 @@ Return the complete updated character file with all fields.`
     logger.info("Generating new posts with updated character")
 
     const postGenerationService = new OnboardingPostGenerationService()
+
+    // Progress callback to update progress during post generation
+    const updatePostGenerationProgress = async (progress: number) => {
+      try {
+        // Progress ranges from 0.1 to 0.9 for "Creating new posts" step
+        progressObject[2].data[0].progress = 0.1 + progress * 0.8
+
+        await db
+          .update(onboardingTable)
+          .set({
+            generationStepData: progressObject,
+          })
+          .where(eq(onboardingTable.id, onboarding.id))
+      } catch (error) {
+        // Don't let progress update errors stop post generation
+        logger.error("Failed to update post generation progress:", error)
+      }
+    }
+
     const newPosts = await postGenerationService.generatePosts(
       newCharacter,
       updatedAgent as FullAgent,
       12, // Generate 12 posts as requested
       onboarding.typicalPostLength as [number, number],
+      updatePostGenerationProgress, // Pass progress callback
     )
 
     // Step 5: Delete old posts and save new ones
