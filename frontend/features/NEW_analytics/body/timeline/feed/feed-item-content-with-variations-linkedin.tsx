@@ -1010,7 +1010,7 @@ export default function FeedItemContentWithVariationsLinkedIn({
                     rel="noopener noreferrer"
                     className="group/article hover:text-primary flex items-center gap-2 text-sm font-medium transition-colors"
                   >
-                    <span className="truncate">{actionData.articleMetadata.title}</span>
+                    <span className="truncate text-wrap">{actionData.articleMetadata.title}</span>
                     <ExternalLinkIcon className="h-3.5 w-3.5 flex-shrink-0 opacity-0 transition-opacity group-hover/article:opacity-100" />
                   </a>
                   {actionData.articleMetadata.domain && (
