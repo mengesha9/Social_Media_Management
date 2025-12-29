@@ -119,7 +119,7 @@ export async function applyImmediateCharacterUpdates(
     }
 
     for (const instruction of instructions) {
-      if (instruction.confidence < 0.7) {
+      if (instruction.confidence < 0.5) {
         logger.debug(`Skipping low-confidence instruction: ${instruction.targetProperty}`)
         continue
       }
