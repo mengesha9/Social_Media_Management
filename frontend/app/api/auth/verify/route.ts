@@ -99,6 +99,13 @@ export async function GET(request: Request) {
 
     redirect("/auth/verify/success")
   } catch (error) {
+    // Next.js redirect() throws a special error that should not be logged as an error
+    // Check if this is a redirect error and re-throw it so Next.js can handle it
+    if (error instanceof Error && error.message === "NEXT_REDIRECT") {
+      throw error
+    }
+
+    // Only log actual errors, not redirects
     logger.error("Failed to process email verification", {
       route: "/api/auth/verify",
       method: "GET",

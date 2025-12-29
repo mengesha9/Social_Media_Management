@@ -55,7 +55,6 @@ export async function checkAndSendRetentionEmails(force: boolean = false) {
   )
 
   try {
-    // Check for multiple retention scenarios
     let totalSuccessCount = 0
     let totalErrorCount = 0
     let totalUsersContacted = 0
