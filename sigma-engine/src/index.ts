@@ -657,7 +657,17 @@ app.post("/actions/approve/:id", async (req, res) => {
     }
 
     // Execute the approved action
-    await agent.approveAction(action)
+    const result = await agent.approveAction(action)
+
+    if (result && !result.success && result.rateLimited) {
+      const resetAt = result.resetAt ? new Date(result.resetAt).toISOString() : undefined
+      return res.status(200).json({
+        success: false,
+        rateLimited: true,
+        message: `Action rate limited. Please try again after ${resetAt ? new Date(result.resetAt).toLocaleString() : "rate limit resets"}.`,
+        resetAt: resetAt,
+      })
+    }
 
     // Process positive feedback for the action memory
     const temporalService = agentManager.getTemporalLearningService()

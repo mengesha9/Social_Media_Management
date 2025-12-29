@@ -110,16 +110,32 @@ export default function LikeApprovalFooter({ action, onSuccess }: LikeApprovalFo
         prev.map((a) => (a.id === action.id ? { ...a, status: "pending" as const } : a)),
       )
 
-      trackError("content_approval_failed", "Failed to approve like", {
-        agent_id: action.agentId,
-        action_id: action.id,
-      })
+      const errorMsg = error instanceof Error ? error.message : String(error)
 
-      toast({
-        title: "Approval Failed",
-        description: error instanceof Error ? error.message : "Failed to approve like",
-        variant: "destructive",
-      })
+      if (
+        errorMsg.includes("rate limited") ||
+        errorMsg.includes("Rate limit") ||
+        errorMsg.includes("TOO_MANY_REQUESTS")
+      ) {
+        toast({
+          title: "Rate Limit Exceeded",
+          description: errorMsg.includes("try again after")
+            ? errorMsg
+            : "Twitter API rate limit exceeded. Please try again later.",
+          variant: "destructive",
+        })
+      } else {
+        trackError("content_approval_failed", "Failed to approve like", {
+          agent_id: action.agentId,
+          action_id: action.id,
+        })
+
+        toast({
+          title: "Approval Failed",
+          description: errorMsg,
+          variant: "destructive",
+        })
+      }
     } finally {
       setIsApproving(false)
     }

@@ -389,6 +389,30 @@ async function approveActionInstant(
       message: errorMessage,
     })
   }
+
+  const responseData = await response.json().catch(() => null)
+
+  if (responseData && responseData.rateLimited === true) {
+    const resetAt = responseData.resetAt
+      ? new Date(responseData.resetAt).toLocaleString()
+      : "rate limit resets"
+
+    throw new TRPCError({
+      code: "BAD_REQUEST",
+      message: responseData.message || `Action rate limited. Please try again after ${resetAt}.`,
+      cause: {
+        rateLimited: true,
+        resetAt: responseData.resetAt,
+      },
+    })
+  }
+
+  if (responseData && responseData.success === false) {
+    throw new TRPCError({
+      code: "INTERNAL_SERVER_ERROR",
+      message: responseData.message || "Failed to approve action",
+    })
+  }
 }
 
 /**

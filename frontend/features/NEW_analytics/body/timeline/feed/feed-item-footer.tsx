@@ -834,6 +834,26 @@ const ApproveDialog = ({
         return
       }
 
+      if (
+        errorMsg.includes("rate limited") ||
+        errorMsg.includes("Rate limit") ||
+        errorMsg.includes("TOO_MANY_REQUESTS")
+      ) {
+        toast({
+          title: "Rate Limit Exceeded",
+          description: errorMsg.includes("try again after")
+            ? errorMsg
+            : "Twitter API rate limit exceeded. Please try again later.",
+          variant: "destructive",
+        })
+        setActions((prev) =>
+          prev.map((a) =>
+            a.id === action.id ? { ...a, status: "pending" as const, postAt: null } : a,
+          ),
+        )
+        return
+      }
+
       // Check if this is a deleted/unavailable post error
       let errorMessage = "Check the agent's logs for more information"
       let errorTitle = "Failed to approve action"

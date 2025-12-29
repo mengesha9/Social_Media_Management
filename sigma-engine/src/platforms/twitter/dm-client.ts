@@ -6,6 +6,7 @@ import {
   dmTargetsTable,
   eq,
   gte,
+  inArray,
   PostVariation,
   sql,
   TwitterDMData,
@@ -247,15 +248,34 @@ export class TwitterDMClient {
     try {
       const lists = await db.query.dmListsTable.findMany({
         where: eq(dmListsTable.agentId, this.agentData.id),
-        with: {
-          targets: true,
-        },
       })
+
+      if (lists.length === 0) {
+        return
+      }
+
+      const listIds = lists.map((list) => list.id)
+      const targets = await db.query.dmTargetsTable.findMany({
+        where: inArray(dmTargetsTable.listId, listIds),
+      })
+
+      const targetsByListId = new Map<string, typeof targets>()
+      for (const target of targets) {
+        if (!targetsByListId.has(target.listId)) {
+          targetsByListId.set(target.listId, [])
+        }
+        targetsByListId.get(target.listId)!.push(target)
+      }
 
       for (const list of lists) {
         if (!this.canSendDM()) {
           logger.info("DM rate limit reached, stopping processing")
           break
+        }
+
+        const listWithTargets = {
+          ...list,
+          targets: targetsByListId.get(list.id) || [],
         }
 
         await this.processDMList(list.id)
@@ -606,10 +626,35 @@ Return your response in this JSON format:
       }
     }
 
+    let userId = target.userId
+    if (!userId && target.handle) {
+      try {
+        const userInfo = await this.oauthClient.getUserByUsername(target.handle)
+        userId = userInfo.id
+
+        await db
+          .update(dmTargetsTable)
+          .set({
+            userId: userId,
+            updatedAt: new Date(),
+          })
+          .where(eq(dmTargetsTable.id, target.id))
+      } catch (error) {
+        logger.error(`Failed to resolve user ID for handle ${target.handle}:`, error)
+        throw new Error(
+          `Failed to resolve user ID for handle ${target.handle}. Cannot create DM action.`,
+        )
+      }
+    }
+
+    if (!userId) {
+      throw new Error("User ID is required to create DM action")
+    }
+
     const dmData: TwitterDMData = {
       type: "dm",
       recipientHandle: target.handle,
-      recipientUserId: target.userId,
+      recipientUserId: userId,
       message,
       listId,
       targetId: target.id,
@@ -630,7 +675,9 @@ Return your response in this JSON format:
     }
   }
 
-  async sendDM(actionId: string): Promise<void> {
+  async sendDM(
+    actionId: string,
+  ): Promise<{ success: boolean; rateLimited?: boolean; resetAt?: number }> {
     const action = await db.query.actionsTable.findFirst({
       where: eq(actionsTable.id, actionId),
     })
@@ -661,7 +708,37 @@ Return your response in this JSON format:
     }
 
     const dmData = action.data as TwitterDMData
-    if (!dmData.recipientUserId) {
+
+    let recipientUserId = dmData.recipientUserId
+    if (!recipientUserId && dmData.recipientHandle) {
+      try {
+        logger.info(
+          `Resolving user ID for handle ${dmData.recipientHandle} in DM action ${actionId}`,
+        )
+        const userInfo = await this.oauthClient.getUserByUsername(dmData.recipientHandle)
+        recipientUserId = userInfo.id
+
+        const updatedData: TwitterDMData = {
+          ...dmData,
+          recipientUserId: recipientUserId,
+        }
+
+        await db
+          .update(actionsTable)
+          .set({
+            data: { client: "twitter", ...updatedData },
+            updatedAt: new Date(),
+          })
+          .where(eq(actionsTable.id, actionId))
+      } catch (error) {
+        logger.error(`Failed to resolve user ID for handle ${dmData.recipientHandle}:`, error)
+        throw new Error(
+          `Failed to resolve user ID for handle ${dmData.recipientHandle}. Cannot send DM.`,
+        )
+      }
+    }
+
+    if (!recipientUserId) {
       throw new Error("Recipient user ID is required")
     }
 
@@ -669,10 +746,11 @@ Return your response in this JSON format:
     const message = selectedVariation?.content || dmData.message
 
     try {
-      const result = await this.oauthClient.sendDirectMessage(dmData.recipientUserId, message)
+      const result = await this.oauthClient.sendDirectMessage(recipientUserId, message)
 
       const updatedData: TwitterDMData = {
         ...dmData,
+        recipientUserId: recipientUserId,
         posted: {
           tweetId: result.messageId,
           postedAt: new Date(),
@@ -703,19 +781,29 @@ Return your response in this JSON format:
       this.rateLimits.dailyCount++
 
       logger.info(`DM sent successfully to ${dmData.recipientHandle}`)
+      return { success: true }
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : String(error)
+      const isRateLimitError = error instanceof TwitterRateLimitError
 
       let finalErrorMessage = errorMessage
-      if (error instanceof TwitterRateLimitError) {
+      let newStatus: "pending" | "failed" = "failed"
+
+      if (isRateLimitError) {
         const resetAt = error.resetAt ? new Date(error.resetAt).toLocaleString() : "unknown"
         finalErrorMessage = `Twitter API rate limit exceeded. Please try again after ${resetAt}. ${errorMessage}`
+        newStatus = "pending"
+        logger.warn(
+          `DM rate limited for ${dmData.recipientHandle}, keeping action pending for retry after ${resetAt}`,
+        )
+      } else {
+        logger.error(`Failed to send DM to ${dmData.recipientHandle}:`, error)
       }
 
       await db
         .update(actionsTable)
         .set({
-          status: "failed",
+          status: newStatus,
           data: {
             client: "twitter",
             ...(dmData as any),
@@ -729,14 +817,21 @@ Return your response in this JSON format:
         await db
           .update(dmTargetsTable)
           .set({
-            status: "failed",
+            status: isRateLimitError ? "pending" : "failed",
             errorMessage: finalErrorMessage,
             updatedAt: new Date(),
           })
           .where(eq(dmTargetsTable.id, dmData.targetId))
       }
 
-      logger.error(`Failed to send DM to ${dmData.recipientHandle}:`, error)
+      if (isRateLimitError) {
+        return {
+          success: false,
+          rateLimited: true,
+          resetAt: error.resetAt,
+        }
+      }
+
       throw error
     }
   }

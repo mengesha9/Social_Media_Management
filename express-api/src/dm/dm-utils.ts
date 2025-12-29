@@ -1,4 +1,4 @@
-import { agentsTable, and, count, db, dmListsTable, dmTargetsTable, eq } from "@squib/db"
+import { agentsTable, and, count, db, dmListsTable, dmTargetsTable, eq, inArray } from "@squib/db"
 import logger from "@squib/logger"
 import {
   addDMTargetSchema,
@@ -209,15 +209,46 @@ export async function getDMLists(input: z.infer<typeof getDMListsSchema>, ctx: T
 
   await validateAgentOwnership(input.agentId, ctx.userId)
 
-  const lists = await db.query.dmListsTable.findMany({
-    where: eq(dmListsTable.agentId, input.agentId),
-    with: {
-      targets: true,
-    },
-    orderBy: (lists, { desc }) => [desc(lists.createdAt)],
-  })
+  try {
+    const lists = await db.query.dmListsTable.findMany({
+      where: eq(dmListsTable.agentId, input.agentId),
+      orderBy: (lists, { desc }) => [desc(lists.createdAt)],
+    })
 
-  return lists
+    if (lists.length === 0) {
+      return []
+    }
+
+    const listIds = lists.map((list) => list.id)
+    const targets = await db.query.dmTargetsTable.findMany({
+      where: inArray(dmTargetsTable.listId, listIds),
+    })
+
+    const targetsByListId = new Map<string, typeof targets>()
+    for (const target of targets) {
+      if (!targetsByListId.has(target.listId)) {
+        targetsByListId.set(target.listId, [])
+      }
+      targetsByListId.get(target.listId)!.push(target)
+    }
+
+    return lists.map((list) => ({
+      ...list,
+      targets: targetsByListId.get(list.id) || [],
+    }))
+  } catch (error) {
+    logger.error("Error fetching DM lists:", {
+      error,
+      agentId: input.agentId,
+      errorMessage: error instanceof Error ? error.message : String(error),
+      errorStack: error instanceof Error ? error.stack : undefined,
+    })
+    throw new TRPCError({
+      code: "INTERNAL_SERVER_ERROR",
+      message: error instanceof Error ? error.message : "Failed to fetch DM lists",
+      cause: error,
+    })
+  }
 }
 
 export async function addDMTarget(input: z.infer<typeof addDMTargetSchema>, ctx: TRPCContext) {

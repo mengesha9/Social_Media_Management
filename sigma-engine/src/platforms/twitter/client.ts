@@ -749,10 +749,11 @@ export class TwitterClient extends PlatformClient {
     }
   }
 
-  async approveAction(action: InferSelectModel<typeof actionsTable>): Promise<void> {
+  async approveAction(
+    action: InferSelectModel<typeof actionsTable>,
+  ): Promise<{ success: boolean; rateLimited?: boolean; resetAt?: number } | void> {
     if (action.type === "dm") {
-      await this.dmClient.sendDM(action.id)
-      return
+      return await this.dmClient.sendDM(action.id)
     }
     this.ensureAuthenticated()
     if (action.client !== "twitter") {
