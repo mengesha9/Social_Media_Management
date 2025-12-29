@@ -369,10 +369,24 @@ async function approveActionInstant(
   })
 
   if (!response.ok) {
-    const errorText = await response.text().catch(() => "Unknown error")
+    let errorMessage = "Failed to approve action"
+
+    try {
+      const errorData = await response.json()
+      errorMessage = errorData.error || errorMessage
+    } catch {
+      const errorText = await response.text().catch(() => "")
+      if (errorText) {
+        errorMessage = errorText
+      }
+    }
+
+    // Map HTTP status to TRPC error code
+    const code = response.status === 429 ? "TOO_MANY_REQUESTS" : "INTERNAL_SERVER_ERROR"
+
     throw new TRPCError({
-      code: "INTERNAL_SERVER_ERROR",
-      message: errorText || "Failed to approve action",
+      code,
+      message: errorMessage,
     })
   }
 }

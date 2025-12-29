@@ -453,6 +453,20 @@ export class TwitterOAuthClient {
     }
 
     if (!response.ok) {
+      if (response.status === 429) {
+        const resetHeader = response.headers.get("x-rate-limit-reset")
+        const resetEpochSeconds = resetHeader ? Number(resetHeader) : undefined
+        const resetAt =
+          resetEpochSeconds && !Number.isNaN(resetEpochSeconds)
+            ? resetEpochSeconds * 1000
+            : undefined
+
+        throw new TwitterRateLimitError(
+          `Create tweet failed: ${response.status} - ${data.detail || data.title || data.error || JSON.stringify(data)}`,
+          resetAt,
+        )
+      }
+
       throw new Error(
         `Create tweet failed: ${response.status} - ${data.detail || data.error || JSON.stringify(data)}`,
       )
@@ -670,6 +684,20 @@ export class TwitterOAuthClient {
     )
 
     if (!response.ok) {
+      if (response.status === 429) {
+        const resetHeader = response.headers.get("x-rate-limit-reset")
+        const resetEpochSeconds = resetHeader ? Number(resetHeader) : undefined
+        const resetAt =
+          resetEpochSeconds && !Number.isNaN(resetEpochSeconds)
+            ? resetEpochSeconds * 1000
+            : undefined
+
+        throw new TwitterRateLimitError(
+          `Retweet failed: ${response.status} - ${data.detail || data.title || data.error || JSON.stringify(data)}`,
+          resetAt,
+        )
+      }
+
       throw new Error(`Retweet failed: ${data.detail || data.error || "Unknown error"}`)
     }
 
@@ -685,6 +713,20 @@ export class TwitterOAuthClient {
     )
 
     if (!response.ok) {
+      if (response.status === 429) {
+        const resetHeader = response.headers.get("x-rate-limit-reset")
+        const resetEpochSeconds = resetHeader ? Number(resetHeader) : undefined
+        const resetAt =
+          resetEpochSeconds && !Number.isNaN(resetEpochSeconds)
+            ? resetEpochSeconds * 1000
+            : undefined
+
+        throw new TwitterRateLimitError(
+          `Unretweet failed: ${response.status} - ${data.detail || data.title || data.error || JSON.stringify(data)}`,
+          resetAt,
+        )
+      }
+
       throw new Error(`Unretweet failed: ${data.detail || data.error || "Unknown error"}`)
     }
 

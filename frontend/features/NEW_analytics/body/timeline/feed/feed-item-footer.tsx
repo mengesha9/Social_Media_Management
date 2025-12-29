@@ -838,7 +838,17 @@ const ApproveDialog = ({
       let errorMessage = "Check the agent's logs for more information"
       let errorTitle = "Failed to approve action"
 
+      // Check for Twitter rate limit error
       if (
+        errorMsg.includes("rate limit") ||
+        errorMsg.includes("Too Many Requests") ||
+        errorMsg.includes("429")
+      ) {
+        errorTitle = "Rate limit reached"
+        errorMessage = errorMsg.includes("Please try again")
+          ? errorMsg
+          : "Twitter rate limit reached. Please try again later."
+      } else if (
         errorMsg.includes("deleted or not visible") ||
         errorMsg.includes("You attempted to reply to a Tweet that is deleted") ||
         errorMsg.includes("Create tweet failed: 403") ||
