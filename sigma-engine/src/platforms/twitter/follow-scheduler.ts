@@ -187,15 +187,34 @@ export class TwitterFollowScheduler {
     if (!this.isRunning) return
 
     try {
+      logger.info(`[FollowScheduler] ========== FOLLOW QUEUE PROCESSING START ==========`)
       logger.info(`[FollowScheduler] Processing follow queue for agent ${this.agentId}`)
 
       const settings = await this.getSettings()
       if (!settings || !settings.enabled || settings.isPaused) {
+        logger.info(
+          `[FollowScheduler] Follow queue skipped - settings.enabled=${settings?.enabled}, settings.isPaused=${settings?.isPaused}`,
+        )
         return
       }
 
+      logger.info(`[FollowScheduler] Follow Settings:`, {
+        dailyFollowLimit: settings.dailyFollowLimit,
+        minRelevanceScore: settings.minRelevanceScore,
+        minDelaySeconds: settings.minDelaySeconds,
+        maxDelaySeconds: settings.maxDelaySeconds,
+      })
+
       // Check if we've hit daily limit
       const stats = await this.getStats()
+      logger.info(`[FollowScheduler] Daily Stats:`, {
+        followsToday: stats.followsToday,
+        dailyFollowLimit: settings.dailyFollowLimit,
+        unfollowsToday: stats.unfollowsToday,
+        totalFollowing: stats.totalFollowing,
+        candidatesAvailable: stats.candidatesAvailable,
+      })
+
       if (stats.followsToday >= settings.dailyFollowLimit) {
         logger.info(
           `[FollowScheduler] Daily follow limit reached: ${stats.followsToday}/${settings.dailyFollowLimit}`,
@@ -207,16 +226,32 @@ export class TwitterFollowScheduler {
       const remainingToday = settings.dailyFollowLimit - stats.followsToday
       const batchSize = Math.min(remainingToday, 10)
 
+      logger.info(
+        `[FollowScheduler] Fetching top candidates: batchSize=${batchSize}, minRelevanceScore=${settings.minRelevanceScore}`,
+      )
+
       const candidates = await this.getTopCandidates(batchSize, settings.minRelevanceScore)
 
       if (candidates.length === 0) {
-        logger.info(`[FollowScheduler] No candidates available to follow`)
+        logger.info(
+          `[FollowScheduler] No candidates available to follow (need score >= ${settings.minRelevanceScore} and not expired)`,
+        )
         return
       }
 
       logger.info(
         `[FollowScheduler] Found ${candidates.length} candidates to follow (${remainingToday} remaining today)`,
       )
+
+      // Log each candidate to be followed
+      for (const candidate of candidates) {
+        logger.info(`[FollowScheduler] → Will follow @${candidate.targetUsername}`, {
+          targetUserId: candidate.targetUserId,
+          totalScore: candidate.totalScore,
+          discoveryMethod: candidate.discoveryMethod,
+          discoveredFrom: candidate.discoveredFrom,
+        })
+      }
 
       // Process each candidate
       for (const candidate of candidates) {
@@ -271,8 +306,9 @@ export class TwitterFollowScheduler {
         }
       }
 
-      logger.info(`[FollowScheduler] Follow queue processing complete`)
+      logger.info(`[FollowScheduler] ========== FOLLOW QUEUE PROCESSING COMPLETE ==========`)
     } catch (error) {
+      logger.error(`[FollowScheduler] ========== FOLLOW QUEUE ERROR ==========`)
       logger.error(`[FollowScheduler] Error processing follow queue:`, error)
     }
   }
@@ -284,15 +320,35 @@ export class TwitterFollowScheduler {
     if (!this.isRunning) return
 
     try {
+      logger.info(`[FollowScheduler] ========== UNFOLLOW QUEUE PROCESSING START ==========`)
       logger.info(`[FollowScheduler] Processing unfollow queue for agent ${this.agentId}`)
 
       const settings = await this.getSettings()
       if (!settings || !settings.enabled || settings.isPaused) {
+        logger.info(
+          `[FollowScheduler] Unfollow queue skipped - settings.enabled=${settings?.enabled}, settings.isPaused=${settings?.isPaused}`,
+        )
         return
       }
 
+      logger.info(`[FollowScheduler] Unfollow Settings:`, {
+        gracePeriodDays: settings.gracePeriodDays,
+        dailyUnfollowLimit: settings.dailyUnfollowLimit,
+        unfollowPolicy: settings.unfollowPolicy,
+        minDelaySeconds: settings.minDelaySeconds,
+        maxDelaySeconds: settings.maxDelaySeconds,
+      })
+
       // Check if we've hit daily limit
       const stats = await this.getStats()
+      logger.info(`[FollowScheduler] Daily Stats:`, {
+        unfollowsToday: stats.unfollowsToday,
+        dailyUnfollowLimit: settings.dailyUnfollowLimit,
+        followsToday: stats.followsToday,
+        totalFollowing: stats.totalFollowing,
+        candidatesAvailable: stats.candidatesAvailable,
+      })
+
       if (stats.unfollowsToday >= settings.dailyUnfollowLimit) {
         logger.info(
           `[FollowScheduler] Daily unfollow limit reached: ${stats.unfollowsToday}/${settings.dailyUnfollowLimit}`,
@@ -304,19 +360,42 @@ export class TwitterFollowScheduler {
       const remainingToday = settings.dailyUnfollowLimit - stats.unfollowsToday
       const batchSize = Math.min(remainingToday, 5) // TESTING: Process 5 at a time (PRODUCTION: 10)
 
+      logger.info(
+        `[FollowScheduler] Fetching users ready to unfollow: batchSize=${batchSize}, gracePeriodDays=${settings.gracePeriodDays}`,
+      )
+
       const usersToUnfollow = await this.getUsersReadyToUnfollow(
         batchSize,
         settings.gracePeriodDays,
       )
 
       if (usersToUnfollow.length === 0) {
-        logger.info(`[FollowScheduler] No users ready to unfollow`)
+        logger.info(
+          `[FollowScheduler] No users ready to unfollow (all still in grace period or none followed)`,
+        )
         return
       }
 
       logger.info(
         `[FollowScheduler] Found ${usersToUnfollow.length} users to unfollow (${remainingToday} remaining today)`,
       )
+
+      // Log each user to be unfollowed with detailed info
+      for (const user of usersToUnfollow) {
+        const followedAt = user.followedAt
+        const now = new Date()
+        const hoursAgo = followedAt
+          ? Math.floor((now.getTime() - followedAt.getTime()) / (1000 * 60 * 60))
+          : null
+        logger.info(`[FollowScheduler] → Will unfollow @${user.targetUsername}`, {
+          targetUserId: user.targetUserId,
+          followedAt: followedAt?.toISOString(),
+          hoursAgoFollowed: hoursAgo,
+          daysAgoFollowed: hoursAgo ? (hoursAgo / 24).toFixed(2) : null,
+          didFollowBack: user.didFollowBack,
+          isWhitelisted: user.isWhitelisted,
+        })
+      }
 
       // Process each user
       for (const followRecord of usersToUnfollow) {
@@ -371,8 +450,9 @@ export class TwitterFollowScheduler {
         }
       }
 
-      logger.info(`[FollowScheduler] Unfollow queue processing complete`)
+      logger.info(`[FollowScheduler] ========== UNFOLLOW QUEUE PROCESSING COMPLETE ==========`)
     } catch (error) {
+      logger.error(`[FollowScheduler] ========== UNFOLLOW QUEUE ERROR ==========`)
       logger.error(`[FollowScheduler] Error processing unfollow queue:`, error)
     }
   }
@@ -482,7 +562,7 @@ export class TwitterFollowScheduler {
     }
 
     logger.info(
-      `[FollowScheduler] Following user @${candidate.targetUsername} (score: ${candidate.totalScore})`,
+      `[FollowScheduler] 👤 FOLLOWING user @${candidate.targetUsername} (score: ${candidate.totalScore})`,
       {
         targetUserId: candidate.targetUserId,
         targetUsername: candidate.targetUsername,
@@ -533,7 +613,7 @@ export class TwitterFollowScheduler {
       // Call Twitter API to follow
       const result = await this.oauthClient.followUser(candidate.targetUserId)
 
-      logger.info(`[FollowScheduler] Successfully followed @${candidate.targetUsername}`, result)
+      logger.info(`[FollowScheduler] ✅ Successfully followed @${candidate.targetUsername}`, result)
 
       // Create follow activity record
       const [followActivity] = await db
@@ -709,14 +789,19 @@ export class TwitterFollowScheduler {
       return
     }
 
-    logger.info(`[FollowScheduler] Unfollowing user @${followRecord.targetUsername}`)
+    logger.info(`[FollowScheduler] 🚫 UNFOLLOWING user @${followRecord.targetUsername}`, {
+      targetUserId: followRecord.targetUserId,
+      followedAt: followRecord.followedAt?.toISOString(),
+      gracePeriodPassed: true,
+      followRecordId: followRecord.id,
+    })
 
     try {
       // Call Twitter API to unfollow
       const result = await this.oauthClient.unfollowUser(followRecord.targetUserId)
 
       logger.info(
-        `[FollowScheduler] Successfully unfollowed @${followRecord.targetUsername}`,
+        `[FollowScheduler] ✅ Successfully unfollowed @${followRecord.targetUsername}`,
         result,
       )
 
@@ -873,8 +958,16 @@ export class TwitterFollowScheduler {
     limit: number,
     gracePeriodDays: number,
   ): Promise<FollowActivity[]> {
+    const now = new Date()
     const gracePeriodDate = new Date()
     gracePeriodDate.setDate(gracePeriodDate.getDate() - gracePeriodDays)
+
+    logger.info(`[FollowScheduler] getUsersReadyToUnfollow - Grace Period Calculation:`, {
+      gracePeriodDays,
+      currentTime: now.toISOString(),
+      gracePeriodDate: gracePeriodDate.toISOString(),
+      description: `Users followed BEFORE ${gracePeriodDate.toISOString()} are eligible for unfollow`,
+    })
 
     let users = await db
       .select()
@@ -890,7 +983,12 @@ export class TwitterFollowScheduler {
       .orderBy(followActivityTable.followedAt) // Oldest first
       .limit(limit)
 
+    logger.info(
+      `[FollowScheduler] getUsersReadyToUnfollow - Query returned ${users.length} users past grace period`,
+    )
+
     if (users.length === 0) {
+      logger.info(`[FollowScheduler] getUsersReadyToUnfollow - No users past grace period found`)
       return users
     }
 
@@ -903,8 +1001,10 @@ export class TwitterFollowScheduler {
     const settings = await this.getSettings()
     const policy = settings?.unfollowPolicy ?? "unfollow_all_after_grace"
 
+    logger.info(`[FollowScheduler] getUsersReadyToUnfollow - Unfollow Policy: ${policy}`)
+
     if (policy === "never_unfollow") {
-      logger.info(`[FollowScheduler] Unfollow policy set to never_unfollow, skipping`)
+      logger.info(`[FollowScheduler] Unfollow policy set to never_unfollow, skipping all unfollows`)
       return []
     }
 
@@ -912,7 +1012,14 @@ export class TwitterFollowScheduler {
       policy === "keep_mutual_engagers" || policy === "non_reciprocators_only"
 
     if (shouldFilterNonReciprocators) {
+      logger.info(
+        `[FollowScheduler] getUsersReadyToUnfollow - Filtering by reciprocators (policy: ${policy})`,
+      )
+
       const followerSet = await this.getAgentFollowerIdSet()
+      logger.info(
+        `[FollowScheduler] getUsersReadyToUnfollow - Agent has ${followerSet.size} followers`,
+      )
 
       const nonReciprocators: FollowActivity[] = []
       const now = new Date()
@@ -933,24 +1040,52 @@ export class TwitterFollowScheduler {
 
         if (!didFollowBack) {
           nonReciprocators.push(user)
+          logger.info(
+            `[FollowScheduler] getUsersReadyToUnfollow - @${user.targetUsername} did NOT follow back - added to unfollow list`,
+          )
+        } else {
+          logger.info(
+            `[FollowScheduler] getUsersReadyToUnfollow - @${user.targetUsername} DID follow back - keeping`,
+          )
         }
       }
 
       users = nonReciprocators
+      logger.info(
+        `[FollowScheduler] getUsersReadyToUnfollow - After reciprocator filter: ${users.length} users remain`,
+      )
     }
 
     if (users.length === 0) {
+      logger.info(
+        `[FollowScheduler] getUsersReadyToUnfollow - No users left after policy filtering`,
+      )
       return users
     }
 
     // Retain recent engagers (within last 3 days)
     if (policy !== "keep_mutual_engagers") {
+      logger.info(
+        `[FollowScheduler] getUsersReadyToUnfollow - Skipping engagement filter (policy: ${policy})`,
+      )
+      logger.info(
+        `[FollowScheduler] getUsersReadyToUnfollow - Final count: ${users.length} users eligible for unfollow`,
+      )
       return users
     }
+
+    logger.info(
+      `[FollowScheduler] getUsersReadyToUnfollow - Checking recent engagement (last 3 days)`,
+    )
 
     const recentEngagementWindow = new Date(
       Date.now() - TwitterFollowScheduler.RECENT_ENGAGEMENT_WINDOW_MS,
     )
+
+    logger.info(`[FollowScheduler] getUsersReadyToUnfollow - Engagement window:`, {
+      startDate: recentEngagementWindow.toISOString(),
+      endDate: new Date().toISOString(),
+    })
 
     const recentEngagers = await db
       .select({ targetUserId: memoriesTable.targetUserId })
@@ -964,13 +1099,30 @@ export class TwitterFollowScheduler {
         ),
       )
 
+    logger.info(
+      `[FollowScheduler] getUsersReadyToUnfollow - Found ${recentEngagers.length} recent engagement records`,
+    )
+
     if (recentEngagers.length > 0) {
       const engagedSet = new Set(
         recentEngagers.map((memory) => memory.targetUserId).filter((id): id is string => !!id),
       )
 
       if (engagedSet.size > 0) {
-        users = users.filter((user) => !engagedSet.has(user.targetUserId ?? ""))
+        const beforeFilter = users.length
+        users = users.filter((user) => {
+          const hasEngagement = engagedSet.has(user.targetUserId ?? "")
+          if (hasEngagement) {
+            logger.info(
+              `[FollowScheduler] getUsersReadyToUnfollow - @${user.targetUsername} has recent engagement - keeping`,
+            )
+          }
+          return !hasEngagement
+        })
+
+        logger.info(
+          `[FollowScheduler] getUsersReadyToUnfollow - After engagement filter: ${users.length}/${beforeFilter} users remain`,
+        )
 
         if (users.length === 0) {
           logger.info(`[FollowScheduler] All potential unfollows had recent engagement, skipping`)
@@ -979,6 +1131,9 @@ export class TwitterFollowScheduler {
       }
     }
 
+    logger.info(
+      `[FollowScheduler] getUsersReadyToUnfollow - Final count: ${users.length} users eligible for unfollow`,
+    )
     return users
   }
 
