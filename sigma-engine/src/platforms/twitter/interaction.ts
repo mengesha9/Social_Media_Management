@@ -2706,6 +2706,46 @@ Return your response in this exact JSON format:
           }
         }
 
+        // Check for duplicate content within the same conversation/thread
+        // Get the conversation ID from the tweet we're replying to
+        const conversationId = action.replyingTo.conversationId || action.replyingTo.id
+
+        // Query only replies in this conversation using PostgreSQL JSON operators
+        const existingRepliesInConversation = await db
+          .select()
+          .from(actionsTable)
+          .where(
+            and(
+              eq(actionsTable.agentId, this.agentData.id),
+              eq(actionsTable.client, "twitter"),
+              eq(actionsTable.type, "reply"),
+              eq(actionsTable.status, "approved"),
+              sql`(
+                ${actionsTable.data}->'replyingTo'->>'conversationId' = ${conversationId}
+                OR ${actionsTable.data}->'replyingTo'->>'id' = ${conversationId}
+              )`,
+            ),
+          )
+
+        const normalizedNewContent = replyContent.trim().toLowerCase()
+        for (const existingReply of existingRepliesInConversation) {
+          const existingData = existingReply.data as TwitterActionData | null
+          if (!existingData || existingData.type !== "reply") continue
+
+          const existingContent = existingData.content
+          if (!existingContent) continue
+
+          const normalizedExisting = existingContent.trim().toLowerCase()
+          if (normalizedExisting === normalizedNewContent) {
+            logger.warn(
+              `[AutoReply] Duplicate reply content in conversation ${conversationId}. Content "${replyContent.substring(0, 50)}..." was already posted. Skipping.`,
+            )
+            throw new Error(
+              `Duplicate reply content in conversation: "${replyContent.substring(0, 50)}..." was already posted`,
+            )
+          }
+        }
+
         // Handle media uploads for replies
         let replyMediaIds: string[] = []
         if (action.imageData && action.imageData.length > 0) {

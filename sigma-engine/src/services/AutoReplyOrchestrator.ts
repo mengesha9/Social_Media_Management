@@ -111,6 +111,16 @@ export class AutoReplyOrchestrator {
    */
   private async processSingleReply(reply: any, agent: any): Promise<void> {
     try {
+      // 0. Skip if this reply is from the agent itself (prevent self-reply loop)
+      const agentTwitterUserId = agent.credentials?.data?.oauthData?.userId
+      if (agentTwitterUserId && reply.authorId === agentTwitterUserId) {
+        logger.debug(
+          `[AutoReply] Skipping reply ${reply.platformReplyId} - authored by agent itself`,
+        )
+        await this.markAsProcessedWithoutResponse(reply.id)
+        return
+      }
+
       // 1. Check user preferences
       const shouldRespond = await this.preferenceTracker.shouldAutoRespond({
         agentId: reply.agentId,
