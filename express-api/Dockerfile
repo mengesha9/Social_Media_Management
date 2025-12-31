@@ -68,6 +68,7 @@ COPY packages/logger/package.json ./packages/logger/
 COPY packages/trpc/package.json ./packages/trpc/
 COPY packages/schemas/package.json ./packages/schemas/
 COPY packages/twitter-oauth/package.json ./packages/twitter-oauth/
+COPY sigma-engine/package.json ./sigma-engine/
 
 # Install all dependencies first (including dev)
 # Add platform config to handle native modules
@@ -98,6 +99,11 @@ COPY packages/schemas/tsconfig.json ./packages/schemas/tsconfig.json
 COPY packages/twitter-oauth/src ./packages/twitter-oauth/src
 COPY packages/twitter-oauth/tsconfig.json ./packages/twitter-oauth/tsconfig.json
 COPY packages/twitter-oauth/tsup.config.ts ./packages/twitter-oauth/tsup.config.ts
+
+# Copy sigma-engine source (needed for LinkedIn scraper import)
+COPY sigma-engine/src ./sigma-engine/src
+COPY sigma-engine/package.json ./sigma-engine/package.json
+COPY sigma-engine/tsconfig.json ./sigma-engine/tsconfig.json
 
 # # Copy tokenizer vocabulary file to both potential locations
 # COPY express-api/bert-base-uncased-tokenizer.json ./express-api/bert-base-uncased-tokenizer.json

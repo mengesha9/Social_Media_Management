@@ -246,6 +246,13 @@ export const {
   referralTierEnum,
   rewardTypeEnum,
   rewardStatusEnum,
+
+  // Flowglad
+  flowgladCheckoutsTable,
+
+  // Tone
+  tonePresetsTable,
+  toneAnalyticsTable,
 } = schema
 
 export type { BusinessFile, ProgressData } from "./schema/onboarding/onboarding-schema"
@@ -261,6 +268,9 @@ export type {
   LinkedinAuthorExperience,
   LinkedinAuthorEducation,
 } from "./schema/dumps/linkedin-dump-schema"
+
+// Export AgentClient type from enum
+export type AgentClient = (typeof agentClientEnum.enumValues)[number]
 
 export type { ContactLink, NewContactLink, ContactType } from "./schema/crm/contact-links-schema"
 
@@ -278,6 +288,7 @@ export type {
   MemoryStatus,
   MemoryFeedback,
   BehaviorEnum,
+  CadenceSnapshot,
 } from "./schema/sigma/sigma-schema"
 
 export type * from "./schema/actions/action-types"
@@ -286,6 +297,7 @@ export type * from "./schema/tracking/slack-invitation-schema"
 
 export type { ImageSummary } from "./schema/images/images-schema"
 export type { DocumentSummary } from "./schema/documents/documents-schema"
+export type { VideoSummary } from "./schema/videos/videos-schema"
 
 export type { AnalyticsCardViewOptions } from "./schema/user/user-schema"
 
@@ -300,9 +312,12 @@ export type { FrequencyConfig } from "./schema/scheduling/scheduling-schema"
 
 export type { PooledTweet, RateLimitInfo } from "./schema/timeline/timeline-pool-schema"
 
+export type { NewFollowCandidate } from "./schema/growth/follow-schema"
+
 // Export utility functions
 export { classifyAction } from "./utils/action-classifier"
 export type { ActionClassificationResult } from "./utils/action-classifier"
+export type { ActionClassification } from "./schema/actions/action-classification-schema"
 
 // Add cleanup handler for proper connection closing
 // Handle Next.js fast refresh and server restarts
