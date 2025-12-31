@@ -6,6 +6,7 @@ export * from "./schema/actions/action-schema"
 
 export * from "./schema/dumps/linkedin-dump-schema"
 export * from "./schema/dumps/linkedin-keyword-searches-schema"
+export * from "./schema/dumps/linkedin-post-pool-usage-schema"
 export * from "./schema/dumps/linkedin-scrape-jobs-schema"
 export * from "./schema/dumps/linkedin-scrape-logs-schema"
 

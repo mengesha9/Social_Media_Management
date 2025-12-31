@@ -8,10 +8,12 @@ import {
   eq,
   gte,
   isNotNull,
+  isNull,
   LinkedinAgentSettings,
   linkedinAuthorDumpTable,
   LinkedInCredentials,
   linkedinPostDumpTable,
+  linkedinPostPoolUsageTable,
   PostVariation,
   sql,
 } from "@squib/db"
@@ -623,6 +625,14 @@ Focus on topics that would lead to meaningful professional discussions, not gene
             linkedinAuthorDumpTable,
             eq(linkedinPostDumpTable.authorId, linkedinAuthorDumpTable.id),
           )
+          .leftJoin(
+            linkedinPostPoolUsageTable,
+            and(
+              eq(linkedinPostDumpTable.id, linkedinPostPoolUsageTable.postId),
+              eq(linkedinPostPoolUsageTable.agentId, this.agentData.id),
+            ),
+          )
+          .where(isNull(linkedinPostPoolUsageTable.id))
           .orderBy(desc(linkedinPostDumpTable.postedAt))
           .limit(10)
       } else {
@@ -649,8 +659,18 @@ Focus on topics that would lead to meaningful professional discussions, not gene
               linkedinAuthorDumpTable,
               eq(linkedinPostDumpTable.authorId, linkedinAuthorDumpTable.id),
             )
+            .leftJoin(
+              linkedinPostPoolUsageTable,
+              and(
+                eq(linkedinPostDumpTable.id, linkedinPostPoolUsageTable.postId),
+                eq(linkedinPostPoolUsageTable.agentId, this.agentData.id),
+              ),
+            )
             .where(
-              sql`LOWER(${linkedinPostDumpTable.content}) LIKE ${`%${keywords[0]?.toLowerCase() || topic.toLowerCase()}%`}`,
+              and(
+                isNull(linkedinPostPoolUsageTable.id),
+                sql`LOWER(${linkedinPostDumpTable.content}) LIKE ${`%${keywords[0]?.toLowerCase() || topic.toLowerCase()}%`}`,
+              ),
             )
             .orderBy(desc(linkedinPostDumpTable.postedAt))
             .limit(10)
@@ -694,8 +714,16 @@ Focus on topics that would lead to meaningful professional discussions, not gene
               linkedinAuthorDumpTable,
               eq(linkedinPostDumpTable.authorId, linkedinAuthorDumpTable.id),
             )
+            .leftJoin(
+              linkedinPostPoolUsageTable,
+              and(
+                eq(linkedinPostDumpTable.id, linkedinPostPoolUsageTable.postId),
+                eq(linkedinPostPoolUsageTable.agentId, this.agentData.id),
+              ),
+            )
             .where(
               and(
+                isNull(linkedinPostPoolUsageTable.id),
                 isNotNull(linkedinPostDumpTable.embedding),
                 sql`(1 - (${linkedinPostDumpTable.embedding} <=> ${JSON.stringify(postQueryEmbedding)})) > ${similarityThreshold}`,
               ),
@@ -823,9 +851,9 @@ Focus on topics that would lead to meaningful professional discussions, not gene
     } catch (error) {
       logger.error(`❌ Failed to find relevant LinkedIn posts for topic ${topic}:`, error)
 
-      //  fallback - try to get ANY posts
+      //  fallback - try to get ANY unused posts from pool
       try {
-        logger.warn("🚨 Error in main search, attempting emergency fallback...")
+        logger.warn("🚨 Error in main search, attempting emergency fallback to pool...")
         const emergencyPosts = await db
           .select({
             id: linkedinPostDumpTable.id,
@@ -842,6 +870,14 @@ Focus on topics that would lead to meaningful professional discussions, not gene
             linkedinAuthorDumpTable,
             eq(linkedinPostDumpTable.authorId, linkedinAuthorDumpTable.id),
           )
+          .leftJoin(
+            linkedinPostPoolUsageTable,
+            and(
+              eq(linkedinPostDumpTable.id, linkedinPostPoolUsageTable.postId),
+              eq(linkedinPostPoolUsageTable.agentId, this.agentData.id),
+            ),
+          )
+          .where(isNull(linkedinPostPoolUsageTable.id))
           .orderBy(desc(linkedinPostDumpTable.postedAt))
           .limit(10)
 
@@ -931,6 +967,7 @@ Focus on topics that would lead to meaningful professional discussions, not gene
       if (!actionScores.shouldEngage) {
         logger.info(`🔄 [LIKE-DEBUG] ❌ AI decided not to engage with LinkedIn post ${post.postId}`)
         await this.storeDecision(post.postId, "none", 0, "AI decided not to engage")
+        await this.markPostAsUsed(post.id, "skipped")
         return
       }
 
@@ -938,6 +975,7 @@ Focus on topics that would lead to meaningful professional discussions, not gene
       if (bestAction.type === "none") {
         logger.info(`🔄 [LIKE-DEBUG] ❌ Best action is 'none' - skipping post`)
         await this.storeDecision(post.postId, "none", bestAction.score, bestAction.reasoning)
+        await this.markPostAsUsed(post.id, "skipped")
         return
       }
 
@@ -1026,6 +1064,7 @@ Focus on topics that would lead to meaningful professional discussions, not gene
           bestAction.score,
           bestAction.reasoning,
         )
+        await this.markPostAsUsed(post.id, "engaged")
       } else {
         const reason = !canPerformAction
           ? `Rate limit exceeded for ${bestAction.type}`
@@ -1041,6 +1080,7 @@ Focus on topics that would lead to meaningful professional discussions, not gene
           actionType: bestAction.type,
         })
         await this.storeDecision(post.postId, bestAction.type, bestAction.score, reason)
+        await this.markPostAsUsed(post.id, "skipped")
       }
     } catch (error) {
       logger.error(`Failed to process LinkedIn post ${post.postId} for actions:`, error)
@@ -1781,6 +1821,29 @@ ${relevantMemories.memories.map((m) => `- ${m.content}`).join("\n")}
       })
     } catch (error) {
       logger.error("Failed to store LinkedIn decision:", error)
+    }
+  }
+
+  /**
+   * Mark a post from the pool as used by this agent.
+   * This prevents the same post from being shown to this agent again.
+   */
+  private async markPostAsUsed(postDbId: string, usageType: "engaged" | "skipped"): Promise<void> {
+    try {
+      await db
+        .insert(linkedinPostPoolUsageTable)
+        .values({
+          postId: postDbId,
+          agentId: this.agentData.id,
+          usageType,
+        })
+        .onConflictDoNothing()
+
+      logger.debug(
+        `Marked LinkedIn pool post ${postDbId} as ${usageType} for agent ${this.agentData.id}`,
+      )
+    } catch (error) {
+      logger.error("Failed to mark LinkedIn post as used:", error)
     }
   }
 

@@ -162,20 +162,36 @@ export class LinkedInScraperService {
     } catch (error) {
       // Update scrape job status to failed
       const errorMessage = error instanceof Error ? error.message : String(error)
+      const isRateLimited =
+        errorMessage.toLowerCase().includes("rate limit") ||
+        errorMessage.toLowerCase().includes("429") ||
+        errorMessage.toLowerCase().includes("too many requests")
+
       await db
         .update(linkedinScrapeJobsTable)
         .set({
-          status: "failed",
+          status: isRateLimited ? "rate_limited" : "failed",
           errorMessage,
           completedAt: new Date(),
           updatedAt: new Date(),
         })
         .where(eq(linkedinScrapeJobsTable.id, scrapeJob.id))
 
-      logger.error("LinkedIn scrape job failed", {
+      logger.warn("LinkedIn scrape job failed - agents will use existing pool posts", {
         jobId: scrapeJob.id,
+        isRateLimited,
         error: errorMessage,
       })
+
+      // Don't throw for rate limits - just return empty results
+      // Agents will fall back to using existing posts from the pool
+      if (isRateLimited) {
+        return {
+          jobId: scrapeJob.id,
+          postsScraped: 0,
+          postsInserted: 0,
+        }
+      }
 
       throw new TRPCError({
         code: "INTERNAL_SERVER_ERROR",
@@ -305,6 +321,7 @@ export class LinkedInScraperService {
     input: {
       keywords: string
       searchUrl: string
+      sortBy?: "recent" | "relevant"
       pollingIntervalMinutes: number
       maxResultsPerScrape: number
       sortByLatest?: boolean
@@ -319,6 +336,7 @@ export class LinkedInScraperService {
         userId,
         keywords: input.keywords,
         searchUrl: input.searchUrl,
+        sortBy: input.sortBy || "recent",
         pollingIntervalMinutes: input.pollingIntervalMinutes,
         maxResultsPerScrape: input.maxResultsPerScrape,
         nextScheduledAt,
@@ -386,6 +404,7 @@ export class LinkedInScraperService {
     userId: string,
     updates: {
       isActive?: boolean
+      sortBy?: "recent" | "relevant"
       pollingIntervalMinutes?: number
       maxResultsPerScrape?: number
     },
@@ -404,10 +423,18 @@ export class LinkedInScraperService {
       })
     }
 
+    // If sortBy is being updated, rebuild the searchUrl
+    let searchUrl = keywordSearch.searchUrl
+    if (updates.sortBy && updates.sortBy !== keywordSearch.sortBy) {
+      const baseUrl = `https://www.linkedin.com/search/results/content/?keywords=${encodeURIComponent(keywordSearch.keywords)}`
+      searchUrl = updates.sortBy === "recent" ? `${baseUrl}&sortBy=%22date_posted%22` : baseUrl
+    }
+
     const [updated] = await db
       .update(linkedinKeywordSearchesTable)
       .set({
         ...updates,
+        searchUrl,
         updatedAt: new Date(),
       })
       .where(eq(linkedinKeywordSearchesTable.id, keywordSearchId))

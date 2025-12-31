@@ -57,6 +57,7 @@ export const linkedinScrapeJobStatusEnum = pgEnum("linkedin_scrape_job_status", 
   "running",
   "completed",
   "failed",
+  "rate_limited",
 ])
 
 export const linkedinScrapeLogLevelEnum = pgEnum("linkedin_scrape_log_level", [

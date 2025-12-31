@@ -18,6 +18,13 @@ import {
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import { Separator } from "@/components/ui/separator"
 import { Slider } from "@/components/ui/slider"
 import { Switch } from "@/components/ui/switch"
@@ -955,6 +962,7 @@ const CompactCommunityEngagementItem = ({
 const LinkedInSearchAccordion = () => {
   const { agentData } = useAgentAnalytics()
   const [newKeyword, setNewKeyword] = useState("")
+  const [newSortBy, setNewSortBy] = useState<"recent" | "relevant">("recent")
 
   const utils = trpc.useUtils()
 
@@ -1019,7 +1027,7 @@ const LinkedInSearchAccordion = () => {
 
   const handleAddKeyword = () => {
     if (newKeyword.trim()) {
-      addKeywordMutation.mutate({ keyword: newKeyword.trim() })
+      addKeywordMutation.mutate({ keyword: newKeyword.trim(), sortBy: newSortBy })
     }
   }
 
@@ -1070,8 +1078,20 @@ const LinkedInSearchAccordion = () => {
                   handleAddKeyword()
                 }
               }}
-              className="text-sm"
+              className="flex-1 text-sm"
             />
+            <Select
+              value={newSortBy}
+              onValueChange={(v) => setNewSortBy(v as "recent" | "relevant")}
+            >
+              <SelectTrigger className="w-[100px] text-xs">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="recent">Recent</SelectItem>
+                <SelectItem value="relevant">Relevant</SelectItem>
+              </SelectContent>
+            </Select>
             <Button
               type="button"
               size="icon"
@@ -1128,6 +1148,23 @@ const LinkedInSearchAccordion = () => {
                     </p>
                   </div>
                   <div className="flex items-center gap-1">
+                    <Select
+                      value={keyword.sortBy || "recent"}
+                      onValueChange={(v) =>
+                        updateKeywordMutation.mutate({
+                          keywordSearchId: keyword.id,
+                          sortBy: v as "recent" | "relevant",
+                        })
+                      }
+                    >
+                      <SelectTrigger className="h-7 w-[80px] text-[10px]">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="recent">Recent</SelectItem>
+                        <SelectItem value="relevant">Relevant</SelectItem>
+                      </SelectContent>
+                    </Select>
                     <Switch
                       checked={keyword.isActive}
                       onCheckedChange={(checked) =>

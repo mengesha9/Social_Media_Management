@@ -35,6 +35,7 @@ export const linkedinRouter = router({
     .input(
       z.object({
         keyword: z.string().min(1),
+        sortBy: z.enum(["recent", "relevant"]).default("recent"),
         pollingIntervalMinutes: z.number().min(10).default(60),
         maxResultsPerScrape: z.number().min(1).max(10).default(5),
       }),
@@ -43,13 +44,15 @@ export const linkedinRouter = router({
       if (!ctx.userId) {
         throw new Error("User ID not found in context")
       }
-      const searchUrl = `https://www.linkedin.com/search/results/content/?keywords=${encodeURIComponent(input.keyword)}&sortBy=%22date_posted%22`
+      const baseUrl = `https://www.linkedin.com/search/results/content/?keywords=${encodeURIComponent(input.keyword)}`
+      const searchUrl = input.sortBy === "recent" ? `${baseUrl}&sortBy=%22date_posted%22` : baseUrl
       return await scraperService.createKeywordSearch(ctx.userId, {
         keywords: input.keyword,
         searchUrl,
+        sortBy: input.sortBy,
         pollingIntervalMinutes: input.pollingIntervalMinutes,
         maxResultsPerScrape: input.maxResultsPerScrape,
-        sortByLatest: true,
+        sortByLatest: input.sortBy === "recent",
       })
     }),
 
@@ -67,6 +70,7 @@ export const linkedinRouter = router({
       z.object({
         keywordSearchId: z.string().uuid(),
         isActive: z.boolean().optional(),
+        sortBy: z.enum(["recent", "relevant"]).optional(),
         pollingIntervalMinutes: z.number().min(10).optional(),
         maxResultsPerScrape: z.number().min(1).max(10).optional(),
       }),

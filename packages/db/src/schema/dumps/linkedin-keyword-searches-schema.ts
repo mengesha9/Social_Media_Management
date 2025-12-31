@@ -12,6 +12,7 @@ export const linkedinKeywordSearchesTable = pgTable(
       .notNull(),
     keywords: text("keywords").notNull(),
     searchUrl: text("search_url").notNull(), // Store constructed LinkedIn search URL for traceability
+    sortBy: text("sort_by").notNull().default("recent"), // "recent" or "relevant"
     pollingIntervalMinutes: integer("polling_interval_minutes").notNull(), // Minimum 10
     maxResultsPerScrape: integer("max_results_per_scrape").notNull(), // Clamped 1..10
     nextScheduledAt: timestamp("next_scheduled_at").notNull(),
