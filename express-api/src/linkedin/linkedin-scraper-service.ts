@@ -1,18 +1,22 @@
 import {
   and,
   db,
+  desc,
   eq,
   isNull,
   linkedinAuthorDumpTable,
   linkedinKeywordSearchesTable,
   linkedinPostDumpTable,
   linkedinScrapeJobsTable,
+  lte,
 } from "@squib/db"
+import callLLM from "@squib/llm"
 import logger from "@squib/logger"
 import type { ScrapedLinkedInPost } from "@squib/schemas"
 import { TRPCError } from "@trpc/server"
 import { LinkedInKeywordScraper } from "sigma-engine/src/platforms/linkedin/keyword-scraper"
 import Together from "together-ai"
+import { z } from "zod"
 
 /**
  * Service for LinkedIn keyword scraping integration
@@ -258,11 +262,13 @@ export class LinkedInScraperService {
     }
 
     // Generate embedding for post content
+    // Truncate to ~1800 chars to stay under 512 token limit for bge-large-en-v1.5
     let embedding: number[] | null = null
+    const truncatedContent = post.content.slice(0, 1800)
     try {
       const embeddingResponse = await this.togetherClient.embeddings.create({
         model: "BAAI/bge-large-en-v1.5",
-        input: post.content,
+        input: truncatedContent,
       })
 
       embedding = embeddingResponse.data[0]?.embedding || null
@@ -335,5 +341,276 @@ export class LinkedInScraperService {
     })
 
     return { id: keywordSearch.id }
+  }
+
+  /**
+   * Get all keyword searches for a user
+   */
+  async getKeywordsForUser(userId: string) {
+    return await db.query.linkedinKeywordSearchesTable.findMany({
+      where: eq(linkedinKeywordSearchesTable.userId, userId),
+      orderBy: desc(linkedinKeywordSearchesTable.createdAt),
+    })
+  }
+
+  /**
+   * Delete a keyword search
+   */
+  async deleteKeywordSearch(keywordSearchId: string, userId: string) {
+    const keywordSearch = await db.query.linkedinKeywordSearchesTable.findFirst({
+      where: and(
+        eq(linkedinKeywordSearchesTable.id, keywordSearchId),
+        eq(linkedinKeywordSearchesTable.userId, userId),
+      ),
+    })
+
+    if (!keywordSearch) {
+      throw new TRPCError({
+        code: "NOT_FOUND",
+        message: "Keyword search not found or access denied",
+      })
+    }
+
+    await db
+      .delete(linkedinKeywordSearchesTable)
+      .where(eq(linkedinKeywordSearchesTable.id, keywordSearchId))
+
+    return { success: true }
+  }
+
+  /**
+   * Update a keyword search configuration
+   */
+  async updateKeywordSearch(
+    keywordSearchId: string,
+    userId: string,
+    updates: {
+      isActive?: boolean
+      pollingIntervalMinutes?: number
+      maxResultsPerScrape?: number
+    },
+  ) {
+    const keywordSearch = await db.query.linkedinKeywordSearchesTable.findFirst({
+      where: and(
+        eq(linkedinKeywordSearchesTable.id, keywordSearchId),
+        eq(linkedinKeywordSearchesTable.userId, userId),
+      ),
+    })
+
+    if (!keywordSearch) {
+      throw new TRPCError({
+        code: "NOT_FOUND",
+        message: "Keyword search not found or access denied",
+      })
+    }
+
+    const [updated] = await db
+      .update(linkedinKeywordSearchesTable)
+      .set({
+        ...updates,
+        updatedAt: new Date(),
+      })
+      .where(eq(linkedinKeywordSearchesTable.id, keywordSearchId))
+      .returning()
+
+    return updated
+  }
+
+  /**
+   * Get scraped posts for a user
+   */
+  async getScrapedPosts(input: {
+    userId: string
+    filter: "recent" | "relevant"
+    limit: number
+    offset: number
+    agentId?: string
+  }) {
+    // For now, just return recent posts ordered by date
+    // TODO: Implement relevance-based filtering using embeddings
+    const posts = await db.query.linkedinPostDumpTable.findMany({
+      limit: input.limit,
+      offset: input.offset,
+      orderBy: desc(linkedinPostDumpTable.postedAt),
+      with: {
+        author: true,
+      },
+    })
+
+    return posts
+  }
+
+  /**
+   * Process all scheduled scrapes that are due
+   * Called by the Go scheduler every hour
+   */
+  async processScheduledScrapes(): Promise<{
+    processed: number
+    successful: number
+    failed: number
+  }> {
+    const now = new Date()
+
+    // Find all active keyword searches where nextScheduledAt <= now
+    const dueSearches = await db.query.linkedinKeywordSearchesTable.findMany({
+      where: and(
+        eq(linkedinKeywordSearchesTable.isActive, true),
+        lte(linkedinKeywordSearchesTable.nextScheduledAt, now),
+      ),
+    })
+
+    logger.info("[processScheduledScrapes] Found due scrapes", {
+      count: dueSearches.length,
+    })
+
+    let successful = 0
+    let failed = 0
+
+    for (const search of dueSearches) {
+      try {
+        await this.triggerScrape(search.id)
+        successful++
+
+        // Update nextScheduledAt for next run
+        const nextRun = new Date(now.getTime() + search.pollingIntervalMinutes * 60 * 1000)
+        await db
+          .update(linkedinKeywordSearchesTable)
+          .set({ nextScheduledAt: nextRun, updatedAt: now })
+          .where(eq(linkedinKeywordSearchesTable.id, search.id))
+
+        logger.info("[processScheduledScrapes] Completed scrape", {
+          keywordSearchId: search.id,
+          keywords: search.keywords,
+          nextScheduledAt: nextRun.toISOString(),
+        })
+      } catch (error) {
+        failed++
+        logger.error("[processScheduledScrapes] Scrape failed", {
+          keywordSearchId: search.id,
+          keywords: search.keywords,
+          error: error instanceof Error ? error.message : String(error),
+        })
+      }
+    }
+
+    return {
+      processed: dueSearches.length,
+      successful,
+      failed,
+    }
+  }
+
+  /**
+   * Generate and save keywords for an agent based on their description
+   * Clears existing keywords first to ensure fresh keywords for each new agent
+   */
+  async generateAndSaveKeywordsForAgent(
+    agentId: string,
+    userId: string,
+    description: string,
+  ): Promise<{ keywords: string[] }> {
+    // Clear existing keywords for this user before generating new ones
+    await db
+      .delete(linkedinKeywordSearchesTable)
+      .where(eq(linkedinKeywordSearchesTable.userId, userId))
+
+    logger.info("Cleared existing keywords for user before generating new ones", {
+      userId,
+      agentId,
+    })
+
+    const keywordsSchema = z.object({
+      keywords: z.array(z.string()).min(3).max(5),
+    })
+
+    const result = await callLLM<z.infer<typeof keywordsSchema>>(
+      `You are a LinkedIn content strategist. Based on the following description of a professional or business, generate 3-5 highly relevant search keywords that would help find valuable LinkedIn content to engage with.
+
+The keywords should be:
+- Specific enough to find relevant professional content
+- Broad enough to return good results
+- Mix of industry terms, topics, and themes
+- Single words or short phrases (2-3 words max)
+
+Description:
+${description}
+
+Return a JSON object with a "keywords" array containing 3-5 search keywords.`,
+      {
+        apiKey: process.env.ANTHROPIC_API_KEY || "",
+        provider: "anthropic",
+        modelSize: "small",
+        zodSchema: keywordsSchema,
+        temperature: 0.7,
+      },
+    )
+
+    if (!result) {
+      throw new TRPCError({
+        code: "INTERNAL_SERVER_ERROR",
+        message: "Failed to generate keywords from LLM",
+      })
+    }
+
+    const keywords = result.keywords
+
+    // Create keyword searches for each generated keyword and trigger immediate scrapes
+    const createdSearchIds: string[] = []
+    for (const keyword of keywords) {
+      const searchUrl = `https://www.linkedin.com/search/results/content/?keywords=${encodeURIComponent(keyword)}&sortBy=%22date_posted%22`
+      const { id } = await this.createKeywordSearch(userId, {
+        keywords: keyword,
+        searchUrl,
+        pollingIntervalMinutes: 60,
+        maxResultsPerScrape: 5,
+        sortByLatest: true,
+      })
+      createdSearchIds.push(id)
+    }
+
+    logger.info("Generated and saved keywords for agent", {
+      agentId,
+      userId,
+      keywords,
+    })
+
+    // Trigger immediate scrapes in the background (don't await to avoid blocking)
+    this.triggerImmediateScrapes(createdSearchIds).catch((error) => {
+      logger.error("Background scrape failed", {
+        agentId,
+        error: error instanceof Error ? error.message : String(error),
+      })
+    })
+
+    return { keywords }
+  }
+
+  /**
+   * Trigger scrapes for newly created keywords (runs in background)
+   */
+  private async triggerImmediateScrapes(searchIds: string[]) {
+    logger.info("[triggerImmediateScrapes] Starting immediate scrapes for new keywords", {
+      count: searchIds.length,
+    })
+
+    for (const searchId of searchIds) {
+      try {
+        await this.triggerScrape(searchId)
+
+        // Update nextScheduledAt to 1 hour from now
+        const nextRun = new Date(Date.now() + 60 * 60 * 1000)
+        await db
+          .update(linkedinKeywordSearchesTable)
+          .set({ nextScheduledAt: nextRun, updatedAt: new Date() })
+          .where(eq(linkedinKeywordSearchesTable.id, searchId))
+
+        logger.info("[triggerImmediateScrapes] Completed immediate scrape", { searchId })
+      } catch (error) {
+        logger.error("[triggerImmediateScrapes] Scrape failed", {
+          searchId,
+          error: error instanceof Error ? error.message : String(error),
+        })
+      }
+    }
   }
 }

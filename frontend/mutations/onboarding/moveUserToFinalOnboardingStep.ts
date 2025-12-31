@@ -1,6 +1,7 @@
 "use server"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { createClient } from "@/lib/supabase/server"
+import { createServerTRPCClient } from "@/lib/trpc/server"
 import { acceptAgencyInvite } from "@/mutations/agency/acceptAgencyInvite"
 import {
   agencyInvitesTable,
@@ -67,6 +68,28 @@ export const moveUserToFinalOnboardingStep = async (agentId: string, inviteToken
       .delete(charactersTable)
       .where(and(eq(charactersTable.agentId, agentId), ne(charactersTable.id, agent.characterId!))),
   ])
+
+  // For LinkedIn agents, auto-generate keyword searches based on character description
+  if (agent.client === "linkedin" && agent.characterId) {
+    try {
+      const character = await db.query.charactersTable.findFirst({
+        where: eq(charactersTable.id, agent.characterId),
+      })
+      if (character?.bio) {
+        const trpc = await createServerTRPCClient()
+        // bio can be an array or string - convert to string if array
+        const bioText = Array.isArray(character.bio) ? character.bio.join(" ") : character.bio
+        await trpc.linkedin.generateKeywordsForAgent.mutate({
+          agentId: agent.id,
+          description: bioText,
+        })
+      }
+    } catch (keywordError) {
+      // Don't fail onboarding if keyword generation fails
+      console.error("Failed to generate LinkedIn keywords:", keywordError)
+    }
+  }
+
   const { error: updateError } = await supabase.auth.updateUser({
     data: { pending_access: 3 },
   })

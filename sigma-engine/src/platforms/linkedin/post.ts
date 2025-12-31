@@ -74,6 +74,7 @@ export class LinkedInPostClient {
   private agentSettings: LinkedinAgentSettings
   private credentials: LinkedInCredentials
   private isPosting: boolean = false
+  private isStopping: boolean = false
   private personSub: string = ""
   private isAuthenticated: boolean = false
   private memoryAdapter: MemoryAdapter | null = null
@@ -264,6 +265,12 @@ export class LinkedInPostClient {
    * Come up with a new linkedin post
    */
   async createPost(): Promise<PlatformPost | null> {
+    // Early exit if agent is stopping
+    if (this.isStopping) {
+      logger.info("Skipping LinkedIn post - agent is stopping")
+      return null
+    }
+
     this.ensureAuthenticated()
 
     // Check if posting is disabled
@@ -533,6 +540,12 @@ export class LinkedInPostClient {
           actionData.articleMetadata = articleMetadata
         }
 
+        // Abort if agent is stopping to prevent FK violations
+        if (this.isStopping) {
+          logger.info("Agent is stopping, aborting post storage")
+          return posted
+        }
+
         const autoActionResult = await db
           .insert(actionsTable)
           .values({
@@ -616,6 +629,12 @@ export class LinkedInPostClient {
 
         if (articleMetadata) {
           pendingActionData.articleMetadata = articleMetadata
+        }
+
+        // Abort if agent is stopping to prevent FK violations
+        if (this.isStopping) {
+          logger.info("Agent is stopping, aborting pending post storage")
+          return null
         }
 
         const pendingActionResult = await db
@@ -2215,7 +2234,7 @@ ${docKnowledge}
       let memoryId = ""
 
       // Store the generated post in memory with rich semantic context
-      if (this.memoryAdapter) {
+      if (this.memoryAdapter && !this.isStopping) {
         try {
           memoryId = await this.memoryAdapter.createMemory({
             agentId: this.agentData.id,
@@ -2657,8 +2676,12 @@ Respond with your post, thought process, and metadata about rules applied and pa
     )
     if (CONFIG.linkedin.createInitialPost) {
       logger.info("Initial post enabled, will post in 5 seconds")
-      setTimeout(() => {
-        this.createPost()
+      setTimeout(async () => {
+        try {
+          await this.createPost()
+        } catch (error) {
+          logger.error("Failed to create initial LinkedIn post:", error)
+        }
       }, 5000)
     }
 
@@ -2701,6 +2724,8 @@ Respond with your post, thought process, and metadata about rules applied and pa
    */
   stop(): void {
     logger.info("Stopping LinkedIn post client...")
+
+    this.isStopping = true
 
     // Clear posting interval
     if (this.postingInterval) {

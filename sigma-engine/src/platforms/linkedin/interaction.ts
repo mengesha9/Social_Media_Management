@@ -1236,13 +1236,31 @@ IMPORTANT: LinkedIn is professional - higher standards than Twitter. Only engage
       const reply = response?.reply || "Thank you for sharing your insights on this topic."
       const thought = response?.reasoning || "Engaging with this professional content"
 
-      // Validate length
+      // Validate length - truncate at sentence or word boundary
       let finalReply = reply
       if (reply.length > maxLength) {
         logger.warn(
           `Generated LinkedIn reply too long (${reply.length} chars), truncating to ${maxLength}`,
         )
-        finalReply = reply.substring(0, maxLength - 3) + "..."
+        // Try to truncate at sentence boundary first
+        const truncated = reply.substring(0, maxLength)
+        const lastSentenceEnd = Math.max(
+          truncated.lastIndexOf(". "),
+          truncated.lastIndexOf("! "),
+          truncated.lastIndexOf("? "),
+        )
+        if (lastSentenceEnd > maxLength * 0.6) {
+          // Found a sentence boundary in the last 40% of text
+          finalReply = reply.substring(0, lastSentenceEnd + 1)
+        } else {
+          // Fall back to word boundary
+          const lastSpace = truncated.lastIndexOf(" ")
+          if (lastSpace > maxLength * 0.8) {
+            finalReply = reply.substring(0, lastSpace)
+          } else {
+            finalReply = truncated
+          }
+        }
       }
 
       if (reply.length < minLength) {

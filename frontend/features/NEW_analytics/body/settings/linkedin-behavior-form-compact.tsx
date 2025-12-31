@@ -1024,7 +1024,7 @@ const LinkedInSearchAccordion = () => {
   }
 
   const handleGenerateKeywords = () => {
-    if (!agentData.character?.bio) {
+    if (!agentData.character?.bio || agentData.character.bio.length === 0) {
       toast({
         title: "Cannot generate keywords",
         description: "Agent needs a bio/description to generate keywords",
@@ -1032,9 +1032,12 @@ const LinkedInSearchAccordion = () => {
       })
       return
     }
+    const bioText = Array.isArray(agentData.character.bio)
+      ? agentData.character.bio.join(" ")
+      : agentData.character.bio
     generateKeywordsMutation.mutate({
       agentId: agentData.id,
-      description: agentData.character.bio,
+      description: bioText,
     })
   }
 

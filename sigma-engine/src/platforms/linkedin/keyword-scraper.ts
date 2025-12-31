@@ -43,6 +43,9 @@ interface RawLinkedInPost {
   authorProfileId?: string // Author's profile ID
   authorHeadline?: string // Author's professional headline
   authorFullName?: string // Author's full name
+  authorName?: string // Alternative author name field
+  posterName?: string // Some scrapers use this
+  name?: string // Direct name field
   image?: string // Main post image URL
   images?: string[] // Array of image URLs
   numShares?: number
@@ -51,6 +54,8 @@ interface RawLinkedInPost {
   author?: {
     firstName?: string
     lastName?: string
+    name?: string
+    fullName?: string
     occupation?: string
     id?: string
     publicId?: string
@@ -177,13 +182,31 @@ export class LinkedInKeywordScraper {
    * Transform raw Apify author data to normalized schema
    */
   private transformAuthor(post: RawLinkedInPost): ScrapedLinkedInAuthor {
-    // Apify provides author data at top level AND in nested author object
-    // Prefer top-level fields, fallback to nested author object
+    // Apify provides author data in various fields depending on the scraper version
+    // Check all possible fields in order of preference
     const authorName =
       post.authorFullName ||
+      post.authorName ||
+      post.posterName ||
+      post.author?.fullName ||
+      post.author?.name ||
       (post.author?.firstName && post.author?.lastName
         ? `${post.author.firstName} ${post.author.lastName}`
-        : post.author?.firstName || post.author?.lastName || "Unknown")
+        : null) ||
+      post.author?.firstName ||
+      post.author?.lastName ||
+      (typeof post.name === "string" ? post.name : null) ||
+      "Unknown"
+
+    // Log if we're falling back to Unknown so we can debug
+    if (authorName === "Unknown") {
+      logger.warn("Could not extract author name from post", {
+        postId: post.urn,
+        availableFields: Object.keys(post).filter(
+          (k) => k.toLowerCase().includes("author") || k.toLowerCase().includes("name"),
+        ),
+      })
+    }
 
     const authorHeadline = post.authorHeadline || post.author?.occupation || ""
 
