@@ -21,6 +21,7 @@ import communityRouter from "./community/community-router"
 import crmRouter from "./crm/crm-router"
 import growthRouter from "./growth/growth-router"
 import imageRouter from "./images/images-router"
+import linkedinRouter from "./linkedin/linkedin-router"
 import notificationsRouter from "./notifications/notifications-router"
 // DEPRECATED: Old Express router - migrated to tRPC
 // import referralRouter from "./referrals/referral-router"
@@ -181,6 +182,7 @@ app.use("/notifications", notificationsRouter)
 app.use("/admin", adminRouter)
 app.use("/community", communityRouter)
 app.use("/images", imageRouter)
+app.use("/linkedin", linkedinRouter)
 app.use("/review", reviewRouter)
 app.use("/growth", growthRouter)
 // DEPRECATED: Old Express router - migrated to tRPC

@@ -6,6 +6,9 @@ config()
 
 const SCHEMA_ROUTES = [
   "./src/schema/dumps/linkedin-dump-schema.ts",
+  "./src/schema/dumps/linkedin-keyword-searches-schema.ts",
+  "./src/schema/dumps/linkedin-scrape-jobs-schema.ts",
+  "./src/schema/dumps/linkedin-scrape-logs-schema.ts",
   "./src/schema/actions/action-schema.ts",
   "./src/schema/actions/action-classification-schema.ts",
   "./src/schema/character/character-schema.ts",

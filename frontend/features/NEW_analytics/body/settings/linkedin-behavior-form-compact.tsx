@@ -22,24 +22,32 @@ import { Separator } from "@/components/ui/separator"
 import { Slider } from "@/components/ui/slider"
 import { Switch } from "@/components/ui/switch"
 import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
+import { trpc } from "@/lib/trpc/react"
 import updateLinkedinAgentBehavior from "@/mutations/agent/settings/updateLinkedInAgentBehavior"
 import { linkedinAgentBehaviorSchema } from "@/schemas/analytics/agent-settings-schema"
 import { toast } from "@/utils/toast"
 import { LinkedinAgentSettings } from "@squib/db"
+import { formatDistanceToNow } from "date-fns"
 import {
   BookOpenIcon,
   BotIcon,
   CheckCircleIcon,
+  GlobeIcon,
   HeartIcon,
+  Loader2Icon,
   MessageCircleIcon,
   MessageSquarePlusIcon,
+  PlusIcon,
+  RefreshCwIcon,
   RulerIcon,
   SearchIcon,
+  SparklesIcon,
+  TrashIcon,
   Users,
   XIcon,
   XSquareIcon,
 } from "lucide-react"
-import React from "react"
+import React, { useState } from "react"
 import { useForm, UseFormReturn } from "react-hook-form"
 import z from "zod"
 import { useAgentAnalytics } from "../../analytics-provider"
@@ -463,6 +471,8 @@ export const LinkedInAgentBehaviorFormCompact = () => {
               </div>
             </AccordionContent>
           </AccordionItem>
+
+          <LinkedInSearchAccordion />
 
           <AccordionItem value="knowledge-grounding" className="rounded-lg border">
             <AccordionTrigger
@@ -936,6 +946,235 @@ const CompactCommunityEngagementItem = ({
               )}
             </>
           )}
+        </div>
+      </AccordionContent>
+    </AccordionItem>
+  )
+}
+
+const LinkedInSearchAccordion = () => {
+  const { agentData } = useAgentAnalytics()
+  const [newKeyword, setNewKeyword] = useState("")
+
+  const utils = trpc.useUtils()
+
+  // Fetch keywords
+  const { data: keywords, isLoading: keywordsLoading } = trpc.linkedin.getKeywords.useQuery()
+
+  // Mutations
+  const addKeywordMutation = trpc.linkedin.addKeyword.useMutation({
+    onSuccess: () => {
+      toast({ title: "Keyword added", description: "New search keyword has been added" })
+      setNewKeyword("")
+      utils.linkedin.getKeywords.invalidate()
+    },
+    onError: (error) => {
+      toast({ title: "Error", description: error.message, variant: "destructive" })
+    },
+  })
+
+  const deleteKeywordMutation = trpc.linkedin.deleteKeyword.useMutation({
+    onSuccess: () => {
+      toast({ title: "Keyword removed", description: "Search keyword has been removed" })
+      utils.linkedin.getKeywords.invalidate()
+    },
+    onError: (error) => {
+      toast({ title: "Error", description: error.message, variant: "destructive" })
+    },
+  })
+
+  const updateKeywordMutation = trpc.linkedin.updateKeyword.useMutation({
+    onSuccess: () => {
+      utils.linkedin.getKeywords.invalidate()
+    },
+    onError: (error) => {
+      toast({ title: "Error", description: error.message, variant: "destructive" })
+    },
+  })
+
+  const generateKeywordsMutation = trpc.linkedin.generateKeywordsForAgent.useMutation({
+    onSuccess: (data) => {
+      toast({
+        title: "Keywords generated",
+        description: `Generated ${data.keywords.length} search keywords`,
+      })
+      utils.linkedin.getKeywords.invalidate()
+    },
+    onError: (error) => {
+      toast({ title: "Error", description: error.message, variant: "destructive" })
+    },
+  })
+
+  const triggerScrapeMutation = trpc.linkedin.triggerScrape.useMutation({
+    onSuccess: (data) => {
+      toast({
+        title: "Scrape completed",
+        description: `Found ${data.postsInserted} new posts`,
+      })
+    },
+    onError: (error) => {
+      toast({ title: "Error", description: error.message, variant: "destructive" })
+    },
+  })
+
+  const handleAddKeyword = () => {
+    if (newKeyword.trim()) {
+      addKeywordMutation.mutate({ keyword: newKeyword.trim() })
+    }
+  }
+
+  const handleGenerateKeywords = () => {
+    if (!agentData.character?.bio) {
+      toast({
+        title: "Cannot generate keywords",
+        description: "Agent needs a bio/description to generate keywords",
+        variant: "destructive",
+      })
+      return
+    }
+    generateKeywordsMutation.mutate({
+      agentId: agentData.id,
+      description: agentData.character.bio,
+    })
+  }
+
+  return (
+    <AccordionItem value="linkedin-search" className="rounded-lg border">
+      <AccordionTrigger className="hover:bg-muted/50 px-3 py-2.5 text-sm">
+        <div className="flex items-center gap-2">
+          <GlobeIcon className="size-3.5" />
+          <span className="font-medium">LinkedIn Search</span>
+        </div>
+      </AccordionTrigger>
+      <AccordionContent className="px-3 pb-4">
+        <div className="space-y-3 rounded-md border p-3">
+          <div className="space-y-1">
+            <Label className="text-sm font-medium">Search Keywords</Label>
+            <p className="text-muted-foreground text-xs">
+              Monitor LinkedIn for posts matching these keywords
+            </p>
+          </div>
+
+          {/* Add Keyword Input */}
+          <div className="flex gap-2">
+            <Input
+              placeholder="Enter keyword..."
+              value={newKeyword}
+              onChange={(e) => setNewKeyword(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && newKeyword.trim()) {
+                  e.preventDefault()
+                  handleAddKeyword()
+                }
+              }}
+              className="text-sm"
+            />
+            <Button
+              type="button"
+              size="icon"
+              variant="outline"
+              onClick={handleAddKeyword}
+              disabled={!newKeyword.trim() || addKeywordMutation.isPending}
+              className="shrink-0"
+            >
+              {addKeywordMutation.isPending ? (
+                <Loader2Icon className="size-4 animate-spin" />
+              ) : (
+                <PlusIcon className="size-4" />
+              )}
+            </Button>
+          </div>
+
+          {/* Generate from Agent Button */}
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="w-full"
+            onClick={handleGenerateKeywords}
+            disabled={generateKeywordsMutation.isPending}
+          >
+            {generateKeywordsMutation.isPending ? (
+              <Loader2Icon className="mr-2 size-3.5 animate-spin" />
+            ) : (
+              <SparklesIcon className="mr-2 size-3.5" />
+            )}
+            Generate from Agent Profile
+          </Button>
+
+          {/* Keywords List */}
+          {keywordsLoading ? (
+            <div className="text-muted-foreground py-4 text-center text-xs">
+              Loading keywords...
+            </div>
+          ) : keywords && keywords.length > 0 ? (
+            <div className="space-y-2">
+              {keywords.map((keyword) => (
+                <div
+                  key={keyword.id}
+                  className="bg-muted/30 flex items-center justify-between gap-2 rounded-md p-2"
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium">{keyword.keywords}</p>
+                    <p className="text-muted-foreground text-[10px]">
+                      {keyword.lastScrapedAt
+                        ? `Last: ${formatDistanceToNow(new Date(keyword.lastScrapedAt), { addSuffix: true })}`
+                        : "Not scraped yet"}
+                      {" · "}
+                      {keyword.totalPostsScraped} posts
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <Switch
+                      checked={keyword.isActive}
+                      onCheckedChange={(checked) =>
+                        updateKeywordMutation.mutate({
+                          keywordSearchId: keyword.id,
+                          isActive: checked,
+                        })
+                      }
+                      className="scale-75"
+                    />
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="size-7"
+                      onClick={() => triggerScrapeMutation.mutate({ keywordSearchId: keyword.id })}
+                      disabled={!keyword.isActive || triggerScrapeMutation.isPending}
+                    >
+                      {triggerScrapeMutation.isPending ? (
+                        <Loader2Icon className="size-3.5 animate-spin" />
+                      ) : (
+                        <RefreshCwIcon className="size-3.5" />
+                      )}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="text-destructive hover:text-destructive size-7"
+                      onClick={() => deleteKeywordMutation.mutate({ keywordSearchId: keyword.id })}
+                      disabled={deleteKeywordMutation.isPending}
+                    >
+                      <TrashIcon className="size-3.5" />
+                    </Button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="text-muted-foreground py-4 text-center text-xs">
+              No keywords configured yet
+            </div>
+          )}
+
+          <Separator />
+
+          <p className="text-muted-foreground text-[10px]">
+            Keywords are automatically scraped every hour. Posts are stored in a shared pool for
+            engagement opportunities.
+          </p>
         </div>
       </AccordionContent>
     </AccordionItem>
