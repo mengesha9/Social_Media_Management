@@ -50,3 +50,4 @@ llm-errors
 # LinkedIn account credentials
 LINKEDIN_ACCOUNTS.md
 sigma-engine/linkedin-cookies.json
+express-api/linkedin-cookies.json

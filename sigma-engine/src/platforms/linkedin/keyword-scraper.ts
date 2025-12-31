@@ -225,28 +225,130 @@ export class LinkedInKeywordScraper {
   }
 
   /**
+   * Extract author name from LinkedIn profile URL
+   * LinkedIn URLs are in format: https://www.linkedin.com/in/{name-with-dashes}
+   * We can convert dashes to spaces and capitalize
+   * Example: /in/suraj-kumar-331a58349 -> "Suraj Kumar 331a58349"
+   * We'll remove numeric suffixes if present
+   */
+  private extractNameFromUrl(url: string): string | null {
+    try {
+      const urlObj = new URL(url)
+      const pathParts = urlObj.pathname.split("/").filter(p => p)
+      
+      // Look for /in/{name} pattern
+      const inIndex = pathParts.indexOf("in")
+      if (inIndex >= 0 && inIndex < pathParts.length - 1) {
+        const nameSlug = pathParts[inIndex + 1]
+        // Remove query params if present in the slug
+        const nameWithoutParams = nameSlug.split("?")[0]
+        
+        // Split by dashes
+        const parts = nameWithoutParams.split("-")
+        
+        // Remove trailing numeric/alphanumeric ID if present (e.g., "331a58349")
+        // Keep only parts that are mostly letters
+        const nameParts = parts.filter(part => {
+          // If part is mostly letters (at least 50% letters), keep it
+          const letterCount = (part.match(/[a-zA-Z]/g) || []).length
+          return letterCount > part.length * 0.5 || part.length <= 2
+        })
+        
+        if (nameParts.length === 0) {
+          return null
+        }
+        
+        // Convert to proper case: capitalize first letter of each word
+        const name = nameParts
+          .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+          .join(" ")
+        
+        return name || null
+      }
+    } catch (error) {
+      logger.debug("Failed to extract name from URL", { url, error })
+    }
+    return null
+  }
+
+  /**
    * Transform raw Apify author data to normalized schema
    */
   private transformAuthor(post: RawLinkedInPost): ScrapedLinkedInAuthor {
     // Apify provides author data at top level AND in nested author object
     // Prefer top-level fields, fallback to nested author object
-    const authorName =
-      post.authorFullName ||
-      (post.author?.firstName && post.author?.lastName
-        ? `${post.author.firstName} ${post.author.lastName}`
-        : post.author?.firstName || post.author?.lastName || "Unknown")
+    
+    // Log what we're receiving for debugging
+    const hasAuthorFullName = !!post.authorFullName
+    const hasAuthorObject = !!post.author
+    const hasAuthorHeadline = !!post.authorHeadline
+    
+    if (!hasAuthorFullName && !hasAuthorObject) {
+      logger.warn("Post missing author data - checking all fields", {
+        availableFields: Object.keys(post).filter(k => k.toLowerCase().includes('author') || k.toLowerCase().includes('name')),
+        postUrn: post.urn?.substring(0, 50),
+        sampleData: JSON.stringify(post).substring(0, 500),
+      })
+    }
 
-    const authorHeadline = post.authorHeadline || post.author?.occupation || ""
-
-    // Build author URL if profile ID is available
+    // Build author URL first (we'll use it to extract name if needed)
     let authorURL: string | undefined
     if (post.authorProfileUrl) {
       authorURL = post.authorProfileUrl
+    } else if ((post as any).authorProfileUrl) {
+      authorURL = (post as any).authorProfileUrl
     } else if (post.author?.publicId) {
       authorURL = `https://www.linkedin.com/in/${post.author.publicId}`
     } else if (post.authorProfileId) {
       authorURL = `https://www.linkedin.com/in/${post.authorProfileId}`
+    } else if ((post.author as any)?.profileUrl) {
+      authorURL = (post.author as any).profileUrl
     }
+
+    // Try multiple possible field names that Apify might use
+    let authorName =
+      post.authorFullName ||
+      (post as any).authorName ||
+      (post as any).author_name ||
+      (post.author?.firstName && post.author?.lastName
+        ? `${post.author.firstName} ${post.author.lastName}`
+        : post.author?.firstName || post.author?.lastName || 
+          (post.author as any)?.name || 
+          (post.author as any)?.fullName ||
+          null)
+
+    // If we still don't have a name but we have a URL, extract from URL
+    if (!authorName && authorURL) {
+      const extractedName = this.extractNameFromUrl(authorURL)
+      if (extractedName) {
+        authorName = extractedName
+        logger.debug("Extracted author name from URL", {
+          url: authorURL,
+          extractedName,
+        })
+      }
+    }
+
+    // Final fallback to "Unknown"
+    if (!authorName) {
+      authorName = "Unknown"
+      logger.warn("Author name is Unknown - could not extract from Apify data or URL", {
+        postUrn: post.urn?.substring(0, 50),
+        hasAuthorFullName,
+        hasAuthorObject,
+        authorObjectKeys: post.author ? Object.keys(post.author) : [],
+        authorURL,
+      })
+    }
+
+    const authorHeadline = 
+      post.authorHeadline || 
+      (post as any).authorHeadline ||
+      (post as any).author_headline ||
+      post.author?.occupation || 
+      (post.author as any)?.headline ||
+      (post.author as any)?.title ||
+      ""
 
     return {
       name: authorName,
@@ -432,7 +534,9 @@ export class LinkedInKeywordScraper {
         minDelay,
         maxDelay,
         deepScrape: false, // Start with false for safety
-        rawData: false,
+        // Enable rawData to get more complete author information
+        // This may help if author names are missing
+        rawData: process.env.LINKEDIN_ENABLE_RAW_DATA === "true" || false,
       }
 
       // Log input (sanitized - no secrets)
@@ -466,6 +570,33 @@ export class LinkedInKeywordScraper {
       const dataset = await this.client.dataset(finishedRun.defaultDatasetId).listItems()
 
       logger.info(`Retrieved ${dataset.items.length} items from Apify dataset`)
+
+      // Log sample of first item to see structure (for debugging)
+      if (dataset.items.length > 0) {
+        const firstItem = dataset.items[0] as any
+        
+        // Log full structure for debugging - ALWAYS print to console for visibility
+        console.log("\n" + "=".repeat(80))
+        console.log("RAW APIFY RESPONSE (First Item) - FULL JSON")
+        console.log("=".repeat(80))
+        console.log(JSON.stringify(firstItem, null, 2))
+        console.log("=".repeat(80) + "\n")
+        
+        // Also log to logger
+        logger.info("Sample Apify item structure", {
+          topLevelKeys: Object.keys(firstItem),
+          hasAuthorFullName: !!firstItem.authorFullName,
+          hasAuthor: !!firstItem.author,
+          authorKeys: firstItem.author ? Object.keys(firstItem.author) : [],
+          sampleAuthorData: firstItem.author ? JSON.stringify(firstItem.author).substring(0, 500) : "none",
+          // Log ALL fields that might contain author info
+          allAuthorRelatedFields: Object.keys(firstItem).filter(k => 
+            k.toLowerCase().includes('author') || 
+            k.toLowerCase().includes('name') ||
+            k.toLowerCase().includes('profile')
+          ),
+        })
+      }
 
       // Transform raw posts to normalized schema
       const postsScraped = dataset.items.length

@@ -1,12 +1,14 @@
 import {
   and,
   db,
+  desc,
   eq,
   isNull,
   linkedinAuthorDumpTable,
   linkedinKeywordSearchesTable,
   linkedinPostDumpTable,
   linkedinScrapeJobsTable,
+  sql,
 } from "@squib/db"
 import logger from "@squib/logger"
 import { TRPCError } from "@trpc/server"
@@ -14,7 +16,7 @@ import Together from "together-ai"
 import {
   LinkedInKeywordScraper,
   ScrapedLinkedInPost,
-} from "../../sigma-engine/src/platforms/linkedin/keyword-scraper"
+} from "../../../sigma-engine/src/platforms/linkedin/keyword-scraper"
 
 /**
  * Service for LinkedIn keyword scraping integration
@@ -210,11 +212,21 @@ export class LinkedInScraperService {
         authorId = existingAuthor.id
       } else {
         // Create new author
+        // Ensure name and title are not empty (required fields)
+        const authorName = post.author.name?.trim() || "Unknown Author"
+        const authorTitle = post.author.title?.trim() || "Unknown Title"
+        
+        logger.debug("Creating new author", {
+          name: authorName,
+          title: authorTitle,
+          authorURL: post.author.authorURL,
+        })
+
         const [newAuthor] = await db
           .insert(linkedinAuthorDumpTable)
           .values({
-            name: post.author.name,
-            title: post.author.title,
+            name: authorName,
+            title: authorTitle,
             authorURL: post.author.authorURL,
             experience: post.author.experience || [],
             education: post.author.education || [],
@@ -241,11 +253,20 @@ export class LinkedInScraperService {
         authorId = existingAuthor.id
       } else {
         // Create new author (no URL, so we can't be sure it's the same person)
+        // Ensure name and title are not empty (required fields)
+        const authorName = post.author.name?.trim() || "Unknown Author"
+        const authorTitle = post.author.title?.trim() || "Unknown Title"
+        
+        logger.debug("Creating new author without URL", {
+          name: authorName,
+          title: authorTitle,
+        })
+
         const [newAuthor] = await db
           .insert(linkedinAuthorDumpTable)
           .values({
-            name: post.author.name,
-            title: post.author.title,
+            name: authorName,
+            title: authorTitle,
             authorURL: null,
             experience: post.author.experience || [],
             education: post.author.education || [],
@@ -300,12 +321,17 @@ export class LinkedInScraperService {
     userId: string,
     input: {
       keywords: string
-      searchUrl: string
+      searchUrl?: string // Optional - auto-generated from keywords if not provided
       pollingIntervalMinutes: number
       maxResultsPerScrape: number
       sortByLatest?: boolean
     },
   ): Promise<{ id: string }> {
+    // Auto-generate search URL from keywords if not provided
+    const searchUrl =
+      input.searchUrl ||
+      `https://www.linkedin.com/search/results/content/?keywords=${encodeURIComponent(input.keywords)}`
+
     // Calculate next scheduled time (immediately for first run)
     const nextScheduledAt = new Date()
 
@@ -314,7 +340,7 @@ export class LinkedInScraperService {
       .values({
         userId,
         keywords: input.keywords,
-        searchUrl: input.searchUrl,
+        searchUrl, // Use auto-generated or provided URL
         pollingIntervalMinutes: input.pollingIntervalMinutes,
         maxResultsPerScrape: input.maxResultsPerScrape,
         nextScheduledAt,
@@ -337,5 +363,51 @@ export class LinkedInScraperService {
     })
 
     return { id: keywordSearch.id }
+  }
+
+  /**
+   * Get recently scraped posts
+   */
+  async getScrapedPosts(limit: number = 20): Promise<
+    Array<{
+      id: string
+      content: string
+      postedAt: Date
+      postId: string
+      createdAt: Date
+      authorName: string // COALESCE ensures this is never null
+      authorTitle: string // COALESCE ensures this is never null
+    }>
+  > {
+    const posts = await db
+      .select({
+        id: linkedinPostDumpTable.id,
+        content: linkedinPostDumpTable.content,
+        postedAt: linkedinPostDumpTable.postedAt,
+        postId: linkedinPostDumpTable.postId,
+        createdAt: linkedinPostDumpTable.createdAt,
+        // Use COALESCE to provide fallback if author name is null
+        authorName: sql<string>`COALESCE(${linkedinAuthorDumpTable.name}, 'Unknown Author')`.as("authorName"),
+        authorTitle: sql<string>`COALESCE(${linkedinAuthorDumpTable.title}, 'Unknown Title')`.as("authorTitle"),
+      })
+      .from(linkedinPostDumpTable)
+      .leftJoin(
+        linkedinAuthorDumpTable,
+        eq(linkedinPostDumpTable.authorId, linkedinAuthorDumpTable.id),
+      )
+      .where(eq(linkedinPostDumpTable.sourceType, "scraped"))
+      .orderBy(desc(linkedinPostDumpTable.createdAt))
+      .limit(limit)
+
+    // Log if any posts are missing author names for debugging
+    const postsWithoutAuthors = posts.filter((p) => !p.authorName || p.authorName === "Unknown Author")
+    if (postsWithoutAuthors.length > 0) {
+      logger.warn("Some scraped posts are missing author names", {
+        count: postsWithoutAuthors.length,
+        postIds: postsWithoutAuthors.map((p) => p.postId),
+      })
+    }
+
+    return posts
   }
 }
