@@ -3541,8 +3541,19 @@ Return your response in this exact JSON format:
     tweetsData: Array<{ tweet: Tweet; memory: Memory }>,
   ): Array<{ tweet: Tweet; memory: Memory }> {
     const allowedLanguages = this.settings.allowedLanguages || ["en"]
+    const agentTwitterUserId = (this.agentData.credentials.data as any)?.oauthData?.userId
+    const agentUsername = this.credentials.username
 
     return tweetsData.filter(({ tweet, memory }) => {
+      // Skip agent's own tweets to prevent self-reply
+      if (
+        (agentTwitterUserId && tweet.userId === agentTwitterUserId) ||
+        (agentUsername && tweet.username?.toLowerCase() === agentUsername.toLowerCase())
+      ) {
+        logger.debug(`Filtered tweet ${tweet.id} - agent's own tweet (self-reply prevention)`)
+        return false
+      }
+
       const tweetLanguage = tweet.language?.toLowerCase()
 
       if (tweetLanguage) {
