@@ -1019,6 +1019,7 @@ const LinkedInSearchAccordion = () => {
         title: "Scrape completed",
         description: `Found ${data.postsInserted} new posts`,
       })
+      utils.linkedin.getKeywords.invalidate()
     },
     onError: (error) => {
       toast({ title: "Error", description: error.message, variant: "destructive" })

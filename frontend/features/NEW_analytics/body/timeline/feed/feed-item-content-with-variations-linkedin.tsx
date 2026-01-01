@@ -1064,9 +1064,7 @@ export default function FeedItemContentWithVariationsLinkedIn({
             )}
           {/* Display images - both uploaded and stored */}
           <ImagePreviewGrid
-            images={
-              action.status === "approved" ? [] : uploadedImages
-            }
+            images={action.status === "approved" ? [] : uploadedImages}
             imageUrls={
               action.status === "approved"
                 ? actionData.imageData || []
@@ -1177,7 +1175,7 @@ export default function FeedItemContentWithVariationsLinkedIn({
                         </span>
                         {linkedInPost.postId && (
                           <a
-                            href={`https://www.linkedin.com/feed/update/urn:li:activity:${linkedInPost.postId}`}
+                            href={`https://www.linkedin.com/feed/update/${linkedInPost.postId}`}
                             target="_blank"
                             className="text-muted-foreground hover:text-foreground group/arrow ml-auto flex items-center gap-1 text-xs"
                           >
@@ -1317,7 +1315,7 @@ export default function FeedItemContentWithVariationsLinkedIn({
               <a
                 href={
                   (action.data as LinkedInAction & { type: "reply" }).post?.postId
-                    ? `https://www.linkedin.com/feed/update/urn:li:activity:${(action.data as LinkedInAction & { type: "reply" }).post.postId}`
+                    ? `https://www.linkedin.com/feed/update/${(action.data as LinkedInAction & { type: "reply" }).post.postId}`
                     : `https://www.linkedin.com/feed/`
                 }
                 target="_blank"
@@ -1327,6 +1325,7 @@ export default function FeedItemContentWithVariationsLinkedIn({
                   credentials={agentData.credentials.data as LinkedInCredentials}
                   credentialsId={agentData.credentialsId || undefined}
                   size="md"
+                  disableLink
                 />
                 <span className="text-muted-foreground group-hover/arrow:text-foreground flex items-center gap-1">
                   {(agentData.credentials.data as LinkedInCredentials).name}
@@ -1403,9 +1402,7 @@ export default function FeedItemContentWithVariationsLinkedIn({
             />
             {/* Display images - both uploaded and stored */}
             <ImagePreviewGrid
-              images={
-                action.status === "approved" ? [] : uploadedImages
-              }
+              images={action.status === "approved" ? [] : uploadedImages}
               imageUrls={
                 action.status === "approved"
                   ? actionData.imageData || []

@@ -631,7 +631,7 @@ export default function FeedItemFooter({
     )
   }
 
-  if (action.status === "flagged") {
+  if (action.flaggedAt) {
     return (
       <div className="flex flex-col gap-3">
         <FlaggedBanner action={action} />

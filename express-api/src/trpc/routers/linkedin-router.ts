@@ -4,6 +4,7 @@ import {
   triggerLinkedInScrapeSchema,
 } from "@squib/schemas"
 import { protectedProcedure, router } from "@squib/trpc"
+import { z } from "zod"
 import { LinkedInScraperService } from "../../linkedin/linkedin-scraper-service"
 
 const scraperService = new LinkedInScraperService()
@@ -27,15 +28,89 @@ export const linkedinRouter = router({
       return await scraperService.createKeywordSearch(ctx.userId, input)
     }),
 
-  getScrapedPosts: protectedProcedure
-    .input(getScrapedPostsSchema)
-    .query(async ({ ctx, input }) => {
+  getKeywords: protectedProcedure.query(async ({ ctx }) => {
+    if (!ctx.userId) {
+      throw new Error("User ID not found in context")
+    }
+    return await scraperService.getKeywordsForUser(ctx.userId)
+  }),
+
+  addKeyword: protectedProcedure
+    .input(
+      z.object({
+        keyword: z.string().min(1),
+        sortBy: z.enum(["recent", "relevant"]).default("recent"),
+        pollingIntervalMinutes: z.number().min(10).default(60),
+        maxResultsPerScrape: z.number().min(1).max(10).default(5),
+      }),
+    )
+    .mutation(async ({ ctx, input }) => {
       if (!ctx.userId) {
         throw new Error("User ID not found in context")
       }
-      return await scraperService.getScrapedPosts({
-        userId: ctx.userId,
-        ...input,
+      const baseUrl = `https://www.linkedin.com/search/results/content/?keywords=${encodeURIComponent(input.keyword)}`
+      const searchUrl = input.sortBy === "recent" ? `${baseUrl}&sortBy=%22date_posted%22` : baseUrl
+      return await scraperService.createKeywordSearch(ctx.userId, {
+        keywords: input.keyword,
+        searchUrl,
+        pollingIntervalMinutes: input.pollingIntervalMinutes,
+        maxResultsPerScrape: input.maxResultsPerScrape,
+        sortByLatest: input.sortBy === "recent",
       })
+    }),
+
+  deleteKeyword: protectedProcedure
+    .input(z.object({ keywordSearchId: z.string().uuid() }))
+    .mutation(async ({ ctx, input }) => {
+      if (!ctx.userId) {
+        throw new Error("User ID not found in context")
+      }
+      return await scraperService.deleteKeywordSearch(input.keywordSearchId, ctx.userId)
+    }),
+
+  updateKeyword: protectedProcedure
+    .input(
+      z.object({
+        keywordSearchId: z.string().uuid(),
+        isActive: z.boolean().optional(),
+        sortBy: z.enum(["recent", "relevant"]).optional(),
+        pollingIntervalMinutes: z.number().min(10).optional(),
+        maxResultsPerScrape: z.number().min(1).max(10).optional(),
+      }),
+    )
+    .mutation(async ({ ctx, input }) => {
+      if (!ctx.userId) {
+        throw new Error("User ID not found in context")
+      }
+      const { keywordSearchId, ...updates } = input
+      return await scraperService.updateKeywordSearch(keywordSearchId, ctx.userId, updates)
+    }),
+
+  getScrapedPosts: protectedProcedure.input(getScrapedPostsSchema).query(async ({ ctx, input }) => {
+    if (!ctx.userId) {
+      throw new Error("User ID not found in context")
+    }
+    return await scraperService.getScrapedPosts({
+      userId: ctx.userId,
+      ...input,
+    })
+  }),
+
+  generateKeywordsForAgent: protectedProcedure
+    .input(
+      z.object({
+        agentId: z.string().uuid(),
+        description: z.string().min(10),
+      }),
+    )
+    .mutation(async ({ ctx, input }) => {
+      if (!ctx.userId) {
+        throw new Error("User ID not found in context")
+      }
+      return await scraperService.generateAndSaveKeywordsForAgent(
+        input.agentId,
+        ctx.userId,
+        input.description,
+      )
     }),
 })
