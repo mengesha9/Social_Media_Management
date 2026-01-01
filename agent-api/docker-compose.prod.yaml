@@ -29,6 +29,7 @@ services:
       - BETTERSTACK_SOURCE_TOKEN=${BETTERSTACK_SOURCE_TOKEN}
       - BETTERSTACK_INGESTING_HOST=${BETTERSTACK_INGESTING_HOST}
       - GOOGLE_API_KEY=${GOOGLE_API_KEY}
+      - LINKEDIN_USER_AGENT=${LINKEDIN_USER_AGENT}
     deploy:
       labels:
         com.app.deploy.timestamp: "20250705223305"
@@ -119,6 +120,7 @@ services:
       - NEXT_PUBLIC_USE_FLOWGLAD=${NEXT_PUBLIC_USE_FLOWGLAD}
       - USE_FLOWGLAD=${USE_FLOWGLAD}
       - GOOGLE_API_KEY=${GOOGLE_API_KEY}
+      - LINKEDIN_USER_AGENT=${LINKEDIN_USER_AGENT}
     deploy:
       labels:
         com.app.deploy.timestamp: "20250705223305"
@@ -231,6 +233,7 @@ services:
       - NEXT_PUBLIC_USE_FLOWGLAD=${NEXT_PUBLIC_USE_FLOWGLAD}
       - USE_FLOWGLAD=${USE_FLOWGLAD}
       - GOOGLE_API_KEY=${GOOGLE_API_KEY}
+      - LINKEDIN_USER_AGENT=${LINKEDIN_USER_AGENT}
     deploy:
       labels:
         com.app.deploy.timestamp: "20250705223305"

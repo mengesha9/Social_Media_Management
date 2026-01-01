@@ -7,12 +7,13 @@ import validateAgentAccess from "../../utils/validateAgentAccess"
 type ReviewLinkForAgent = Awaited<ReturnType<typeof listReviewLinksForAgent>>["reviewLinks"][number]
 
 function serializeReviewActionSummary(linkAction: ReviewLinkForAgent["actions"][number]) {
-  const action = linkAction.action
+  const la = linkAction as any
+  const action = la.action
   if (!action) {
     return {
-      reviewLinkActionId: linkAction.id,
-      actionId: linkAction.actionId,
-      sortOrder: linkAction.sortOrder,
+      reviewLinkActionId: la.id,
+      actionId: la.actionId,
+      sortOrder: la.sortOrder,
       status: null,
       type: null,
       client: null,
@@ -24,9 +25,9 @@ function serializeReviewActionSummary(linkAction: ReviewLinkForAgent["actions"][
   }
 
   return {
-    reviewLinkActionId: linkAction.id,
-    actionId: linkAction.actionId,
-    sortOrder: linkAction.sortOrder,
+    reviewLinkActionId: la.id,
+    actionId: la.actionId,
+    sortOrder: la.sortOrder,
     status: action.status,
     type: action.type,
     client: action.client,
@@ -38,24 +39,26 @@ function serializeReviewActionSummary(linkAction: ReviewLinkForAgent["actions"][
 }
 
 function serializeAdminFeedback(feedback: ReviewLinkForAgent["feedback"][number]) {
+  const fb = feedback as any
   return {
-    id: feedback.id,
-    actionId: feedback.actionId,
-    feedbackType: feedback.feedbackType,
-    comment: feedback.comment,
-    authorName: feedback.authorName,
-    authorEmail: feedback.authorEmail,
-    authorPhone: feedback.authorPhone,
-    metadata: feedback.metadata,
-    isResolved: feedback.isResolved,
-    submittedAt: feedback.submittedAt,
-    updatedAt: feedback.updatedAt,
+    id: fb.id,
+    actionId: fb.actionId,
+    feedbackType: fb.feedbackType,
+    comment: fb.comment,
+    authorName: fb.authorName,
+    authorEmail: fb.authorEmail,
+    authorPhone: fb.authorPhone,
+    metadata: fb.metadata,
+    isResolved: fb.isResolved,
+    submittedAt: fb.submittedAt,
+    updatedAt: fb.updatedAt,
   }
 }
 
 function serializeReviewLinkForAgentView(reviewLink: ReviewLinkForAgent) {
-  const actions = reviewLink.actions.map(serializeReviewActionSummary)
-  const feedback = reviewLink.feedback.map(serializeAdminFeedback)
+  const rl = reviewLink as any
+  const actions = (rl.actions || []).map(serializeReviewActionSummary)
+  const feedback = (rl.feedback || []).map(serializeAdminFeedback)
 
   return {
     id: reviewLink.id,
@@ -76,7 +79,7 @@ function serializeReviewLinkForAgentView(reviewLink: ReviewLinkForAgent) {
     feedback,
     actionCount: actions.length,
     feedbackCount: feedback.length,
-    unresolvedFeedbackCount: feedback.filter((item) => !item.isResolved).length,
+    unresolvedFeedbackCount: feedback.filter((item: any) => !item.isResolved).length,
   }
 }
 

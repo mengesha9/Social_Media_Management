@@ -210,7 +210,7 @@ export async function listReviewLinksForAgent(
           actionId: true,
           sortOrder: true,
         },
-        orderBy: (linkActions, { asc: ascOrder }) => [ascOrder(linkActions.sortOrder)],
+        orderBy: (linkActions: any, { asc: ascOrder }: any) => [ascOrder(linkActions.sortOrder)],
         with: {
           action: true,
         },
@@ -229,7 +229,9 @@ export async function listReviewLinksForAgent(
           metadata: true,
           updatedAt: true,
         },
-        orderBy: (feedbackTable, { desc: descOrder }) => [descOrder(feedbackTable.submittedAt)],
+        orderBy: (feedbackTable: any, { desc: descOrder }: any) => [
+          descOrder(feedbackTable.submittedAt),
+        ],
       },
     },
   })
@@ -251,7 +253,7 @@ export async function getReviewLinkDetails(reviewLinkId: string) {
         },
       },
       actions: {
-        orderBy: (linkActions, { asc: ascOrder }) => [ascOrder(linkActions.sortOrder)],
+        orderBy: (linkActions: any, { asc: ascOrder }: any) => [ascOrder(linkActions.sortOrder)],
         with: {
           action: true,
         },
@@ -264,10 +266,10 @@ export async function getReviewLinkDetails(reviewLinkId: string) {
     return null
   }
 
-  const orderedActions = reviewLink.actions
+  const orderedActions = ((reviewLink.actions as any[]) || [])
     .slice()
-    .sort((a, b) => a.sortOrder - b.sortOrder)
-    .map((linkAction) => ({
+    .sort((a: any, b: any) => a.sortOrder - b.sortOrder)
+    .map((linkAction: any) => ({
       linkActionId: linkAction.id,
       sortOrder: linkAction.sortOrder,
       action: linkAction.action,
@@ -290,13 +292,13 @@ export async function getReviewLinkWithContextByToken(token: string) {
         },
       },
       actions: {
-        orderBy: (linkActions, { asc: ascOrder }) => [ascOrder(linkActions.sortOrder)],
+        orderBy: (linkActions: any, { asc: ascOrder }: any) => [ascOrder(linkActions.sortOrder)],
         with: {
           action: true,
         },
       },
       feedback: {
-        orderBy: (feedback, { desc: descOrder }) => [descOrder(feedback.submittedAt)],
+        orderBy: (feedback: any, { desc: descOrder }: any) => [descOrder(feedback.submittedAt)],
       },
     },
   })

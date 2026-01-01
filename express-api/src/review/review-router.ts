@@ -89,8 +89,9 @@ function serializeFeedback(feedback: {
 }
 
 function serializeReviewLink(reviewLink: ReviewLinkWithContext) {
-  const actions = reviewLink.actions
-    .map((linkAction) => {
+  const actionsArray = (reviewLink.actions as any[]) || []
+  const actions = actionsArray
+    .map((linkAction: any) => {
       const action = linkAction.action
       if (!action) {
         return null
@@ -111,10 +112,10 @@ function serializeReviewLink(reviewLink: ReviewLinkWithContext) {
 
   return {
     id: reviewLink.id,
-    agent: reviewLink.agent
+    agent: (reviewLink.agent as { id: string; name: string } | null)
       ? {
-          id: reviewLink.agent.id,
-          name: reviewLink.agent.name,
+          id: (reviewLink.agent as { id: string; name: string }).id,
+          name: (reviewLink.agent as { id: string; name: string }).name,
         }
       : null,
     status: reviewLink.status,
@@ -129,33 +130,35 @@ function serializeReviewLink(reviewLink: ReviewLinkWithContext) {
     createdAt: reviewLink.createdAt,
     updatedAt: reviewLink.updatedAt,
     actions,
-    feedback: reviewLink.feedback.map(serializeFeedback),
+    feedback: ((reviewLink.feedback as any[]) || []).map(serializeFeedback),
   }
 }
 
 function serializeAdminFeedback(feedback: ReviewLinkForAgent["feedback"][number]) {
+  const fb = feedback as any
   return {
-    id: feedback.id,
-    actionId: feedback.actionId,
-    feedbackType: feedback.feedbackType,
-    comment: feedback.comment,
-    authorName: feedback.authorName,
-    authorEmail: feedback.authorEmail,
-    authorPhone: feedback.authorPhone,
-    metadata: feedback.metadata,
-    isResolved: feedback.isResolved,
-    submittedAt: feedback.submittedAt,
-    updatedAt: feedback.updatedAt,
+    id: fb.id,
+    actionId: fb.actionId,
+    feedbackType: fb.feedbackType,
+    comment: fb.comment,
+    authorName: fb.authorName,
+    authorEmail: fb.authorEmail,
+    authorPhone: fb.authorPhone,
+    metadata: fb.metadata,
+    isResolved: fb.isResolved,
+    submittedAt: fb.submittedAt,
+    updatedAt: fb.updatedAt,
   }
 }
 
 function serializeReviewActionSummary(linkAction: ReviewLinkForAgent["actions"][number]) {
-  const action = linkAction.action
+  const la = linkAction as any
+  const action = la.action
   if (!action) {
     return {
-      reviewLinkActionId: linkAction.id,
-      actionId: linkAction.actionId,
-      sortOrder: linkAction.sortOrder,
+      reviewLinkActionId: la.id,
+      actionId: la.actionId,
+      sortOrder: la.sortOrder,
       status: null,
       type: null,
       client: null,
@@ -167,9 +170,9 @@ function serializeReviewActionSummary(linkAction: ReviewLinkForAgent["actions"][
   }
 
   return {
-    reviewLinkActionId: linkAction.id,
-    actionId: linkAction.actionId,
-    sortOrder: linkAction.sortOrder,
+    reviewLinkActionId: la.id,
+    actionId: la.actionId,
+    sortOrder: la.sortOrder,
     status: action.status,
     type: action.type,
     client: action.client,
@@ -181,8 +184,9 @@ function serializeReviewActionSummary(linkAction: ReviewLinkForAgent["actions"][
 }
 
 function serializeReviewLinkForAgentView(reviewLink: ReviewLinkForAgent) {
-  const actions = reviewLink.actions.map(serializeReviewActionSummary)
-  const feedback = reviewLink.feedback.map(serializeAdminFeedback)
+  const rl = reviewLink as any
+  const actions = (rl.actions || []).map(serializeReviewActionSummary)
+  const feedback = (rl.feedback || []).map(serializeAdminFeedback)
 
   return {
     id: reviewLink.id,
@@ -203,7 +207,7 @@ function serializeReviewLinkForAgentView(reviewLink: ReviewLinkForAgent) {
     feedback,
     actionCount: actions.length,
     feedbackCount: feedback.length,
-    unresolvedFeedbackCount: feedback.filter((item) => !item.isResolved).length,
+    unresolvedFeedbackCount: feedback.filter((item: any) => !item.isResolved).length,
   }
 }
 
@@ -651,8 +655,8 @@ router.post("/token/:token/approve", async (req, res) => {
 
     const { actionId, authorName, authorEmail, authorPhone, comment } = validation.data
 
-    const linkAction = reviewLink.actions.find(
-      (actionEntry) => actionEntry.action && actionEntry.action.id === actionId,
+    const linkAction = ((reviewLink.actions as any[]) || []).find(
+      (actionEntry: any) => actionEntry.action && actionEntry.action.id === actionId,
     )
 
     if (!linkAction || !linkAction.action) {
@@ -774,8 +778,8 @@ router.post("/token/:token/reject", async (req, res) => {
 
     const { actionId, comment, authorName, authorEmail, authorPhone } = validation.data
 
-    const linkAction = reviewLink.actions.find(
-      (actionEntry) => actionEntry.action && actionEntry.action.id === actionId,
+    const linkAction = ((reviewLink.actions as any[]) || []).find(
+      (actionEntry: any) => actionEntry.action && actionEntry.action.id === actionId,
     )
 
     if (!linkAction || !linkAction.action) {

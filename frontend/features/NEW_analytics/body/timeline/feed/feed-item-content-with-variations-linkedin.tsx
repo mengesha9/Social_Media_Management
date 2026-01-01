@@ -997,7 +997,7 @@ export default function FeedItemContentWithVariationsLinkedIn({
               })
             }}
             className="w-full text-sm break-words whitespace-pre-wrap"
-            disabled={action.status === "approved" || action.status === "flagged"}
+            disabled={action.status === "approved"}
           />
           {/* Article metadata display */}
           {actionData.articleMetadata && (
@@ -1064,16 +1064,14 @@ export default function FeedItemContentWithVariationsLinkedIn({
             )}
           {/* Display images - both uploaded and stored */}
           <ImagePreviewGrid
-            images={
-              action.status === "approved" || action.status === "flagged" ? [] : uploadedImages
-            }
+            images={action.status === "approved" ? [] : uploadedImages}
             imageUrls={
-              action.status === "approved" || action.status === "flagged"
+              action.status === "approved"
                 ? actionData.imageData || []
                 : uploadedImageUrls.map((img) => ({ url: img.signedUrl, id: img.id }))
             }
             onRemoveImage={(index) => {
-              if (action.status === "approved" || action.status === "flagged") return // Cannot remove from approved posts
+              if (action.status === "approved") return // Cannot remove from approved posts
 
               if (uploadedImages.length > 0) {
                 // Removing from new uploads
@@ -1093,13 +1091,13 @@ export default function FeedItemContentWithVariationsLinkedIn({
             <div className="flex items-center gap-2">
               <MediaLibraryPopover
                 onMediaSelect={handleMediaLibrarySelect}
-                disabled={action.status === "approved" || action.status === "flagged"}
+                disabled={action.status === "approved"}
                 trigger={
                   <Button
                     variant="ghost"
                     size="sm"
                     className="gap-1"
-                    disabled={action.status === "approved" || action.status === "flagged"}
+                    disabled={action.status === "approved"}
                   >
                     <ImagePlusIcon className="size-4" />
                     {uploadedImageUrls.length > 0 && (
@@ -1160,31 +1158,35 @@ export default function FeedItemContentWithVariationsLinkedIn({
                         authorUrl={linkedInPost.authorUrl}
                         size="md"
                       />
-                      <div className="flex flex-col">
-                        {linkedInPost.authorUrl ? (
-                          <a
-                            href={linkedInPost.authorUrl}
-                            target="_blank"
-                            className="text-sm font-medium hover:underline"
-                          >
-                            {linkedInPost.authorName}
-                          </a>
-                        ) : (
-                          <span className="text-sm font-medium">{linkedInPost.authorName}</span>
-                        )}
-                        <span className="text-muted-foreground text-xs">
-                          {linkedInPost.authorTitle}
-                        </span>
-                        {linkedInPost.postId && (
-                          <a
-                            href={`https://www.linkedin.com/feed/update/urn:li:activity:${linkedInPost.postId}`}
-                            target="_blank"
-                            className="text-muted-foreground hover:text-foreground group/arrow ml-auto flex items-center gap-1 text-xs"
-                          >
-                            View on LinkedIn
-                            <HoverArrow overrideGroupName />
-                          </a>
-                        )}
+                      <div className="flex min-w-0 flex-1 flex-col">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0 flex-1">
+                            {linkedInPost.authorUrl ? (
+                              <a
+                                href={linkedInPost.authorUrl}
+                                target="_blank"
+                                className="text-sm font-medium hover:underline"
+                              >
+                                {linkedInPost.authorName}
+                              </a>
+                            ) : (
+                              <span className="text-sm font-medium">{linkedInPost.authorName}</span>
+                            )}
+                            <p className="text-muted-foreground truncate text-xs">
+                              {linkedInPost.authorTitle}
+                            </p>
+                          </div>
+                          {linkedInPost.postId && (
+                            <a
+                              href={`https://www.linkedin.com/feed/update/${linkedInPost.postId}`}
+                              target="_blank"
+                              className="text-muted-foreground hover:text-foreground group/arrow flex shrink-0 items-center gap-1 text-xs"
+                            >
+                              View on LinkedIn
+                              <HoverArrow overrideGroupName />
+                            </a>
+                          )}
+                        </div>
                       </div>
                     </div>
                     <div className="text-foreground mb-2 text-sm whitespace-pre-wrap">
@@ -1317,7 +1319,7 @@ export default function FeedItemContentWithVariationsLinkedIn({
               <a
                 href={
                   (action.data as LinkedInAction & { type: "reply" }).post?.postId
-                    ? `https://www.linkedin.com/feed/update/urn:li:activity:${(action.data as LinkedInAction & { type: "reply" }).post.postId}`
+                    ? `https://www.linkedin.com/feed/update/${(action.data as LinkedInAction & { type: "reply" }).post.postId}`
                     : `https://www.linkedin.com/feed/`
                 }
                 target="_blank"
@@ -1327,6 +1329,7 @@ export default function FeedItemContentWithVariationsLinkedIn({
                   credentials={agentData.credentials.data as LinkedInCredentials}
                   credentialsId={agentData.credentialsId || undefined}
                   size="md"
+                  disableLink
                 />
                 <span className="text-muted-foreground group-hover/arrow:text-foreground flex items-center gap-1">
                   {(agentData.credentials.data as LinkedInCredentials).name}
@@ -1399,20 +1402,18 @@ export default function FeedItemContentWithVariationsLinkedIn({
                 })
               }}
               className="w-full text-sm break-words whitespace-pre-wrap"
-              disabled={action.status === "approved" || action.status === "flagged"}
+              disabled={action.status === "approved"}
             />
             {/* Display images - both uploaded and stored */}
             <ImagePreviewGrid
-              images={
-                action.status === "approved" || action.status === "flagged" ? [] : uploadedImages
-              }
+              images={action.status === "approved" ? [] : uploadedImages}
               imageUrls={
-                action.status === "approved" || action.status === "flagged"
+                action.status === "approved"
                   ? actionData.imageData || []
                   : uploadedImageUrls.map((img) => ({ url: img.signedUrl, id: img.id }))
               }
               onRemoveImage={(index) => {
-                if (action.status === "approved" || action.status === "flagged") return // Cannot remove from approved posts
+                if (action.status === "approved") return // Cannot remove from approved posts
 
                 if (uploadedImages.length > 0) {
                   // Removing from new uploads
@@ -1430,13 +1431,13 @@ export default function FeedItemContentWithVariationsLinkedIn({
             <div className="flex items-center justify-between">
               <MediaLibraryPopover
                 onMediaSelect={handleMediaLibrarySelect}
-                disabled={action.status === "approved" || action.status === "flagged"}
+                disabled={action.status === "approved"}
                 trigger={
                   <Button
                     variant="ghost"
                     size="sm"
                     className="gap-1"
-                    disabled={action.status === "approved" || action.status === "flagged"}
+                    disabled={action.status === "approved"}
                   >
                     <ImagePlusIcon className="size-4" />
                     {uploadedImageUrls.length > 0 && (

@@ -5,8 +5,10 @@ import "server-only"
 
 import { createClient } from "@/lib/supabase/server"
 import {
+  agencyBucketsTable,
   agencyJoinRequestsTable,
   agencyTable,
+  agencyUserRolesTable,
   agentsTable,
   bucketToUsersTable,
   charactersTable,
@@ -22,10 +24,6 @@ import {
   userPreferences,
   usersTable,
 } from "@squib/db"
-import {
-  agencyBucketsTable,
-  agencyUserRolesTable,
-} from "@squib/db/dist/schema/agency/agency-schema"
 
 export type SupabaseUserMetadata = {
   sub: string

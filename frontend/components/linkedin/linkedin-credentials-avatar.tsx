@@ -14,6 +14,7 @@ interface LinkedInCredentialsAvatarProps {
   showName?: boolean
   nameClassName?: string
   profileUrl?: string
+  disableLink?: boolean
 }
 
 const sizeClasses = {
@@ -45,6 +46,7 @@ export function LinkedInCredentialsAvatar({
   showName = false,
   nameClassName = "",
   profileUrl,
+  disableLink = false,
 }: LinkedInCredentialsAvatarProps) {
   const sizeClass = sizeClasses[size]
   const displayName = credentials.name || "Unknown"
@@ -107,24 +109,25 @@ export function LinkedInCredentialsAvatar({
     </div>
   )
 
-  const wrappedAvatar = linkedInProfileUrl ? (
-    <a
-      href={linkedInProfileUrl}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="transition-opacity hover:opacity-80"
-    >
-      {avatarElement}
-    </a>
-  ) : (
-    avatarElement
-  )
+  const wrappedAvatar =
+    linkedInProfileUrl && !disableLink ? (
+      <a
+        href={linkedInProfileUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="transition-opacity hover:opacity-80"
+      >
+        {avatarElement}
+      </a>
+    ) : (
+      avatarElement
+    )
 
   if (showName) {
     return (
       <div className="flex items-center gap-2">
         {wrappedAvatar}
-        {linkedInProfileUrl ? (
+        {linkedInProfileUrl && !disableLink ? (
           <a
             href={linkedInProfileUrl}
             target="_blank"

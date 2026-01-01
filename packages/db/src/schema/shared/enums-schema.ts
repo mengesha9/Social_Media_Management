@@ -2,7 +2,7 @@ import { pgEnum } from "drizzle-orm/pg-core"
 
 export const agentClientEnum = pgEnum("agent_client", ["twitter", "linkedin", "reddit"])
 
-export const actionStatusEnum = pgEnum("status", [
+export const actionStatusEnum = pgEnum("action_status", [
   "rejected",
   "pending",
   "scheduled",
@@ -21,19 +21,6 @@ export const actionTypeEnum = pgEnum("action_type", [
   "upvote",
   "downvote",
   "dm",
-])
-
-export const reviewLinkStatusEnum = pgEnum("review_link_status", [
-  "active",
-  "revoked",
-  "expired",
-  "completed",
-])
-
-export const reviewFeedbackTypeEnum = pgEnum("review_feedback_type", [
-  "comment",
-  "approved",
-  "rejected",
 ])
 
 export const memoryTypeEnum = pgEnum("memory_type", [
@@ -57,10 +44,25 @@ export const linkedinScrapeJobStatusEnum = pgEnum("linkedin_scrape_job_status", 
   "running",
   "completed",
   "failed",
+  "rate_limited",
 ])
 
 export const linkedinScrapeLogLevelEnum = pgEnum("linkedin_scrape_log_level", [
   "info",
   "warn",
   "error",
+])
+
+// Review feedback enums
+export const reviewFeedbackTypeEnum = pgEnum("review_feedback_type", [
+  "comment",
+  "approved",
+  "rejected",
+])
+
+export const reviewLinkStatusEnum = pgEnum("review_link_status", [
+  "active",
+  "revoked",
+  "expired",
+  "completed",
 ])

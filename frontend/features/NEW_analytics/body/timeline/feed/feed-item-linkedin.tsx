@@ -201,7 +201,7 @@ export default function FeedItemLinkedin({
             </div>
             <FeedItemHeader agentName={agentData.name} action={action} />
             <FeedItemContent action={{ ...action, data: recoveredData }} />
-            {(action.status === "pending" || action.status === "flagged") && (
+            {(action.status === "pending" || action.flaggedAt) && (
               <FeedItemFooter
                 action={action}
                 isApproveModalOpen={isApproveModalOpen}
@@ -246,7 +246,7 @@ export default function FeedItemLinkedin({
                 action={action}
                 content={getApprovedContent(action)}
               />
-              {(action.status === "pending" || action.status === "flagged") && (
+              {(action.status === "pending" || action.flaggedAt) && (
                 <FeedItemFooter
                   action={action}
                   isApproveModalOpen={isApproveModalOpen}
@@ -264,7 +264,7 @@ export default function FeedItemLinkedin({
             <>
               <FeedItemHeader agentName={agentData.name} action={action} />
               <FeedItemContent action={action} />
-              {(action.status === "pending" || action.status === "flagged") && (
+              {(action.status === "pending" || action.flaggedAt) && (
                 <FeedItemFooter
                   action={action}
                   isApproveModalOpen={isApproveModalOpen}

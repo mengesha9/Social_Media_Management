@@ -40,11 +40,12 @@ func (s *Scheduler) runScheduler() {
 	trialExpirationTicker := time.NewTicker(1 * time.Hour)           // check hourly for expired trials
 	retentionEmailTicker := time.NewTicker(1 * time.Hour)            // check hourly for retention emails to catch users at exact thresholds
 	firstActionNotificationTicker := time.NewTicker(5 * time.Minute) // check every 5 minutes for first actions
-	tokenExpirationTicker := time.NewTicker(1 * time.Hour) // check hourly for token expiration
+	tokenExpirationTicker := time.NewTicker(1 * time.Hour)           // check hourly for token expiration
 	// dailyReportsTicker := time.NewTicker(24 * time.Hour)             // generate daily reports once per day - DISABLED
-	twitterAnalyticsTicker := time.NewTicker(6 * time.Hour)        // update twitter analytics every 6 hours
-	agentLimitEnforcementTicker := time.NewTicker(5 * time.Minute) // check every 5 minutes for agent limit enforcement
-	communityEngagementTicker := time.NewTicker(5 * time.Minute)   // check every 5 minutes for community engagement
+	twitterAnalyticsTicker := time.NewTicker(6 * time.Hour)          // update twitter analytics every 6 hours
+	agentLimitEnforcementTicker := time.NewTicker(5 * time.Minute)   // check every 5 minutes for agent limit enforcement
+	communityEngagementTicker := time.NewTicker(5 * time.Minute)     // check every 5 minutes for community engagement
+	linkedinScrapeTicker := time.NewTicker(1 * time.Hour)            // check hourly for scheduled LinkedIn scrapes
 	defer analyticsTicker.Stop()
 	defer trialExpirationTicker.Stop()
 	defer retentionEmailTicker.Stop()
@@ -52,6 +53,7 @@ func (s *Scheduler) runScheduler() {
 	defer tokenExpirationTicker.Stop()
 	defer agentLimitEnforcementTicker.Stop()
 	defer communityEngagementTicker.Stop()
+	defer linkedinScrapeTicker.Stop()
 	// defer dailyReportsTicker.Stop() - DISABLED
 
 	for {
@@ -72,6 +74,8 @@ func (s *Scheduler) runScheduler() {
 			s.updateTwitterAnalytics()
 		case <-communityEngagementTicker.C:
 			s.processCommunityEngagement()
+		case <-linkedinScrapeTicker.C:
+			s.processLinkedInScrapes()
 		case <-s.stopChan:
 			return
 		}
@@ -292,6 +296,36 @@ func (s *Scheduler) processCommunityEngagement() {
 			log.Printf("❌ LinkedIn community engagement failed with status %d: %s", resp.StatusCode, string(bodyBytes))
 		}
 	}()
+}
+
+func (s *Scheduler) processLinkedInScrapes() {
+	baseUrl := strings.TrimRight(s.expressApiUrl, "/")
+	endpoint := "/linkedin/scheduled-scrapes"
+	fullUrl := baseUrl + endpoint
+
+	req, err := http.NewRequest("POST", fullUrl, nil)
+	if err != nil {
+		log.Printf("Error creating LinkedIn scrapes request: %v", err)
+		return
+	}
+	req.Header.Set("X-Express-Secret", s.expressSecret)
+
+	client := &http.Client{Timeout: 10 * time.Minute}
+	resp, err := client.Do(req)
+	if err != nil {
+		log.Printf("Error processing LinkedIn scrapes: %v", err)
+		return
+	}
+	defer resp.Body.Close()
+
+	bodyBytes, _ := io.ReadAll(resp.Body)
+	bodyString := string(bodyBytes)
+
+	if resp.StatusCode == 200 {
+		log.Printf("✅ LinkedIn scrapes check completed: %s", bodyString)
+	} else {
+		log.Printf("❌ LinkedIn scrapes check failed with status %d: %s", resp.StatusCode, bodyString)
+	}
 }
 
 // Daily report generation - DISABLED

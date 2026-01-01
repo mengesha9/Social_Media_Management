@@ -73,10 +73,9 @@ export {
 // Export schema tables
 export const {
   actionsTable,
+  actionClassificationsTable,
   actionStatusEnum,
   actionTypeEnum,
-  reviewLinkStatusEnum,
-  reviewFeedbackTypeEnum,
 
   charactersTable,
 
@@ -90,6 +89,7 @@ export const {
 
   agentMetricsTable,
   agentTopTweetsTable,
+  cadenceSnapshotsTable,
 
   businessesTable,
   businessFinancialsTable,
@@ -107,6 +107,13 @@ export const {
 
   postFeedbackTable,
   postFeedbackDisplayTable,
+
+  // Review
+  reviewLinksTable,
+  reviewLinkActionsTable,
+  reviewFeedbackTable,
+  reviewFeedbackTypeEnum,
+  reviewLinkStatusEnum,
 
   onboardingTable,
   agentFeedbackTable,
@@ -133,9 +140,11 @@ export const {
 
   // Sigma tables
   agentsTable,
-  dailyTopicsTable,
   agentClientEnum,
   agentSettingsTable,
+  dailyTopicsTable,
+  dmListsTable,
+  dmTargetsTable,
   memoriesTable,
   agentLogsTable,
   credentialsTable,
@@ -145,20 +154,20 @@ export const {
   agentLocksTable,
   agentCoordinationTable,
   agentUserLogsTable,
-  cadenceSnapshotsTable,
   webhookEventsTable,
   imageUploadsTable,
   documentUploadsTable,
   videoUploadsTable,
-  dmListsTable,
-  dmTargetsTable,
 
   // Linkedin Dumps
   linkedinPostDumpTable,
   linkedinAuthorDumpTable,
   linkedinKeywordSearchesTable,
+  linkedinPostPoolUsageTable,
   linkedinScrapeJobsTable,
   linkedinScrapeLogsTable,
+  linkedinScrapeJobStatusEnum,
+  linkedinScrapeLogLevelEnum,
 
   // Support
   supportTable,
@@ -175,9 +184,6 @@ export const {
 
   // Reports
   dailyReportsTable,
-
-  // Flowglad
-  flowgladCheckoutsTable,
 
   // Linkedin
   linkedinProfilesTable,
@@ -208,58 +214,47 @@ export const {
   // Community Engagement
   communityPostsTable,
   communityEngagementsTable,
-
-  // Auto-Reply Engagement
   incomingRepliesTable,
   userEngagementPreferencesTable,
 
-  // Review Links
-  reviewLinksTable,
-  reviewLinkActionsTable,
-  reviewFeedbackTable,
-
-  // Follow/Unfollow System
-  followSettingsTable,
+  // Growth / Follow
   followActivityTable,
   followCandidatesTable,
+  followSettingsTable,
   followSimilarAccountsTable,
   followPolicyEnum,
   followModeEnum,
-  followStatusEnum,
-  followSourceEnum,
-  candidateStatusEnum,
-
-  // Tone Variant System
-  tonePresetsTable,
-  toneAnalyticsTable,
 
   // Agency
   agencyTable,
   agencyBucketsTable,
+  agencyUserRolesTable,
   agencyJoinRequestsTable,
   bucketToUsersTable,
-  agencyUserRolesTable,
+  clientAgentAccessTable,
   agencyInvitesTable,
   agencyTeamMemberInvitesTable,
+  agencyUserRolesEnum,
   agencyInviteTypeEnum,
   agencyInviteStatusEnum,
-  clientAgentAccessTable,
 
-  // Referral System
+  // Referrals
   referralCodesTable,
   referralsTable,
   referralRewardsTable,
   referralTierConfigTable,
   referralStatusEnum,
+  referralTierEnum,
   rewardTypeEnum,
   rewardStatusEnum,
-  referralTierEnum,
+
+  // Flowglad
+  flowgladCheckoutsTable,
+
+  // Tone
+  tonePresetsTable,
+  toneAnalyticsTable,
 } = schema
-
-// Direct export of actionClassificationsTable to ensure it's available
-export { actionClassificationsTable } from "./schema/actions/action-classification-schema"
-
-export type AgentClient = (typeof agentClientEnum.enumValues)[number]
 
 export type { BusinessFile, ProgressData } from "./schema/onboarding/onboarding-schema"
 
@@ -275,16 +270,16 @@ export type {
   LinkedinAuthorExperience,
 } from "./schema/dumps/linkedin-dump-schema"
 
+// Export AgentClient type from enum
+export type AgentClient = (typeof agentClientEnum.enumValues)[number]
+
 export type { ContactLink, ContactType, NewContactLink } from "./schema/crm/contact-links-schema"
 
 export type {
   AgentCredentials,
   AgentSettings,
   BehaviorEnum,
-  CadenceDayPreference,
-  CadenceHourBlockPreference,
   CadenceSnapshot,
-  CadenceTypeDistribution,
   KnowledgeGroundingConfig,
   KnowledgeGroundingMode,
   LinkedinAgentSettings,
@@ -298,10 +293,6 @@ export type {
   TwitterCredentials,
   TwitterCredentialsOAuth,
 } from "./schema/sigma/sigma-schema"
-
-export type { ActionClassification } from "./schema/actions/action-classification-schema"
-export { classifyAction } from "./utils/action-classifier"
-export type { ActionClassificationResult } from "./utils/action-classifier"
 
 export type * from "./schema/actions/action-types"
 export type * from "./schema/sigma/sigma-types"
@@ -323,25 +314,25 @@ export type { BrandAudit, NewBrandAudit } from "./schema/lead-magnet/brand-audit
 export type { FrequencyConfig } from "./schema/scheduling/scheduling-schema"
 
 export type {
-  FollowActivity,
-  FollowCandidate,
-  FollowSettings,
-  FollowSimilarAccount,
-  NewFollowActivity,
-  NewFollowCandidate,
-  NewFollowSettings,
-  NewFollowSimilarAccount,
-} from "./schema/growth/follow-schema"
+  EngagementMetrics,
+  PlatformOverrides,
+  ToneDistribution,
+  ToneLabel,
+} from "./schema/tone/tone-schema"
 
 export type { PooledTweet, RateLimitInfo } from "./schema/timeline/timeline-pool-schema"
 
 export type {
-  EngagementMetrics,
-  PlatformOverrides,
-  ToneAttributes,
-  ToneDistribution,
-  ToneLabel,
-} from "./schema/tone/tone-schema"
+  FollowActivity,
+  FollowCandidate,
+  FollowSettings,
+  NewFollowCandidate,
+} from "./schema/growth/follow-schema"
+
+// Export utility functions
+export type { ActionClassification } from "./schema/actions/action-classification-schema"
+export { classifyAction } from "./utils/action-classifier"
+export type { ActionClassificationResult } from "./utils/action-classifier"
 
 // Add cleanup handler for proper connection closing
 // Handle Next.js fast refresh and server restarts
