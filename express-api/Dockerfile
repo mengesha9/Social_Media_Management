@@ -109,6 +109,9 @@ COPY packages/promptlayer-integration/tsconfig.json ./packages/promptlayer-integ
 COPY sigma-engine/src ./sigma-engine/src
 COPY sigma-engine/tsconfig.json ./sigma-engine/tsconfig.json
 
+# Copy LinkedIn cookies for scraper functionality
+COPY express-api/linkedin-cookies ./express-api/linkedin-cookies
+
 # # Copy tokenizer vocabulary file to both potential locations
 # COPY express-api/bert-base-uncased-tokenizer.json ./express-api/bert-base-uncased-tokenizer.json
 # COPY express-api/src/character/bert/bert-base-uncased-tokenizer.json ./express-api/src/character/bert/bert-base-uncased-tokenizer.json
