@@ -33,11 +33,11 @@ export default async function layout({ children }: { children: React.ReactNode }
     <>
       {user && <TimezoneCache timezone={user?.metadata?.timezone} />}
       {user ? (
-      <AgentStatusProvider userInfo={user}>
-        <TimeTrackingProvider>
-          <div className="max-md:pb-8">{children}</div>
-        </TimeTrackingProvider>
-      </AgentStatusProvider>
+        <AgentStatusProvider userInfo={user}>
+          <TimeTrackingProvider>
+            <div className="max-md:pb-8">{children}</div>
+          </TimeTrackingProvider>
+        </AgentStatusProvider>
       ) : (
         <div className="max-md:pb-8">{children}</div>
       )}

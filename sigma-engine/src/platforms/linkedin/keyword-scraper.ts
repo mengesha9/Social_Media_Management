@@ -5,9 +5,7 @@
  */
 import logger from "@squib/logger"
 import { ApifyClient } from "apify-client"
-import fs from "fs"
-import path from "path"
-import { CookieManager, type CookieAccount } from "./cookie-manager"
+import { CookieManager } from "./cookie-manager"
 
 // ============================================================================
 // Type Definitions
@@ -168,7 +166,7 @@ export class LinkedInKeywordScraper {
     // Initialize cookie manager with rotation
     const cooldownMinutes = parseInt(
       process.env.LINKEDIN_COOKIE_FAILURE_COOLDOWN_MINUTES || "30",
-      10
+      10,
     )
     this.cookieManager = new CookieManager(cooldownMinutes)
   }
@@ -243,35 +241,35 @@ export class LinkedInKeywordScraper {
   private extractNameFromUrl(url: string): string | null {
     try {
       const urlObj = new URL(url)
-      const pathParts = urlObj.pathname.split("/").filter(p => p)
-      
+      const pathParts = urlObj.pathname.split("/").filter((p) => p)
+
       // Look for /in/{name} pattern
       const inIndex = pathParts.indexOf("in")
       if (inIndex >= 0 && inIndex < pathParts.length - 1) {
         const nameSlug = pathParts[inIndex + 1]
         // Remove query params if present in the slug
         const nameWithoutParams = nameSlug.split("?")[0]
-        
+
         // Split by dashes
         const parts = nameWithoutParams.split("-")
-        
+
         // Remove trailing numeric/alphanumeric ID if present (e.g., "331a58349")
         // Keep only parts that are mostly letters
-        const nameParts = parts.filter(part => {
+        const nameParts = parts.filter((part) => {
           // If part is mostly letters (at least 50% letters), keep it
           const letterCount = (part.match(/[a-zA-Z]/g) || []).length
           return letterCount > part.length * 0.5 || part.length <= 2
         })
-        
+
         if (nameParts.length === 0) {
           return null
         }
-        
+
         // Convert to proper case: capitalize first letter of each word
         const name = nameParts
-          .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+          .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
           .join(" ")
-        
+
         return name || null
       }
     } catch (error) {
@@ -286,15 +284,17 @@ export class LinkedInKeywordScraper {
   private transformAuthor(post: RawLinkedInPost): ScrapedLinkedInAuthor {
     // Apify provides author data at top level AND in nested author object
     // Prefer top-level fields, fallback to nested author object
-    
+
     // Log what we're receiving for debugging
     const hasAuthorFullName = !!post.authorFullName
     const hasAuthorObject = !!post.author
     const hasAuthorHeadline = !!post.authorHeadline
-    
+
     if (!hasAuthorFullName && !hasAuthorObject) {
       logger.warn("Post missing author data - checking all fields", {
-        availableFields: Object.keys(post).filter(k => k.toLowerCase().includes('author') || k.toLowerCase().includes('name')),
+        availableFields: Object.keys(post).filter(
+          (k) => k.toLowerCase().includes("author") || k.toLowerCase().includes("name"),
+        ),
         postUrn: post.urn?.substring(0, 50),
         sampleData: JSON.stringify(post).substring(0, 500),
       })
@@ -321,8 +321,9 @@ export class LinkedInKeywordScraper {
       (post as any).author_name ||
       (post.author?.firstName && post.author?.lastName
         ? `${post.author.firstName} ${post.author.lastName}`
-        : post.author?.firstName || post.author?.lastName || 
-          (post.author as any)?.name || 
+        : post.author?.firstName ||
+          post.author?.lastName ||
+          (post.author as any)?.name ||
           (post.author as any)?.fullName ||
           null)
 
@@ -350,11 +351,11 @@ export class LinkedInKeywordScraper {
       })
     }
 
-    const authorHeadline = 
-      post.authorHeadline || 
+    const authorHeadline =
+      post.authorHeadline ||
       (post as any).authorHeadline ||
       (post as any).author_headline ||
-      post.author?.occupation || 
+      post.author?.occupation ||
       (post.author as any)?.headline ||
       (post.author as any)?.title ||
       ""
@@ -468,11 +469,14 @@ export class LinkedInKeywordScraper {
     // Retry loop: try each account until one succeeds or all fail
     for (let attempt = 0; attempt < maxRetries; attempt++) {
       try {
-        logger.info(`Starting LinkedIn keyword search scrape (attempt ${attempt + 1}/${maxRetries})`, {
-          searchUrl: options.searchUrl,
-        maxResults: options.maxResults || 5,
-        sortByLatest: options.sortByLatest || false,
-      })
+        logger.info(
+          `Starting LinkedIn keyword search scrape (attempt ${attempt + 1}/${maxRetries})`,
+          {
+            searchUrl: options.searchUrl,
+            maxResults: options.maxResults || 5,
+            sortByLatest: options.sortByLatest || false,
+          },
+        )
 
         // Get authentication config (with rotation)
         const authConfig = this.getAuthConfig()
@@ -548,10 +552,12 @@ export class LinkedInKeywordScraper {
           )
 
           // Check if it's a rate limit or auth error
-          const isRateLimit = errorMessage.toLowerCase().includes("rate limit") ||
+          const isRateLimit =
+            errorMessage.toLowerCase().includes("rate limit") ||
             errorMessage.toLowerCase().includes("429") ||
             errorMessage.toLowerCase().includes("too many requests")
-          const isAuthError = errorMessage.toLowerCase().includes("401") ||
+          const isAuthError =
+            errorMessage.toLowerCase().includes("401") ||
             errorMessage.toLowerCase().includes("403") ||
             errorMessage.toLowerCase().includes("unauthorized") ||
             errorMessage.toLowerCase().includes("forbidden")
@@ -573,124 +579,127 @@ export class LinkedInKeywordScraper {
           throw error
         }
 
-      logger.info("Apify run completed successfully, fetching dataset")
+        logger.info("Apify run completed successfully, fetching dataset")
 
-      // Fetch the dataset
-      const dataset = await this.client.dataset(finishedRun.defaultDatasetId).listItems()
+        // Fetch the dataset
+        const dataset = await this.client.dataset(finishedRun.defaultDatasetId).listItems()
 
-      logger.info(`Retrieved ${dataset.items.length} items from Apify dataset`)
+        logger.info(`Retrieved ${dataset.items.length} items from Apify dataset`)
 
-      // Log sample of first item to see structure (for debugging)
-      if (dataset.items.length > 0) {
-        const firstItem = dataset.items[0] as any
-        
-        // Log full structure for debugging - ALWAYS print to console for visibility
-        console.log("\n" + "=".repeat(80))
-        console.log("RAW APIFY RESPONSE (First Item) - FULL JSON")
-        console.log("=".repeat(80))
-        console.log(JSON.stringify(firstItem, null, 2))
-        console.log("=".repeat(80) + "\n")
-        
-        // Also log to logger
-        logger.info("Sample Apify item structure", {
-          topLevelKeys: Object.keys(firstItem),
-          hasAuthorFullName: !!firstItem.authorFullName,
-          hasAuthor: !!firstItem.author,
-          authorKeys: firstItem.author ? Object.keys(firstItem.author) : [],
-          sampleAuthorData: firstItem.author ? JSON.stringify(firstItem.author).substring(0, 500) : "none",
-          // Log ALL fields that might contain author info
-          allAuthorRelatedFields: Object.keys(firstItem).filter(k => 
-            k.toLowerCase().includes('author') || 
-            k.toLowerCase().includes('name') ||
-            k.toLowerCase().includes('profile')
-          ),
+        // Log sample of first item to see structure (for debugging)
+        if (dataset.items.length > 0) {
+          const firstItem = dataset.items[0] as any
+
+          // Log full structure for debugging - ALWAYS print to console for visibility
+          console.log("\n" + "=".repeat(80))
+          console.log("RAW APIFY RESPONSE (First Item) - FULL JSON")
+          console.log("=".repeat(80))
+          console.log(JSON.stringify(firstItem, null, 2))
+          console.log("=".repeat(80) + "\n")
+
+          // Also log to logger
+          logger.info("Sample Apify item structure", {
+            topLevelKeys: Object.keys(firstItem),
+            hasAuthorFullName: !!firstItem.authorFullName,
+            hasAuthor: !!firstItem.author,
+            authorKeys: firstItem.author ? Object.keys(firstItem.author) : [],
+            sampleAuthorData: firstItem.author
+              ? JSON.stringify(firstItem.author).substring(0, 500)
+              : "none",
+            // Log ALL fields that might contain author info
+            allAuthorRelatedFields: Object.keys(firstItem).filter(
+              (k) =>
+                k.toLowerCase().includes("author") ||
+                k.toLowerCase().includes("name") ||
+                k.toLowerCase().includes("profile"),
+            ),
+          })
+        }
+
+        // Transform raw posts to normalized schema
+        const postsScraped = dataset.items.length
+        const transformedPosts: ScrapedLinkedInPost[] = []
+        const invalidPosts: string[] = []
+
+        for (const item of dataset.items) {
+          try {
+            const transformed = this.transformPost(item as RawLinkedInPost)
+
+            // Validate transformed post
+            if (
+              !transformed.postId ||
+              !transformed.content ||
+              !transformed.postedAt ||
+              !transformed.author
+            ) {
+              invalidPosts.push(`Missing required fields: ${transformed.postId || "unknown"}`)
+              continue
+            }
+
+            // Validate content length (1-3000 chars)
+            if (transformed.content.length === 0 || transformed.content.length > 3000) {
+              invalidPosts.push(`Invalid content length: ${transformed.postId}`)
+              continue
+            }
+
+            // Validate URN format
+            if (!transformed.postId.startsWith("urn:li:")) {
+              invalidPosts.push(`Invalid URN format: ${transformed.postId}`)
+              continue
+            }
+
+            transformedPosts.push(transformed)
+          } catch (error) {
+            invalidPosts.push(
+              `Transform error: ${error instanceof Error ? error.message : String(error)}`,
+            )
+            logger.warn("Failed to transform post", { error, item })
+          }
+        }
+
+        if (invalidPosts.length > 0) {
+          logger.warn(`Filtered out ${invalidPosts.length} invalid posts`, {
+            invalidReasons: invalidPosts.slice(0, 5),
+          })
+        }
+
+        const completedAt = new Date()
+        const durationMs = completedAt.getTime() - startedAt.getTime()
+
+        logger.info(`Keyword search scrape completed`, {
+          postsScraped,
+          postsReturned: transformedPosts.length,
+          invalidCount: invalidPosts.length,
+          durationMs,
         })
-      }
 
-      // Transform raw posts to normalized schema
-      const postsScraped = dataset.items.length
-      const transformedPosts: ScrapedLinkedInPost[] = []
-      const invalidPosts: string[] = []
-
-      for (const item of dataset.items) {
-        try {
-          const transformed = this.transformPost(item as RawLinkedInPost)
-
-          // Validate transformed post
-          if (
-            !transformed.postId ||
-            !transformed.content ||
-            !transformed.postedAt ||
-            !transformed.author
-          ) {
-            invalidPosts.push(`Missing required fields: ${transformed.postId || "unknown"}`)
-            continue
+        // If dryRun is enabled, return dry-run format with deduplicated authors
+        if (options.dryRun) {
+          // Extract unique authors (deduplicate by authorURL if available, otherwise by name+title)
+          const authorsMap = new Map<string, ScrapedLinkedInAuthor>()
+          for (const post of transformedPosts) {
+            const authorKey = post.author.authorURL || `${post.author.name}|${post.author.title}`
+            if (!authorsMap.has(authorKey)) {
+              authorsMap.set(authorKey, post.author)
+            }
           }
 
-          // Validate content length (1-3000 chars)
-          if (transformed.content.length === 0 || transformed.content.length > 3000) {
-            invalidPosts.push(`Invalid content length: ${transformed.postId}`)
-            continue
+          const dryRunResult: KeywordScrapeDryRunResult = {
+            metadata: {
+              scrapedAt: completedAt.toISOString(),
+              totalPosts: transformedPosts.length,
+              searchUrl: options.searchUrl,
+              accountLabel: options.accountLabel,
+            },
+            authors: Array.from(authorsMap.values()),
+            posts: transformedPosts,
           }
 
-          // Validate URN format
-          if (!transformed.postId.startsWith("urn:li:")) {
-            invalidPosts.push(`Invalid URN format: ${transformed.postId}`)
-            continue
-          }
-
-          transformedPosts.push(transformed)
-        } catch (error) {
-          invalidPosts.push(
-            `Transform error: ${error instanceof Error ? error.message : String(error)}`,
-          )
-          logger.warn("Failed to transform post", { error, item })
-        }
-      }
-
-      if (invalidPosts.length > 0) {
-        logger.warn(`Filtered out ${invalidPosts.length} invalid posts`, {
-          invalidReasons: invalidPosts.slice(0, 5),
-        })
-      }
-
-      const completedAt = new Date()
-      const durationMs = completedAt.getTime() - startedAt.getTime()
-
-      logger.info(`Keyword search scrape completed`, {
-        postsScraped,
-        postsReturned: transformedPosts.length,
-        invalidCount: invalidPosts.length,
-        durationMs,
-      })
-
-      // If dryRun is enabled, return dry-run format with deduplicated authors
-      if (options.dryRun) {
-        // Extract unique authors (deduplicate by authorURL if available, otherwise by name+title)
-        const authorsMap = new Map<string, ScrapedLinkedInAuthor>()
-        for (const post of transformedPosts) {
-          const authorKey = post.author.authorURL || `${post.author.name}|${post.author.title}`
-          if (!authorsMap.has(authorKey)) {
-            authorsMap.set(authorKey, post.author)
-          }
+          // Return as KeywordScrapeResult for type compatibility (dry-run is a testing path)
+          return dryRunResult as unknown as KeywordScrapeResult
         }
 
-        const dryRunResult: KeywordScrapeDryRunResult = {
-          metadata: {
-            scrapedAt: completedAt.toISOString(),
-            totalPosts: transformedPosts.length,
-            searchUrl: options.searchUrl,
-            accountLabel: options.accountLabel,
-          },
-          authors: Array.from(authorsMap.values()),
-          posts: transformedPosts,
-        }
-
-        // Return as KeywordScrapeResult for type compatibility (dry-run is a testing path)
-        return dryRunResult as unknown as KeywordScrapeResult
-      }
-
-      // Normal production return format
+        // Normal production return format
         return {
           posts: transformedPosts,
           metadata: {
@@ -707,10 +716,12 @@ export class LinkedInKeywordScraper {
         const errorMessage = lastError.message
 
         // Check if it's a rate limit or auth error
-        const isRateLimit = errorMessage.toLowerCase().includes("rate limit") ||
+        const isRateLimit =
+          errorMessage.toLowerCase().includes("rate limit") ||
           errorMessage.toLowerCase().includes("429") ||
           errorMessage.toLowerCase().includes("too many requests")
-        const isAuthError = errorMessage.toLowerCase().includes("401") ||
+        const isAuthError =
+          errorMessage.toLowerCase().includes("401") ||
           errorMessage.toLowerCase().includes("403") ||
           errorMessage.toLowerCase().includes("unauthorized") ||
           errorMessage.toLowerCase().includes("forbidden")
@@ -743,7 +754,7 @@ export class LinkedInKeywordScraper {
 
     // If we get here, all accounts were exhausted
     throw new Error(
-      `All ${maxRetries} cookie accounts failed. Last error: ${lastError?.message || "Unknown"}`
+      `All ${maxRetries} cookie accounts failed. Last error: ${lastError?.message || "Unknown"}`,
     )
   }
 }

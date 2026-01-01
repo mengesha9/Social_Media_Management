@@ -1,5 +1,5 @@
-import { defineConfig } from "drizzle-kit"
 import { config } from "dotenv"
+import { defineConfig } from "drizzle-kit"
 import { resolve } from "path"
 
 config({ path: resolve(__dirname, "../../.env") })

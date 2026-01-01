@@ -230,10 +230,8 @@ export default function FeedItemContentWithVariations({
   // Note: "dm" is not a valid action type in the enum
   const isDM = false // action.type === "dm" - not a valid type
   const canHaveVariations =
-    action.type === "post" ||
-    action.type === "reply" ||
-    action.type === "quote"
-    // || action.type === "dm" - not a valid type
+    action.type === "post" || action.type === "reply" || action.type === "quote"
+  // || action.type === "dm" - not a valid type
   const shouldShowVariations = canHaveVariations && action.status !== "approved"
 
   const handleGenerateVariations = async () => {
@@ -768,7 +766,7 @@ export default function FeedItemContentWithVariations({
                   {getActionMessage(action)}
                 </span>
                 {/* Note: "dm" is not a valid action type */}
-              {false && (action.data as any).recipientHandle && (
+                {false && (action.data as any).recipientHandle && (
                   <span className="text-muted-foreground whitespace-nowrap">
                     {" "}
                     @{(action.data as any).recipientHandle}
@@ -846,7 +844,7 @@ export default function FeedItemContentWithVariations({
                   {getActionMessage(action)}
                 </span>
                 {/* Note: "dm" is not a valid action type */}
-              {false && (action.data as any).recipientHandle && (
+                {false && (action.data as any).recipientHandle && (
                   <span className="text-muted-foreground whitespace-nowrap">
                     {" "}
                     @{(action.data as any).recipientHandle}
@@ -1218,9 +1216,7 @@ export default function FeedItemContentWithVariations({
             )}
           {/* Display images - both uploaded and stored */}
           <ImagePreviewGrid
-            images={
-              action.status === "approved" ? [] : uploadedImages
-            }
+            images={action.status === "approved" ? [] : uploadedImages}
             imageUrls={
               action.status === "approved"
                 ? actionData.imageData || []
@@ -1503,9 +1499,7 @@ export default function FeedItemContentWithVariations({
 
           {/* Display images - both uploaded and stored */}
           <ImagePreviewGrid
-            images={
-              action.status === "approved" ? [] : uploadedImages
-            }
+            images={action.status === "approved" ? [] : uploadedImages}
             imageUrls={
               action.status === "approved"
                 ? actionData.imageData || []
@@ -1817,9 +1811,7 @@ export default function FeedItemContentWithVariations({
               />
               {/* Display images - both uploaded and stored */}
               <ImagePreviewGrid
-                images={
-                  action.status === "approved" ? [] : uploadedImages
-                }
+                images={action.status === "approved" ? [] : uploadedImages}
                 imageUrls={
                   action.status === "approved"
                     ? actionData.imageData || []

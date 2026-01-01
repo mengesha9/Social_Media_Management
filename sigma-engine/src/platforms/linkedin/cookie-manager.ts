@@ -1,12 +1,12 @@
 /**
  * LinkedIn Cookie Manager
- * 
+ *
  * Manages rotation of multiple LinkedIn account cookies to prevent rate limiting
  * and distribute load across accounts.
  */
+import logger from "@squib/logger"
 import fs from "fs"
 import path from "path"
-import logger from "@squib/logger"
 
 export interface CookieAccount {
   id: string // e.g., "account-1"
@@ -84,7 +84,7 @@ export class CookieManager {
 
     // If we get here, no cookies were found
     throw new Error(
-      "Missing LinkedIn cookies. Either create linkedin-cookies/ directory with account-*.json files, create linkedin-cookies.json file, or set LINKEDIN_COOKIES_JSON environment variable"
+      "Missing LinkedIn cookies. Either create linkedin-cookies/ directory with account-*.json files, create linkedin-cookies.json file, or set LINKEDIN_COOKIES_JSON environment variable",
     )
   }
 
@@ -241,7 +241,7 @@ export class CookieManager {
         throw new Error("Invalid LINKEDIN_COOKIES_JSON format: Not valid JSON")
       }
       throw new Error(
-        `Invalid LINKEDIN_COOKIES_JSON format: ${error instanceof Error ? error.message : String(error)}`
+        `Invalid LINKEDIN_COOKIES_JSON format: ${error instanceof Error ? error.message : String(error)}`,
       )
     }
   }
@@ -363,4 +363,3 @@ export class CookieManager {
     return this.accounts[prevIndex]?.id || null
   }
 }
-

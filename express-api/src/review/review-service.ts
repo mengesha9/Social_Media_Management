@@ -229,7 +229,9 @@ export async function listReviewLinksForAgent(
           metadata: true,
           updatedAt: true,
         },
-        orderBy: (feedbackTable: any, { desc: descOrder }: any) => [descOrder(feedbackTable.submittedAt)],
+        orderBy: (feedbackTable: any, { desc: descOrder }: any) => [
+          descOrder(feedbackTable.submittedAt),
+        ],
       },
     },
   })
