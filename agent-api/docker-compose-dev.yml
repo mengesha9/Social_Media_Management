@@ -30,6 +30,7 @@ services:
       - FORCE_BATCH_PROCESSING=true
       - BETTERSTACK_INGESTING_HOST=${BETTERSTACK_INGESTING_HOST}
       - GOOGLE_API_KEY=${GOOGLE_API_KEY}
+      - LINKEDIN_USER_AGENT=${LINKEDIN_USER_AGENT}
     deploy:
       replicas: 2
       update_config:
@@ -116,6 +117,7 @@ services:
       - NEXT_PUBLIC_USE_FLOWGLAD=${NEXT_PUBLIC_USE_FLOWGLAD}
       - USE_FLOWGLAD=${USE_FLOWGLAD}
       - GOOGLE_API_KEY=${GOOGLE_API_KEY}
+      - LINKEDIN_USER_AGENT=${LINKEDIN_USER_AGENT}
     deploy:
       replicas: 1
       update_config:
@@ -223,6 +225,7 @@ services:
       - NEXT_PUBLIC_USE_FLOWGLAD=${NEXT_PUBLIC_USE_FLOWGLAD}
       - USE_FLOWGLAD=${USE_FLOWGLAD}
       - GOOGLE_API_KEY=${GOOGLE_API_KEY}
+      - LINKEDIN_USER_AGENT=${LINKEDIN_USER_AGENT}
     deploy:
       replicas: 2
       update_config:
