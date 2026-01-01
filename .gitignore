@@ -51,5 +51,4 @@ llm-errors
 LINKEDIN_ACCOUNTS.md
 sigma-engine/linkedin-cookies.json
 
-# LinkedIn cookies directory (never commit)
-express-api/linkedin-cookies/
+
