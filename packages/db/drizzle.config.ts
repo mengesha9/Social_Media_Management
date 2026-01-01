@@ -1,8 +1,12 @@
 import { defineConfig } from "drizzle-kit"
-
 import { config } from "dotenv"
+import { resolve } from "path"
 
-config()
+config({ path: resolve(__dirname, "../../.env") })
+
+if (!process.env.DATABASE_URL) {
+  throw new Error("DATABASE_URL is not set in environment variables")
+}
 
 const SCHEMA_ROUTES = [
   "./src/schema/dumps/linkedin-dump-schema.ts",
@@ -10,14 +14,14 @@ const SCHEMA_ROUTES = [
   "./src/schema/dumps/linkedin-post-pool-usage-schema.ts",
   "./src/schema/dumps/linkedin-scrape-jobs-schema.ts",
   "./src/schema/dumps/linkedin-scrape-logs-schema.ts",
-  "./src/schema/actions/action-schema.ts",
   "./src/schema/actions/action-classification-schema.ts",
+  "./src/schema/actions/action-relations.ts",
+  "./src/schema/actions/action-schema.ts",
+  "./src/schema/agency/agency-schema.ts",
   "./src/schema/character/character-schema.ts",
-  "./src/schema/growth/follow-schema.ts",
   "./src/schema/character/character-curation-schema.ts",
   "./src/schema/character/character-relations.ts",
   "./src/schema/community/community-schema.ts",
-  "./src/schema/engagement/engagement-schema.ts",
   "./src/schema/crm/crm-schema.ts",
   "./src/schema/crm/crm-relations.ts",
   "./src/schema/crm/cal-booking-schema.ts",
@@ -26,19 +30,24 @@ const SCHEMA_ROUTES = [
   "./src/schema/crm/meeting-assignment-relations.ts",
   "./src/schema/crm/contact-links-schema.ts",
   "./src/schema/crm/contact-links-relations.ts",
-  "./src/schema/flowglad/flowglad-checkouts-schema.ts",
+  "./src/schema/growth/follow-schema.ts",
   "./src/schema/metrics/metrics-schema.ts",
   "./src/schema/notifications/notification-schema.ts",
   "./src/schema/notifications/notification-relations.ts",
+  "./src/schema/referrals/referral-schema.ts",
+  "./src/schema/review/review-schema.ts",
   "./src/schema/tracking/blog-schema.ts",
+  "./src/schema/tracking/blog-relations.ts",
   "./src/schema/tracking/business-tracking-schema.ts",
   "./src/schema/tracking/inbound-contact-schema.ts",
   "./src/schema/tracking/newsletter-schema.ts",
   "./src/schema/user/user-schema.ts",
   "./src/schema/user/user-relations.ts",
+  "./src/schema/user/user-media-schema.ts",
   "./src/schema/dumps/tweet-dump-schema.ts",
   "./src/schema/tracking/post-feedback-schema.ts",
   "./src/schema/images/images-schema.ts",
+  "./src/schema/engagement/engagement-schema.ts",
   "./src/schema/videos/videos-schema.ts",
   "./src/schema/leads/leads-schema.ts",
   "./src/schema/leads/leads-relations.ts",
@@ -61,11 +70,7 @@ const SCHEMA_ROUTES = [
   "./src/schema/tracking/twitter-user-schema.ts",
   "./src/schema/scheduling/scheduling-schema.ts",
   "./src/schema/timeline/timeline-pool-schema.ts",
-  "./src/schema/user/user-media-schema.ts",
-  "./src/schema/tone/tone-schema.ts",
-  "./src/schema/tone/tone-relations.ts",
-  "./src/schema/agency/agency-schema.ts",
-  "./src/schema/referrals/referral-schema.ts",
+  "./src/schema/webhook-events/webhook-events-schema.ts",
 ]
 
 export default defineConfig({
@@ -75,7 +80,7 @@ export default defineConfig({
   schemaFilter: ["public"],
   tablesFilter: "*",
   dbCredentials: {
-    url: "postgresql://postgres:postgres@127.0.0.1:54322/postgres",
+    url: process.env.DATABASE_URL!,
   },
   migrations: {
     prefix: "timestamp",

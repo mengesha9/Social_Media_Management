@@ -9,14 +9,17 @@ import {
   linkedinPostDumpTable,
   linkedinScrapeJobsTable,
   lte,
+  sql,
 } from "@squib/db"
 import callLLM from "@squib/llm"
 import logger from "@squib/logger"
-import type { ScrapedLinkedInPost } from "@squib/schemas"
 import { TRPCError } from "@trpc/server"
-import { LinkedInKeywordScraper } from "sigma-engine/src/platforms/linkedin/keyword-scraper"
 import Together from "together-ai"
 import { z } from "zod"
+import {
+  LinkedInKeywordScraper,
+  ScrapedLinkedInPost,
+} from "../../../sigma-engine/src/platforms/linkedin/keyword-scraper"
 
 /**
  * Service for LinkedIn keyword scraping integration
@@ -228,11 +231,21 @@ export class LinkedInScraperService {
         authorId = existingAuthor.id
       } else {
         // Create new author
+        // Ensure name and title are not empty (required fields)
+        const authorName = post.author.name?.trim() || "Unknown Author"
+        const authorTitle = post.author.title?.trim() || "Unknown Title"
+        
+        logger.debug("Creating new author", {
+          name: authorName,
+          title: authorTitle,
+          authorURL: post.author.authorURL,
+        })
+
         const [newAuthor] = await db
           .insert(linkedinAuthorDumpTable)
           .values({
-            name: post.author.name,
-            title: post.author.title,
+            name: authorName,
+            title: authorTitle,
             authorURL: post.author.authorURL,
             experience: post.author.experience || [],
             education: post.author.education || [],
@@ -259,11 +272,20 @@ export class LinkedInScraperService {
         authorId = existingAuthor.id
       } else {
         // Create new author (no URL, so we can't be sure it's the same person)
+        // Ensure name and title are not empty (required fields)
+        const authorName = post.author.name?.trim() || "Unknown Author"
+        const authorTitle = post.author.title?.trim() || "Unknown Title"
+        
+        logger.debug("Creating new author without URL", {
+          name: authorName,
+          title: authorTitle,
+        })
+
         const [newAuthor] = await db
           .insert(linkedinAuthorDumpTable)
           .values({
-            name: post.author.name,
-            title: post.author.title,
+            name: authorName,
+            title: authorTitle,
             authorURL: null,
             experience: post.author.experience || [],
             education: post.author.education || [],
@@ -320,13 +342,18 @@ export class LinkedInScraperService {
     userId: string,
     input: {
       keywords: string
-      searchUrl: string
+      searchUrl?: string // Optional - auto-generated from keywords if not provided
       sortBy?: "recent" | "relevant"
       pollingIntervalMinutes: number
       maxResultsPerScrape: number
       sortByLatest?: boolean
     },
   ): Promise<{ id: string }> {
+    // Auto-generate search URL from keywords if not provided
+    const searchUrl =
+      input.searchUrl ||
+      `https://www.linkedin.com/search/results/content/?keywords=${encodeURIComponent(input.keywords)}`
+
     // Calculate next scheduled time (immediately for first run)
     const nextScheduledAt = new Date()
 
@@ -335,7 +362,7 @@ export class LinkedInScraperService {
       .values({
         userId,
         keywords: input.keywords,
-        searchUrl: input.searchUrl,
+        searchUrl, // Use auto-generated or provided URL
         sortBy: input.sortBy || "recent",
         pollingIntervalMinutes: input.pollingIntervalMinutes,
         maxResultsPerScrape: input.maxResultsPerScrape,

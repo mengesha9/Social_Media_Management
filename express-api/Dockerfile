@@ -68,8 +68,6 @@ COPY packages/logger/package.json ./packages/logger/
 COPY packages/trpc/package.json ./packages/trpc/
 COPY packages/schemas/package.json ./packages/schemas/
 COPY packages/twitter-oauth/package.json ./packages/twitter-oauth/
-COPY packages/reddit-oauth/package.json ./packages/reddit-oauth/
-COPY packages/promptlayer-integration/package.json ./packages/promptlayer-integration/
 COPY sigma-engine/package.json ./sigma-engine/
 
 # Install all dependencies first (including dev)
@@ -101,12 +99,10 @@ COPY packages/schemas/tsconfig.json ./packages/schemas/tsconfig.json
 COPY packages/twitter-oauth/src ./packages/twitter-oauth/src
 COPY packages/twitter-oauth/tsconfig.json ./packages/twitter-oauth/tsconfig.json
 COPY packages/twitter-oauth/tsup.config.ts ./packages/twitter-oauth/tsup.config.ts
-COPY packages/reddit-oauth/src ./packages/reddit-oauth/src
-COPY packages/reddit-oauth/tsconfig.json ./packages/reddit-oauth/tsconfig.json
-COPY packages/reddit-oauth/tsup.config.ts ./packages/reddit-oauth/tsup.config.ts
-COPY packages/promptlayer-integration/src ./packages/promptlayer-integration/src
-COPY packages/promptlayer-integration/tsconfig.json ./packages/promptlayer-integration/tsconfig.json
+
+# Copy sigma-engine source (needed for LinkedIn scraper import)
 COPY sigma-engine/src ./sigma-engine/src
+COPY sigma-engine/package.json ./sigma-engine/package.json
 COPY sigma-engine/tsconfig.json ./sigma-engine/tsconfig.json
 
 # # Copy tokenizer vocabulary file to both potential locations
@@ -138,15 +134,6 @@ RUN tsc
 
 WORKDIR /app/packages/twitter-oauth
 RUN pnpm run build
-
-WORKDIR /app/packages/reddit-oauth
-RUN pnpm run build
-
-WORKDIR /app/packages/promptlayer-integration
-RUN tsc && npx tsc-alias
-
-WORKDIR /app/sigma-engine
-RUN tsc && npx tsc-alias
 
 WORKDIR /app/express-api  
 RUN pnpm run build

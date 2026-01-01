@@ -12,6 +12,8 @@
     "type-check": "tsc --noEmit",
     "test:evaluation": "tsx src/character/refinement/tests/testEvaluation.ts",
     "test:tokenizer": "tsx src/character/refinement/tests/testTokenizer.ts",
+    "test:linkedin-e2e": "tsx scripts/test-linkedin-scraping-e2e.ts",
+    "test:linkedin-e2e:dry-run": "tsx scripts/test-linkedin-scraping-e2e.ts --dry-run",
     "manage-trial": "tsx scripts/manage-trial-availability.ts"
   },
   "dependencies": {

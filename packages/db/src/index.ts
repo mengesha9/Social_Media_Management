@@ -1,7 +1,7 @@
-import { config } from "dotenv"
 import { drizzle } from "drizzle-orm/postgres-js"
 import postgres from "postgres"
 import * as schema from "./schema"
+import { config } from "dotenv"
 
 config({ path: "../.env" })
 
@@ -45,10 +45,7 @@ export const db = drizzle({ client: getClient(), schema })
 // Export drizzle-orm functions to ensure same instance is used
 export {
   and,
-  arrayContains,
-  asc,
   between,
-  cosineDistance,
   count,
   desc,
   eq,
@@ -61,11 +58,14 @@ export {
   like,
   lt,
   lte,
-  ne,
   not,
   notInArray,
   or,
+  asc,
   sql,
+  ne,
+  cosineDistance,
+  arrayContains,
   type InferSelectModel,
   type SQL,
 } from "drizzle-orm"
@@ -73,10 +73,9 @@ export {
 // Export schema tables
 export const {
   actionsTable,
+  actionClassificationsTable,
   actionStatusEnum,
   actionTypeEnum,
-  reviewLinkStatusEnum,
-  reviewFeedbackTypeEnum,
 
   charactersTable,
 
@@ -90,6 +89,7 @@ export const {
 
   agentMetricsTable,
   agentTopTweetsTable,
+  cadenceSnapshotsTable,
 
   businessesTable,
   businessFinancialsTable,
@@ -107,6 +107,13 @@ export const {
 
   postFeedbackTable,
   postFeedbackDisplayTable,
+
+  // Review
+  reviewLinksTable,
+  reviewLinkActionsTable,
+  reviewFeedbackTable,
+  reviewFeedbackTypeEnum,
+  reviewLinkStatusEnum,
 
   onboardingTable,
   agentFeedbackTable,
@@ -133,9 +140,11 @@ export const {
 
   // Sigma tables
   agentsTable,
-  dailyTopicsTable,
   agentClientEnum,
   agentSettingsTable,
+  dailyTopicsTable,
+  dmListsTable,
+  dmTargetsTable,
   memoriesTable,
   agentLogsTable,
   credentialsTable,
@@ -145,13 +154,10 @@ export const {
   agentLocksTable,
   agentCoordinationTable,
   agentUserLogsTable,
-  cadenceSnapshotsTable,
   webhookEventsTable,
   imageUploadsTable,
   documentUploadsTable,
   videoUploadsTable,
-  dmListsTable,
-  dmTargetsTable,
 
   // Linkedin Dumps
   linkedinPostDumpTable,
@@ -160,6 +166,8 @@ export const {
   linkedinPostPoolUsageTable,
   linkedinScrapeJobsTable,
   linkedinScrapeLogsTable,
+  linkedinScrapeJobStatusEnum,
+  linkedinScrapeLogLevelEnum,
 
   // Support
   supportTable,
@@ -176,9 +184,6 @@ export const {
 
   // Reports
   dailyReportsTable,
-
-  // Flowglad
-  flowgladCheckoutsTable,
 
   // Linkedin
   linkedinProfilesTable,
@@ -209,107 +214,90 @@ export const {
   // Community Engagement
   communityPostsTable,
   communityEngagementsTable,
-
-  // Auto-Reply Engagement
   incomingRepliesTable,
   userEngagementPreferencesTable,
 
-  // Review Links
-  reviewLinksTable,
-  reviewLinkActionsTable,
-  reviewFeedbackTable,
-
-  // Follow/Unfollow System
-  followSettingsTable,
+  // Growth / Follow
   followActivityTable,
   followCandidatesTable,
+  followSettingsTable,
   followSimilarAccountsTable,
   followPolicyEnum,
   followModeEnum,
-  followStatusEnum,
-  followSourceEnum,
-  candidateStatusEnum,
-
-  // Tone Variant System
-  tonePresetsTable,
-  toneAnalyticsTable,
 
   // Agency
   agencyTable,
   agencyBucketsTable,
+  agencyUserRolesTable,
   agencyJoinRequestsTable,
   bucketToUsersTable,
-  agencyUserRolesTable,
+  clientAgentAccessTable,
   agencyInvitesTable,
   agencyTeamMemberInvitesTable,
+  agencyUserRolesEnum,
   agencyInviteTypeEnum,
   agencyInviteStatusEnum,
-  clientAgentAccessTable,
 
-  // Referral System
+  // Referrals
   referralCodesTable,
   referralsTable,
   referralRewardsTable,
   referralTierConfigTable,
   referralStatusEnum,
+  referralTierEnum,
   rewardTypeEnum,
   rewardStatusEnum,
-  referralTierEnum,
+
+  // Flowglad
+  flowgladCheckoutsTable,
+
+  // Tone
+  tonePresetsTable,
+  toneAnalyticsTable,
 } = schema
-
-// Direct export of actionClassificationsTable to ensure it's available
-export { actionClassificationsTable } from "./schema/actions/action-classification-schema"
-
-export type AgentClient = (typeof agentClientEnum.enumValues)[number]
 
 export type { BusinessFile, ProgressData } from "./schema/onboarding/onboarding-schema"
 
 export type {
-  AssignmentStatus,
-  AssignmentType,
   MeetingAssignment,
   NewMeetingAssignment,
+  AssignmentStatus,
+  AssignmentType,
 } from "./schema/crm/meeting-assignment-schema"
 
 export type {
-  LinkedinAuthorEducation,
   LinkedinAuthorExperience,
+  LinkedinAuthorEducation,
 } from "./schema/dumps/linkedin-dump-schema"
 
-export type { ContactLink, ContactType, NewContactLink } from "./schema/crm/contact-links-schema"
+// Export AgentClient type from enum
+export type AgentClient = (typeof agentClientEnum.enumValues)[number]
+
+export type { ContactLink, NewContactLink, ContactType } from "./schema/crm/contact-links-schema"
 
 export type {
   AgentCredentials,
-  AgentSettings,
-  BehaviorEnum,
-  CadenceDayPreference,
-  CadenceHourBlockPreference,
-  CadenceSnapshot,
-  CadenceTypeDistribution,
-  KnowledgeGroundingConfig,
-  KnowledgeGroundingMode,
-  LinkedinAgentSettings,
-  LinkedInCredentials,
-  MemoryAction,
-  MemoryFeedback,
-  MemoryStatus,
-  RedditAgentSettings,
-  RedditCredentialsOAuth,
-  TwitterAgentSettings,
   TwitterCredentials,
   TwitterCredentialsOAuth,
+  LinkedInCredentials,
+  RedditCredentialsOAuth,
+  AgentSettings,
+  TwitterAgentSettings,
+  LinkedinAgentSettings,
+  RedditAgentSettings,
+  MemoryAction,
+  MemoryStatus,
+  MemoryFeedback,
+  BehaviorEnum,
+  CadenceSnapshot,
 } from "./schema/sigma/sigma-schema"
-
-export type { ActionClassification } from "./schema/actions/action-classification-schema"
-export { classifyAction } from "./utils/action-classifier"
-export type { ActionClassificationResult } from "./utils/action-classifier"
 
 export type * from "./schema/actions/action-types"
 export type * from "./schema/sigma/sigma-types"
 export type * from "./schema/tracking/slack-invitation-schema"
 
-export type { DocumentSummary } from "./schema/documents/documents-schema"
 export type { ImageSummary } from "./schema/images/images-schema"
+export type { DocumentSummary } from "./schema/documents/documents-schema"
 export type { VideoSummary } from "./schema/videos/videos-schema"
 
 export type { AnalyticsCardViewOptions } from "./schema/user/user-schema"
@@ -323,26 +311,14 @@ export type { DailyReport, NewDailyReport } from "./schema/reports/daily-reports
 export type { BrandAudit, NewBrandAudit } from "./schema/lead-magnet/brand-audit-schema"
 export type { FrequencyConfig } from "./schema/scheduling/scheduling-schema"
 
-export type {
-  FollowActivity,
-  FollowCandidate,
-  FollowSettings,
-  FollowSimilarAccount,
-  NewFollowActivity,
-  NewFollowCandidate,
-  NewFollowSettings,
-  NewFollowSimilarAccount,
-} from "./schema/growth/follow-schema"
-
 export type { PooledTweet, RateLimitInfo } from "./schema/timeline/timeline-pool-schema"
 
-export type {
-  EngagementMetrics,
-  PlatformOverrides,
-  ToneAttributes,
-  ToneDistribution,
-  ToneLabel,
-} from "./schema/tone/tone-schema"
+export type { NewFollowCandidate } from "./schema/growth/follow-schema"
+
+// Export utility functions
+export { classifyAction } from "./utils/action-classifier"
+export type { ActionClassificationResult } from "./utils/action-classifier"
+export type { ActionClassification } from "./schema/actions/action-classification-schema"
 
 // Add cleanup handler for proper connection closing
 // Handle Next.js fast refresh and server restarts

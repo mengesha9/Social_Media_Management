@@ -4,33 +4,19 @@
  * Scrapes LinkedIn posts from keyword search URLs using Apify actor.
  */
 import logger from "@squib/logger"
-import type {
-  KeywordScrapeOptions,
-  KeywordScrapeResult,
-  ScrapedLinkedInAuthor,
-  ScrapedLinkedInPost,
-} from "@squib/schemas"
 import { ApifyClient } from "apify-client"
 import fs from "fs"
 import path from "path"
-
-// Re-export types from @squib/schemas for backwards compatibility
-export type {
-  KeywordScrapeMetadata,
-  KeywordScrapeOptions,
-  KeywordScrapeResult,
-  ScrapedLinkedInAuthor,
-  ScrapedLinkedInPost,
-} from "@squib/schemas"
+import { CookieManager, type CookieAccount } from "./cookie-manager"
 
 // ============================================================================
-// Internal Type Definitions (not exported to other packages)
+// Type Definitions
 // ============================================================================
 
 /**
  * Raw LinkedIn post data as returned by Apify actor
  */
-interface RawLinkedInPost {
+export interface RawLinkedInPost {
   urn: string // URN in format: urn:li:activity:...
   text?: string // Post content text
   url?: string // Full LinkedIn post URL
@@ -43,9 +29,6 @@ interface RawLinkedInPost {
   authorProfileId?: string // Author's profile ID
   authorHeadline?: string // Author's professional headline
   authorFullName?: string // Author's full name
-  authorName?: string // Alternative author name field
-  posterName?: string // Some scrapers use this
-  name?: string // Direct name field
   image?: string // Main post image URL
   images?: string[] // Array of image URLs
   numShares?: number
@@ -54,8 +37,6 @@ interface RawLinkedInPost {
   author?: {
     firstName?: string
     lastName?: string
-    name?: string
-    fullName?: string
     occupation?: string
     id?: string
     publicId?: string
@@ -67,10 +48,76 @@ interface RawLinkedInPost {
 }
 
 /**
+ * Scraped author data (normalized for DB schema)
+ */
+export interface ScrapedLinkedInAuthor {
+  name: string // 1-255 chars, required
+  title: string // 1-500 chars, required (professional headline)
+  authorURL?: string // LinkedIn profile URL
+  experience?: {
+    company: string
+    isCurrent: boolean
+    title?: string
+    startDate?: Date
+    endDate?: Date
+    location?: string
+    description?: string
+  }[]
+  education?: {
+    name: string // Institution name, required
+    title?: string // Degree
+    startDate?: Date
+    endDate?: Date
+    description?: string
+  }[]
+}
+
+/**
+ * Scraped post data (normalized for DB schema)
+ */
+export interface ScrapedLinkedInPost {
+  postId: string // The URN (CRITICAL - used for deduplication)
+  content: string // 1-3000 chars, required
+  postedAt: Date // Original publish timestamp
+  author: ScrapedLinkedInAuthor // Nested author data
+}
+
+/**
+ * Options for keyword search scraping
+ */
+export interface KeywordScrapeOptions {
+  searchUrl: string // LinkedIn search URL
+  maxResults?: number // Max posts per scrape (1-10, default: 5)
+  sortByLatest?: boolean // Sort by latest date (adds sortBy="date_posted")
+  accountLabel?: string // Label for which LinkedIn account was used (for tracking, NOT cookies)
+  dryRun?: boolean // If true, skip DB operations (this scraper doesn't touch DB, but flag is for consistency/clarity)
+}
+
+/**
+ * Metadata about the scrape operation
+ */
+export interface KeywordScrapeMetadata {
+  postsScraped: number // Raw count from Apify
+  postsReturned: number // After validation/filtering
+  accountLabel?: string // Which account was used
+  startedAt: Date
+  completedAt: Date
+  durationMs: number
+}
+
+/**
+ * Result of keyword search scraping
+ */
+export interface KeywordScrapeResult {
+  posts: ScrapedLinkedInPost[]
+  metadata: KeywordScrapeMetadata
+}
+
+/**
  * Dry-run output format (for QA/testing - not used in production)
  * Includes authors as a separate deduplicated array
  */
-interface KeywordScrapeDryRunResult {
+export interface KeywordScrapeDryRunResult {
   metadata: {
     keywordSearchId?: string
     scrapedAt: string
@@ -107,6 +154,7 @@ interface ApifyRunOptions {
 export class LinkedInKeywordScraper {
   private client: ApifyClient
   private readonly actorId = "curious_coder/linkedin-post-search-scraper"
+  private cookieManager: CookieManager
 
   constructor() {
     const apiToken = process.env.APIFY_API_TOKEN
@@ -116,6 +164,13 @@ export class LinkedInKeywordScraper {
     this.client = new ApifyClient({
       token: apiToken,
     })
+
+    // Initialize cookie manager with rotation
+    const cooldownMinutes = parseInt(
+      process.env.LINKEDIN_COOKIE_FAILURE_COOLDOWN_MINUTES || "30",
+      10
+    )
+    this.cookieManager = new CookieManager(cooldownMinutes)
   }
 
   /**
@@ -179,46 +234,130 @@ export class LinkedInKeywordScraper {
   }
 
   /**
+   * Extract author name from LinkedIn profile URL
+   * LinkedIn URLs are in format: https://www.linkedin.com/in/{name-with-dashes}
+   * We can convert dashes to spaces and capitalize
+   * Example: /in/suraj-kumar-331a58349 -> "Suraj Kumar 331a58349"
+   * We'll remove numeric suffixes if present
+   */
+  private extractNameFromUrl(url: string): string | null {
+    try {
+      const urlObj = new URL(url)
+      const pathParts = urlObj.pathname.split("/").filter(p => p)
+      
+      // Look for /in/{name} pattern
+      const inIndex = pathParts.indexOf("in")
+      if (inIndex >= 0 && inIndex < pathParts.length - 1) {
+        const nameSlug = pathParts[inIndex + 1]
+        // Remove query params if present in the slug
+        const nameWithoutParams = nameSlug.split("?")[0]
+        
+        // Split by dashes
+        const parts = nameWithoutParams.split("-")
+        
+        // Remove trailing numeric/alphanumeric ID if present (e.g., "331a58349")
+        // Keep only parts that are mostly letters
+        const nameParts = parts.filter(part => {
+          // If part is mostly letters (at least 50% letters), keep it
+          const letterCount = (part.match(/[a-zA-Z]/g) || []).length
+          return letterCount > part.length * 0.5 || part.length <= 2
+        })
+        
+        if (nameParts.length === 0) {
+          return null
+        }
+        
+        // Convert to proper case: capitalize first letter of each word
+        const name = nameParts
+          .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+          .join(" ")
+        
+        return name || null
+      }
+    } catch (error) {
+      logger.debug("Failed to extract name from URL", { url, error })
+    }
+    return null
+  }
+
+  /**
    * Transform raw Apify author data to normalized schema
    */
   private transformAuthor(post: RawLinkedInPost): ScrapedLinkedInAuthor {
-    // Apify provides author data in various fields depending on the scraper version
-    // Check all possible fields in order of preference
-    const authorName =
-      post.authorFullName ||
-      post.authorName ||
-      post.posterName ||
-      post.author?.fullName ||
-      post.author?.name ||
-      (post.author?.firstName && post.author?.lastName
-        ? `${post.author.firstName} ${post.author.lastName}`
-        : null) ||
-      post.author?.firstName ||
-      post.author?.lastName ||
-      (typeof post.name === "string" ? post.name : null) ||
-      "Unknown"
-
-    // Log if we're falling back to Unknown so we can debug
-    if (authorName === "Unknown") {
-      logger.warn("Could not extract author name from post", {
-        postId: post.urn,
-        availableFields: Object.keys(post).filter(
-          (k) => k.toLowerCase().includes("author") || k.toLowerCase().includes("name"),
-        ),
+    // Apify provides author data at top level AND in nested author object
+    // Prefer top-level fields, fallback to nested author object
+    
+    // Log what we're receiving for debugging
+    const hasAuthorFullName = !!post.authorFullName
+    const hasAuthorObject = !!post.author
+    const hasAuthorHeadline = !!post.authorHeadline
+    
+    if (!hasAuthorFullName && !hasAuthorObject) {
+      logger.warn("Post missing author data - checking all fields", {
+        availableFields: Object.keys(post).filter(k => k.toLowerCase().includes('author') || k.toLowerCase().includes('name')),
+        postUrn: post.urn?.substring(0, 50),
+        sampleData: JSON.stringify(post).substring(0, 500),
       })
     }
 
-    const authorHeadline = post.authorHeadline || post.author?.occupation || ""
-
-    // Build author URL if profile ID is available
+    // Build author URL first (we'll use it to extract name if needed)
     let authorURL: string | undefined
     if (post.authorProfileUrl) {
       authorURL = post.authorProfileUrl
+    } else if ((post as any).authorProfileUrl) {
+      authorURL = (post as any).authorProfileUrl
     } else if (post.author?.publicId) {
       authorURL = `https://www.linkedin.com/in/${post.author.publicId}`
     } else if (post.authorProfileId) {
       authorURL = `https://www.linkedin.com/in/${post.authorProfileId}`
+    } else if ((post.author as any)?.profileUrl) {
+      authorURL = (post.author as any).profileUrl
     }
+
+    // Try multiple possible field names that Apify might use
+    let authorName =
+      post.authorFullName ||
+      (post as any).authorName ||
+      (post as any).author_name ||
+      (post.author?.firstName && post.author?.lastName
+        ? `${post.author.firstName} ${post.author.lastName}`
+        : post.author?.firstName || post.author?.lastName || 
+          (post.author as any)?.name || 
+          (post.author as any)?.fullName ||
+          null)
+
+    // If we still don't have a name but we have a URL, extract from URL
+    if (!authorName && authorURL) {
+      const extractedName = this.extractNameFromUrl(authorURL)
+      if (extractedName) {
+        authorName = extractedName
+        logger.debug("Extracted author name from URL", {
+          url: authorURL,
+          extractedName,
+        })
+      }
+    }
+
+    // Final fallback to "Unknown"
+    if (!authorName) {
+      authorName = "Unknown"
+      logger.warn("Author name is Unknown - could not extract from Apify data or URL", {
+        postUrn: post.urn?.substring(0, 50),
+        hasAuthorFullName,
+        hasAuthorObject,
+        authorObjectKeys: post.author ? Object.keys(post.author) : [],
+        authorURL,
+      })
+    }
+
+    const authorHeadline = 
+      post.authorHeadline || 
+      (post as any).authorHeadline ||
+      (post as any).author_headline ||
+      post.author?.occupation || 
+      (post.author as any)?.headline ||
+      (post.author as any)?.title ||
+      ""
 
     return {
       name: authorName,
@@ -274,80 +413,41 @@ export class LinkedInKeywordScraper {
   }
 
   /**
-   * Load LinkedIn cookies from file or environment variable
-   * Tries to load from linkedin-cookies.json file first, then falls back to LINKEDIN_COOKIES_JSON env var
-   * Never log cookie content for security
+   * Get authentication config with cookie rotation
+   * Uses CookieManager to get next account in rotation
    */
-  private loadLinkedInCookies(): unknown[] {
-    // Try to load from file first (for local testing)
-    // File should be in sigma-engine directory: sigma-engine/linkedin-cookies.json
-    try {
-      const cookiesFilePath = path.join(process.cwd(), "linkedin-cookies.json")
-
-      if (fs.existsSync(cookiesFilePath)) {
-        const fileContent = fs.readFileSync(cookiesFilePath, "utf-8")
-        const parsed = JSON.parse(fileContent)
-        if (!Array.isArray(parsed)) {
-          throw new Error("linkedin-cookies.json must contain a JSON array")
-        }
-        return parsed
-      }
-    } catch (error) {
-      // If file doesn't exist or has issues, fall through to env var
-      if (error instanceof Error && !error.message.includes("ENOENT")) {
-        // Only log non-file-not-found errors
-        logger.warn("Failed to load cookies from file, trying environment variable", {
-          error: error.message,
-        })
-      }
+  private getAuthConfig(): { cookie: unknown[]; userAgent: string; accountId: string } {
+    // Get next account in rotation
+    const account = this.cookieManager.getNextAccount()
+    if (!account) {
+      throw new Error("No available LinkedIn cookie accounts")
     }
 
-    // Fall back to environment variable
-    const raw = process.env.LINKEDIN_COOKIES_JSON
-    if (!raw) {
-      throw new Error(
-        "Missing LinkedIn cookies. Either create linkedin-cookies.json file or set LINKEDIN_COOKIES_JSON environment variable",
-      )
-    }
-
-    try {
-      const parsed = JSON.parse(raw)
-      if (!Array.isArray(parsed)) {
-        throw new Error("LINKEDIN_COOKIES_JSON must be a JSON array")
-      }
-      return parsed
-    } catch (error) {
-      if (error instanceof SyntaxError) {
-        throw new Error("Invalid LINKEDIN_COOKIES_JSON format: Not valid JSON")
-      }
-      throw new Error(
-        `Invalid LINKEDIN_COOKIES_JSON format: ${error instanceof Error ? error.message : String(error)}`,
-      )
-    }
-  }
-
-  /**
-   * Get authentication config from environment variables
-   * Uses LINKEDIN_COOKIES_JSON for cookies
-   */
-  private getAuthConfig(): { cookie: unknown[]; userAgent: string } {
-    // Load cookies from LINKEDIN_COOKIES_JSON
-    const cookie = this.loadLinkedInCookies()
+    const cookie = account.cookies
 
     if (cookie.length === 0) {
       throw new Error(
-        "LinkedIn cookies array is empty. Check LINKEDIN_COOKIES_JSON environment variable",
+        "LinkedIn cookies array is empty. Check cookie files or LINKEDIN_COOKIES_JSON environment variable",
       )
     }
 
-    // Get user agent (required for authenticated scraping)
-    const userAgent = process.env.LINKEDIN_USER_AGENT || ""
-
+    const userAgent = process.env.LINKEDIN_USER_AGENT
     if (!userAgent) {
-      throw new Error("Missing LINKEDIN_USER_AGENT environment variable")
+      throw new Error("LINKEDIN_USER_AGENT environment variable is required")
     }
 
-    return { cookie, userAgent }
+    logger.debug("Using account for scrape", {
+      accountId: account.id,
+      cookieCount: cookie.length,
+      totalAccounts: this.cookieManager.getTotalAccountCount(),
+      availableAccounts: this.cookieManager.getAvailableAccountCount(),
+    })
+
+    return {
+      cookie,
+      userAgent,
+      accountId: account.id,
+    }
   }
 
   /**
@@ -361,76 +461,117 @@ export class LinkedInKeywordScraper {
    */
   async scrapeKeywordSearch(options: KeywordScrapeOptions): Promise<KeywordScrapeResult> {
     const startedAt = new Date()
+    const maxRetries = this.cookieManager.getTotalAccountCount() || 1
+    let lastError: Error | null = null
+    let lastAccountId: string | null = null
 
-    try {
-      logger.info(`Starting LinkedIn keyword search scrape`, {
-        searchUrl: options.searchUrl,
+    // Retry loop: try each account until one succeeds or all fail
+    for (let attempt = 0; attempt < maxRetries; attempt++) {
+      try {
+        logger.info(`Starting LinkedIn keyword search scrape (attempt ${attempt + 1}/${maxRetries})`, {
+          searchUrl: options.searchUrl,
         maxResults: options.maxResults || 5,
         sortByLatest: options.sortByLatest || false,
       })
 
-      // Get authentication config
-      const authConfig = this.getAuthConfig()
+        // Get authentication config (with rotation)
+        const authConfig = this.getAuthConfig()
+        lastAccountId = authConfig.accountId
 
-      // Modify URL for sorting if requested
-      let processedUrl = options.searchUrl
-      if (options.sortByLatest) {
-        processedUrl = this.modifyUrlForSortByLatest(options.searchUrl)
-        logger.info("Sort by latest enabled - URL modified", {
-          originalUrl: options.searchUrl,
-          modifiedUrl: processedUrl,
+        logger.info(`Using account for scrape`, {
+          accountId: authConfig.accountId,
+          attempt: attempt + 1,
+          maxRetries,
         })
-      }
 
-      // Apply conservative defaults (safety first)
-      const maxResults = Math.min(options.maxResults || 5, 10) // Max 10 posts per scrape
-      const minDelay = 20 // Conservative delay (seconds)
-      const maxDelay = 40 // Conservative delay (seconds)
+        // Modify URL for sorting if requested
+        let processedUrl = options.searchUrl
+        if (options.sortByLatest) {
+          processedUrl = this.modifyUrlForSortByLatest(options.searchUrl)
+          logger.info("Sort by latest enabled - URL modified", {
+            originalUrl: options.searchUrl,
+            modifiedUrl: processedUrl,
+          })
+        }
 
-      // Get proxy config (use Apify proxy for safety)
-      const useApifyProxy = process.env.USE_LINKEDIN_PROXY !== "false" // Default to true
-      const proxyCountry = process.env.LINKEDIN_PROXY_COUNTRY || "US"
+        // Apply conservative defaults (safety first)
+        const maxResults = Math.min(options.maxResults || 5, 10) // Max 10 posts per scrape
+        const minDelay = 20 // Conservative delay (seconds)
+        const maxDelay = 40 // Conservative delay (seconds)
 
-      // Prepare Apify actor input
-      const apifyInput: ApifyRunOptions = {
-        urls: [processedUrl],
-        cookie: authConfig.cookie,
-        userAgent: authConfig.userAgent,
-        proxy: {
-          useApifyProxy,
-          apifyProxyCountry: useApifyProxy ? proxyCountry : undefined,
-        },
-        limitPerSource: maxResults,
-        minDelay,
-        maxDelay,
-        deepScrape: false, // Start with false for safety
-        rawData: false,
-      }
+        // Get proxy config (use Apify proxy for safety)
+        const useApifyProxy = process.env.USE_LINKEDIN_PROXY !== "false" // Default to true
+        const proxyCountry = process.env.LINKEDIN_PROXY_COUNTRY || "US"
 
-      // Log input (sanitized - no secrets)
-      logger.info("Apify actor input prepared", {
-        urls: apifyInput.urls,
-        cookieCount: apifyInput.cookie.length,
-        hasUserAgent: !!apifyInput.userAgent,
-        useApifyProxy: apifyInput.proxy.useApifyProxy,
-        proxyCountry: apifyInput.proxy.apifyProxyCountry,
-        limitPerSource: apifyInput.limitPerSource,
-      })
+        // Prepare Apify actor input
+        const apifyInput: ApifyRunOptions = {
+          urls: [processedUrl],
+          cookie: authConfig.cookie,
+          userAgent: authConfig.userAgent,
+          proxy: {
+            useApifyProxy,
+            apifyProxyCountry: useApifyProxy ? proxyCountry : undefined,
+          },
+          limitPerSource: maxResults,
+          minDelay,
+          maxDelay,
+          deepScrape: false, // Start with false for safety
+          // Enable rawData to get more complete author information
+          // This may help if author names are missing
+          rawData: process.env.LINKEDIN_ENABLE_RAW_DATA === "true" || false,
+        }
 
-      // Run the Apify actor
-      logger.info(`Starting Apify actor: ${this.actorId}`)
-      const run = await this.client.actor(this.actorId).start(apifyInput)
+        // Log input (sanitized - no secrets)
+        logger.info("Apify actor input prepared", {
+          urls: apifyInput.urls,
+          cookieCount: apifyInput.cookie.length,
+          hasUserAgent: !!apifyInput.userAgent,
+          useApifyProxy: apifyInput.proxy.useApifyProxy,
+          proxyCountry: apifyInput.proxy.apifyProxyCountry,
+          limitPerSource: apifyInput.limitPerSource,
+          accountId: authConfig.accountId,
+        })
 
-      logger.info(`Apify run started`, { runId: run.id })
+        // Run the Apify actor
+        logger.info(`Starting Apify actor: ${this.actorId}`, { accountId: authConfig.accountId })
+        const run = await this.client.actor(this.actorId).start(apifyInput)
 
-      // Wait for the run to finish
-      const finishedRun = await this.client.run(run.id).waitForFinish()
+        logger.info(`Apify run started`, { runId: run.id, accountId: authConfig.accountId })
 
-      if (finishedRun.status !== "SUCCEEDED") {
-        throw new Error(
-          `Apify run failed with status: ${finishedRun.status}. Message: ${finishedRun.statusMessage || "Unknown error"}`,
-        )
-      }
+        // Wait for the run to finish
+        const finishedRun = await this.client.run(run.id).waitForFinish()
+
+        if (finishedRun.status !== "SUCCEEDED") {
+          const errorMessage = finishedRun.statusMessage || "Unknown error"
+          const error = new Error(
+            `Apify run failed with status: ${finishedRun.status}. Message: ${errorMessage}`,
+          )
+
+          // Check if it's a rate limit or auth error
+          const isRateLimit = errorMessage.toLowerCase().includes("rate limit") ||
+            errorMessage.toLowerCase().includes("429") ||
+            errorMessage.toLowerCase().includes("too many requests")
+          const isAuthError = errorMessage.toLowerCase().includes("401") ||
+            errorMessage.toLowerCase().includes("403") ||
+            errorMessage.toLowerCase().includes("unauthorized") ||
+            errorMessage.toLowerCase().includes("forbidden")
+
+          if (isRateLimit || isAuthError) {
+            // Mark account as failed and try next account
+            const cooldownMinutes = isRateLimit ? 30 : 60 // Longer cooldown for auth errors
+            this.cookieManager.markAccountFailed(authConfig.accountId, cooldownMinutes)
+            logger.warn(`Account ${authConfig.accountId} failed, trying next account`, {
+              accountId: authConfig.accountId,
+              errorType: isRateLimit ? "rate_limit" : "auth_error",
+              cooldownMinutes,
+            })
+            lastError = error
+            continue // Try next account
+          }
+
+          // For other errors, throw immediately (might be temporary network issue)
+          throw error
+        }
 
       logger.info("Apify run completed successfully, fetching dataset")
 
@@ -438,6 +579,33 @@ export class LinkedInKeywordScraper {
       const dataset = await this.client.dataset(finishedRun.defaultDatasetId).listItems()
 
       logger.info(`Retrieved ${dataset.items.length} items from Apify dataset`)
+
+      // Log sample of first item to see structure (for debugging)
+      if (dataset.items.length > 0) {
+        const firstItem = dataset.items[0] as any
+        
+        // Log full structure for debugging - ALWAYS print to console for visibility
+        console.log("\n" + "=".repeat(80))
+        console.log("RAW APIFY RESPONSE (First Item) - FULL JSON")
+        console.log("=".repeat(80))
+        console.log(JSON.stringify(firstItem, null, 2))
+        console.log("=".repeat(80) + "\n")
+        
+        // Also log to logger
+        logger.info("Sample Apify item structure", {
+          topLevelKeys: Object.keys(firstItem),
+          hasAuthorFullName: !!firstItem.authorFullName,
+          hasAuthor: !!firstItem.author,
+          authorKeys: firstItem.author ? Object.keys(firstItem.author) : [],
+          sampleAuthorData: firstItem.author ? JSON.stringify(firstItem.author).substring(0, 500) : "none",
+          // Log ALL fields that might contain author info
+          allAuthorRelatedFields: Object.keys(firstItem).filter(k => 
+            k.toLowerCase().includes('author') || 
+            k.toLowerCase().includes('name') ||
+            k.toLowerCase().includes('profile')
+          ),
+        })
+      }
 
       // Transform raw posts to normalized schema
       const postsScraped = dataset.items.length
@@ -523,20 +691,59 @@ export class LinkedInKeywordScraper {
       }
 
       // Normal production return format
-      return {
-        posts: transformedPosts,
-        metadata: {
-          postsScraped,
-          postsReturned: transformedPosts.length,
-          accountLabel: options.accountLabel,
-          startedAt,
-          completedAt,
-          durationMs,
-        },
+        return {
+          posts: transformedPosts,
+          metadata: {
+            postsScraped,
+            postsReturned: transformedPosts.length,
+            accountLabel: options.accountLabel || authConfig.accountId,
+            startedAt,
+            completedAt,
+            durationMs,
+          },
+        }
+      } catch (error) {
+        lastError = error instanceof Error ? error : new Error(String(error))
+        const errorMessage = lastError.message
+
+        // Check if it's a rate limit or auth error
+        const isRateLimit = errorMessage.toLowerCase().includes("rate limit") ||
+          errorMessage.toLowerCase().includes("429") ||
+          errorMessage.toLowerCase().includes("too many requests")
+        const isAuthError = errorMessage.toLowerCase().includes("401") ||
+          errorMessage.toLowerCase().includes("403") ||
+          errorMessage.toLowerCase().includes("unauthorized") ||
+          errorMessage.toLowerCase().includes("forbidden")
+
+        if ((isRateLimit || isAuthError) && lastAccountId && attempt < maxRetries - 1) {
+          // Mark account as failed and try next account
+          const cooldownMinutes = isRateLimit ? 30 : 60
+          this.cookieManager.markAccountFailed(lastAccountId, cooldownMinutes)
+          logger.warn(`Account ${lastAccountId} failed, trying next account`, {
+            accountId: lastAccountId,
+            errorType: isRateLimit ? "rate_limit" : "auth_error",
+            cooldownMinutes,
+            attempt: attempt + 1,
+            maxRetries,
+          })
+          continue // Try next account
+        }
+
+        // If not a retryable error or all accounts exhausted, throw
+        logger.error("Keyword search scrape failed", {
+          error: lastError.message,
+          searchUrl: options.searchUrl,
+          accountId: lastAccountId,
+          attempt: attempt + 1,
+          maxRetries,
+        })
+        throw lastError
       }
-    } catch (error) {
-      logger.error("Keyword search scrape failed", { error, searchUrl: options.searchUrl })
-      throw error
     }
+
+    // If we get here, all accounts were exhausted
+    throw new Error(
+      `All ${maxRetries} cookie accounts failed. Last error: ${lastError?.message || "Unknown"}`
+    )
   }
 }
