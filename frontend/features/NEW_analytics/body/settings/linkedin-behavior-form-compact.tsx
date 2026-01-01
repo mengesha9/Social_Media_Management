@@ -963,6 +963,7 @@ const LinkedInSearchAccordion = () => {
   const { agentData } = useAgentAnalytics()
   const [newKeyword, setNewKeyword] = useState("")
   const [newSortBy, setNewSortBy] = useState<"recent" | "relevant">("recent")
+  const [scrapingKeywordId, setScrapingKeywordId] = useState<string | null>(null)
 
   const utils = trpc.useUtils()
 
@@ -1020,9 +1021,11 @@ const LinkedInSearchAccordion = () => {
         description: `Found ${data.postsInserted} new posts`,
       })
       utils.linkedin.getKeywords.invalidate()
+      setScrapingKeywordId(null)
     },
     onError: (error) => {
       toast({ title: "Error", description: error.message, variant: "destructive" })
+      setScrapingKeywordId(null)
     },
   })
 
@@ -1181,10 +1184,13 @@ const LinkedInSearchAccordion = () => {
                       variant="ghost"
                       size="icon"
                       className="size-7"
-                      onClick={() => triggerScrapeMutation.mutate({ keywordSearchId: keyword.id })}
-                      disabled={!keyword.isActive || triggerScrapeMutation.isPending}
+                      onClick={() => {
+                        setScrapingKeywordId(keyword.id)
+                        triggerScrapeMutation.mutate({ keywordSearchId: keyword.id })
+                      }}
+                      disabled={!keyword.isActive || scrapingKeywordId !== null}
                     >
-                      {triggerScrapeMutation.isPending ? (
+                      {scrapingKeywordId === keyword.id ? (
                         <Loader2Icon className="size-3.5 animate-spin" />
                       ) : (
                         <RefreshCwIcon className="size-3.5" />

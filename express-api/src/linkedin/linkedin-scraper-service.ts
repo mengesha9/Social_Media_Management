@@ -1,4 +1,5 @@
 import {
+  agentsTable,
   and,
   db,
   desc,
@@ -9,7 +10,6 @@ import {
   linkedinPostDumpTable,
   linkedinScrapeJobsTable,
   lte,
-  sql,
 } from "@squib/db"
 import callLLM from "@squib/llm"
 import logger from "@squib/logger"
@@ -40,6 +40,7 @@ export class LinkedInScraperService {
 
   /**
    * Trigger a scrape for a keyword search configuration
+   * Only works if the user has a running LinkedIn agent
    */
   async triggerScrape(keywordSearchId: string): Promise<{
     jobId: string
@@ -62,6 +63,22 @@ export class LinkedInScraperService {
       throw new TRPCError({
         code: "BAD_REQUEST",
         message: `Keyword search ${keywordSearchId} is not active`,
+      })
+    }
+
+    // Check if user has a running LinkedIn agent
+    const runningAgent = await db.query.agentsTable.findFirst({
+      where: and(
+        eq(agentsTable.userId, keywordSearch.userId),
+        eq(agentsTable.client, "linkedin"),
+        eq(agentsTable.status, "running"),
+      ),
+    })
+
+    if (!runningAgent) {
+      throw new TRPCError({
+        code: "BAD_REQUEST",
+        message: "Cannot scrape while LinkedIn agent is stopped. Start your agent first.",
       })
     }
 
@@ -234,7 +251,7 @@ export class LinkedInScraperService {
         // Ensure name and title are not empty (required fields)
         const authorName = post.author.name?.trim() || "Unknown Author"
         const authorTitle = post.author.title?.trim() || "Unknown Title"
-        
+
         logger.debug("Creating new author", {
           name: authorName,
           title: authorTitle,
@@ -275,7 +292,7 @@ export class LinkedInScraperService {
         // Ensure name and title are not empty (required fields)
         const authorName = post.author.name?.trim() || "Unknown Author"
         const authorTitle = post.author.title?.trim() || "Unknown Title"
-        
+
         logger.debug("Creating new author without URL", {
           name: authorName,
           title: authorTitle,
@@ -497,11 +514,13 @@ export class LinkedInScraperService {
   /**
    * Process all scheduled scrapes that are due
    * Called by the Go scheduler every hour
+   * Only scrapes for users who have a running LinkedIn agent
    */
   async processScheduledScrapes(): Promise<{
     processed: number
     successful: number
     failed: number
+    skipped: number
   }> {
     const now = new Date()
 
@@ -519,8 +538,33 @@ export class LinkedInScraperService {
 
     let successful = 0
     let failed = 0
+    let skipped = 0
 
     for (const search of dueSearches) {
+      // Check if user has a running LinkedIn agent before scraping
+      const runningAgent = await db.query.agentsTable.findFirst({
+        where: and(
+          eq(agentsTable.userId, search.userId),
+          eq(agentsTable.client, "linkedin"),
+          eq(agentsTable.status, "running"),
+        ),
+      })
+
+      if (!runningAgent) {
+        skipped++
+        logger.debug("[processScheduledScrapes] Skipping scrape - no running LinkedIn agent", {
+          keywordSearchId: search.id,
+          userId: search.userId,
+        })
+        // Still update nextScheduledAt so we don't keep re-checking
+        const nextRun = new Date(now.getTime() + search.pollingIntervalMinutes * 60 * 1000)
+        await db
+          .update(linkedinKeywordSearchesTable)
+          .set({ nextScheduledAt: nextRun, updatedAt: now })
+          .where(eq(linkedinKeywordSearchesTable.id, search.id))
+        continue
+      }
+
       try {
         await this.triggerScrape(search.id)
         successful++
@@ -551,6 +595,7 @@ export class LinkedInScraperService {
       processed: dueSearches.length,
       successful,
       failed,
+      skipped,
     }
   }
 

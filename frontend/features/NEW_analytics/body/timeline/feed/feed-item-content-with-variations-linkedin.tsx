@@ -1158,31 +1158,35 @@ export default function FeedItemContentWithVariationsLinkedIn({
                         authorUrl={linkedInPost.authorUrl}
                         size="md"
                       />
-                      <div className="flex flex-col">
-                        {linkedInPost.authorUrl ? (
-                          <a
-                            href={linkedInPost.authorUrl}
-                            target="_blank"
-                            className="text-sm font-medium hover:underline"
-                          >
-                            {linkedInPost.authorName}
-                          </a>
-                        ) : (
-                          <span className="text-sm font-medium">{linkedInPost.authorName}</span>
-                        )}
-                        <span className="text-muted-foreground text-xs">
-                          {linkedInPost.authorTitle}
-                        </span>
-                        {linkedInPost.postId && (
-                          <a
-                            href={`https://www.linkedin.com/feed/update/${linkedInPost.postId}`}
-                            target="_blank"
-                            className="text-muted-foreground hover:text-foreground group/arrow ml-auto flex items-center gap-1 text-xs"
-                          >
-                            View on LinkedIn
-                            <HoverArrow overrideGroupName />
-                          </a>
-                        )}
+                      <div className="flex min-w-0 flex-1 flex-col">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0 flex-1">
+                            {linkedInPost.authorUrl ? (
+                              <a
+                                href={linkedInPost.authorUrl}
+                                target="_blank"
+                                className="text-sm font-medium hover:underline"
+                              >
+                                {linkedInPost.authorName}
+                              </a>
+                            ) : (
+                              <span className="text-sm font-medium">{linkedInPost.authorName}</span>
+                            )}
+                            <p className="text-muted-foreground truncate text-xs">
+                              {linkedInPost.authorTitle}
+                            </p>
+                          </div>
+                          {linkedInPost.postId && (
+                            <a
+                              href={`https://www.linkedin.com/feed/update/${linkedInPost.postId}`}
+                              target="_blank"
+                              className="text-muted-foreground hover:text-foreground group/arrow flex shrink-0 items-center gap-1 text-xs"
+                            >
+                              View on LinkedIn
+                              <HoverArrow overrideGroupName />
+                            </a>
+                          )}
+                        </div>
                       </div>
                     </div>
                     <div className="text-foreground mb-2 text-sm whitespace-pre-wrap">
