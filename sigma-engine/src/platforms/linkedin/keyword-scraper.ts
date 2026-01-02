@@ -5,7 +5,7 @@
  */
 import logger from "@squib/logger"
 import { ApifyClient } from "apify-client"
-import { CookieManager } from "./cookie-manager"
+import { getCookieManager } from "./cookie-manager"
 
 // ============================================================================
 // Type Definitions
@@ -137,6 +137,7 @@ interface ApifyRunOptions {
   proxy: {
     useApifyProxy: boolean
     apifyProxyCountry?: string
+    proxyUrls?: string[] // Custom proxy URLs (used when useApifyProxy=false)
   }
   limitPerSource?: number
   minDelay?: number
@@ -152,7 +153,7 @@ interface ApifyRunOptions {
 export class LinkedInKeywordScraper {
   private client: ApifyClient
   private readonly actorId = "curious_coder/linkedin-post-search-scraper"
-  private cookieManager: CookieManager
+  private cookieManager: ReturnType<typeof getCookieManager>
 
   constructor() {
     const apiToken = process.env.APIFY_API_TOKEN
@@ -163,12 +164,12 @@ export class LinkedInKeywordScraper {
       token: apiToken,
     })
 
-    // Initialize cookie manager with rotation
+    // Use singleton cookie manager (persists rotation state across requests)
     const cooldownMinutes = parseInt(
       process.env.LINKEDIN_COOKIE_FAILURE_COOLDOWN_MINUTES || "30",
       10,
     )
-    this.cookieManager = new CookieManager(cooldownMinutes)
+    this.cookieManager = getCookieManager(cooldownMinutes)
   }
 
   /**
@@ -416,38 +417,68 @@ export class LinkedInKeywordScraper {
   /**
    * Get authentication config with cookie rotation
    * Uses CookieManager to get next account in rotation
+   * Throws descriptive error if no accounts available (circuit breaker open)
    */
-  private getAuthConfig(): { cookie: unknown[]; userAgent: string; accountId: string } {
+  private getAuthConfig(): {
+    cookie: unknown[]
+    userAgent: string
+    accountId: string
+    proxyUrl: string
+  } {
     // Get next account in rotation
     const account = this.cookieManager.getNextAccount()
     if (!account) {
+      // Provide detailed error based on why no accounts are available
+      const status = this.cookieManager.getStatus()
+      const timeUntilAvailable = this.cookieManager.getTimeUntilNextAvailable()
+
+      if (status.inGlobalCooldown) {
+        throw new Error(
+          `LinkedIn scraping temporarily disabled (global cooldown). ` +
+            `Retry after: ${status.globalCooldownUntil}. ` +
+            `Consecutive failures: ${status.consecutiveGlobalFailures}`,
+        )
+      }
+
+      if (status.quarantinedAccounts === status.totalAccounts) {
+        throw new Error(
+          `All ${status.totalAccounts} LinkedIn accounts are quarantined due to auth errors. ` +
+            `Accounts need cookie refresh: ${this.cookieManager.getQuarantinedAccounts().join(", ")}`,
+        )
+      }
+
+      if (timeUntilAvailable !== null && timeUntilAvailable > 0) {
+        const minutesUntil = Math.ceil(timeUntilAvailable / 60000)
+        throw new Error(
+          `All LinkedIn accounts temporarily unavailable. ` +
+            `Next account available in ~${minutesUntil} minutes. ` +
+            `Failed: ${status.failedAccounts}, Quarantined: ${status.quarantinedAccounts}`,
+        )
+      }
+
       throw new Error("No available LinkedIn cookie accounts")
     }
 
-    const cookie = account.cookies
-
-    if (cookie.length === 0) {
+    if (account.cookies.length === 0) {
       throw new Error(
         "LinkedIn cookies array is empty. Check cookie files or LINKEDIN_COOKIES_JSON environment variable",
       )
     }
 
-    const userAgent = process.env.LINKEDIN_USER_AGENT
-    if (!userAgent) {
-      throw new Error("LINKEDIN_USER_AGENT environment variable is required")
-    }
-
     logger.debug("Using account for scrape", {
       accountId: account.id,
-      cookieCount: cookie.length,
+      cookieCount: account.cookies.length,
+      hasProxy: !!account.proxyUrl,
       totalAccounts: this.cookieManager.getTotalAccountCount(),
       availableAccounts: this.cookieManager.getAvailableAccountCount(),
+      quarantinedAccounts: this.cookieManager.getQuarantinedAccountCount(),
     })
 
     return {
-      cookie,
-      userAgent,
+      cookie: account.cookies,
+      userAgent: account.userAgent,
       accountId: account.id,
+      proxyUrl: account.proxyUrl,
     }
   }
 
@@ -503,18 +534,15 @@ export class LinkedInKeywordScraper {
         const minDelay = 20 // Conservative delay (seconds)
         const maxDelay = 40 // Conservative delay (seconds)
 
-        // Get proxy config (use Apify proxy for safety)
-        const useApifyProxy = process.env.USE_LINKEDIN_PROXY !== "false" // Default to true
-        const proxyCountry = process.env.LINKEDIN_PROXY_COUNTRY || "US"
-
-        // Prepare Apify actor input
+        // Use account's dedicated proxy (each account has its own sticky IP)
+        // This prevents LinkedIn from seeing multiple accounts from the same IP
         const apifyInput: ApifyRunOptions = {
           urls: [processedUrl],
           cookie: authConfig.cookie,
           userAgent: authConfig.userAgent,
           proxy: {
-            useApifyProxy,
-            apifyProxyCountry: useApifyProxy ? proxyCountry : undefined,
+            useApifyProxy: false,
+            proxyUrls: [authConfig.proxyUrl],
           },
           limitPerSource: maxResults,
           minDelay,
@@ -530,8 +558,8 @@ export class LinkedInKeywordScraper {
           urls: apifyInput.urls,
           cookieCount: apifyInput.cookie.length,
           hasUserAgent: !!apifyInput.userAgent,
-          useApifyProxy: apifyInput.proxy.useApifyProxy,
-          proxyCountry: apifyInput.proxy.apifyProxyCountry,
+          usingDedicatedProxy: true,
+          proxyUrl: authConfig.proxyUrl.replace(/:.*@/, ":***@"), // Hide credentials
           limitPerSource: apifyInput.limitPerSource,
           accountId: authConfig.accountId,
         })
@@ -563,13 +591,17 @@ export class LinkedInKeywordScraper {
             errorMessage.toLowerCase().includes("forbidden")
 
           if (isRateLimit || isAuthError) {
-            // Mark account as failed and try next account
-            const cooldownMinutes = isRateLimit ? 30 : 60 // Longer cooldown for auth errors
-            this.cookieManager.markAccountFailed(authConfig.accountId, cooldownMinutes)
+            // Mark account as failed with reason (auth errors get quarantined)
+            const reason = isAuthError ? "auth_error" : "rate_limit"
+            this.cookieManager.markAccountFailed(
+              authConfig.accountId,
+              reason,
+              isRateLimit ? 30 : undefined,
+            )
             logger.warn(`Account ${authConfig.accountId} failed, trying next account`, {
               accountId: authConfig.accountId,
-              errorType: isRateLimit ? "rate_limit" : "auth_error",
-              cooldownMinutes,
+              errorType: reason,
+              willQuarantine: isAuthError,
             })
             lastError = error
             continue // Try next account
@@ -666,6 +698,9 @@ export class LinkedInKeywordScraper {
         const completedAt = new Date()
         const durationMs = completedAt.getTime() - startedAt.getTime()
 
+        // Success! Reset global cooldown counter
+        this.cookieManager.resetGlobalCooldown()
+
         logger.info(`Keyword search scrape completed`, {
           postsScraped,
           postsReturned: transformedPosts.length,
@@ -727,13 +762,13 @@ export class LinkedInKeywordScraper {
           errorMessage.toLowerCase().includes("forbidden")
 
         if ((isRateLimit || isAuthError) && lastAccountId && attempt < maxRetries - 1) {
-          // Mark account as failed and try next account
-          const cooldownMinutes = isRateLimit ? 30 : 60
-          this.cookieManager.markAccountFailed(lastAccountId, cooldownMinutes)
+          // Mark account as failed with reason (auth errors get quarantined)
+          const reason = isAuthError ? "auth_error" : "rate_limit"
+          this.cookieManager.markAccountFailed(lastAccountId, reason, isRateLimit ? 30 : undefined)
           logger.warn(`Account ${lastAccountId} failed, trying next account`, {
             accountId: lastAccountId,
-            errorType: isRateLimit ? "rate_limit" : "auth_error",
-            cooldownMinutes,
+            errorType: reason,
+            willQuarantine: isAuthError,
             attempt: attempt + 1,
             maxRetries,
           })
