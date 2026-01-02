@@ -279,7 +279,10 @@ export type {
   AgentCredentials,
   AgentSettings,
   BehaviorEnum,
+  CadenceDayPreference,
+  CadenceHourBlockPreference,
   CadenceSnapshot,
+  CadenceTypeDistribution,
   KnowledgeGroundingConfig,
   KnowledgeGroundingMode,
   LinkedinAgentSettings,
@@ -316,6 +319,7 @@ export type { FrequencyConfig } from "./schema/scheduling/scheduling-schema"
 export type {
   EngagementMetrics,
   PlatformOverrides,
+  ToneAttributes,
   ToneDistribution,
   ToneLabel,
 } from "./schema/tone/tone-schema"
@@ -326,7 +330,11 @@ export type {
   FollowActivity,
   FollowCandidate,
   FollowSettings,
+  FollowSimilarAccount,
+  NewFollowActivity,
   NewFollowCandidate,
+  NewFollowSettings,
+  NewFollowSimilarAccount,
 } from "./schema/growth/follow-schema"
 
 // Export utility functions

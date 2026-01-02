@@ -2,7 +2,7 @@ import { pgEnum } from "drizzle-orm/pg-core"
 
 export const agentClientEnum = pgEnum("agent_client", ["twitter", "linkedin", "reddit"])
 
-export const actionStatusEnum = pgEnum("action_status", [
+export const actionStatusEnum = pgEnum("status", [
   "rejected",
   "pending",
   "scheduled",

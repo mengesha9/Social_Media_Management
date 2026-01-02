@@ -119,9 +119,7 @@ export default function FeedItemContentWithVariations({
   const actionData = action.data as any
   let currentVariations = actionData.variations || []
 
-  // Note: "dm" is not a valid action type in the enum, so this check is removed
-  // if (action.type === "dm" && currentVariations.length === 0 && actionData.message) {
-  if (false && currentVariations.length === 0 && actionData.message) {
+  if (action.type === "dm" && currentVariations.length === 0 && actionData.message) {
     currentVariations = [
       {
         content: actionData.message,
@@ -143,9 +141,7 @@ export default function FeedItemContentWithVariations({
     const actionData = action.data as any
     let variations = actionData.variations || []
 
-    // Note: "dm" is not a valid action type in the enum, so this check is removed
-    // if (action.type === "dm" && variations.length === 0 && actionData.message) {
-    if (false && variations.length === 0 && actionData.message) {
+    if (action.type === "dm" && variations.length === 0 && actionData.message) {
       variations = [
         {
           content: actionData.message,
@@ -191,12 +187,11 @@ export default function FeedItemContentWithVariations({
 
   // Get the display content based on selected index
   const rawContent = React.useMemo(() => {
-    // Note: "dm" is not a valid action type in the enum
-    // if (action.type === "dm") {
-    //   const dmData = action.data as any
-    //   const variationContent = localVariations[selectedIndex]?.content
-    //   return variationContent != null ? variationContent : dmData.message || content
-    // }
+    if (action.type === "dm") {
+      const dmData = action.data as any
+      const variationContent = localVariations[selectedIndex]?.content
+      return variationContent != null ? variationContent : dmData.message || content
+    }
     const variationContent = localVariations[selectedIndex]?.content
     return variationContent != null ? variationContent : content
   }, [localVariations, selectedIndex, content, action.type, action.data])
@@ -226,12 +221,13 @@ export default function FeedItemContentWithVariations({
   }, [knowledgeCitations, rawContent])
   const hasVariations = localVariations.length > 1 // More than just the original
 
-  // Enable variations for posts, replies, quotes
-  // Note: "dm" is not a valid action type in the enum
-  const isDM = false // action.type === "dm" - not a valid type
+  // Enable variations for posts, replies, quotes, and DMs
+  const isDM = action.type === "dm"
   const canHaveVariations =
-    action.type === "post" || action.type === "reply" || action.type === "quote"
-  // || action.type === "dm" - not a valid type
+    action.type === "post" ||
+    action.type === "reply" ||
+    action.type === "quote" ||
+    action.type === "dm"
   const shouldShowVariations = canHaveVariations && action.status !== "approved"
 
   const handleGenerateVariations = async () => {
@@ -251,7 +247,7 @@ export default function FeedItemContentWithVariations({
       const result = await generateVariations(
         agentData.id,
         content,
-        action.type as "post" | "reply" | "quote",
+        action.type as "post" | "reply" | "quote" | "dm",
         action.id,
         hasAIImages,
         imageCount || 1,
@@ -686,7 +682,7 @@ export default function FeedItemContentWithVariations({
           ? "reply for X (Twitter)"
           : action.type === "quote"
             ? "quote for X (Twitter)"
-            : false // action.type === "dm" - not a valid type
+            : action.type === "dm"
               ? "direct message for X (Twitter)"
               : "post for X (Twitter)"
 
@@ -726,8 +722,7 @@ export default function FeedItemContentWithVariations({
               <span className="text-muted-foreground whitespace-nowrap">
                 {getActionMessage(action)}
               </span>
-              {/* Note: "dm" is not a valid action type */}
-              {false && (action.data as any).recipientHandle && (
+              {action.type === "dm" && (action.data as any).recipientHandle && (
                 <span className="text-muted-foreground whitespace-nowrap">
                   {" "}
                   @{(action.data as any).recipientHandle}
@@ -765,8 +760,7 @@ export default function FeedItemContentWithVariations({
                 <span className="text-muted-foreground whitespace-nowrap">
                   {getActionMessage(action)}
                 </span>
-                {/* Note: "dm" is not a valid action type */}
-                {false && (action.data as any).recipientHandle && (
+                {action.type === "dm" && (action.data as any).recipientHandle && (
                   <span className="text-muted-foreground whitespace-nowrap">
                     {" "}
                     @{(action.data as any).recipientHandle}
@@ -843,8 +837,7 @@ export default function FeedItemContentWithVariations({
                 <span className="text-muted-foreground whitespace-nowrap">
                   {getActionMessage(action)}
                 </span>
-                {/* Note: "dm" is not a valid action type */}
-                {false && (action.data as any).recipientHandle && (
+                {action.type === "dm" && (action.data as any).recipientHandle && (
                   <span className="text-muted-foreground whitespace-nowrap">
                     {" "}
                     @{(action.data as any).recipientHandle}
@@ -1076,7 +1069,7 @@ export default function FeedItemContentWithVariations({
               const { data, error } = await updateActionContent(
                 action.id,
                 newValue,
-                action.type as "post" | "reply" | "quote",
+                action.type as "post" | "reply" | "quote" | "dm",
                 selectedIndex,
               )
               if (error || !data) {
@@ -1143,7 +1136,7 @@ export default function FeedItemContentWithVariations({
               })
             }}
             className="w-full text-sm break-words whitespace-pre-wrap"
-            disabled={action.status === "approved"}
+            disabled={action.status === "approved" || action.status === "flagged"}
           />
           {/* Article metadata display */}
           {actionData.articleMetadata && (
@@ -1216,14 +1209,16 @@ export default function FeedItemContentWithVariations({
             )}
           {/* Display images - both uploaded and stored */}
           <ImagePreviewGrid
-            images={action.status === "approved" ? [] : uploadedImages}
+            images={
+              action.status === "approved" || action.status === "flagged" ? [] : uploadedImages
+            }
             imageUrls={
-              action.status === "approved"
+              action.status === "approved" || action.status === "flagged"
                 ? actionData.imageData || []
                 : uploadedImageUrls.map((img) => ({ url: img.signedUrl, id: img.id }))
             }
             onRemoveImage={(index) => {
-              if (action.status === "approved") return // Cannot remove from approved posts
+              if (action.status === "approved" || action.status === "flagged") return // Cannot remove from approved posts
 
               if (uploadedImages.length > 0) {
                 // Removing from new uploads
@@ -1243,13 +1238,13 @@ export default function FeedItemContentWithVariations({
             <div className="flex items-center gap-2">
               <MediaLibraryPopover
                 onMediaSelect={handleMediaLibrarySelect}
-                disabled={action.status === "approved"}
+                disabled={action.status === "approved" || action.status === "flagged"}
                 trigger={
                   <Button
                     variant="ghost"
                     size="sm"
                     className="gap-1"
-                    disabled={action.status === "approved"}
+                    disabled={action.status === "approved" || action.status === "flagged"}
                   >
                     <ImagePlusIcon className="size-4" />
                     {uploadedImageUrls.length > 0 && (
@@ -1330,7 +1325,7 @@ export default function FeedItemContentWithVariations({
               const { data, error } = await updateActionContent(
                 action.id,
                 newValue,
-                action.type as "post" | "reply" | "quote",
+                action.type as "post" | "reply" | "quote" | "dm",
                 selectedIndex,
               )
               if (error || !data) {
@@ -1397,7 +1392,7 @@ export default function FeedItemContentWithVariations({
               })
             }}
             className="w-full text-sm break-words whitespace-pre-wrap"
-            disabled={action.status === "approved"}
+            disabled={action.status === "approved" || action.status === "flagged"}
           />
 
           {/* Embedded quoted tweet card - Twitter/X style */}
@@ -1499,14 +1494,16 @@ export default function FeedItemContentWithVariations({
 
           {/* Display images - both uploaded and stored */}
           <ImagePreviewGrid
-            images={action.status === "approved" ? [] : uploadedImages}
+            images={
+              action.status === "approved" || action.status === "flagged" ? [] : uploadedImages
+            }
             imageUrls={
-              action.status === "approved"
+              action.status === "approved" || action.status === "flagged"
                 ? actionData.imageData || []
                 : uploadedImageUrls.map((img) => ({ url: img.signedUrl, id: img.id }))
             }
             onRemoveImage={(index) => {
-              if (action.status === "approved") return // Cannot remove from approved posts
+              if (action.status === "approved" || action.status === "flagged") return // Cannot remove from approved posts
 
               if (uploadedImages.length > 0) {
                 // Removing from new uploads
@@ -1526,13 +1523,13 @@ export default function FeedItemContentWithVariations({
             <div className="flex items-center gap-2">
               <MediaLibraryPopover
                 onMediaSelect={handleMediaLibrarySelect}
-                disabled={action.status === "approved"}
+                disabled={action.status === "approved" || action.status === "flagged"}
                 trigger={
                   <Button
                     variant="ghost"
                     size="sm"
                     className="gap-1"
-                    disabled={action.status === "approved"}
+                    disabled={action.status === "approved" || action.status === "flagged"}
                   >
                     <ImagePlusIcon className="size-4" />
                     {uploadedImageUrls.length > 0 && (
@@ -1739,7 +1736,7 @@ export default function FeedItemContentWithVariations({
                   const { data, error } = await updateActionContent(
                     action.id,
                     newValue,
-                    action.type as "post" | "reply" | "quote",
+                    action.type as "post" | "reply" | "quote" | "dm",
                     selectedIndex,
                   )
                   if (error || !data) {
@@ -1807,18 +1804,20 @@ export default function FeedItemContentWithVariations({
                   })
                 }}
                 className="w-full text-sm break-words whitespace-pre-wrap"
-                disabled={action.status === "approved"}
+                disabled={action.status === "approved" || action.status === "flagged"}
               />
               {/* Display images - both uploaded and stored */}
               <ImagePreviewGrid
-                images={action.status === "approved" ? [] : uploadedImages}
+                images={
+                  action.status === "approved" || action.status === "flagged" ? [] : uploadedImages
+                }
                 imageUrls={
-                  action.status === "approved"
+                  action.status === "approved" || action.status === "flagged"
                     ? actionData.imageData || []
                     : uploadedImageUrls.map((img) => ({ url: img.signedUrl, id: img.id }))
                 }
                 onRemoveImage={(index) => {
-                  if (action.status === "approved") return // Cannot remove from approved posts
+                  if (action.status === "approved" || action.status === "flagged") return // Cannot remove from approved posts
 
                   if (uploadedImages.length > 0) {
                     // Removing from new uploads
@@ -1837,13 +1836,13 @@ export default function FeedItemContentWithVariations({
                 <div className="flex items-center gap-2">
                   <MediaLibraryPopover
                     onMediaSelect={handleMediaLibrarySelect}
-                    disabled={action.status === "approved"}
+                    disabled={action.status === "approved" || action.status === "flagged"}
                     trigger={
                       <Button
                         variant="ghost"
                         size="sm"
                         className="gap-1"
-                        disabled={action.status === "approved"}
+                        disabled={action.status === "approved" || action.status === "flagged"}
                       >
                         <ImagePlusIcon className="size-4" />
                         {uploadedImageUrls.length > 0 && (
@@ -1876,7 +1875,7 @@ export default function FeedItemContentWithVariations({
             </div>
           </div>
         </div>
-      ) : false ? ( // action.type === "dm" - not a valid type, so this branch is disabled
+      ) : action.type === "dm" ? (
         <div className="bg-background-secondary flex flex-col gap-4 rounded-md border p-3">
           {getTwitterUsername() ? (
             <a
@@ -1944,7 +1943,7 @@ export default function FeedItemContentWithVariations({
                 const { data, error } = await updateActionContent(
                   action.id,
                   newValue,
-                  action.type as "post" | "reply" | "quote",
+                  action.type as "post" | "reply" | "quote" | "dm",
                   selectedIndex,
                 )
                 if (error || !data) {
@@ -2000,7 +1999,7 @@ export default function FeedItemContentWithVariations({
                 })
               }}
               className="w-full text-sm break-words whitespace-pre-wrap"
-              disabled={action.status === "approved"}
+              disabled={action.status === "approved" || action.status === "flagged"}
             />
           </div>
         </div>
