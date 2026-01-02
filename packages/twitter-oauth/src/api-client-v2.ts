@@ -1,5 +1,7 @@
 import { refreshAccessToken } from "./oauth-flow"
-import { TwitterQuotaManager } from "./quota-manager"
+import { EndpointRateLimitManager } from "./rate-limit/EndpointRateLimitManager"
+import { TwitterEndpoint } from "./rate-limit/endpoint-config"
+import { parseRateLimitHeaders } from "./rate-limit/utils"
 import {
   CreateTweetResponse,
   FollowResponse,
@@ -38,14 +40,13 @@ export class TwitterOAuthClient {
   private clientId: string
   private clientSecret: string
   private userId: string
-  private quotaManager: TwitterQuotaManager
+  private endpointRateLimiter: EndpointRateLimitManager
   private onTokenRefresh?: (tokens: {
     accessToken: string
     refreshToken?: string
     expiresAt: Date
   }) => Promise<void>
   private onAuthFailure?: (error: Error) => Promise<void>
-  // Mutex to prevent concurrent refresh attempts (CRITICAL FIX)
   private refreshPromise?: Promise<void>
 
   constructor(
@@ -61,7 +62,6 @@ export class TwitterOAuthClient {
   ) {
     this.accessToken = credentials.oauthData.accessToken
     this.refreshToken = credentials.oauthData.refreshToken
-    // Ensure expiresAt is a Date object, not a string
     this.expiresAt =
       credentials.oauthData.expiresAt instanceof Date
         ? credentials.oauthData.expiresAt
@@ -69,13 +69,12 @@ export class TwitterOAuthClient {
     this.clientId = credentials.oauthData.clientId
     this.clientSecret = clientSecret
     this.userId = credentials.oauthData.userId
-    this.quotaManager = new TwitterQuotaManager(credentialsId)
+    this.endpointRateLimiter = new EndpointRateLimitManager(credentialsId)
     this.onTokenRefresh = onTokenRefresh
     this.onAuthFailure = onAuthFailure
 
-    // Load quota usage from database
-    this.quotaManager.loadUsageFromDatabase().catch((error) => {
-      console.error("Failed to load quota usage from database:", error)
+    this.endpointRateLimiter.loadUsageFromDatabase().catch((error: Error) => {
+      console.error("Failed to load endpoint usage from database:", error)
     })
 
     console.log("🔧 OAuth client initialized:", {
@@ -396,8 +395,8 @@ export class TwitterOAuthClient {
     replyToTweetId?: string,
     quoteTweetId?: string,
   ): Promise<CreateTweetResponse> {
-    // Check quota before making the request
-    const quotaCheck = await this.quotaManager.checkQuota("write")
+    const quotaCheck = await this.endpointRateLimiter.checkQuota(TwitterEndpoint.CREATE_TWEET)
+
     if (!quotaCheck.allowed) {
       throw new Error(`Quota exceeded: ${quotaCheck.reason}`)
     }
@@ -446,14 +445,17 @@ export class TwitterOAuthClient {
       data: data,
     })
 
-    // Parse and sync with Twitter's rate limit headers
-    const rateLimitInfo = this.quotaManager.parseRateLimitHeaders(response.headers)
-    if (rateLimitInfo) {
-      this.quotaManager.updateFromRateLimitHeaders(rateLimitInfo)
-    }
-
     if (!response.ok) {
       if (response.status === 429) {
+        // Sync rate limit headers from 429 response
+        const rateLimitInfo = parseRateLimitHeaders(response.headers)
+        if (rateLimitInfo) {
+          await this.endpointRateLimiter.updateFromRateLimitHeaders(
+            TwitterEndpoint.CREATE_TWEET,
+            rateLimitInfo,
+          )
+        }
+
         const resetHeader = response.headers.get("x-rate-limit-reset")
         const resetEpochSeconds = resetHeader ? Number(resetHeader) : undefined
         const resetAt =
@@ -472,16 +474,23 @@ export class TwitterOAuthClient {
       )
     }
 
-    // Increment quota after successful request
-    await this.quotaManager.incrementQuota("write")
+    // Only sync rate limits and increment quota on successful requests
+    const rateLimitInfo = parseRateLimitHeaders(response.headers)
+    if (rateLimitInfo) {
+      await this.endpointRateLimiter.updateFromRateLimitHeaders(
+        TwitterEndpoint.CREATE_TWEET,
+        rateLimitInfo,
+      )
+    }
 
-    // Validate response schema and return typed data
+    await this.endpointRateLimiter.incrementQuota(TwitterEndpoint.CREATE_TWEET)
+
     return createTweetResponseSchema.parse(data)
   }
 
   async likeTweet(tweetId: string): Promise<LikeResponse> {
-    // Check quota before making the request
-    const quotaCheck = await this.quotaManager.checkQuota("write")
+    const quotaCheck = await this.endpointRateLimiter.checkQuota(TwitterEndpoint.LIKE_TWEET)
+
     if (!quotaCheck.allowed) {
       throw new Error(`Quota exceeded: ${quotaCheck.reason}`)
     }
@@ -508,19 +517,54 @@ export class TwitterOAuthClient {
     })
 
     if (!response.ok) {
+      if (response.status === 429) {
+        const rateLimitInfo = parseRateLimitHeaders(response.headers)
+        if (rateLimitInfo) {
+          await this.endpointRateLimiter.updateFromRateLimitHeaders(
+            TwitterEndpoint.LIKE_TWEET,
+            rateLimitInfo,
+          )
+        }
+
+        const resetHeader = response.headers.get("x-rate-limit-reset")
+        const resetEpochSeconds = resetHeader ? Number(resetHeader) : undefined
+        const resetAt =
+          resetEpochSeconds && !Number.isNaN(resetEpochSeconds)
+            ? resetEpochSeconds * 1000
+            : undefined
+
+        throw new TwitterRateLimitError(
+          `Like tweet failed: ${response.status} - ${data.detail || data.error || JSON.stringify(data)}`,
+          resetAt,
+        )
+      }
+
       throw new Error(
         `Like tweet failed: ${response.status} - ${data.detail || data.error || JSON.stringify(data)}`,
       )
     }
 
-    // Increment quota after successful request
-    await this.quotaManager.incrementQuota("write")
+    const rateLimitInfo = parseRateLimitHeaders(response.headers)
+    if (rateLimitInfo) {
+      await this.endpointRateLimiter.updateFromRateLimitHeaders(
+        TwitterEndpoint.LIKE_TWEET,
+        rateLimitInfo,
+      )
+    }
+
+    await this.endpointRateLimiter.incrementQuota(TwitterEndpoint.LIKE_TWEET)
 
     console.log("✅ Successfully liked tweet:", { tweetId })
     return likeResponseSchema.parse(data)
   }
 
   async unlikeTweet(tweetId: string): Promise<LikeResponse> {
+    const quotaCheck = await this.endpointRateLimiter.checkQuota(TwitterEndpoint.UNLIKE_TWEET)
+
+    if (!quotaCheck.allowed) {
+      throw new Error(`Quota exceeded: ${quotaCheck.reason}`)
+    }
+
     const { response, data } = await this.makeAuthenticatedRequest(
       `https://api.twitter.com/2/users/${this.userId}/likes/${tweetId}`,
       {
@@ -529,8 +573,40 @@ export class TwitterOAuthClient {
     )
 
     if (!response.ok) {
+      if (response.status === 429) {
+        const rateLimitInfo = parseRateLimitHeaders(response.headers)
+        if (rateLimitInfo) {
+          await this.endpointRateLimiter.updateFromRateLimitHeaders(
+            TwitterEndpoint.UNLIKE_TWEET,
+            rateLimitInfo,
+          )
+        }
+
+        const resetHeader = response.headers.get("x-rate-limit-reset")
+        const resetEpochSeconds = resetHeader ? Number(resetHeader) : undefined
+        const resetAt =
+          resetEpochSeconds && !Number.isNaN(resetEpochSeconds)
+            ? resetEpochSeconds * 1000
+            : undefined
+
+        throw new TwitterRateLimitError(
+          `Unlike tweet failed: ${response.status} - ${data.detail || data.error || "Unknown error"}`,
+          resetAt,
+        )
+      }
+
       throw new Error(`Unlike tweet failed: ${data.detail || data.error || "Unknown error"}`)
     }
+
+    const rateLimitInfo = parseRateLimitHeaders(response.headers)
+    if (rateLimitInfo) {
+      await this.endpointRateLimiter.updateFromRateLimitHeaders(
+        TwitterEndpoint.UNLIKE_TWEET,
+        rateLimitInfo,
+      )
+    }
+
+    await this.endpointRateLimiter.incrementQuota(TwitterEndpoint.UNLIKE_TWEET)
 
     return likeResponseSchema.parse(data)
   }
@@ -544,8 +620,8 @@ export class TwitterOAuthClient {
    * Docs: https://developer.twitter.com/en/docs/twitter-api/users/follows/api-reference/post-users-source_user_id-following
    */
   async followUser(targetUserId: string): Promise<FollowResponse> {
-    // Check quota before making the request
-    const quotaCheck = await this.quotaManager.checkQuota("write")
+    const quotaCheck = await this.endpointRateLimiter.checkQuota(TwitterEndpoint.FOLLOW_USER)
+
     if (!quotaCheck.allowed) {
       throw new Error(`Quota exceeded: ${quotaCheck.reason}`)
     }
@@ -574,6 +650,14 @@ export class TwitterOAuthClient {
 
     if (!response.ok) {
       if (response.status === 429) {
+        const rateLimitInfo = parseRateLimitHeaders(response.headers)
+        if (rateLimitInfo) {
+          await this.endpointRateLimiter.updateFromRateLimitHeaders(
+            TwitterEndpoint.FOLLOW_USER,
+            rateLimitInfo,
+          )
+        }
+
         const resetHeader = response.headers.get("x-rate-limit-reset")
         const resetEpochSeconds = resetHeader ? Number(resetHeader) : undefined
         const resetAt =
@@ -587,7 +671,6 @@ export class TwitterOAuthClient {
         )
       }
 
-      // Log detailed error information for 403 errors
       if (response.status === 403) {
         console.error("❌ 403 Forbidden - Detailed error info:", {
           targetUserId,
@@ -605,8 +688,15 @@ export class TwitterOAuthClient {
       )
     }
 
-    // Increment quota after successful request
-    await this.quotaManager.incrementQuota("write")
+    const rateLimitInfo = parseRateLimitHeaders(response.headers)
+    if (rateLimitInfo) {
+      await this.endpointRateLimiter.updateFromRateLimitHeaders(
+        TwitterEndpoint.FOLLOW_USER,
+        rateLimitInfo,
+      )
+    }
+
+    await this.endpointRateLimiter.incrementQuota(TwitterEndpoint.FOLLOW_USER)
 
     console.log("✅ Successfully followed user:", { targetUserId })
     return followResponseSchema.parse(data)
@@ -621,8 +711,8 @@ export class TwitterOAuthClient {
    * Docs: https://developer.twitter.com/en/docs/twitter-api/users/follows/api-reference/delete-users-source_user_id-following
    */
   async unfollowUser(targetUserId: string): Promise<UnfollowResponse> {
-    // Check quota before making the request
-    const quotaCheck = await this.quotaManager.checkQuota("write")
+    const quotaCheck = await this.endpointRateLimiter.checkQuota(TwitterEndpoint.UNFOLLOW_USER)
+
     if (!quotaCheck.allowed) {
       throw new Error(`Quota exceeded: ${quotaCheck.reason}`)
     }
@@ -644,6 +734,14 @@ export class TwitterOAuthClient {
 
     if (!response.ok) {
       if (response.status === 429) {
+        const rateLimitInfo = parseRateLimitHeaders(response.headers)
+        if (rateLimitInfo) {
+          await this.endpointRateLimiter.updateFromRateLimitHeaders(
+            TwitterEndpoint.UNFOLLOW_USER,
+            rateLimitInfo,
+          )
+        }
+
         const resetHeader = response.headers.get("x-rate-limit-reset")
         const resetEpochSeconds = resetHeader ? Number(resetHeader) : undefined
         const resetAt =
@@ -662,14 +760,27 @@ export class TwitterOAuthClient {
       )
     }
 
-    // Increment quota after successful request
-    await this.quotaManager.incrementQuota("write")
+    const rateLimitInfo = parseRateLimitHeaders(response.headers)
+    if (rateLimitInfo) {
+      await this.endpointRateLimiter.updateFromRateLimitHeaders(
+        TwitterEndpoint.UNFOLLOW_USER,
+        rateLimitInfo,
+      )
+    }
+
+    await this.endpointRateLimiter.incrementQuota(TwitterEndpoint.UNFOLLOW_USER)
 
     console.log("✅ Successfully unfollowed user:", { targetUserId })
     return unfollowResponseSchema.parse(data)
   }
 
   async retweet(tweetId: string): Promise<any> {
+    const quotaCheck = await this.endpointRateLimiter.checkQuota(TwitterEndpoint.RETWEET)
+
+    if (!quotaCheck.allowed) {
+      throw new Error(`Quota exceeded: ${quotaCheck.reason}`)
+    }
+
     const { response, data } = await this.makeAuthenticatedRequest(
       `https://api.twitter.com/2/users/${this.userId}/retweets`,
       {
@@ -685,6 +796,14 @@ export class TwitterOAuthClient {
 
     if (!response.ok) {
       if (response.status === 429) {
+        const rateLimitInfo = parseRateLimitHeaders(response.headers)
+        if (rateLimitInfo) {
+          await this.endpointRateLimiter.updateFromRateLimitHeaders(
+            TwitterEndpoint.RETWEET,
+            rateLimitInfo,
+          )
+        }
+
         const resetHeader = response.headers.get("x-rate-limit-reset")
         const resetEpochSeconds = resetHeader ? Number(resetHeader) : undefined
         const resetAt =
@@ -701,10 +820,26 @@ export class TwitterOAuthClient {
       throw new Error(`Retweet failed: ${data.detail || data.error || "Unknown error"}`)
     }
 
+    const rateLimitInfo = parseRateLimitHeaders(response.headers)
+    if (rateLimitInfo) {
+      await this.endpointRateLimiter.updateFromRateLimitHeaders(
+        TwitterEndpoint.RETWEET,
+        rateLimitInfo,
+      )
+    }
+
+    await this.endpointRateLimiter.incrementQuota(TwitterEndpoint.RETWEET)
+
     return data
   }
 
   async unretweet(tweetId: string): Promise<any> {
+    const quotaCheck = await this.endpointRateLimiter.checkQuota(TwitterEndpoint.UNRETWEET)
+
+    if (!quotaCheck.allowed) {
+      throw new Error(`Quota exceeded: ${quotaCheck.reason}`)
+    }
+
     const { response, data } = await this.makeAuthenticatedRequest(
       `https://api.twitter.com/2/users/${this.userId}/retweets/${tweetId}`,
       {
@@ -714,6 +849,14 @@ export class TwitterOAuthClient {
 
     if (!response.ok) {
       if (response.status === 429) {
+        const rateLimitInfo = parseRateLimitHeaders(response.headers)
+        if (rateLimitInfo) {
+          await this.endpointRateLimiter.updateFromRateLimitHeaders(
+            TwitterEndpoint.UNRETWEET,
+            rateLimitInfo,
+          )
+        }
+
         const resetHeader = response.headers.get("x-rate-limit-reset")
         const resetEpochSeconds = resetHeader ? Number(resetHeader) : undefined
         const resetAt =
@@ -730,6 +873,16 @@ export class TwitterOAuthClient {
       throw new Error(`Unretweet failed: ${data.detail || data.error || "Unknown error"}`)
     }
 
+    const rateLimitInfo = parseRateLimitHeaders(response.headers)
+    if (rateLimitInfo) {
+      await this.endpointRateLimiter.updateFromRateLimitHeaders(
+        TwitterEndpoint.UNRETWEET,
+        rateLimitInfo,
+      )
+    }
+
+    await this.endpointRateLimiter.incrementQuota(TwitterEndpoint.UNRETWEET)
+
     return data
   }
 
@@ -737,6 +890,12 @@ export class TwitterOAuthClient {
     maxResults: number = 10,
     paginationToken?: string,
   ): Promise<TimelineResponse> {
+    const quotaCheck = await this.endpointRateLimiter.checkQuota(TwitterEndpoint.GET_HOME_TIMELINE)
+
+    if (!quotaCheck.allowed) {
+      throw new Error(`Quota exceeded: ${quotaCheck.reason}`)
+    }
+
     const params = new URLSearchParams({
       max_results: maxResults.toString(),
       "tweet.fields": "created_at,author_id,public_metrics,conversation_id,lang",
@@ -774,16 +933,19 @@ export class TwitterOAuthClient {
       })
     }
 
-    // Parse and sync with Twitter's rate limit headers for read operations
-    const rateLimitInfo = this.quotaManager.parseRateLimitHeaders(response.headers)
-    if (rateLimitInfo) {
-      this.quotaManager.updateFromRateLimitHeaders(rateLimitInfo)
-    }
-
     if (!response.ok) {
       console.error("📱 Timeline fetch failed:", data)
 
       if (response.status === 429) {
+        // Sync rate limit headers from 429 response
+        const rateLimitInfo = parseRateLimitHeaders(response.headers)
+        if (rateLimitInfo) {
+          await this.endpointRateLimiter.updateFromRateLimitHeaders(
+            TwitterEndpoint.GET_HOME_TIMELINE,
+            rateLimitInfo,
+          )
+        }
+
         const resetHeader = response.headers.get("x-rate-limit-reset")
         const resetEpochSeconds = resetHeader ? Number(resetHeader) : undefined
         const resetAt =
@@ -801,6 +963,15 @@ export class TwitterOAuthClient {
         `Get home timeline failed: ${response.status} - ${data.detail || data.error || JSON.stringify(data)}`,
       )
     }
+    const rateLimitInfo = parseRateLimitHeaders(response.headers)
+    if (rateLimitInfo) {
+      await this.endpointRateLimiter.updateFromRateLimitHeaders(
+        TwitterEndpoint.GET_HOME_TIMELINE,
+        rateLimitInfo,
+      )
+    }
+
+    await this.endpointRateLimiter.incrementQuota(TwitterEndpoint.GET_HOME_TIMELINE)
 
     return timelineResponseSchema.parse({
       ...data,
@@ -902,6 +1073,12 @@ export class TwitterOAuthClient {
     let nextToken: string | undefined
 
     while (followers.length < maxLimit) {
+      const quotaCheck = await this.endpointRateLimiter.checkQuota(TwitterEndpoint.GET_FOLLOWERS)
+
+      if (!quotaCheck.allowed) {
+        throw new Error(`Quota exceeded: ${quotaCheck.reason}`)
+      }
+
       const remaining = maxLimit - followers.length
       const maxResults = Math.min(remaining, 1000)
 
@@ -921,12 +1098,44 @@ export class TwitterOAuthClient {
       })
 
       if (!response.ok) {
+        if (response.status === 429) {
+          const rateLimitInfo = parseRateLimitHeaders(response.headers)
+          if (rateLimitInfo) {
+            await this.endpointRateLimiter.updateFromRateLimitHeaders(
+              TwitterEndpoint.GET_FOLLOWERS,
+              rateLimitInfo,
+            )
+          }
+
+          const resetHeader = response.headers.get("x-rate-limit-reset")
+          const resetEpochSeconds = resetHeader ? Number(resetHeader) : undefined
+          const resetAt =
+            resetEpochSeconds && !Number.isNaN(resetEpochSeconds)
+              ? resetEpochSeconds * 1000
+              : undefined
+
+          throw new TwitterRateLimitError(
+            `Failed to fetch followers for user ${targetUserId}: ${response.status}`,
+            resetAt,
+          )
+        }
+
         throw new Error(
           `Failed to fetch followers for user ${targetUserId}: ${response.status} - ${
             data.detail || data.error || JSON.stringify(data)
           }`,
         )
       }
+
+      const rateLimitInfo = parseRateLimitHeaders(response.headers)
+      if (rateLimitInfo) {
+        await this.endpointRateLimiter.updateFromRateLimitHeaders(
+          TwitterEndpoint.GET_FOLLOWERS,
+          rateLimitInfo,
+        )
+      }
+
+      await this.endpointRateLimiter.incrementQuota(TwitterEndpoint.GET_FOLLOWERS)
 
       const batch = Array.isArray(data?.data)
         ? data.data.map((user: any) => ({
@@ -1772,6 +1981,12 @@ export class TwitterOAuthClient {
   async getRecentTweetsForUser(userId: string, count: number = 5): Promise<any[]> {
     await this.ensureValidToken()
 
+    const quotaCheck = await this.endpointRateLimiter.checkQuota(TwitterEndpoint.GET_USER_TWEETS)
+
+    if (!quotaCheck.allowed) {
+      throw new Error(`Quota exceeded: ${quotaCheck.reason}`)
+    }
+
     const maxResults = Math.min(Math.max(1, count), 100)
     const params = new URLSearchParams({
       max_results: maxResults.toString(),
@@ -1787,6 +2002,14 @@ export class TwitterOAuthClient {
 
     if (!response.ok) {
       if (response.status === 429) {
+        const rateLimitInfo = parseRateLimitHeaders(response.headers)
+        if (rateLimitInfo) {
+          await this.endpointRateLimiter.updateFromRateLimitHeaders(
+            TwitterEndpoint.GET_USER_TWEETS,
+            rateLimitInfo,
+          )
+        }
+
         const resetHeader = response.headers.get("x-rate-limit-reset")
         const resetEpochSeconds = resetHeader ? Number(resetHeader) : undefined
         const resetAt =
@@ -1800,6 +2023,16 @@ export class TwitterOAuthClient {
       )
     }
 
+    const rateLimitInfo = parseRateLimitHeaders(response.headers)
+    if (rateLimitInfo) {
+      await this.endpointRateLimiter.updateFromRateLimitHeaders(
+        TwitterEndpoint.GET_USER_TWEETS,
+        rateLimitInfo,
+      )
+    }
+
+    await this.endpointRateLimiter.incrementQuota(TwitterEndpoint.GET_USER_TWEETS)
+
     return Array.isArray(data.data) ? data.data : []
   }
 
@@ -1809,7 +2042,16 @@ export class TwitterOAuthClient {
   ): Promise<{ messageId: string; conversationId: string }> {
     await this.ensureValidToken()
 
-    const quotaCheck = await this.quotaManager.checkQuota("write")
+    const quotaCheck = await this.endpointRateLimiter.checkQuota(TwitterEndpoint.SEND_DM)
+
+    console.log("📬 DM quota check result:", {
+      endpoint: TwitterEndpoint.SEND_DM,
+      allowed: quotaCheck.allowed,
+      reason: quotaCheck.reason,
+      resetAt: quotaCheck.resetAt,
+      currentUsage: this.endpointRateLimiter.getEndpointUsage(TwitterEndpoint.SEND_DM),
+    })
+
     if (!quotaCheck.allowed) {
       throw new TwitterRateLimitError(
         quotaCheck.reason || "Twitter API rate limit exceeded",
@@ -1831,8 +2073,30 @@ export class TwitterOAuthClient {
       body: JSON.stringify(requestBody),
     })
 
+    console.log("DM send response:", {
+      status: response.status,
+      ok: response.ok,
+      data: data,
+      headers: {
+        "x-rate-limit-limit": response.headers.get("x-rate-limit-limit"),
+        "x-rate-limit-remaining": response.headers.get("x-rate-limit-remaining"),
+        "x-rate-limit-reset": response.headers.get("x-rate-limit-reset"),
+        "x-user-limit-24hour-limit": response.headers.get("x-user-limit-24hour-limit"),
+        "x-user-limit-24hour-remaining": response.headers.get("x-user-limit-24hour-remaining"),
+        "x-user-limit-24hour-reset": response.headers.get("x-user-limit-24hour-reset"),
+      },
+    })
+
     if (!response.ok) {
       if (response.status === 429) {
+        const rateLimitInfo = parseRateLimitHeaders(response.headers)
+        if (rateLimitInfo) {
+          await this.endpointRateLimiter.updateFromRateLimitHeaders(
+            TwitterEndpoint.SEND_DM,
+            rateLimitInfo,
+          )
+        }
+
         const resetHeader = response.headers.get("x-rate-limit-reset")
         const resetEpochSeconds = resetHeader ? Number(resetHeader) : undefined
         const resetAt =
@@ -1853,11 +2117,15 @@ export class TwitterOAuthClient {
       throw new Error("Invalid DM response format")
     }
 
-    const rateLimitInfo = this.quotaManager.parseRateLimitHeaders(response.headers)
+    const rateLimitInfo = parseRateLimitHeaders(response.headers)
     if (rateLimitInfo) {
-      this.quotaManager.updateFromRateLimitHeaders(rateLimitInfo)
+      await this.endpointRateLimiter.updateFromRateLimitHeaders(
+        TwitterEndpoint.SEND_DM,
+        rateLimitInfo,
+      )
     }
-    await this.quotaManager.incrementQuota("write")
+
+    await this.endpointRateLimiter.incrementQuota(TwitterEndpoint.SEND_DM)
 
     return {
       messageId: data.data.dm_event_id,
@@ -1873,15 +2141,7 @@ export class TwitterOAuthClient {
     return this.accessToken
   }
 
-  getQuotaManager(): TwitterQuotaManager {
-    return this.quotaManager
-  }
-
-  async getQuotaStats() {
-    return this.quotaManager.getUsageStats()
-  }
-
-  async getRemainingQuota() {
-    return this.quotaManager.getRemainingQuota()
+  getEndpointRateLimiter(): EndpointRateLimitManager {
+    return this.endpointRateLimiter
   }
 }

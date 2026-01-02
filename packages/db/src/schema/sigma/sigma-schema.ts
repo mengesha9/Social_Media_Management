@@ -472,6 +472,7 @@ export const quotaUsageTable = agentSchema.table("quota_usage", {
   intervalTweets: integer("interval_tweets").default(0).notNull(),
   intervalStartTime: timestamp("interval_start_time").defaultNow().notNull(),
   monthStartTime: timestamp("month_start_time").defaultNow().notNull(),
+  endpointUsage: jsonb("endpoint_usage"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 })
