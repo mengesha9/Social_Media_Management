@@ -74,6 +74,35 @@ export default function NewNewSubView({ hasAgency = false }: NewNewSubViewProps)
     }),
   )
 
+  // Agency Plan Cancellation Logic
+  // When a user cancels their agency plan, we show a warning on the AGENCY CARD
+  // informing them their plan ends at the end of the billing period.
+  // This way they're aware before subscribing to other plans.
+  const cancelledAgencySubscription = currentSubscriptions?.find((subscription) => {
+    const hasAgencyItem = subscription.subscriptionItems.some((item) => {
+      const product = catalog?.products?.find((p) =>
+        p.prices.some((price) => price.id === item.priceId),
+      )
+      const isAgency = product && product.id === AGENCY_PLAN.productId
+      const isCancelled =
+        subscription.status === "cancellation_scheduled" || subscription.status === "canceled"
+      return isAgency && isCancelled
+    })
+    return hasAgencyItem
+  })
+
+  // Get the cancellation end date (currentBillingPeriodEnd is epoch milliseconds)
+  const agencyCancellationEndDate =
+    cancelledAgencySubscription &&
+    "currentBillingPeriodEnd" in cancelledAgencySubscription &&
+    cancelledAgencySubscription.currentBillingPeriodEnd
+      ? new Date(cancelledAgencySubscription.currentBillingPeriodEnd).toLocaleDateString("en-US", {
+          year: "numeric",
+          month: "long",
+          day: "numeric",
+        })
+      : null
+
   const addSubscription = async (productId: string, isAgencyUpgrade = false) => {
     try {
       if (!createCheckoutSession) {
@@ -128,6 +157,11 @@ export default function NewNewSubView({ hasAgency = false }: NewNewSubViewProps)
   const handleAgencyUpgradeConfirm = () => {
     setShowAgencyUpgradeDialog(false)
     addSubscription(AGENCY_PLAN.productId, true)
+  }
+
+  const handleIndividualPlanClick = (productId: string) => {
+    // Proceed directly to checkout - user already sees the warning on agency card
+    addSubscription(productId)
   }
 
   // Check if there are any active subscriptions
@@ -212,13 +246,23 @@ export default function NewNewSubView({ hasAgency = false }: NewNewSubViewProps)
                   ) : null}
                 </div>
 
-                {/* Agency Warning */}
-                {isAgencyPlan && hasIndividualSubscriptions ? (
+                {/* Agency Warning - Single clean message */}
+                {isAgencyPlan && (cancelledAgencySubscription || hasIndividualSubscriptions) ? (
                   <div className="mb-4 flex items-start gap-2.5 rounded-lg border border-amber-200 bg-amber-50 p-3 dark:border-amber-900 dark:bg-amber-950/30">
                     <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
-                    <p className="text-xs leading-relaxed text-amber-900 dark:text-amber-200">
-                      Subscribing will cancel your Full Access and Engagement Only subscriptions.
-                    </p>
+                    <div className="flex-1 space-y-1">
+                      {cancelledAgencySubscription && agencyCancellationEndDate ? (
+                        <p className="text-xs leading-relaxed text-amber-900 dark:text-amber-200">
+                          Your Agency plan is scheduled to end on{" "}
+                          <span className="font-semibold">{agencyCancellationEndDate}</span>.
+                        </p>
+                      ) : hasIndividualSubscriptions ? (
+                        <p className="text-xs leading-relaxed text-amber-900 dark:text-amber-200">
+                          Subscribing will cancel your Full Access and Engagement Only
+                          subscriptions.
+                        </p>
+                      ) : null}
+                    </div>
                   </div>
                 ) : null}
 
@@ -248,7 +292,7 @@ export default function NewNewSubView({ hasAgency = false }: NewNewSubViewProps)
                     </Button>
                   ) : (
                     <Button
-                      onClick={() => addSubscription(plan.productId)}
+                      onClick={() => handleIndividualPlanClick(plan.productId)}
                       className="w-full font-semibold shadow-sm transition-all hover:shadow-md"
                       size="lg"
                     >
@@ -296,7 +340,7 @@ const ActiveSubscriptionCard = ({
   priceIds: string[]
   reload: (() => Promise<void>) | null
 }) => {
-  const { currentSubscriptions, cancelSubscription } = useBilling()
+  const { currentSubscriptions, cancelSubscription, catalog } = useBilling()
   const [cancellingId, setCancellingId] = useState<string | null>(null)
   const [renewingId, setRenewingId] = useState<string | null>(null)
 
@@ -308,25 +352,62 @@ const ActiveSubscriptionCard = ({
     return null
   }
 
+  // Check if this is an agency subscription
+  const isAgencySubscription = (subscriptionId: string) => {
+    const subscription = matchingSubscriptions.find((s) => s.id === subscriptionId)
+    return subscription?.subscriptionItems.some((item) => {
+      const product = catalog?.products?.find((p) =>
+        p.prices.some((price) => price.id === item.priceId),
+      )
+      return product?.id === AGENCY_PLAN.productId
+    })
+  }
+
   const handleCancel = async (subscriptionId: string) => {
     try {
       setCancellingId(subscriptionId)
       if (!cancelSubscription) {
         throw new Error("cancelSubscription is not available")
       }
+
+      const subscription = matchingSubscriptions.find((s) => s.id === subscriptionId)
+      const endDate =
+        subscription &&
+        "currentBillingPeriodEnd" in subscription &&
+        subscription.currentBillingPeriodEnd
+          ? new Date(subscription.currentBillingPeriodEnd).toLocaleDateString("en-US", {
+              year: "numeric",
+              month: "long",
+              day: "numeric",
+            })
+          : null
+
       await cancelSubscription({
         id: subscriptionId,
         cancellation: {
-          timing: "immediately",
+          timing: "at_end_of_current_billing_period", // ✅ CORRECT VALUE - from Flowglad types line 68
         },
       })
       if (reload) {
         await reload()
       }
-      toast({
-        title: "Subscription cancelled",
-        description: "Your subscription has been cancelled successfully",
-      })
+
+      // Special message for agency cancellation
+      if (isAgencySubscription(subscriptionId)) {
+        toast({
+          title: "Agency Plan Scheduled for Cancellation",
+          description: endDate
+            ? `Your agency plan will remain active until ${endDate}.`
+            : "Your agency plan will remain active until the end of your billing period.",
+        })
+      } else {
+        toast({
+          title: "Subscription Scheduled for Cancellation",
+          description: endDate
+            ? `Your subscription will remain active until ${endDate}.`
+            : "Your subscription will remain active until the end of your billing period.",
+        })
+      }
     } catch (error) {
       console.error("error in handleCancel", error)
       toast({
