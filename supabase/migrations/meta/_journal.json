@@ -1128,6 +1128,13 @@
       "when": 1767345570536,
       "tag": "20260102091930_volatile_earthquake",
       "breakpoints": true
+    },
+    {
+      "idx": 154,
+      "version": "7",
+      "when": 1767389430651,
+      "tag": "20260102213030_sticky_boom_boom",
+      "breakpoints": true
     }
   ]
 }
