@@ -1121,6 +1121,13 @@
       "when": 1767342809182,
       "tag": "20260102083329_familiar_monster_badoon",
       "breakpoints": true
+    },
+    {
+      "idx": 153,
+      "version": "7",
+      "when": 1767345570536,
+      "tag": "20260102091930_volatile_earthquake",
+      "breakpoints": true
     }
   ]
 }

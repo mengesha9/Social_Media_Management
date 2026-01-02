@@ -1,0 +1,1 @@
+ALTER TABLE "agents"."quota_usage" ADD COLUMN "endpoint_usage" jsonb;
