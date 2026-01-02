@@ -17,30 +17,20 @@ export const metadata: Metadata = {
 }
 
 export default async function layout({ children }: { children: React.ReactNode }) {
-  // TEMPORARY: Handle getUserInfo failure gracefully for QA/testing
-  // TODO: Remove this after database schema is fixed
-  let user
-  try {
-    const result = await getUserInfo({ withMetadata: true, withAgencyRole: true })
-    user = result.data
-  } catch (error) {
-    console.warn("getUserInfo failed in dashboard layout, continuing without user data", error)
-    // Continue without user data for QA/testing
-    user = null
+  const { data: user } = await getUserInfo({ withMetadata: true, withAgencyRole: true })
+
+  if (!user) {
+    return <div>Error loading user info</div>
   }
 
   return (
     <>
-      {user && <TimezoneCache timezone={user?.metadata?.timezone} />}
-      {user ? (
-        <AgentStatusProvider userInfo={user}>
-          <TimeTrackingProvider>
-            <div className="max-md:pb-8">{children}</div>
-          </TimeTrackingProvider>
-        </AgentStatusProvider>
-      ) : (
-        <div className="max-md:pb-8">{children}</div>
-      )}
+      <TimezoneCache timezone={user?.metadata?.timezone} />
+      <AgentStatusProvider userInfo={user}>
+        <TimeTrackingProvider>
+          <div className="max-md:pb-8">{children}</div>
+        </TimeTrackingProvider>
+      </AgentStatusProvider>
     </>
   )
 }
