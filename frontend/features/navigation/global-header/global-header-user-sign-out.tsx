@@ -1,18 +1,16 @@
 "use client"
 import { createClient } from "@/lib/supabase/client"
 import { Loader2, LogOutIcon } from "lucide-react"
-import { useRouter } from "next/navigation"
 import { useState } from "react"
 
 export default function GlobalHeaderUserSignOut() {
-  const router = useRouter()
   const [isLoading, setIsLoading] = useState(false)
 
   const handleSignOut = async () => {
     setIsLoading(true)
     const client = createClient()
     await client.auth.signOut()
-    router.push("/accounts/sign-in")
+    window.location.href = "/accounts/sign-in"
   }
 
   return (

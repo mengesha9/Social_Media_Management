@@ -18,7 +18,7 @@ import { signInSchema } from "@/schemas/accounts/sign-in-schema"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { TriangleAlertIcon } from "lucide-react"
 import Link from "next/link"
-import { useRouter, useSearchParams } from "next/navigation"
+import { useSearchParams } from "next/navigation"
 import { useState } from "react"
 import { useForm } from "react-hook-form"
 import { z } from "zod"
@@ -56,7 +56,6 @@ const SignInPage = () => {
   })
 
   const [error, setError] = useState<string | null>(null)
-  const router = useRouter()
   const searchParams = useSearchParams()
 
   const handleSubmit = async (values: z.infer<typeof signInSchema>) => {
@@ -91,12 +90,7 @@ const SignInPage = () => {
 
       // Check if there's a redirect URL in the search params
       const redirectTo = searchParams?.get("redirectTo")
-      if (redirectTo) {
-        router.push(redirectTo)
-        return
-      }
-
-      router.push("/dashboard/overview")
+      window.location.href = redirectTo || "/dashboard/overview"
     } catch (error) {
       setError("An unexpected error occurred")
     }

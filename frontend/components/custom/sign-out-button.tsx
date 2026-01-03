@@ -21,8 +21,7 @@ export default function SignoutButton({
     setIsLoading(true)
     trackSignOut()
     await supabase.auth.signOut()
-    window.location.reload()
-    setIsLoading(false)
+    window.location.href = "/accounts/sign-in"
   }
   return (
     <Button loading={isLoading} onClick={handleSignOut} variant={variant} className={className}>

@@ -9,7 +9,6 @@ import {
 import { createClient } from "@/lib/supabase/client"
 import { UserInfo } from "@/types/user"
 import { ChevronsUpDown, Loader2, LogOutIcon } from "lucide-react"
-import { useRouter } from "next/navigation"
 import { useState } from "react"
 
 export default function MobileUserItemClient({ user }: { user: UserInfo }) {
@@ -51,13 +50,11 @@ export default function MobileUserItemClient({ user }: { user: UserInfo }) {
 const DashboardNavUserSignOut = () => {
   const [isLoading, setIsLoading] = useState(false)
   const supabase = createClient()
-  const router = useRouter()
 
   const handleSignOut = async () => {
     setIsLoading(true)
     await supabase.auth.signOut()
-    router.refresh()
-    setIsLoading(false)
+    window.location.href = "/accounts/sign-in"
   }
 
   return (
