@@ -3,7 +3,7 @@ import HoverArrow from "@/components/custom/hover-arrow"
 import { LinkedInAuthorAvatar } from "@/components/linkedin/linkedin-author-avatar"
 import { LinkedInCredentialsAvatar } from "@/components/linkedin/linkedin-credentials-avatar"
 import { useAgentAnalytics } from "@/features/NEW_analytics/analytics-provider"
-import { uploadUserMediaFiles } from "@/lib/upload-user-media"
+import { uploadUserMediaFiles } from "@/lib/upload-user-media-utils"
 import { updateActionContent } from "@/mutations/agent/updateActionContent"
 import { processTextContent } from "@/utils/text"
 import { toast } from "@/utils/toast"
@@ -255,20 +255,13 @@ export default function FeedItemContent({
       if (uploadedImages.length > 0) {
         try {
           const { data, error } = await uploadUserMediaFiles(uploadedImages)
-
           if (error || !data) {
-            toast({
-              title: "Error",
-              description: error || "Failed to upload images",
-              variant: "destructive",
-            })
             throw new Error(error || "Failed to upload images")
-          } else {
-            toast({
-              title: "Success",
-              description: "Images uploaded successfully",
-            })
           }
+          toast({
+            title: "Success",
+            description: "Images uploaded successfully",
+          })
         } catch (err: any) {
           toast({
             title: "Error",
@@ -371,20 +364,13 @@ export default function FeedItemContent({
       if (uploadedImages.length > 0) {
         try {
           const { data, error } = await uploadUserMediaFiles(uploadedImages)
-
           if (error || !data) {
-            toast({
-              title: "Error",
-              description: error || "Failed to upload images",
-              variant: "destructive",
-            })
             throw new Error(error || "Failed to upload images")
-          } else {
-            toast({
-              title: "Success",
-              description: "Images uploaded successfully",
-            })
           }
+          toast({
+            title: "Success",
+            description: "Images uploaded successfully",
+          })
         } catch (err: any) {
           toast({
             title: "Error",
@@ -615,20 +601,13 @@ export default function FeedItemContent({
       if (uploadedImages.length > 0) {
         try {
           const { data, error } = await uploadUserMediaFiles(uploadedImages)
-
           if (error || !data) {
-            toast({
-              title: "Error",
-              description: error || "Failed to upload images",
-              variant: "destructive",
-            })
             throw new Error(error || "Failed to upload images")
-          } else {
-            toast({
-              title: "Success",
-              description: "Images uploaded successfully",
-            })
           }
+          toast({
+            title: "Success",
+            description: "Images uploaded successfully",
+          })
         } catch (err: any) {
           toast({
             title: "Error",

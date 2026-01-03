@@ -149,8 +149,9 @@ export default function GetFromKnowledgeDialog({
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
-        <Button variant="outline" type="button" className="w-full md:flex-shrink-0">
-          Add from Knowledge <BookOpenIcon className="ml-2 size-4" />
+        <Button variant="outline" type="button" size="sm" className="w-full gap-2 text-sm">
+          <BookOpenIcon className="size-4" />
+          Add from Knowledge
         </Button>
       </DialogTrigger>
       <DialogContent className="max-w-3xl">

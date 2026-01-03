@@ -153,7 +153,10 @@ export default async function validateFiles(
     size: number
     type: string
   }[],
-  bucket: "onboarding-research-files" | "agent-create-files" = "onboarding-research-files",
+  bucket:
+    | "onboarding-research-files"
+    | "agent-create-files"
+    | "user-media" = "onboarding-research-files",
 ) {
   try {
     const { data: user, error } = await getUserInfo()
@@ -166,7 +169,7 @@ export default async function validateFiles(
 
     let validatedFiles
     // so messy but tryna get this done w/out breaking onboarding
-    if (bucket === "agent-create-files") {
+    if (bucket === "agent-create-files" || bucket === "user-media") {
       console.log("[validateFiles] Validating for agent-create-files bucket")
       console.log(
         "[validateFiles] Files to validate:",

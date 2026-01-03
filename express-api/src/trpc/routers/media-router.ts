@@ -1,9 +1,9 @@
-import { actionsTable, and, db, eq } from "@squib/db"
+import { actionsTable, and, db, eq, userMediaTable } from "@squib/db"
 import logger from "@squib/logger"
 import { protectedProcedure, router } from "@squib/trpc"
-import { createClient } from "@supabase/supabase-js"
 import { TRPCError } from "@trpc/server"
 import { z } from "zod"
+import createClient from "../../utils/createClient"
 import validateAgentAccess from "../../utils/validateAgentAccess"
 
 const getMediaSchema = z.object({
@@ -38,23 +38,6 @@ export type MediaItem = {
   createdAt: Date
   isVideo: boolean
   variationIndex?: number
-}
-
-function createAdminClient() {
-  const supabaseUrl = process.env.SUPABASE_URL
-  const supabaseServiceRole = process.env.SUPABASE_SERVICE_ROLE
-
-  if (!supabaseUrl || !supabaseServiceRole) {
-    logger.error("Missing Supabase credentials")
-    return null
-  }
-
-  return createClient(supabaseUrl, supabaseServiceRole, {
-    auth: {
-      autoRefreshToken: false,
-      persistSession: false,
-    },
-  })
 }
 
 async function getSignedUrl(supabase: any, path: string): Promise<string | null> {
@@ -105,7 +88,7 @@ export const mediaRouter = router({
         orderBy: (actions, { desc }) => [desc(actions.createdAt)],
       })
 
-      const supabase = createAdminClient()
+      const supabase = createClient()
       const allMedia: MediaItem[] = []
 
       for (const action of actions) {
@@ -249,6 +232,153 @@ export const mediaRouter = router({
       })
     }
   }),
+
+  getUserMedia: protectedProcedure
+    .input(z.object({ agentId: z.string() }))
+    .query(async ({ ctx, input }) => {
+      const { agentId } = input
+
+      if (!ctx.userId) {
+        throw new TRPCError({
+          code: "UNAUTHORIZED",
+          message: "You must be logged in to view media",
+        })
+      }
+
+      // Validate agent access with viewer role
+      const canAccess = await validateAgentAccess(agentId, ctx.userId, "viewer")
+      if (!canAccess) {
+        throw new TRPCError({
+          code: "UNAUTHORIZED",
+          message: "You do not have permission to view this agent's media",
+        })
+      }
+
+      try {
+        // Fetch user media from user_media table
+        const userMedia = await db.query.userMediaTable.findMany({
+          where: eq(userMediaTable.userId, ctx.userId),
+          orderBy: (media, { desc }) => [desc(media.createdAt)],
+        })
+
+        // Generate signed URLs for each media file
+        const supabase = createClient()
+        const mediaWithUrls = []
+
+        for (const media of userMedia) {
+          let signedUrl = null
+          if (media.path && supabase) {
+            signedUrl = await getSignedUrl(supabase, media.path)
+          }
+
+          if (signedUrl) {
+            mediaWithUrls.push({
+              id: media.id,
+              url: signedUrl,
+              mimeType: media.mimeType,
+              path: media.path,
+              name: media.name,
+              size: media.size,
+              createdAt: media.createdAt,
+              isVideo: media.mimeType?.startsWith("video/") || false,
+              // Mark as user media (not attached to any action)
+              actionId: null,
+              actionType: null,
+              actionStatus: null,
+              actionContent: null,
+            })
+          }
+        }
+
+        return {
+          media: mediaWithUrls,
+          total: mediaWithUrls.length,
+        }
+      } catch (error) {
+        logger.error("Error fetching user media", {
+          agentId,
+          userId: ctx.userId,
+          error: error instanceof Error ? error.message : String(error),
+        })
+
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: "Failed to fetch user media",
+        })
+      }
+    }),
+
+  deleteUserMedia: protectedProcedure
+    .input(z.object({ mediaId: z.string() }))
+    .mutation(async ({ ctx, input }) => {
+      const { mediaId } = input
+
+      if (!ctx.userId) {
+        throw new TRPCError({
+          code: "UNAUTHORIZED",
+          message: "You must be logged in to delete media",
+        })
+      }
+
+      try {
+        // Get the media item to verify ownership
+        const media = await db.query.userMediaTable.findFirst({
+          where: eq(userMediaTable.id, mediaId),
+        })
+
+        if (!media) {
+          throw new TRPCError({
+            code: "NOT_FOUND",
+            message: "Media not found",
+          })
+        }
+
+        // Verify that the user owns this media
+        if (media.userId !== ctx.userId) {
+          throw new TRPCError({
+            code: "UNAUTHORIZED",
+            message: "You do not have permission to delete this media",
+          })
+        }
+
+        // Delete from storage
+        const supabase = createClient()
+        if (media.path) {
+          const { error: storageError } = await supabase.storage
+            .from("user-media")
+            .remove([media.path])
+
+          if (storageError) {
+            logger.error("Error deleting file from storage", {
+              mediaId,
+              path: media.path,
+              error: storageError,
+            })
+            // Continue with database deletion even if storage deletion fails
+          }
+        }
+
+        // Delete from database
+        await db.delete(userMediaTable).where(eq(userMediaTable.id, mediaId))
+
+        return { success: true }
+      } catch (error) {
+        if (error instanceof TRPCError) {
+          throw error
+        }
+
+        logger.error("Error deleting user media", {
+          mediaId,
+          userId: ctx.userId,
+          error: error instanceof Error ? error.message : String(error),
+        })
+
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: "Failed to delete media",
+        })
+      }
+    }),
 
   updateMedia: protectedProcedure
     .input(updateActionMediaSchema)

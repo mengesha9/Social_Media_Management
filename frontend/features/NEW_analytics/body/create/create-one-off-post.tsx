@@ -33,6 +33,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
 import { trackFeatureUsed } from "@/lib/posthog-events"
 import { trackFeatureDiscovery } from "@/lib/posthog-product-events"
+import { addMediaLibraryToAgent } from "@/mutations/agent/create/addMediaLibraryToAgent"
 import { createPost } from "@/mutations/agent/create/createPost"
 import { createOneOffPostSchema } from "@/schemas/create/upload-schema"
 import { toast } from "@/utils/toast"
@@ -53,6 +54,7 @@ import { FileRejection, useDropzone } from "react-dropzone"
 import { useForm } from "react-hook-form"
 import z from "zod"
 import { useAgentAnalytics } from "../../analytics-provider"
+import MediaLibraryPopover from "../timeline/feed/media-library-popover"
 import CreateOneOffSubmitDialog from "./create-one-off-submit-dialog"
 import { uploadImagesToSupabase } from "./create-one-off-utils"
 import GetFromKnowledgeDialog from "./get-from-knowledge-dialog"
@@ -522,6 +524,7 @@ export default function CreateOneOffPost() {
           description: "Please try again.",
           variant: "destructive",
         })
+        setIsSubmitting(false)
         return
       }
       uploadedImages = data
@@ -943,25 +946,76 @@ export default function CreateOneOffPost() {
                                 </div>
                               </div>
                             </FormControl>
-                            <GetFromKnowledgeDialog
-                              selectedImages={field.value?.map((image) => image.name) ?? []}
-                              addImage={(image) => {
-                                field.onChange([...(field.value ?? []), image])
-                                // Disable AI image generation when user selects from knowledge base
-                                setGenerateAIImages(false)
-                              }}
-                              addVideo={(video) => {
-                                setVideos((prev) => {
-                                  // Check if video already exists
-                                  if (prev.some((v) => v.id === video.id)) {
-                                    return prev
+                            <div className="flex flex-col gap-2">
+                              <MediaLibraryPopover
+                                onMediaSelect={async (selectedMedia) => {
+                                  // Add selected media to agent's knowledge base first
+                                  const mediaItems = selectedMedia.map((media) => ({
+                                    name: media.name,
+                                    path: media.path,
+                                    size: media.size,
+                                  }))
+
+                                  const { data, error } = await addMediaLibraryToAgent(
+                                    mediaItems,
+                                    agentData.id,
+                                  )
+
+                                  if (error || !data) {
+                                    toast({
+                                      title: "Error",
+                                      description:
+                                        error || "Failed to add media to agent knowledge base",
+                                      variant: "destructive",
+                                    })
+                                    return
                                   }
-                                  return [...prev, video]
-                                })
-                                // Disable AI image generation when user selects video
-                                setGenerateAIImages(false)
-                              }}
-                            />
+
+                                  // Add to form with the image_uploads IDs and signed URLs
+                                  const currentImages = field.value ?? []
+                                  const newImages = data.map((item) => ({
+                                    id: item.id,
+                                    name: item.name,
+                                    size: item.size,
+                                    path: item.path,
+                                    signedUrl: item.signedUrl,
+                                  }))
+                                  field.onChange([...currentImages, ...newImages])
+                                  // Disable AI image generation when user selects from media library
+                                  setGenerateAIImages(false)
+                                }}
+                                trigger={
+                                  <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    className="w-full gap-2 text-sm"
+                                  >
+                                    <ImagePlusIcon className="size-4" />
+                                    Select from Media Library
+                                  </Button>
+                                }
+                              />
+                              <GetFromKnowledgeDialog
+                                selectedImages={field.value?.map((image) => image.name) ?? []}
+                                addImage={(image) => {
+                                  field.onChange([...(field.value ?? []), image])
+                                  // Disable AI image generation when user selects from knowledge base
+                                  setGenerateAIImages(false)
+                                }}
+                                addVideo={(video) => {
+                                  setVideos((prev) => {
+                                    // Check if video already exists
+                                    if (prev.some((v) => v.id === video.id)) {
+                                      return prev
+                                    }
+                                    return [...prev, video]
+                                  })
+                                  // Disable AI image generation when user selects video
+                                  setGenerateAIImages(false)
+                                }}
+                              />
+                            </div>
                           </div>
                           <div className="flex flex-col gap-2 md:contents">
                             {/* Show images */}

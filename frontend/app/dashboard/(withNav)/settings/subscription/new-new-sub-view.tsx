@@ -266,7 +266,7 @@ export default function NewNewSubView({ hasAgency = false }: NewNewSubViewProps)
                   </div>
                 ) : null}
 
-                {/* Agency Join Link */}
+                {/* Agency Join Linkk */}
                 {isAgencyPlan ? (
                   <Link
                     href="/dashboard/settings/subscription/agency-upgrade"

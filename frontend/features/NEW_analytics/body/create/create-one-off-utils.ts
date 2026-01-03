@@ -9,13 +9,17 @@ export async function uploadImagesToSupabase(
   formValues: z.infer<typeof createOneOffPostSchema>["images"],
   agentId: string,
 ) {
-  const images = formValues.filter((item) => item instanceof File)
-  if (images.length === 0) {
+  // Separate already-uploaded media (from media library) from new files
+  const alreadyUploaded = formValues.filter((item) => !(item instanceof File))
+  const newFiles = formValues.filter((item) => item instanceof File)
+
+  // If no new files to upload, return the already-uploaded ones
+  if (newFiles.length === 0) {
     return { data: formValues as z.infer<typeof uploadedFileSchema>[], error: null }
   }
 
   const { data, error } = await validateFiles(
-    images.map((file) => ({
+    newFiles.map((file) => ({
       name: file.name,
       size: file.size,
       type: file.type,
@@ -33,7 +37,7 @@ export async function uploadImagesToSupabase(
 
   const returnData: { name: string; path: string; size: number }[] = []
   for (const toUpload of data) {
-    const fileToUpload = images.find((file) => file.name === toUpload.name)
+    const fileToUpload = newFiles.find((file) => file.name === toUpload.name)
     if (!fileToUpload) {
       return { data: null, error: "Error uploading files" }
     }
@@ -72,5 +76,7 @@ export async function uploadImagesToSupabase(
     return { data: null, error: "Error adding image rows" }
   }
 
-  return { data: addData, error: null }
+  // Combine already-uploaded media with newly uploaded files
+  const combinedData = [...(alreadyUploaded as z.infer<typeof uploadedFileSchema>[]), ...addData]
+  return { data: combinedData, error: null }
 }

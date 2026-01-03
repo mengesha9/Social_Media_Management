@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { getUserMedia, UserMedia } from "@/fetches/user/getUserMedia"
-import { uploadUserMediaFiles } from "@/lib/upload-user-media"
+import { uploadUserMediaFiles } from "@/lib/upload-user-media-utils"
 import { deleteUserMedia } from "@/mutations/user/deleteUserMedia"
 import { toast } from "@/utils/toast"
 import { CheckIcon, ImagePlusIcon, Loader2Icon, Trash2Icon, UploadIcon, XIcon } from "lucide-react"
@@ -199,44 +199,45 @@ export default function MediaLibraryPopover({
     setIsUploading(true)
     try {
       const { data, error } = await uploadUserMediaFiles(uploadFiles)
+
       if (error || !data) {
         toast({
           title: "Error",
           description: error || "Failed to upload images",
           variant: "destructive",
         })
-      } else {
-        toast({
-          title: "Success",
-          description: "Images uploaded successfully",
-        })
-        setUploadFiles([])
-        setShowUploadDialog(false)
+        return
+      }
 
-        // Automatically select and attach the newly uploaded media
-        if (data && data.length > 0) {
-          // The upload response already contains the complete media objects with IDs
-          // Transform them to match the UserMedia interface expected by onMediaSelect
-          const newlyUploadedMedia = data.map((item: any) => ({
-            id: item.id,
-            userId: item.userId,
-            name: item.name,
-            path: item.path,
-            size: item.size,
-            mimeType: item.mimeType,
-            bucketId: item.bucketId,
-            signedUrl: item.signedUrl,
-            createdAt: item.createdAt,
-            updatedAt: item.updatedAt,
-          }))
+      toast({
+        title: "Success",
+        description: "Images uploaded successfully",
+      })
+      setUploadFiles([])
+      setShowUploadDialog(false)
 
-          // Automatically attach the newly uploaded media
-          onMediaSelect(newlyUploadedMedia)
-          setIsOpen(false) // Close the popover after successful attachment
+      // Automatically select and attach the newly uploaded media
+      if (data && data.length > 0) {
+        // Transform to match the UserMedia interface expected by onMediaSelect
+        const newlyUploadedMedia = data.map((item: any) => ({
+          id: item.id,
+          userId: item.userId,
+          name: item.name,
+          path: item.path,
+          size: item.size,
+          mimeType: item.mimeType,
+          bucketId: item.bucketId,
+          signedUrl: item.signedUrl,
+          createdAt: item.createdAt,
+          updatedAt: item.updatedAt,
+        }))
 
-          // Also refresh the media library for next time
-          fetchUserMedia()
-        }
+        // Automatically attach the newly uploaded media
+        onMediaSelect(newlyUploadedMedia)
+        setIsOpen(false) // Close the popover after successful attachment
+
+        // Also refresh the media library for next time
+        fetchUserMedia()
       }
     } catch (error) {
       toast({
