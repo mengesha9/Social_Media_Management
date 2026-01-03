@@ -386,6 +386,51 @@ export async function GET(request: NextRequest) {
       }
     }
 
+    // Stop any running agents using this credential to pick up new tokens
+    // This is critical because OAuth providers may revoke old tokens when new ones are issued
+    const credentialIdToStop = newCredentials?.id || finalCredentialsId
+    if (credentialIdToStop) {
+      try {
+        // Find running agents to stop them
+        const runningAgents = await db
+          .select({ id: agentsTable.id, status: agentsTable.status })
+          .from(agentsTable)
+          .where(
+            and(
+              eq(agentsTable.credentialsId, credentialIdToStop),
+              eq(agentsTable.status, "running"),
+            ),
+          )
+
+        if (runningAgents.length > 0) {
+          const sigmaUrl = process.env.SIGMA_ENGINE_URL || process.env.NEXT_PUBLIC_GO_API_URL
+          if (sigmaUrl) {
+            for (const agent of runningAgents) {
+              try {
+                await fetch(`${sigmaUrl}/agents/stop/${agent.id}`, {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                })
+                console.log("Stopped agent after Twitter re-auth to release old token", {
+                  agentId: agent.id,
+                  credentialId: credentialIdToStop,
+                })
+              } catch (stopError) {
+                console.error("Failed to stop agent after Twitter re-auth", {
+                  agentId: agent.id,
+                  error: stopError instanceof Error ? stopError.message : String(stopError),
+                })
+              }
+            }
+          }
+        }
+      } catch (error) {
+        console.error("Failed to stop agents after Twitter re-auth", {
+          error: error instanceof Error ? error.message : String(error),
+        })
+      }
+    }
+
     // Create response and clear temporary cookies
     let redirectUrl = invite
       ? `/invite/${inviteToken}/oauth-complete`
