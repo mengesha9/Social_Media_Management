@@ -77,8 +77,18 @@ export default function FeedItemContent({
                 </div>
               </div>
               <div className="text-foreground text-sm whitespace-pre-wrap">{likedPost.content}</div>
-              <div className="text-muted-foreground mt-1 text-xs">
-                {new Date(likedPost.postedAt).toLocaleDateString()}
+              <div className="text-muted-foreground mt-1 flex items-center justify-between text-xs">
+                <span>{new Date(likedPost.postedAt).toLocaleDateString()}</span>
+                {action.data.url && (
+                  <a
+                    href={action.data.url}
+                    target="_blank"
+                    className="hover:text-foreground group/arrow inline-flex items-center gap-1"
+                  >
+                    View on LinkedIn
+                    <HoverArrow overrideGroupName />
+                  </a>
+                )}
               </div>
             </div>
           )}
@@ -89,17 +99,6 @@ export default function FeedItemContent({
               <strong>AI Reasoning:</strong> {action.data.reasoning}
             </div>
           )}
-
-          {action.data.url ? (
-            <a
-              href={action.data.url}
-              target="_blank"
-              className="text-muted-foreground hover:text-foreground group/arrow flex items-center gap-1 text-xs"
-            >
-              View on LinkedIn
-              <HoverArrow overrideGroupName />
-            </a>
-          ) : undefined}
         </div>
       )
     }
@@ -127,8 +126,18 @@ export default function FeedItemContent({
               <div className="text-foreground text-sm whitespace-pre-wrap">
                 {originalPost.content}
               </div>
-              <div className="text-muted-foreground mt-1 text-xs">
-                {new Date(originalPost.postedAt).toLocaleDateString()}
+              <div className="text-muted-foreground mt-1 flex items-center justify-between text-xs">
+                <span>{new Date(originalPost.postedAt).toLocaleDateString()}</span>
+                {originalPost.postId && (
+                  <a
+                    href={`https://www.linkedin.com/feed/update/urn:li:activity:${originalPost.postId}`}
+                    target="_blank"
+                    className="hover:text-foreground group/arrow inline-flex items-center gap-1"
+                  >
+                    View on LinkedIn
+                    <HoverArrow overrideGroupName />
+                  </a>
+                )}
               </div>
             </div>
           )}
@@ -157,16 +166,18 @@ export default function FeedItemContent({
               </div>
             )}
 
-            {action.data.url ? (
-              <a
-                href={action.data.url}
-                target="_blank"
-                className="text-muted-foreground hover:text-foreground group/arrow flex items-center gap-1 text-xs"
-              >
-                View on LinkedIn
-                <HoverArrow overrideGroupName />
-              </a>
-            ) : undefined}
+            {action.data.url && (
+              <div className="text-muted-foreground flex justify-end text-xs">
+                <a
+                  href={action.data.url}
+                  target="_blank"
+                  className="hover:text-foreground group/arrow inline-flex items-center gap-1"
+                >
+                  View on LinkedIn
+                  <HoverArrow overrideGroupName />
+                </a>
+              </div>
+            )}
           </div>
         </div>
       )
@@ -202,8 +213,18 @@ export default function FeedItemContent({
               <div className="text-foreground text-sm whitespace-pre-wrap">
                 {repostedPost.content}
               </div>
-              <div className="text-muted-foreground mt-1 text-xs">
-                {new Date(repostedPost.postedAt).toLocaleDateString()}
+              <div className="text-muted-foreground mt-1 flex items-center justify-between text-xs">
+                <span>{new Date(repostedPost.postedAt).toLocaleDateString()}</span>
+                {action.data.url && (
+                  <a
+                    href={action.data.url}
+                    target="_blank"
+                    className="hover:text-foreground group/arrow inline-flex items-center gap-1"
+                  >
+                    View on LinkedIn
+                    <HoverArrow overrideGroupName />
+                  </a>
+                )}
               </div>
             </div>
           )}
@@ -223,17 +244,6 @@ export default function FeedItemContent({
               <strong>AI Reasoning:</strong> {action.data.reasoning}
             </div>
           )}
-
-          {action.data.url ? (
-            <a
-              href={action.data.url}
-              target="_blank"
-              className="text-muted-foreground hover:text-foreground group/arrow flex items-center gap-1 text-xs"
-            >
-              View on LinkedIn
-              <HoverArrow overrideGroupName />
-            </a>
-          ) : undefined}
         </div>
       )
     }
@@ -343,7 +353,7 @@ export default function FeedItemContent({
                 (action.data as LinkedInAction).posted?.url || (action.data as LinkedInAction).url
               }
               target="_blank"
-              className="text-muted-foreground hover:text-foreground group/arrow ml-auto flex items-center gap-1 text-xs"
+              className="text-muted-foreground hover:text-foreground group/arrow ml-auto inline-flex items-center gap-1 text-xs"
             >
               View on LinkedIn
               <HoverArrow overrideGroupName />

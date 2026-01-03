@@ -147,7 +147,7 @@ export function PostList({ onRefresh }: PostListProps) {
                           href={`https://www.linkedin.com/feed/update/${post.postId}`}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="text-primary hover:text-primary/80 flex items-center gap-1 text-sm hover:underline"
+                          className="text-primary hover:text-primary/80 inline-flex items-center gap-1.5 text-sm hover:underline"
                         >
                           View on LinkedIn
                           <ExternalLink className="h-3 w-3" />
