@@ -357,6 +357,63 @@ export async function GET(req: NextRequest) {
       }
     }
 
+    // Clear statusReason for all agents using this credential (fixes re-auth flow)
+    // and restart any running agents to pick up new tokens
+    // This is critical because LinkedIn revokes old tokens when new ones are issued
+    const credentialIdToRestart = newCredentialId || state.credentialId
+    if (credentialIdToRestart) {
+      try {
+        // Clear statusReason for all agents using this credential
+        await db
+          .update(agentsTable)
+          .set({
+            statusReason: null,
+            lastActivity: new Date(),
+          })
+          .where(eq(agentsTable.credentialsId, credentialIdToRestart))
+
+        // Find running agents to stop them
+        const runningAgents = await db
+          .select({ id: agentsTable.id, status: agentsTable.status })
+          .from(agentsTable)
+          .where(
+            and(
+              eq(agentsTable.credentialsId, credentialIdToRestart),
+              eq(agentsTable.status, "running"),
+            ),
+          )
+
+        if (runningAgents.length > 0) {
+          const sigmaUrl = process.env.SIGMA_ENGINE_URL || process.env.NEXT_PUBLIC_GO_API_URL
+          if (sigmaUrl) {
+            for (const agent of runningAgents) {
+              try {
+                // First stop the agent so it releases the old token
+                await fetch(`${sigmaUrl}/agents/stop/${agent.id}`, {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                })
+                console.log("Stopped agent after LinkedIn re-auth to release old token", {
+                  agentId: agent.id,
+                  credentialId: credentialIdToRestart,
+                })
+              } catch (restartError) {
+                console.error("Failed to stop agent after LinkedIn re-auth", {
+                  agentId: agent.id,
+                  error:
+                    restartError instanceof Error ? restartError.message : String(restartError),
+                })
+              }
+            }
+          }
+        }
+      } catch (error) {
+        console.error("Failed to restart agents after LinkedIn re-auth", {
+          error: error instanceof Error ? error.message : String(error),
+        })
+      }
+    }
+
     revalidatePath("/dashboard/settings/platforms")
     if (state.context === "organization") {
       revalidatePath("/dashboard/organization/platforms")
