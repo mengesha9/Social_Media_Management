@@ -9,6 +9,7 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion"
 import { Button } from "@/components/ui/button"
+import { Progress } from "@/components/ui/progress"
 import { resetOnboarding } from "@/mutations/onboarding/resetOnboarding"
 import setNotifyUserOnComplete from "@/mutations/onboarding/setNotifyUserOnComplete"
 import { UserInfo } from "@/types/user"
@@ -37,11 +38,13 @@ type GenerationData = {
 }
 
 const getStepToOpen = (generationData: GenerationData) => {
-  if (!generationData.data || generationData.data.length === 0) {
+  if (
+    !generationData.data ||
+    generationData.data.length === 0 ||
+    generationData.status !== "running"
+  ) {
     return undefined
   }
-
-  if (generationData.status !== "running") return undefined
 
   // Find the section that is currently in progress
   for (const section of generationData.data) {
@@ -55,6 +58,26 @@ const getStepToOpen = (generationData: GenerationData) => {
   }
 
   return undefined
+}
+
+// Calculate overall progress across all steps
+const calculateOverallProgress = (generationData: GenerationData): number => {
+  if (!generationData.data || generationData.data.length === 0) {
+    return generationData.status === "completed" ? 100 : 0
+  }
+
+  // Calculate total progress by averaging all step items
+  let totalProgress = 0
+  let totalItems = 0
+
+  for (const section of generationData.data) {
+    for (const item of section.data) {
+      totalProgress += item.progress
+      totalItems++
+    }
+  }
+
+  return totalItems > 0 ? (totalProgress / totalItems) * 100 : 0
 }
 
 export default function GenerationCheckClient({
@@ -181,13 +204,20 @@ export default function GenerationCheckClient({
     }
   }, [generationData.status])
 
-  if (
-    !generationData.data ||
-    generationData.data.length === 0 ||
-    !Array.isArray(generationData.data)
-  ) {
+  // Only show full-screen loading if we haven't started generation yet
+  // Once generation starts (running/refining/completed/failed), always show the UI
+  const shouldShowLoading =
+    generationData.status === "pending" &&
+    (!generationData.data ||
+      generationData.data.length === 0 ||
+      !Array.isArray(generationData.data))
+
+  if (shouldShowLoading) {
     return <Loading />
   }
+
+  // Ensure data is always an array to prevent UI crashes during updates
+  const progressData = Array.isArray(generationData.data) ? generationData.data : []
 
   const handleGenerationReset = async () => {
     setResetIsLoading(true)
@@ -261,15 +291,14 @@ export default function GenerationCheckClient({
               </span>
             </div>
           )}
-          {generationData.data &&
-            generationData.data.map((section) => (
-              <ListStepDisplay
-                key={section.name}
-                generationData={generationData}
-                generationFailed={generationFailed}
-                section={section}
-              />
-            ))}
+          {progressData.map((section) => (
+            <ListStepDisplay
+              key={section.name}
+              generationData={generationData}
+              generationFailed={generationFailed}
+              section={section}
+            />
+          ))}
         </Accordion>
         {generationFailed && (
           <div className="border-destructive-border bg-destructive-background/60 mx-auto mt-8 flex w-full max-w-screen-md items-center justify-start gap-2 rounded-lg border p-1">
@@ -398,7 +427,12 @@ const ListStepDisplay = ({
   generationFailed: boolean
   section: ProgressData[number]
 }) => {
-  const progress = section.data.reduce((acc, item) => acc + item.progress, 0) / section.data.length
+  // Calculate progress by averaging all item progress values
+  // This shows real-time progress as items are being worked on
+  const totalProgress = section.data.reduce((acc, item) => acc + item.progress, 0)
+  const totalCount = section.data.length
+  const progress = totalCount > 0 ? totalProgress / totalCount : 0
+
   const isRunning = progress !== 1 && progress !== 0
   const isDone = isRunning ? false : progress === 1
   const errorCount = section.data.reduce((acc, item) => acc + (item.error ? 1 : 0), 0)
@@ -443,6 +477,10 @@ const ListStepDisplay = ({
         </div>
       </AccordionTrigger>
       <AccordionContent className="px-4 py-2 text-left">
+        {/* Section Progress Bar */}
+        <div className="mb-3 border-b pb-3">
+          <Progress value={progress * 100} className="h-2" />
+        </div>
         <div className="flex flex-col gap-1">
           {section.data.map((item) => (
             <div key={item.name} className={`flex items-center`}>
@@ -473,8 +511,8 @@ const ListStepDisplay = ({
               </div>
 
               {item.progress !== 0 && item.progress !== 1 && (
-                <span className="text-muted-foreground ml-2 text-xs">
-                  {(item.progress * 100).toFixed(0)}% complete
+                <span className="text-muted-foreground ml-auto text-xs">
+                  {Math.round(item.progress * 100)}%
                 </span>
               )}
             </div>

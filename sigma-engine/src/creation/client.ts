@@ -1113,15 +1113,28 @@ export class CreationClient {
         `[CreationClient] Generating ${postCount} initial ${platform} posts for user feedback`,
       )
 
+      // Progress callback to update progress in real-time as posts are generated
+      const updatePostProgress = async (progress: number) => {
+        try {
+          // Map progress (0-1) to 0.1-0.9 range for the step
+          const mappedProgress = 0.1 + progress * 0.8
+          await this.updateProgress("createExamplePosts", "createExamplePosts", mappedProgress)
+        } catch (error) {
+          // Don't let progress update errors stop generation
+          logger.error("[CreationClient] Failed to update post generation progress:", error)
+        }
+      }
+
       const posts = await postGenerationService.generatePosts(
         characterFile,
         this.onboarding.agentId,
         postCount,
         platform,
+        updatePostProgress, // Pass progress callback for real-time updates
       )
 
-      // Update progress to 80% after generation
-      await this.updateProgress("createExamplePosts", "createExamplePosts", 0.8)
+      // Update progress to 90% after generation completes
+      await this.updateProgress("createExamplePosts", "createExamplePosts", 0.9)
 
       // Save posts to display table
       if (posts.length > 0 && this.onboarding.characterId) {

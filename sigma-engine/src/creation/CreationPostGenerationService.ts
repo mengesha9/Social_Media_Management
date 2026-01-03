@@ -75,6 +75,9 @@ export class CreationPostGenerationService {
           // Update progress at the start of each post generation
           if (progressCallback) {
             const progress = i / count
+            logger.info(
+              `[CreationPostGenerationService] Updating progress before post ${i + 1}/${count}: ${(progress * 100).toFixed(1)}%`,
+            )
             await progressCallback(progress)
           }
 
@@ -92,6 +95,9 @@ export class CreationPostGenerationService {
           // Update progress after successful generation
           if (progressCallback) {
             const progress = (i + 1) / count
+            logger.info(
+              `[CreationPostGenerationService] Updating progress after post ${i + 1}/${count}: ${(progress * 100).toFixed(1)}%`,
+            )
             await progressCallback(progress)
           }
 
