@@ -1135,6 +1135,13 @@
       "when": 1767389430651,
       "tag": "20260102213030_sticky_boom_boom",
       "breakpoints": true
+    },
+    {
+      "idx": 155,
+      "version": "7",
+      "when": 1767470875172,
+      "tag": "20260103200755_condemned_kid_colt",
+      "breakpoints": true
     }
   ]
 }
