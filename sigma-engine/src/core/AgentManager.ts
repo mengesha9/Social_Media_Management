@@ -8,6 +8,7 @@ import { AutoReplyOrchestrator } from "../services/AutoReplyOrchestrator"
 import { FullAgent } from "../types/agent"
 import getAgentById from "../utils/getAgentById"
 import { TimelinePoolManager } from "../utils/TimelinePoolManager"
+import { QuietHoursService } from "./QuietHoursService"
 import { SigmaRuntime } from "./SigmaRuntime"
 
 export interface AgentStatus {
@@ -39,6 +40,7 @@ export class AgentManager {
   private creationClients: Map<string, CreationClient> = new Map()
   private temporalLearningService: TemporalLearningService
   private databaseScheduler: DatabaseScheduler
+  private quietHoursService: QuietHoursService
   private nonRetryableErrors: string[] = [
     "account_blocked",
     "bad_password",
@@ -68,6 +70,7 @@ export class AgentManager {
   constructor() {
     this.temporalLearningService = new TemporalLearningService(this)
     this.databaseScheduler = new DatabaseScheduler(this)
+    this.quietHoursService = new QuietHoursService(this)
 
     setInterval(() => {
       this.healthCheckAllAgents()
@@ -225,6 +228,9 @@ export class AgentManager {
             lastActivity: new Date(),
           })
           .where(eq(agentsTable.id, agentId))
+
+        // Notify quiet hours service about manual start
+        await this.quietHoursService.onManualStart(agentId)
       } else {
         // Release lock if start failed after all retries
         await db
@@ -551,6 +557,9 @@ export class AgentManager {
         })
         .where(eq(agentsTable.id, agentId))
 
+      // Notify quiet hours service about manual stop
+      await this.quietHoursService.onManualStop(agentId)
+
       return { success: true }
     } catch (error) {
       logger.error(`Error stopping agent ${agentId}:`, error)
@@ -593,6 +602,9 @@ export class AgentManager {
 
     // Start database scheduler
     await this.databaseScheduler.start()
+
+    // Start quiet hours service
+    await this.quietHoursService.start()
 
     try {
       // mark starting agents as stoppped

@@ -45,3 +45,10 @@ export const usersTableRelations = relations(usersTable, ({ many, one }) => ({
   }),
   clientAgentAccess: many(clientAgentAccessTable),
 }))
+
+export const userMetadataRelations = relations(userMetadataTable, ({ one }) => ({
+  user: one(usersTable, {
+    fields: [userMetadataTable.userId],
+    references: [usersTable.id],
+  }),
+}))

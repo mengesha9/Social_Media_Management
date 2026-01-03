@@ -102,6 +102,7 @@ export const {
   usersTable,
   userMetadataTable,
   userMediaTable,
+  globalSettingsTable,
 
   tweetDumpTable,
 
@@ -154,6 +155,7 @@ export const {
   agentLocksTable,
   agentCoordinationTable,
   agentUserLogsTable,
+  agentQuietHoursStateTable,
   webhookEventsTable,
   imageUploadsTable,
   documentUploadsTable,

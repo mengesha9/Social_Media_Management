@@ -81,6 +81,14 @@ export const userMetadataTable = pgTable("user_metadata", {
   state: text("state"), // State code like ca, ny, in, etc.
   city: text("city"), // City name like new york, london, berlin etc.
   zip: text("zip"), // Zip code like 10001, 10002, 10003 etc.
+
+  // Quiet hours configuration (auto-stop agents during specified times)
+  quietHoursEnabled: boolean("quiet_hours_enabled").notNull().default(true),
+  quietHoursStart: text("quiet_hours_start").notNull().default("02:00"),
+  quietHoursEnd: text("quiet_hours_end").notNull().default("05:00"),
+  quietHoursInheritGlobal: boolean("quiet_hours_inherit_global").notNull().default(true),
+
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
 })
 
 export const userPreferences = pgTable("user_preferences", {
@@ -92,4 +100,12 @@ export const userPreferences = pgTable("user_preferences", {
     .array()
     .notNull()
     .default(["total_count", "count_with_filters", "approval_count"]),
+})
+
+export const globalSettingsTable = pgTable("global_settings", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  key: text("key").notNull().unique(),
+  value: jsonb("value").notNull(),
+  description: text("description"),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
 })

@@ -11,6 +11,7 @@ import { growthRouter } from "./routers/growth-router"
 import { linkedinRouter } from "./routers/linkedin-router"
 import { mediaRouter } from "./routers/media-router"
 import { proxyRouter } from "./routers/proxy-router"
+import { quietHoursRouter } from "./routers/quiet-hours-router"
 import { referralRouter } from "./routers/referral-router"
 import { reviewRouter } from "./routers/review-router"
 import { settingsRouter } from "./routers/settings-router"
@@ -53,6 +54,7 @@ export const appRouter = router({
   dm: dmRouter,
   media: mediaRouter,
   proxy: proxyRouter,
+  quietHours: quietHoursRouter,
   settings: settingsRouter,
   linkedin: linkedinRouter,
   team: teamRouter,

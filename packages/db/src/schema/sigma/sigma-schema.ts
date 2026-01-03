@@ -691,3 +691,27 @@ export const agentCoordinationRelations = relations(agentCoordinationTable, ({ o
     references: [agentsTable.id],
   }),
 }))
+
+export const agentQuietHoursStateTable = agentSchema.table("agent_quiet_hours_state", {
+  id: uuid("id").primaryKey().defaultRandom().notNull(),
+  agentId: uuid("agent_id")
+    .references(() => agentsTable.id, {
+      onDelete: "cascade",
+    })
+    .notNull()
+    .unique(),
+  wasAutoStopped: boolean("was_auto_stopped").default(false).notNull(),
+  statusBeforeQuietHours: text("status_before_quiet_hours"),
+  autoStoppedAt: timestamp("auto_stopped_at"),
+  lastQuietHoursStart: timestamp("last_quiet_hours_start"),
+  lastQuietHoursEnd: timestamp("last_quiet_hours_end"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+})
+
+export const agentQuietHoursStateRelations = relations(agentQuietHoursStateTable, ({ one }) => ({
+  agent: one(agentsTable, {
+    fields: [agentQuietHoursStateTable.agentId],
+    references: [agentsTable.id],
+  }),
+}))

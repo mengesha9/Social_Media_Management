@@ -82,7 +82,7 @@ export default defineConfig({
   schema: SCHEMA_ROUTES,
   out: "../../supabase/migrations",
   dialect: "postgresql",
-  schemaFilter: ["public"],
+  schemaFilter: ["public", "agents"],
   tablesFilter: "*",
   dbCredentials: {
     url: process.env.DATABASE_URL!,
