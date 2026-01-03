@@ -1120,7 +1120,7 @@ export default function FeedItemContentWithVariationsLinkedIn({
                   (action.data as LinkedInAction).posted?.url || (action.data as LinkedInAction).url
                 }
                 target="_blank"
-                className="text-muted-foreground hover:text-foreground group/arrow ml-auto flex items-center gap-1 text-xs"
+                className="text-muted-foreground hover:text-foreground group/arrow ml-auto inline-flex items-center gap-1 text-xs"
               >
                 View on LinkedIn
                 <HoverArrow overrideGroupName />
@@ -1175,23 +1175,23 @@ export default function FeedItemContentWithVariationsLinkedIn({
                         <span className="text-muted-foreground text-xs">
                           {linkedInPost.authorTitle}
                         </span>
-                        {linkedInPost.postId && (
-                          <a
-                            href={`https://www.linkedin.com/feed/update/urn:li:activity:${linkedInPost.postId}`}
-                            target="_blank"
-                            className="text-muted-foreground hover:text-foreground group/arrow ml-auto flex items-center gap-1 text-xs"
-                          >
-                            View on LinkedIn
-                            <HoverArrow overrideGroupName />
-                          </a>
-                        )}
                       </div>
                     </div>
                     <div className="text-foreground mb-2 text-sm whitespace-pre-wrap">
                       {linkedInPost.content}
                     </div>
-                    <div className="text-muted-foreground text-xs">
-                      {new Date(linkedInPost.postedAt).toLocaleDateString()}
+                    <div className="text-muted-foreground flex items-center justify-between text-xs">
+                      <span>{new Date(linkedInPost.postedAt).toLocaleDateString()}</span>
+                      {linkedInPost.postId && (
+                        <a
+                          href={`https://www.linkedin.com/feed/update/urn:li:activity:${linkedInPost.postId}`}
+                          target="_blank"
+                          className="hover:text-foreground group/arrow inline-flex items-center gap-1"
+                        >
+                          View on LinkedIn
+                          <HoverArrow overrideGroupName />
+                        </a>
+                      )}
                     </div>
                   </>
                 )
@@ -1455,7 +1455,7 @@ export default function FeedItemContentWithVariationsLinkedIn({
                     (action.data as LinkedInAction).url
                   }
                   target="_blank"
-                  className="text-muted-foreground hover:text-foreground group/arrow ml-auto flex items-center gap-1 text-xs"
+                  className="text-muted-foreground hover:text-foreground group/arrow ml-auto inline-flex items-center gap-1 text-xs"
                 >
                   View on LinkedIn
                   <HoverArrow overrideGroupName />
