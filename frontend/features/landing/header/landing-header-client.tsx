@@ -21,13 +21,13 @@ const LandingHeaderClient: React.FC<LandingHeaderClientProps> = memo(({ initialU
       "Scale Client Brands",
       "Manage Multiple Clients",
       "Deliver Real Results",
-      "Automate Social Engagement",
-      "Automate Client Growth",
+      "Accelerate Social Engagement",
+      "Accelerate Client Growth",
       "Drive Client Success",
     ],
     subtitle:
-      "Join agencies worldwide using Squib to manage client social accounts, deploy AI personas, automate entire engagement campaigns, and scale without hiring.",
-    buttonText: "Start Now",
+      "Manage client accounts, deploy AI personas, and streamline content and engagement delivery without adding headcount",
+    buttonText: "See How It Works",
   }
 
   return (
@@ -38,7 +38,7 @@ const LandingHeaderClient: React.FC<LandingHeaderClientProps> = memo(({ initialU
           title={
             <div className="flex w-full flex-col">
               <div className="text-foreground mb-2 flex w-full justify-start overflow-hidden text-left text-[clamp(1.5rem,5vw,3rem)] leading-tight font-medium tracking-tight sm:mb-3 sm:justify-center sm:text-center sm:text-[clamp(2rem,6vw,3.5rem)]">
-                The Agency Platform for Client Management
+                The Social Operating System for Agencies
               </div>
               <div className="font-white flex w-full flex-wrap items-center justify-start gap-2 overflow-hidden text-left text-[clamp(1.25rem,5vw,2.5rem)] leading-tight sm:flex-nowrap sm:justify-center sm:gap-3 sm:text-center sm:text-[clamp(1.75rem,6vw,3rem)]">
                 <WordListSwapLazy

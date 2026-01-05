@@ -1,6 +1,5 @@
 "use client"
 
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
@@ -11,11 +10,9 @@ import { cn } from "@/utils/ui/utils"
 import { PricingModelDetailsRecord } from "@flowglad/node/resources/shared"
 import {
   Brain,
-  Building,
   Calendar,
   CheckCircle,
   Headphones,
-  Image,
   Info,
   Loader2,
   Palette,
@@ -46,8 +43,10 @@ type Plan = {
 export default function PricingPageNew() {
   const [pricing, setPricing] = useState<PricingModelDetailsRecord | null>(null)
   const [isLoadingPricing, setIsLoadingPricing] = useState(true)
-  const [isLoading, setIsLoading] = useState<"standard" | "premium" | "agency" | null>(null)
-  const [selectedPlan, setSelectedPlan] = useState<"standard" | "premium" | "agency">("premium")
+  const [isLoading, setIsLoading] = useState<"starter" | "fullaccess" | "agency" | null>(null)
+  const [selectedPlan, setSelectedPlan] = useState<"starter" | "fullaccess" | "agency">(
+    "fullaccess",
+  )
 
   useEffect(() => {
     async function fetchPricing() {
@@ -69,7 +68,7 @@ export default function PricingPageNew() {
 
   const billingInterval = "monthly"
 
-  const handleSignup = async (planType: "standard" | "premium" | "agency") => {
+  const handleSignup = async (planType: "starter" | "fullaccess" | "agency") => {
     try {
       setIsLoading(planType)
 
@@ -125,71 +124,118 @@ export default function PricingPageNew() {
     return "$" + (price / 100).toFixed(2).toString()
   }
 
-  const capitalize = (str: string) => {
-    return str.replace(
-      /\w\S*/g,
-      (txt) => txt.charAt(0).toUpperCase() + txt.substring(1).toLowerCase(),
-    )
-  }
-
-  // Icon mapping for different feature types
-  const getFeatureIcon = (featureName: string) => {
-    const name = featureName.toLowerCase()
-    if (name.includes("agent") || name.includes("user")) return Users
-    if (name.includes("platform") || name.includes("rocket")) return Rocket
-    if (name.includes("dashboard") || name.includes("admin")) return Shield
-    if (name.includes("white label") || name.includes("brand")) return Palette
-    if (name.includes("support") || name.includes("help")) return Headphones
-    if (name.includes("integration") || name.includes("custom")) return Building
-    if (name.includes("image") || name.includes("photo")) return Image
-    if (name.includes("schedule") || name.includes("calendar")) return Calendar
-    if (name.includes("action") || name.includes("unlimited")) return Zap
-    if (name.includes("twin") || name.includes("ai")) return Brain
-    if (name.includes("customization") || name.includes("personalize")) return Sparkles
-    return CheckCircle
-  }
-
   const getPlanId = (plan: PricingModelDetailsRecord.Product) => {
     if (plan.name.toLowerCase().includes("engagement only")) {
-      return "standard"
+      return "starter"
     } else if (plan.name.toLowerCase().includes("full access")) {
-      return "premium"
+      return "fullaccess"
     } else if (plan.name.toLowerCase().includes("agency")) {
       return "agency"
     }
     return null
   }
 
-  // Enhanced descriptions for each plan
-  const getEnhancedDescription = (planId: string, originalDescription: string) => {
+  const getPlanDisplayName = (planId: string) => {
     switch (planId) {
-      case "standard":
-        return "Perfect for getting started with AI automation"
-      case "premium":
-        return "Complete automation solution for professionals"
+      case "starter":
+        return "Starter Agent"
+      case "fullaccess":
+        return "Full Access Agent"
       case "agency":
-        return "Custom solution with white label, admin panel, and enterprise features"
+        return "Agency"
       default:
-        return originalDescription
+        return ""
     }
   }
 
-  const plans: Plan[] = filteredPlans.map((plan: PricingModelDetailsRecord.Product): Plan => {
-    const planId = getPlanId(plan) || ""
-    return {
-      id: planId,
-      name: capitalize(plan.name),
-      price: stringifyPrice(plan.defaultPrice.unitPrice),
-      trialPeriodDays: plan.defaultPrice.trialPeriodDays ?? undefined,
-      badge: planId === "premium" ? "Most Popular" : undefined,
-      description: getEnhancedDescription(planId, plan.description || ""),
-      features: plan.features.map((feature: any) => ({
-        text: feature.name,
-        included: true,
-        icon: getFeatureIcon(feature.name),
-      })),
+  // Enhanced descriptions for each plan
+  const getEnhancedDescription = (planId: string) => {
+    switch (planId) {
+      case "starter":
+        return "For individuals focused on engagement only"
+      case "fullaccess":
+        return "Best for individuals managing one brand"
+      case "agency":
+        return "For agencies managing multiple clients and platforms"
+      default:
+        return ""
     }
-  })
+  }
+
+  // Custom features for each plan based on PDF requirements
+  const getPlanFeatures = (planId: string): Feature[] => {
+    switch (planId) {
+      case "starter":
+        return [
+          { text: "Engagement only agent", included: true, icon: Users },
+          { text: "Replies and interactions only", included: true, icon: Zap },
+          { text: "One platform", included: true, icon: Rocket },
+          { text: "No content creation", included: false, icon: X },
+          { text: "No scheduling", included: false, icon: Calendar },
+        ]
+      case "fullaccess":
+        return [
+          { text: "One full access agent", included: true, icon: Users },
+          { text: "Content creation and scheduling", included: true, icon: Calendar },
+          { text: "Engagement and replies", included: true, icon: Zap },
+          { text: "Persona training and customization", included: true, icon: Sparkles },
+          { text: "LinkedIn or X per agent", included: true, icon: Rocket },
+          { text: "Standard support", included: true, icon: Headphones },
+        ]
+      case "agency":
+        return [
+          { text: "Platform access plus per client agents", included: true, icon: Users },
+          { text: "Access to all supported platforms", included: true, icon: Rocket },
+          { text: "Multi client dashboards", included: true, icon: Shield },
+          { text: "Approval and oversight workflows", included: true, icon: CheckCircle },
+          { text: "Admin panel", included: true, icon: Shield },
+          { text: "White labeling", included: true, icon: Palette },
+          { text: "Slack priority support", included: true, icon: Headphones },
+          { text: "Dedicated account manager", included: true, icon: Users },
+          { text: "Enterprise security and permissions", included: true, icon: Shield },
+        ]
+      default:
+        return []
+    }
+  }
+
+  const getPriceDisplay = (planId: string, price: string) => {
+    if (planId === "agency") {
+      return "Starting at $399"
+    }
+    return price
+  }
+
+  const getPriceSuffix = (planId: string) => {
+    switch (planId) {
+      case "starter":
+        return "per agent per month"
+      case "fullaccess":
+        return "per agent per month"
+      case "agency":
+        return "per month"
+      default:
+        return "per month"
+    }
+  }
+
+  const planOrder = ["starter", "fullaccess", "agency"]
+
+  const plans: Plan[] = filteredPlans
+    .map((plan: PricingModelDetailsRecord.Product): Plan => {
+      const planId = getPlanId(plan) || ""
+      const price = stringifyPrice(plan.defaultPrice.unitPrice)
+      return {
+        id: planId,
+        name: getPlanDisplayName(planId),
+        price: getPriceDisplay(planId, price),
+        trialPeriodDays: plan.defaultPrice.trialPeriodDays ?? undefined,
+        badge: undefined, // Remove "Most Popular" badge
+        description: getEnhancedDescription(planId),
+        features: getPlanFeatures(planId),
+      }
+    })
+    .sort((a, b) => planOrder.indexOf(a.id) - planOrder.indexOf(b.id))
 
   return (
     <>
@@ -198,10 +244,10 @@ export default function PricingPageNew() {
         <div className="mx-auto w-full max-w-7xl space-y-8 px-4 py-12 sm:px-6 sm:py-16 lg:px-8 lg:py-24">
           <div className="space-y-4 text-center">
             <h1 className="text-4xl font-bold tracking-tight sm:text-5xl lg:text-6xl">
-              Choose Your Plan
+              Simple pricing based on how you operate
             </h1>
             <p className="text-muted-foreground mx-auto max-w-2xl text-lg sm:text-xl">
-              Start with a 3-day free trial. No credit card required.
+              Pay per agent as an individual, or unlock the full platform for your agency.
             </p>
           </div>
 
@@ -212,21 +258,16 @@ export default function PricingPageNew() {
                 className={cn(
                   "relative flex cursor-pointer flex-col transition-all hover:shadow-lg",
                   selectedPlan === plan.id && "ring-primary ring-2",
-                  plan.id === "premium" && "border-primary border-2 shadow-md",
                 )}
-                onClick={() => setSelectedPlan(plan.id as "standard" | "premium" | "agency")}
+                onClick={() => setSelectedPlan(plan.id as "starter" | "fullaccess" | "agency")}
               >
-                {plan.badge && (
-                  <Badge className="absolute -top-3 left-1/2 -translate-x-1/2 transform bg-purple-600 hover:bg-purple-700">
-                    {plan.badge}
-                  </Badge>
-                )}
-
                 <CardHeader className="space-y-4 p-6">
                   <div className="flex items-start justify-between">
                     <div className="flex-1 space-y-2">
                       <CardTitle className="text-2xl font-bold">{plan.name}</CardTitle>
-                      <CardDescription className="text-base">{plan.description}</CardDescription>
+                      <CardDescription className="min-h-[48px] text-base">
+                        {plan.description}
+                      </CardDescription>
                     </div>
                     <Tooltip>
                       <TooltipTrigger asChild>
@@ -234,7 +275,7 @@ export default function PricingPageNew() {
                       </TooltipTrigger>
                       <TooltipContent side="left" className="max-w-xs">
                         <div className="space-y-2">
-                          <p className="font-semibold">{plan.name} Plan Features:</p>
+                          <p className="font-semibold">{plan.name} Features:</p>
                           <ul className="space-y-1 text-xs">
                             {plan.features
                               .filter((f) => f.included)
@@ -251,49 +292,51 @@ export default function PricingPageNew() {
                   </div>
 
                   <div className="pt-2">
-                    <div className="flex items-baseline gap-1">
-                      <span className="text-4xl font-bold">{plan.price}</span>
+                    <div className="flex flex-wrap items-baseline gap-1">
+                      <span className="text-3xl font-bold">{plan.price}</span>
                       <span className="text-muted-foreground text-base">
-                        /{billingInterval === "monthly" ? "month" : "year"}
+                        /{getPriceSuffix(plan.id)}
+                        {/* {plan.id === "agency" ? getPriceSuffix(plan.id) : `/${getPriceSuffix(plan.id)}`} */}
                       </span>
                     </div>
                   </div>
                 </CardHeader>
 
-                <CardContent className="flex flex-1 flex-col space-y-6 px-6 pb-6">
-                  <div className="flex-1 space-y-3">
-                    {plan.features.map((feature, idx) => {
-                      const Icon = feature.icon
-                      return (
-                        <div key={idx} className="flex items-start gap-3">
-                          {feature.included ? (
-                            <CheckCircle className="mt-0.5 h-5 w-5 shrink-0 text-green-500" />
-                          ) : (
-                            <X className="text-muted-foreground mt-0.5 h-5 w-5 shrink-0" />
+                <CardContent className="flex flex-1 flex-col px-6 pb-6">
+                  <div className="space-y-3">
+                    {plan.features.map((feature, idx) => (
+                      <div key={idx} className="flex items-start gap-3">
+                        {feature.included ? (
+                          <CheckCircle className="mt-0.5 h-5 w-5 shrink-0 text-green-500" />
+                        ) : (
+                          <X className="text-muted-foreground mt-0.5 h-5 w-5 shrink-0" />
+                        )}
+                        <span
+                          className={cn(
+                            "text-sm leading-relaxed",
+                            !feature.included && "text-muted-foreground",
                           )}
-                          <span
-                            className={cn(
-                              "text-sm leading-relaxed",
-                              !feature.included && "text-muted-foreground line-through",
-                            )}
-                          >
-                            {feature.text}
-                          </span>
-                        </div>
-                      )
-                    })}
+                        >
+                          {feature.text}
+                        </span>
+                      </div>
+                    ))}
                   </div>
 
-                  <div className="pt-4">
+                  <div className="mt-auto pt-4">
                     <Button
                       onClick={(e) => {
                         e.stopPropagation()
-                        handleSignup(plan.id as "standard" | "premium" | "agency")
+                        if (plan.id === "agency") {
+                          window.open("https://cal.com/team/squib/agency", "_blank")
+                        } else {
+                          handleSignup(plan.id as "starter" | "fullaccess" | "agency")
+                        }
                       }}
                       disabled={isLoading !== null}
                       className="w-full"
                       size="lg"
-                      variant={plan.id === "premium" ? "primary" : "outline"}
+                      variant={plan.id === "agency" ? "outline" : "primary"}
                     >
                       {isLoading === plan.id ? (
                         <>
@@ -303,11 +346,7 @@ export default function PricingPageNew() {
                       ) : plan.id === "agency" ? (
                         "Contact Sales"
                       ) : (
-                        <>
-                          {plan.trialPeriodDays
-                            ? `Start ${plan.trialPeriodDays}-Day Free Trial`
-                            : "Get Started"}
-                        </>
+                        "Start Free Trial"
                       )}
                     </Button>
                   </div>
@@ -317,25 +356,25 @@ export default function PricingPageNew() {
           </div>
 
           <div className="bg-muted/50 mt-16 rounded-lg p-8">
-            <h3 className="mb-6 text-center text-lg font-semibold">What's Included in All Plans</h3>
+            <h3 className="mb-6 text-center text-lg font-semibold">Included in all plans</h3>
             <div className="flex justify-center">
-              <div className="grid max-w-4xl grid-cols-1 gap-6 md:grid-cols-2">
+              <div className="grid max-w-4xl grid-cols-1 gap-6 md:grid-cols-3">
                 <div className="flex items-start gap-3">
                   <Brain className="text-primary mt-1 h-6 w-6 shrink-0" />
                   <div>
-                    <p className="mb-1 text-base font-medium">Digital Twin Technology</p>
-                    <p className="text-muted-foreground text-sm leading-relaxed">
-                      Proprietary reinforcement learning that creates your authentic AI persona
-                    </p>
+                    <p className="mb-1 text-base font-medium">Digital persona training</p>
                   </div>
                 </div>
                 <div className="flex items-start gap-3">
                   <Sparkles className="text-primary mt-1 h-6 w-6 shrink-0" />
                   <div>
-                    <p className="mb-1 text-base font-medium">Full Customization</p>
-                    <p className="text-muted-foreground text-sm leading-relaxed">
-                      Complete control over your digital twin's personality and behavior
-                    </p>
+                    <p className="mb-1 text-base font-medium">Brand voice customization</p>
+                  </div>
+                </div>
+                <div className="flex items-start gap-3">
+                  <Shield className="text-primary mt-1 h-6 w-6 shrink-0" />
+                  <div>
+                    <p className="mb-1 text-base font-medium">Secure account connections</p>
                   </div>
                 </div>
               </div>

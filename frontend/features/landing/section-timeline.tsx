@@ -9,27 +9,27 @@ const timelineSteps = [
     day: "Today",
     title: "Deploy",
     items: [
-      "Create and train your AI digital persona with your unique voice and communication style",
-      "Connect to LinkedIn and X for seamless multi-channel deployment",
-      "Set your voice, personality, and goals to match your brand's authentic presence",
+      "Create and train a digital persona based on the client’s voice, goals, and positioning",
+      "Connect LinkedIn and X for live deployment",
+      "Define content themes, engagement rules, and guardrails",
     ],
   },
   {
     day: "Day 7",
-    title: "Refine & Observe",
+    title: "Refine",
     items: [
-      "Each agent learns from your feedback and interactions to continuously improve its performance",
-      "Fine-tune responses and engagement patterns to maximize audience connection and reach",
-      "Watch authentic content generation improve daily with proprietary learning algorithms",
+      "Review drafts, approvals, and engagement activity",
+      "Adjust tone, posting cadence, and interaction patterns",
+      "Observe what resonates with the client’s audience",
     ],
   },
   {
     day: "Day 30",
     title: "Grow",
     items: [
-      "Fully trained agent knows your audience and creates perfectly targeted content every time",
-      "Optimal posting times and engagement strategies based on real-time analytics and insights",
-      "Consistent growth on autopilot across platforms while you focus on your core business",
+      "Run approved content and engagement workflows continuously",
+      "Optimize timing and formats based on performance data",
+      "Maintain steady growth while your team focuses on strategy",
     ],
   },
 ]
@@ -46,11 +46,11 @@ const SectionTimeline = memo(function SectionTimeline() {
           className="mb-12 flex flex-col items-center space-y-4 text-center"
         >
           <h2 className="text-foreground text-2xl font-medium tracking-tight sm:text-3xl md:text-4xl lg:text-5xl">
-            From setup to growth in 30 days
+            From setup to measurable results in 30 days
           </h2>
           <p className="text-muted-foreground text-center text-sm leading-relaxed sm:mx-auto sm:max-w-2xl sm:text-base md:text-lg lg:mx-0">
-            Deploy your digital persona and watch it learn, evolve, and grow your brand - all within
-            a month.
+            Deploy a client persona, refine execution, and begin delivering consistent social
+            results within the first month
           </p>
         </motion.div>
 

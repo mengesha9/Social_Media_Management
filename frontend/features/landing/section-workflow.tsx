@@ -348,12 +348,11 @@ export default function SectionWorkflow() {
             Simple 4-Step Process
           </p>
           <h2 className="text-foreground mb-4 text-2xl font-medium tracking-tight text-balance sm:text-3xl md:text-4xl lg:text-5xl">
-            From Client Onboarding to Digital Persona in Minutes
+            From client onboarding to a live digital persona in minutes
           </h2>
           <p className="text-muted-foreground text-sm leading-relaxed sm:text-base md:text-lg">
-            Create, train, and deploy authentic digital personas for each client that sound exactly
-            like them. No technical skills required - follow our guided process to automate client
-            social presence and deliver measurable results.
+            Create, train, and deploy a client specific AI persona that sounds like them. Follow a
+            guided process to automate client social execution without technical setup.
           </p>
         </motion.div>
       </div>

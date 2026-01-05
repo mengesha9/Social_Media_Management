@@ -11,19 +11,19 @@ const carouselItems = [
     icon: LayoutDashboardIcon,
     title: "Manage",
     subtitle: "Control multiple twins from one dashboard",
-    heading: "Manage multiple client personas from one dashboard",
+    heading: "Manage every client persona from a single dashboard",
     description:
-      "Deploy, monitor, and control AI personas across client accounts and platforms. Built for agencies managing portfolios at scale.",
+      "Deploy, monitor, and control AI personas across all client accounts and platforms. Built for agencies managing multiple brands at scale",
     image: "/branding/internal/landing/Manage-squib.png",
   },
   {
     id: "schedule",
     icon: CalendarDaysIcon,
     title: "Schedule",
-    subtitle: "Plan content weeks ahead",
+    subtitle: "Plan client content weeks ahead, streamline execution",
     heading: "Schedule your content calendar weeks and months in advance",
     description:
-      "Smart AI analysis ensures every post matches your client's authentic voice. Plan the entire content strategy while your agent handles the execution flawlessly.",
+      "Squib drafts on brand content and schedules it for review. You approve what goes live.",
     image: "/branding/internal/landing/schedule-squib.png",
   },
   {
@@ -31,9 +31,9 @@ const carouselItems = [
     icon: TrendingUpIcon,
     title: "Grow",
     subtitle: "Track growth and engagement",
-    heading: "Scale client success with intelligent growth management",
+    heading: "Scale client results with automated growth workflows",
     description:
-      "Industry leading visibility, scalable social engagement, and effortless analytics. Scale your client accounts with data-driven insights and complete operational control.",
+      "Track engagement, approvals, and performance across all client accounts. Squib gives your team full visibility and control without manual reporting.",
     image: "/branding/internal/landing/grow-squib.png",
   },
 ]

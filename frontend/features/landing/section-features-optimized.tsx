@@ -17,39 +17,39 @@ const content: {
 }[] = [
   {
     icon: Bot,
-    title: "Client Portfolio Management",
+    title: "Manage all client accounts in one place",
     description:
-      "Manage multiple client personas simultaneously across platforms. Each digital persona maintains authentic voice patterns and engagement strategies tailored to your client's brand.",
+      "Run multiple client personas across platforms from a single dashboard. Each persona is trained to match the client's voice, positioning, and engagement style",
   },
   {
     icon: CheckCircleIcon,
-    title: "Agency-Grade Controls",
+    title: "Full control and approval workflows",
     description:
-      "Full client approval workflows or autonomous operation. Set posting schedules, engagement parameters, and brand guidelines with precise controls.",
+      "Set approval rules, posting schedules, and guardrails. Choose what requires review and what can be scheduled after approval.",
   },
   {
     icon: MagnifyingGlassIcon,
-    title: "Persona Training & Testing",
+    title: "Train and validate client personas",
     description:
-      "Train each client's digital persona through direct chat interactions. Test responses, refine personality traits, and ensure authentic voice replication before deployment.",
+      "Refine each client's digital persona through direct interaction. Test responses, adjust tone, and confirm voice accuracy before anything goes live.",
   },
   {
     icon: UserSearchIcon,
-    title: "Intelligent Client Targeting",
+    title: "Audience aware engagement",
     description:
-      "AI analyzes each client's target audience and engages with prospects in their industry. Generate weekly reports delivered to your client's inbox.",
+      "Surface relevant accounts and conversations, then draft replies and interactions for review. Insights are tracked and reported automatically.",
   },
   {
     icon: WindowIcon,
-    title: "Autonomous Client Brand Growth",
+    title: "Autonomous Client Growth",
     description:
-      "Client personas operate continuously across time zones. Deliver consistent growth results while your agency team focuses on strategy and new client acquisition.",
+      "Track what works, refine your approach, and execute consistently across client accounts. Squib streamlines the workflow from drafts to approvals to publishing.",
   },
   {
     icon: ClipboardIcon,
-    title: "Multi-Platform Deployment",
+    title: "Deploy across LinkedIn and X",
     description:
-      "Deploy client personas across LinkedIn and Twitter with platform-optimized content. Maintain brand consistency while adapting to each platform's engagement patterns.",
+      "Run client personas across platforms with content optimized for each environment. Maintain brand consistency while adapting to platform specific engagement patterns.",
   },
 ]
 
@@ -85,12 +85,12 @@ const SectionFeaturesOptimized = () => {
       <div className="flex flex-col space-y-6 sm:space-y-12">
         <div className="flex flex-col items-center space-y-3 text-center sm:space-y-4">
           <h2 className="text-foreground text-2xl font-medium tracking-tight sm:text-3xl md:text-4xl lg:text-5xl">
-            The Go To Platform for Agency Client Management
+            One system for managing, executing, and scaling client social
           </h2>
           <p className="text-muted-foreground max-w-3xl text-sm sm:text-base md:text-lg">
-            The complete platform for creating authentic client personas that grow brands 24/7. From
-            persona training to advanced analytics, agencies can manage multiple clients, track
-            their growth, and optimize their strategy with ease.
+            Squib is built for agencies managing multiple client accounts. Create and train digital
+            personas, automate execution, and track growth across your entire portfolio from one
+            system.
           </p>
         </div>
 
@@ -136,8 +136,7 @@ const SectionFeaturesOptimized = () => {
         {/* CTA section */}
         <div className="flex flex-col items-center space-y-4 pt-6 sm:pt-8">
           <p className="text-muted-foreground text-center text-sm sm:text-base">
-            Join leading agencies who are delivering exceptional client results with digital
-            personas.
+            Built for agencies scaling client delivery without scaling team size.
           </p>
         </div>
       </div>

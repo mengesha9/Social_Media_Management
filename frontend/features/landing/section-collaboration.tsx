@@ -8,25 +8,25 @@ import { memo, useState } from "react"
 const features = [
   {
     id: "schedule",
-    title: "Multi-Client Scheduling",
+    title: "Multi client scheduling",
     description:
-      "Master your content strategy with unified scheduling across all client accounts. Plan weeks ahead, coordinate cross-client campaigns, and ensure no opportunity is missed.",
+      "Plan and schedule content across all client accounts from one calendar. Coordinate campaigns weeks in advance and ensure nothing slips through the cracks.",
     image: "/schedule.png",
     lightImage: "/schedule.png",
   },
   {
     id: "content",
-    title: "Client-Specific Content",
+    title: "Client specific content creation",
     description:
-      "Generate posts tailored to each client's voice and industry. Attach images and videos to your posts for maximum engagement.",
+      "Generate posts tailored to each client's voice and industry. Attach images or media and maintain brand consistency across every account..",
     image: "/create-post.png",
     lightImage: "/create-post.png",
   },
   {
     id: "learning",
-    title: "Agency Oversight",
+    title: "Approval and oversight",
     description:
-      "Review and approve content to refine each persona and maintain brand consistency across your client portfolio. Agencies can also review and approve content for each client.",
+      "Review, approve, or reject content before it goes live. Maintain quality control and brand consistency across every client without slowing down execution.",
     image: "/continuous-learning.png",
     lightImage: "/continuous-learning.png",
   },
@@ -49,13 +49,12 @@ const SectionCollaboration = memo(function SectionCollaboration() {
           >
             <div className="mb-6">
               <h2 className="text-foreground text-2xl font-medium tracking-tight sm:text-3xl md:text-4xl lg:text-5xl">
-                Built for agencies
+                Designed for agency scale
               </h2>
             </div>
             <p className="text-muted-foreground mb-6 text-sm sm:mb-8 sm:text-base md:text-lg">
-              Manage multiple client personas effortlessly with powerful tools designed for
-              agencies. Deploy personas, schedule content, and track growth across entire client
-              portfolios.
+              Manage multiple client personas from a single system. Deploy personas, schedule
+              content, and oversee performance across your entire client portfolio.
             </p>
 
             {/* Feature tabs */}
