@@ -104,6 +104,7 @@ export class CreationClient {
   private lastProgressUpdate: number = 0
   private progressUpdateInterval: number = 5000 // 5 seconds minimum between updates
   private linkedinProfileTimeout: NodeJS.Timeout | null = null
+  private linkedinProgressInterval: NodeJS.Timeout | null = null
   private progressObject: ProgressData = []
 
   constructor(
@@ -132,6 +133,10 @@ export class CreationClient {
     if (this.linkedinProfileTimeout) {
       clearTimeout(this.linkedinProfileTimeout)
       this.linkedinProfileTimeout = null
+    }
+    if (this.linkedinProgressInterval) {
+      clearInterval(this.linkedinProgressInterval)
+      this.linkedinProgressInterval = null
     }
     this.isCleanedUp = true
     logger.info(
@@ -372,22 +377,47 @@ export class CreationClient {
     // Start with some progress to show it's working
     await this.updateProgress("linkedinScrape", this.onboarding.linkedinUrl!, 0.1)
     await startGettingLinkedinProfile(this.onboarding.linkedinUrl!, this.onboarding.id)
-    // start a 10 minute timeout
-    this.linkedinProfileTimeout = setTimeout(
-      () => {
-        this.linkedinScrapeStatus = "complete"
-        this.linkedinProfileFinalized = true
-        this.updateProgress("linkedinScrape", this.onboarding.linkedinUrl!, 1, "Timeout")
-        if (
-          this.linkedinTimelineScrapeStatus === "complete" &&
-          this.twitterScrapeStatus === "complete" &&
-          this.websiteScrapeStatus === "complete"
-        ) {
-          this.maybeStartGeneration()
+
+    // Set up smooth progress updates every 15 seconds
+    // Progress goes from 0.1 to 0.45 over 5 minutes (0.45 - 0.1 = 0.35 over 300 seconds)
+    // Each 15-second interval adds ~0.0175 progress
+    const linkedinTimeoutMs = 5 * 60 * 1000 // 5 minutes
+    const progressIntervalMs = 15 * 1000 // 15 seconds
+    const startProgress = 0.1
+    const maxAutoProgress = 0.45 // Leave room for actual data arrival (0.5) and completion (1.0)
+    const progressIncrement =
+      (maxAutoProgress - startProgress) / (linkedinTimeoutMs / progressIntervalMs)
+    let currentProgress = startProgress
+
+    this.linkedinProgressInterval = setInterval(async () => {
+      if (this.linkedinProfileFinalized || this.didTimeout || this.isCleanedUp) {
+        if (this.linkedinProgressInterval) {
+          clearInterval(this.linkedinProgressInterval)
+          this.linkedinProgressInterval = null
         }
-      },
-      10 * 60 * 1000,
-    )
+        return
+      }
+      currentProgress = Math.min(currentProgress + progressIncrement, maxAutoProgress)
+      await this.updateProgress("linkedinScrape", this.onboarding.linkedinUrl!, currentProgress)
+    }, progressIntervalMs)
+
+    // 5 minute timeout
+    this.linkedinProfileTimeout = setTimeout(() => {
+      if (this.linkedinProgressInterval) {
+        clearInterval(this.linkedinProgressInterval)
+        this.linkedinProgressInterval = null
+      }
+      this.linkedinScrapeStatus = "complete"
+      this.linkedinProfileFinalized = true
+      this.updateProgress("linkedinScrape", this.onboarding.linkedinUrl!, 1, "Timeout")
+      if (
+        this.linkedinTimelineScrapeStatus === "complete" &&
+        this.twitterScrapeStatus === "complete" &&
+        this.websiteScrapeStatus === "complete"
+      ) {
+        this.maybeStartGeneration()
+      }
+    }, linkedinTimeoutMs)
   }
 
   // async startLinkedinTimelineJob() {
@@ -405,6 +435,10 @@ export class CreationClient {
     }
     try {
       if (this.linkedinProfileTimeout) clearTimeout(this.linkedinProfileTimeout)
+      if (this.linkedinProgressInterval) {
+        clearInterval(this.linkedinProgressInterval)
+        this.linkedinProgressInterval = null
+      }
       if (this.linkedinProfileFinalized) {
         logger.info(
           `[CreationClient] Late LinkedIn profile webhook ignored for onboarding ${this.onboarding.id}`,
