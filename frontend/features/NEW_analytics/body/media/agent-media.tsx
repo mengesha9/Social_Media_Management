@@ -380,8 +380,8 @@ export default function AgentMedia() {
 
       if (error || !data) {
         toast({
-          title: "Error",
-          description: error || "Failed to upload media",
+          title: "Error uploading media",
+          description: typeof error === "string" ? error : "Failed to upload media",
           variant: "destructive",
         })
         return

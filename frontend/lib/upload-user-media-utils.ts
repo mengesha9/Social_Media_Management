@@ -18,12 +18,22 @@ export async function uploadUserMediaFiles(files: File[]) {
   )
 
   if (error.length > 0 || data.length === 0) {
+    // Extract error message - error can be string[] or {name, error}[]
+    let errorMessage = "Please try again."
+    if (error.length > 0) {
+      const firstError = error[0]
+      if (typeof firstError === "string") {
+        errorMessage = firstError
+      } else if (firstError && typeof firstError === "object" && "error" in firstError) {
+        errorMessage = firstError.error
+      }
+    }
     toast({
       title: "Error validating files",
-      description: "Please try again.",
+      description: errorMessage,
       variant: "destructive",
     })
-    return { data: null, error: "Error validating files" }
+    return { data: null, error: errorMessage }
   }
 
   const returnData: { name: string; path: string; size: number; mimeType: string }[] = []

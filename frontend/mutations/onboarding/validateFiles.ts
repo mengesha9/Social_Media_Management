@@ -245,7 +245,7 @@ export default async function validateFiles(
         signedUrlsErrors.push({
           name: file.name,
           parsedName: fileName,
-          error: signedUrlError,
+          error: signedUrlError?.message || "Failed to create signed URL",
         })
       } else {
         signedUrls.push({
