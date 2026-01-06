@@ -50,6 +50,14 @@ export default function CalendarAutoScheduler() {
   const [isClearDialogOpen, setIsClearDialogOpen] = useState(false)
   const [isClearing, setIsClearing] = useState(false)
 
+  // Engagement-only agents cannot use auto-scheduling (they can't create posts)
+  const isEngagementOnly = agentData?.type === "engagement_only"
+
+  // Don't render the component for engagement-only agents
+  if (isEngagementOnly) {
+    return null
+  }
+
   useEffect(() => {
     const loadSnapshot = async () => {
       if (!agentData?.id || !agentData?.client) return

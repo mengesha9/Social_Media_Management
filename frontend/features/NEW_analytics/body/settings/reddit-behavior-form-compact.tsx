@@ -133,7 +133,7 @@ export const RedditAgentBehaviorFormCompact = () => {
 
         {isAgentLimited && !isDisabledByAgency && (
           <div className="bg-muted/50 text-muted-foreground rounded-md border p-2 text-xs">
-            This agent is engagement-only. Posting and commenting controls are disabled.
+            This agent is engagement-only. Posting controls are disabled.
           </div>
         )}
 
@@ -172,7 +172,7 @@ export const RedditAgentBehaviorFormCompact = () => {
             sliderName="maxCommentsPerWeek"
             icon={<MessageSquareIcon className="size-3.5" />}
             label="Comments"
-            disabled={isAgentLimited || isDisabledByAgency}
+            disabled={isDisabledByAgency}
           />
 
           <CompactSettingsItem

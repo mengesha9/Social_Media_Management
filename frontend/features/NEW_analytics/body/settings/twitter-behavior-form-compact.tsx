@@ -230,7 +230,7 @@ export const TwitterAgentBehaviorFormCompact = () => {
 
         {isAgentLimited && !isDisabledByAgency && (
           <div className="bg-muted/50 text-muted-foreground rounded-md border p-2 text-xs">
-            This agent is engagement-only. Posting, replying, and quoting controls are disabled.
+            This agent is engagement-only. Posting and quoting controls are disabled.
           </div>
         )}
 
@@ -265,7 +265,7 @@ export const TwitterAgentBehaviorFormCompact = () => {
             sliderName="maxRepliesPerWeek"
             icon={<MessagesSquareIcon className="size-3.5" />}
             label="Replies"
-            disabled={isAgentLimited || isDisabledByAgency}
+            disabled={isDisabledByAgency}
             lengthControl={{
               name: "typicalReplyLength",
               min: 8,
@@ -276,10 +276,7 @@ export const TwitterAgentBehaviorFormCompact = () => {
           />
 
           {/* Auto-Reply Frequency Settings */}
-          <CompactAutoReplyFrequencyItem
-            form={form}
-            disabled={isAgentLimited || isDisabledByAgency}
-          />
+          <CompactAutoReplyFrequencyItem form={form} disabled={isDisabledByAgency} />
 
           <CompactSettingsItem
             form={form}
