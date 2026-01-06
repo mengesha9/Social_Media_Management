@@ -1606,6 +1606,29 @@ ${relevantMemories.memories.map((m) => `- ${m.content}`).join("\n")}
 
   private async queueActionForApproval(action: ScoredAction): Promise<void> {
     try {
+      // Check if there's already a pending or approved action for this post
+      // This prevents duplicate actions from being queued
+      const existingAction = await db
+        .select({ id: actionsTable.id, status: actionsTable.status })
+        .from(actionsTable)
+        .where(
+          and(
+            eq(actionsTable.agentId, this.agentData.id),
+            eq(actionsTable.client, "linkedin"),
+            eq(actionsTable.type, action.type === "reply" ? "reply" : action.type),
+            sql`${actionsTable.data}->>'postId' = ${action.postId}`,
+            sql`${actionsTable.status} IN ('pending', 'approved', 'scheduled')`,
+          ),
+        )
+        .limit(1)
+
+      if (existingAction.length > 0) {
+        logger.info(
+          `[LinkedIn] Skipping duplicate ${action.type} action for post ${action.postId} - already exists with status ${existingAction[0].status}`,
+        )
+        return
+      }
+
       // Create action data structure similar to Twitter
       const actionData: any = {
         client: "linkedin",

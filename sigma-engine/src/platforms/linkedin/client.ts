@@ -1,6 +1,7 @@
 import {
   actionsTable,
   agentsTable,
+  and,
   db,
   eq,
   InferSelectModel,
@@ -8,6 +9,7 @@ import {
   LinkedinAgentSettings,
   LinkedInCredentials,
   LinkedInSuccessData,
+  sql,
 } from "@squib/db"
 import { decryptToken } from "@squib/encryption"
 import logger from "@squib/logger"
@@ -490,6 +492,50 @@ export class LinkedInClient extends PlatformClient {
         const variation = actionData.variations[selectedIndex]
         if (variation && variation.content) {
           replyContent = variation.content
+        }
+      }
+
+      // Check for duplicate replies to the same post before executing
+      const existingReplies = await db
+        .select()
+        .from(actionsTable)
+        .where(
+          and(
+            eq(actionsTable.agentId, this.agentData.id),
+            eq(actionsTable.client, "linkedin"),
+            eq(actionsTable.type, "reply"),
+            eq(actionsTable.status, "approved"),
+            sql`${actionsTable.data}->>'postId' = ${postId}`,
+          ),
+        )
+
+      const normalizedNewContent = replyContent.trim().toLowerCase()
+      for (const existingReply of existingReplies) {
+        const existingData = existingReply.data as any
+        if (!existingData || existingData.type !== "reply") continue
+
+        // Check both the original content and the result text (what was actually posted)
+        const existingContent = existingData.result?.text || existingData.content
+        if (!existingContent) continue
+
+        const normalizedExisting =
+          typeof existingContent === "string" ? existingContent.trim().toLowerCase() : ""
+        if (normalizedExisting === normalizedNewContent) {
+          logger.warn(
+            `[LinkedIn] Duplicate reply content for post ${postId}. Content "${replyContent.substring(0, 50)}..." was already posted. Skipping.`,
+          )
+          // Mark this action as rejected to prevent future attempts
+          await db
+            .update(actionsTable)
+            .set({
+              status: "rejected",
+              data: {
+                ...actionData,
+                rejectionReason: "Duplicate reply - same content already posted to this post",
+              },
+            })
+            .where(eq(actionsTable.id, action.id))
+          return
         }
       }
 

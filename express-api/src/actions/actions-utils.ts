@@ -1181,6 +1181,14 @@ export async function autoSchedule(input: z.infer<typeof autoScheduleSchema>, ct
           message: "Agent not found",
         })
       }
+
+      // Engagement-only agents cannot use auto-scheduling
+      if (error.message.includes("engagement-only")) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "Auto-scheduling is not available for engagement-only agents",
+        })
+      }
     }
 
     logger.error("Failed to auto schedule actions", { agentId, error })

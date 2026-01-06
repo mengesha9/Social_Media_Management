@@ -384,6 +384,12 @@ export class DatabaseScheduler {
         return
       }
 
+      // Skip posting schedules for engagement-only agents (they cannot create posts)
+      if (agentData.type === "engagement_only") {
+        logger.debug(`Skipping posting schedule for engagement-only agent ${agentId}`)
+        return
+      }
+
       const settings = agentData.settings.settings as any
 
       // Create posting schedule if posting is enabled

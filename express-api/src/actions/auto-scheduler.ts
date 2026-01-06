@@ -33,6 +33,16 @@ export async function autoScheduleAgent(request: AutoScheduleRequest) {
     throw new Error("Agent not found")
   }
 
+  // Check if agent is engagement_only - they cannot create posts
+  const isEngagementOnly = agent.type === "engagement_only"
+  if (isEngagementOnly) {
+    logger.info("Agent is engagement_only, auto-scheduling is disabled", {
+      agentId: agent.id,
+      agentType: agent.type,
+    })
+    throw new Error("Auto-scheduling is not available for engagement-only agents")
+  }
+
   const platform: AgentClient = request.platform ?? (agent.client as AgentClient)
 
   // Clear all existing scheduled/pending actions with postAt before auto-scheduling

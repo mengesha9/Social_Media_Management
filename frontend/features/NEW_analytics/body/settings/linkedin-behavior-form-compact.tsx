@@ -229,7 +229,7 @@ export const LinkedInAgentBehaviorFormCompact = () => {
 
         {isAgentLimited && !isDisabledByAgency && (
           <div className="bg-muted/50 text-muted-foreground rounded-md border p-2 text-xs">
-            This agent is engagement-only. Posting and replying controls are disabled.
+            This agent is engagement-only. Posting controls are disabled.
           </div>
         )}
 
@@ -264,7 +264,7 @@ export const LinkedInAgentBehaviorFormCompact = () => {
             sliderName="maxRepliesPerWeek"
             icon={<MessageCircleIcon className="size-3.5" />}
             label="Replies"
-            disabled={isAgentLimited || isDisabledByAgency}
+            disabled={isDisabledByAgency}
             maxValue={21}
             lengthControl={{
               name: "typicalReplyLength",

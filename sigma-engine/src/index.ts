@@ -553,6 +553,29 @@ app.post("/actions/approve/:id", async (req, res) => {
       })
     }
 
+    // Check if action is already approved or rejected - prevent double execution
+    if (action.status === "approved") {
+      logger.warn("Attempted to approve already approved action", {
+        actionId: id,
+        agentId: action.agentId,
+      })
+      return res.status(409).json({
+        success: false,
+        error: "Action has already been approved and executed",
+      })
+    }
+
+    if (action.status === "rejected") {
+      logger.warn("Attempted to approve rejected action", {
+        actionId: id,
+        agentId: action.agentId,
+      })
+      return res.status(409).json({
+        success: false,
+        error: "Action has been rejected and cannot be approved",
+      })
+    }
+
     agent = agentManager.getAgent(action.agentId)
     if (!agent) {
       logger.info(`Agent not running for action ${id}, attempting to start agent ${action.agentId}`)
