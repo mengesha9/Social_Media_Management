@@ -674,11 +674,17 @@ export default function AnalyticsProvider({
         }
 
         if (shouldKeep) {
-          // Merge the update with existing data to preserve any fields not in the update
-          prevCopy[index] = {
-            ...prevCopy[index],
-            ...normalizedPayload,
+          const existingAction = prevCopy[index]
+          const mergedAction = { ...existingAction }
+
+          for (const key in normalizedPayload) {
+            const value = (normalizedPayload as any)[key]
+            if (value !== undefined) {
+              ;(mergedAction as any)[key] = value
+            }
           }
+
+          prevCopy[index] = mergedAction
         } else {
           prevCopy.splice(index, 1)
         }
@@ -1268,20 +1274,17 @@ export default function AnalyticsProvider({
         })
 
         // CRITICAL: Defensive filter to exclude auto-scheduled and scheduled actions
-        // Only show agent-generated pending POST actions (status="pending", postAt=null, type="post")
+        // Only show agent-generated pending actions (status="pending", postAt=null)
         // Exclude:
         // - Auto-scheduled pending: status="pending", postAt=set
         // - Manually scheduled: status="scheduled", postAt=set
         // - Any action with status !== "pending"
-        // - Engagement actions (reply, comment, like, repost, etc.) - only posts should appear in "Actions to Schedule"
         const filteredActions = actions.filter((action) => {
           // Must be pending status (exclude scheduled, approved, rejected, etc.)
           if (action.status !== "pending") return false
           // Must NOT have postAt set (agent-generated, not auto-scheduled)
           // Auto-scheduled actions have postAt set even though status is pending
           if (action.postAt) return false
-          // Only show posts in "Actions to Schedule" tab - engagement actions are not shown here
-          if (action.type !== "post") return false
           return true
         })
 

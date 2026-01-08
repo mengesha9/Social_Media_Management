@@ -750,18 +750,14 @@ const ApproveDialog = ({
 
     // Optimistically update the UI immediately
     // For "instant" mode, set to "approved"; for "auto" and "schedule", set to "scheduled"
-    const newStatus = scheduleMode === "instant" ? "approved" : "scheduled"
-    // Only set postAt for manual schedule mode; auto mode will get the date from backend
-    const newPostAt = scheduleMode === "schedule" ? postDate : null
-
     setActions((prev) =>
       prev.map((a) =>
         a.id === action.id
-          ? {
-              ...a,
-              status: newStatus as "approved" | "scheduled",
-              postAt: newPostAt,
-            }
+          ? scheduleMode === "instant"
+            ? { ...a, status: "approved" as const }
+            : scheduleMode === "schedule"
+              ? { ...a, status: "scheduled" as const, postAt: postDate }
+              : { ...a, status: "scheduled" as const }
           : a,
       ),
     )
