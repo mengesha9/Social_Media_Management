@@ -15,7 +15,7 @@ export interface EmailTemplateData {
 export const baseEmailTemplate = (data: EmailTemplateData): string => {
   const {
     appUrl,
-    logoUrl = "https://heysquib.com/branding/internal/logo-desktop.svg",
+    logoUrl = "https://heysquib.com/branding/internal/logo.png",
     title,
     content,
     footerLinks = [],
