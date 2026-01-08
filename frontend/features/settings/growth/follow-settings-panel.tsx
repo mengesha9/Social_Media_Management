@@ -67,7 +67,8 @@ export default function FollowSettingsPanel({ agentId, initial, onSave }: Props)
       })
       await onSave(patch)
       toast({
-        title: "Settings saved",
+        title: "Success",
+        description: "Growth settings saved successfully",
         variant: "success",
       })
     } catch (err: any) {
