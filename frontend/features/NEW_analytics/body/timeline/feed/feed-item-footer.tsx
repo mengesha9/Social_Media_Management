@@ -43,6 +43,12 @@ import { useEffect, useRef, useState } from "react"
 import { useForm } from "react-hook-form"
 import FlaggedBanner from "./flagged-banner"
 
+const getPlatformDisplayName = (client: "twitter" | "linkedin" | "reddit" | undefined) => {
+  if (client === "linkedin") return "LinkedIn"
+  if (client === "reddit") return "Reddit"
+  return "X"
+}
+
 export default function FeedItemFooter({
   action,
   isApproveModalOpen = false,
@@ -737,9 +743,10 @@ const ApproveDialog = ({
     // Check if agent needs OAuth re-authentication
     const agentStatusData = agentStatus?.find((a) => a.id === action.agentId)
     if (agentStatusData?.statusReason?.includes("OAuth re-authentication required")) {
+      const platformName = getPlatformDisplayName(agentStatusData.client)
       toast({
         title: "Re-authentication Required",
-        description: "Please re-authenticate your X account before approving actions.",
+        description: `Please re-authenticate your ${platformName} account before approving actions.`,
         variant: "destructive",
       })
       return
@@ -821,15 +828,23 @@ const ApproveDialog = ({
       // Check for OAuth re-authentication errors
       const errorMsg = error instanceof Error ? error.message : String(error)
       if (errorMsg.includes("OAuth re-authentication required")) {
+        const agentStatusData = agentStatus?.find((a) => a.id === action.agentId)
+        const platformName = getPlatformDisplayName(agentStatusData?.client)
+        const oauthPath =
+          agentStatusData?.client === "linkedin"
+            ? "linkedin"
+            : agentStatusData?.client === "reddit"
+              ? "reddit"
+              : "twitter"
         toast({
           title: "Re-authentication Required",
-          description: "Your X account credentials have expired. Redirecting to re-authenticate...",
+          description: `Your ${platformName} account credentials have expired. Redirecting to re-authenticate...`,
           variant: "destructive",
         })
 
         // Redirect to OAuth flow
         setTimeout(() => {
-          window.location.href = `/auth/twitter/oauth?returnUrl=${encodeURIComponent(window.location.pathname)}`
+          window.location.href = `/auth/${oauthPath}/oauth?returnUrl=${encodeURIComponent(window.location.pathname)}`
         }, 1500)
         return
       }

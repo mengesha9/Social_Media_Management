@@ -1,10 +1,12 @@
 import {
+  agentsTable,
   and,
   db,
   desc,
   eq,
   gte,
   hotRefreshTrackingTable,
+  inArray,
   lt,
   PooledTweet,
   RateLimitInfo,
@@ -119,8 +121,8 @@ export class TimelinePoolManager {
     rateLimitInfo?: RateLimitInfo,
   ): Promise<string> {
     try {
-      // Set expiry to 15 minutes from now (fresh timeline data)
-      const expiresAt = new Date(Date.now() + 15 * 60 * 1000)
+      // Set expiry to 2 hours from now to align with fetch interval
+      const expiresAt = new Date(Date.now() + 120 * 60 * 1000)
 
       const [result] = await db
         .insert(timelinePoolTable)
@@ -218,6 +220,48 @@ export class TimelinePoolManager {
     } catch (error) {
       logger.error("Failed to get pooled timeline data:", error)
       return null
+    }
+  }
+
+  /**
+   * Check if any agent belonging to a platform user has fetched timeline data recently
+   * Used to enforce per-platform-user rate limits (10 posts every 2 hours across all user's agents)
+   */
+  async hasPlatformUserFetchedRecently(
+    userId: string,
+    withinMinutes: number = 120,
+  ): Promise<boolean> {
+    try {
+      const minFetchTime = new Date(Date.now() - withinMinutes * 60 * 1000)
+
+      // Get all agent IDs for this platform user
+      const userAgents = await db
+        .select({ id: agentsTable.id })
+        .from(agentsTable)
+        .where(eq(agentsTable.userId, userId))
+
+      if (userAgents.length === 0) {
+        return false
+      }
+
+      const agentIds = userAgents.map((a) => a.id)
+
+      // Check if any of these agents have fetched recently
+      const recentFetch = await db
+        .select()
+        .from(timelinePoolTable)
+        .where(
+          and(
+            inArray(timelinePoolTable.sourceAgentId, agentIds),
+            gte(timelinePoolTable.fetchedAt, minFetchTime),
+          ),
+        )
+        .limit(1)
+
+      return recentFetch.length > 0
+    } catch (error) {
+      logger.error("Failed to check if platform user fetched recently:", error)
+      return false
     }
   }
 

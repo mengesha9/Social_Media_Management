@@ -45,8 +45,8 @@ export class TwitterFetchClient {
   private retryCount: number = 0
   private customCooldownPeriod: number = CONFIG.twitter.fetchRetryDelay
 
-  private readonly FETCH_INTERVAL_MS = 60 * 60 * 1000 // 1 hour - reduced frequency for better rate limiting
-  private readonly MAX_TWEETS_PER_FETCH = 4 // Reduced to ~100 posts per day (4 × 24 = 96)
+  private readonly FETCH_INTERVAL_MS = 2 * 60 * 60 * 1000 // 2 hours - reduced frequency to limit API usage
+  private readonly MAX_TWEETS_PER_FETCH = 10 // 10 posts every 2 hours per platform user (across all their agents)
 
   constructor(agentData: FullTwitterAgent, runtime: SigmaRuntime, proxyConfig?: AgentProxyConfig) {
     this.agentData = agentData
@@ -128,25 +128,29 @@ export class TwitterFetchClient {
   private async fetchTimelines(): Promise<void> {
     logger.info("📥 Starting timeline fetch cycle...")
 
-    // Check if timeline fetching is allowed (hot refresh detection)
-    const isAllowed = await this.timelinePoolManager.isTimelineFetchAllowed()
-    if (!isAllowed) {
-      logger.info(
-        "🔥 Timeline fetch blocked due to hot refresh cooldown - checking for pooled data instead...",
-      )
-      await this.tryUsePooledData()
+    // 1. Try to use pooled data FIRST to minimize API calls
+    const usedPoolData = await this.tryUsePooledData(115) // 115 mins max age
+    if (usedPoolData) {
+      logger.info("✅ Used pooled data, skipping API fetch.")
       return
     }
 
-    // Check if we're in cooldown period after an error
+    // 2. Check if timeline fetching is allowed (hot refresh detection)
+    const isAllowed = await this.timelinePoolManager.isTimelineFetchAllowed()
+    if (!isAllowed) {
+      logger.info(
+        "🔥 Timeline fetch blocked due to hot refresh cooldown and no pooled data available",
+      )
+      return
+    }
+
+    // 3. Check if we're in cooldown period after an error
     if (this.lastFetchError) {
       const timeSinceError = Date.now() - this.lastFetchError.getTime()
       if (timeSinceError < this.customCooldownPeriod) {
         logger.info(
-          `⏳ Still in cooldown period, ${Math.round((this.customCooldownPeriod - timeSinceError) / 1000)}s remaining`,
+          `⏳ Still in cooldown period, ${Math.round((this.customCooldownPeriod - timeSinceError) / 1000)}s remaining, no pooled data available`,
         )
-        // Try pooled data during error cooldown
-        await this.tryUsePooledData()
         return
       }
 
@@ -173,6 +177,21 @@ export class TwitterFetchClient {
       return
     }
 
+    // 4. Check if this platform user has already fetched recently (per-user rate limit across all agents)
+    if (this.agentData.userId) {
+      const userFetchedRecently = await this.timelinePoolManager.hasPlatformUserFetchedRecently(
+        this.agentData.userId,
+        120, // 2 hours
+      )
+      if (userFetchedRecently) {
+        logger.info(
+          `⏳ Platform user has already fetched within 2 hours (across all agents), skipping API call`,
+        )
+        return
+      }
+    }
+
+    // 5. Perform API fetch since no pooled data was available and user hasn't fetched recently
     try {
       const promises: Promise<void>[] = []
 
@@ -780,17 +799,23 @@ export class TwitterFetchClient {
 
   /**
    * Try to use pooled timeline data instead of making API calls
+   * @param maxAgeMinutes - Maximum age of pooled data to accept (default 115 mins to align with 2hr fetch interval)
+   * @returns true if pooled data was successfully used, false otherwise
    */
-  private async tryUsePooledData(): Promise<void> {
+  private async tryUsePooledData(maxAgeMinutes: number = 115): Promise<boolean> {
     if (!this.settings.timelines || this.settings.timelines.length === 0) {
-      return
+      return false
     }
 
     const enabledTimelines = this.settings.timelines.filter((t) => t.enabled)
+    let usedPooledData = false
 
     for (const timeline of enabledTimelines) {
       if (timeline.name === "home") {
-        const pooledData = await this.timelinePoolManager.getPooledTimelineData("home", 15) // 15 minutes max age
+        const pooledData = await this.timelinePoolManager.getPooledTimelineData(
+          "home",
+          maxAgeMinutes,
+        )
 
         if (pooledData) {
           logger.info(
@@ -804,11 +829,15 @@ export class TwitterFetchClient {
 
           // Track that this agent used the pooled data
           await this.timelinePoolManager.trackPoolUsage(pooledData.poolId, this.agentData.id)
+          usedPooledData = true
         } else {
           logger.info("📭 No fresh pooled home timeline data available")
         }
       } else if (timeline.name === "following") {
-        const pooledData = await this.timelinePoolManager.getPooledTimelineData("following", 15)
+        const pooledData = await this.timelinePoolManager.getPooledTimelineData(
+          "following",
+          maxAgeMinutes,
+        )
 
         if (pooledData) {
           logger.info(
@@ -820,11 +849,14 @@ export class TwitterFetchClient {
           await this.processTimelineResponse(timelineResponse, "following")
 
           await this.timelinePoolManager.trackPoolUsage(pooledData.poolId, this.agentData.id)
+          usedPooledData = true
         } else {
           logger.info("📭 No fresh pooled following timeline data available")
         }
       }
     }
+
+    return usedPooledData
   }
 
   /**

@@ -68,8 +68,15 @@ interface AgentStatusProviderProps {
   children: React.ReactNode
 }
 
+const getPlatformDisplayName = (client: "twitter" | "linkedin" | "reddit" | undefined) => {
+  if (client === "linkedin") return "LinkedIn"
+  if (client === "reddit") return "Reddit"
+  return "X"
+}
+
 export function AgentStatusProvider({ userInfo, children }: AgentStatusProviderProps) {
   const [agentStatus, setAgentStatus] = useState<AgentStatus[] | null>(null)
+  const agentStatusRef = useRef<AgentStatus[] | null>(null)
   const abortControllerRef = useRef<AbortController | null>(null)
   const supabase = createClient()
   const userIdRef = useRef<string | null>(null)
@@ -80,6 +87,11 @@ export function AgentStatusProvider({ userInfo, children }: AgentStatusProviderP
   const [twoFactorError, setTwoFactorError] = useState<string | null>(null)
   const [concurrencyLimitDialogOpen, setConcurrencyLimitDialogOpen] = useState<boolean>(false)
   const [user, setUser] = useState<UserInfo<{ withAgencyRole: true; withMetadata: true }>>(userInfo)
+
+  // Keep ref in sync with state for use in callbacks
+  useEffect(() => {
+    agentStatusRef.current = agentStatus
+  }, [agentStatus])
 
   const fetchAgentStatus = async () => {
     if (!userIdRef.current) {
@@ -291,24 +303,28 @@ export function AgentStatusProvider({ userInfo, children }: AgentStatusProviderP
     ) {
       const { agentId, error } = payload.payload
 
+      // Get the agent's platform name for the toast
+      const agent = agentStatusRef.current?.find((a) => a.id === agentId)
+      const platformName = getPlatformDisplayName(agent?.client)
+
       // Immediately update agent status
       setAgentStatus(
         (prev) =>
-          prev?.map((agent) =>
-            agent.id === agentId
+          prev?.map((a) =>
+            a.id === agentId
               ? {
-                  ...agent,
+                  ...a,
                   status: "stopped" as const,
                   statusReason: "OAuth re-authentication required: " + (error || "Token expired"),
                 }
-              : agent,
+              : a,
           ) || [],
       )
 
       // Show immediate toast notification
       toast({
         title: "Re-authentication Required",
-        description: "Your X account needs to be reconnected. Click the agent to re-authenticate.",
+        description: `Your ${platformName} account needs to be reconnected. Click the agent to re-authenticate.`,
         variant: "destructive",
         duration: 10000,
       })
