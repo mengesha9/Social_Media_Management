@@ -238,6 +238,98 @@ export default function RepostApprovalFooter({ action, onSuccess }: RepostApprov
                 <p>You have viewer access. Only members and above can reject reposts.</p>
               </TooltipContent>
             </Tooltip>
+            {agentData?.type === "agency" && (
+              <Dialog
+                open={isFlagDialogOpen}
+                onOpenChange={(open) => {
+                  if (isApproving || isRejecting) return
+                  setIsFlagDialogOpen(open)
+                  if (!open) {
+                    setFlagReason("")
+                  }
+                }}
+              >
+                <DialogTrigger asChild>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    loading={isApproving}
+                    onClick={() => setIsFlagDialogOpen(true)}
+                  >
+                    <FlagIcon className="mr-2 size-4" />
+                    Flag for Admin
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className="sm:max-w-lg">
+                  <DialogHeader>
+                    <DialogTitle>Flag for admin review</DialogTitle>
+                    <DialogDescription>
+                      Explain why this engagement needs another look from an admin.
+                    </DialogDescription>
+                  </DialogHeader>
+                  <div className="space-y-2">
+                    <Label htmlFor="flag-repost-reason">Reason (optional)</Label>
+                    <Textarea
+                      id="flag-repost-reason"
+                      value={flagReason}
+                      onChange={(event) => setFlagReason(event.target.value)}
+                      placeholder="What should the admin double-check?"
+                      maxLength={1500}
+                      className="min-h-[100px]"
+                    />
+                  </div>
+                  <DialogFooter className="gap-2">
+                    <Button
+                      variant="outline"
+                      onClick={() => {
+                        setIsFlagDialogOpen(false)
+                        setFlagReason("")
+                      }}
+                      disabled={isApproving}
+                    >
+                      Cancel
+                    </Button>
+                    <Button onClick={handleSubmitFlag} loading={isApproving}>
+                      Submit flag
+                    </Button>
+                  </DialogFooter>
+                </DialogContent>
+              </Dialog>
+            )}
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center justify-between border-t pt-3">
+        <div className="flex gap-2">
+          <Button
+            size="sm"
+            onClick={handleApprove}
+            disabled={isApproving || isRejecting}
+            loading={isApproving}
+          >
+            Approve Repost
+          </Button>
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => {
+              if (showRejectInput) {
+                handleReject()
+              } else {
+                setShowRejectInput(true)
+              }
+            }}
+            disabled={isApproving || isRejecting}
+            loading={isRejecting}
+          >
+            {showRejectInput ? "Confirm Reject" : "Reject"}
+          </Button>
+          {agentData?.type === "agency" && (
             <Dialog
               open={isFlagDialogOpen}
               onOpenChange={(open) => {
@@ -294,95 +386,7 @@ export default function RepostApprovalFooter({ action, onSuccess }: RepostApprov
                 </DialogFooter>
               </DialogContent>
             </Dialog>
-          </div>
-        </div>
-      </div>
-    )
-  }
-
-  return (
-    <div className="space-y-3">
-      <div className="flex items-center justify-between border-t pt-3">
-        <div className="flex gap-2">
-          <Button
-            size="sm"
-            onClick={handleApprove}
-            disabled={isApproving || isRejecting}
-            loading={isApproving}
-          >
-            Approve Repost
-          </Button>
-          <Button
-            size="sm"
-            variant="ghost"
-            onClick={() => {
-              if (showRejectInput) {
-                handleReject()
-              } else {
-                setShowRejectInput(true)
-              }
-            }}
-            disabled={isApproving || isRejecting}
-            loading={isRejecting}
-          >
-            {showRejectInput ? "Confirm Reject" : "Reject"}
-          </Button>
-          <Dialog
-            open={isFlagDialogOpen}
-            onOpenChange={(open) => {
-              if (isApproving || isRejecting) return
-              setIsFlagDialogOpen(open)
-              if (!open) {
-                setFlagReason("")
-              }
-            }}
-          >
-            <DialogTrigger asChild>
-              <Button
-                size="sm"
-                variant="outline"
-                loading={isApproving}
-                onClick={() => setIsFlagDialogOpen(true)}
-              >
-                <FlagIcon className="mr-2 size-4" />
-                Flag for Admin
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="sm:max-w-lg">
-              <DialogHeader>
-                <DialogTitle>Flag for admin review</DialogTitle>
-                <DialogDescription>
-                  Explain why this engagement needs another look from an admin.
-                </DialogDescription>
-              </DialogHeader>
-              <div className="space-y-2">
-                <Label htmlFor="flag-repost-reason">Reason (optional)</Label>
-                <Textarea
-                  id="flag-repost-reason"
-                  value={flagReason}
-                  onChange={(event) => setFlagReason(event.target.value)}
-                  placeholder="What should the admin double-check?"
-                  maxLength={1500}
-                  className="min-h-[100px]"
-                />
-              </div>
-              <DialogFooter className="gap-2">
-                <Button
-                  variant="outline"
-                  onClick={() => {
-                    setIsFlagDialogOpen(false)
-                    setFlagReason("")
-                  }}
-                  disabled={isApproving}
-                >
-                  Cancel
-                </Button>
-                <Button onClick={handleSubmitFlag} loading={isApproving}>
-                  Submit flag
-                </Button>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
+          )}
         </div>
       </div>
 

@@ -319,63 +319,65 @@ export default function FeedItemFooter({
               </TooltipContent>
             </Tooltip>
 
-            <Dialog
-              open={isFlagDialogOpen}
-              onOpenChange={(open) => {
-                if (isLoading) return
-                setIsFlagDialogOpen(open)
-                if (!open) {
-                  setFlagReason("")
-                }
-              }}
-            >
-              <DialogTrigger asChild>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  loading={isLoading}
-                  onClick={() => setIsFlagDialogOpen(true)}
-                >
-                  <FlagIcon className="size-4 sm:mr-2" />
-                  <span className="hidden sm:inline">Flag for Admin</span>
-                </Button>
-              </DialogTrigger>
-              <DialogContent className="sm:max-w-lg">
-                <DialogHeader>
-                  <DialogTitle>Flag for admin review</DialogTitle>
-                  <DialogDescription>
-                    Let the admin team know why this action needs another look. Add context so they
-                    can approve or reject it confidently.
-                  </DialogDescription>
-                </DialogHeader>
-                <div className="space-y-2">
-                  <Label htmlFor="flag-reason">Reason (optional)</Label>
-                  <Textarea
-                    id="flag-reason"
-                    value={flagReason}
-                    onChange={(event) => setFlagReason(event.target.value)}
-                    placeholder="What should the admin double-check?"
-                    maxLength={1500}
-                    className="h-32 resize-none"
-                  />
-                </div>
-                <DialogFooter className="gap-2">
+            {agentData?.type === "agency" && (
+              <Dialog
+                open={isFlagDialogOpen}
+                onOpenChange={(open) => {
+                  if (isLoading) return
+                  setIsFlagDialogOpen(open)
+                  if (!open) {
+                    setFlagReason("")
+                  }
+                }}
+              >
+                <DialogTrigger asChild>
                   <Button
+                    size="sm"
                     variant="outline"
-                    onClick={() => {
-                      setIsFlagDialogOpen(false)
-                      setFlagReason("")
-                    }}
-                    disabled={isLoading}
+                    loading={isLoading}
+                    onClick={() => setIsFlagDialogOpen(true)}
                   >
-                    Cancel
+                    <FlagIcon className="size-4 sm:mr-2" />
+                    <span className="hidden sm:inline">Flag for Admin</span>
                   </Button>
-                  <Button onClick={handleSubmitFlag} loading={isLoading}>
-                    Submit flag
-                  </Button>
-                </DialogFooter>
-              </DialogContent>
-            </Dialog>
+                </DialogTrigger>
+                <DialogContent className="sm:max-w-lg">
+                  <DialogHeader>
+                    <DialogTitle>Flag for admin review</DialogTitle>
+                    <DialogDescription>
+                      Let the admin team know why this action needs another look. Add context so
+                      they can approve or reject it confidently.
+                    </DialogDescription>
+                  </DialogHeader>
+                  <div className="space-y-2">
+                    <Label htmlFor="flag-reason">Reason (optional)</Label>
+                    <Textarea
+                      id="flag-reason"
+                      value={flagReason}
+                      onChange={(event) => setFlagReason(event.target.value)}
+                      placeholder="What should the admin double-check?"
+                      maxLength={1500}
+                      className="h-32 resize-none"
+                    />
+                  </div>
+                  <DialogFooter className="gap-2">
+                    <Button
+                      variant="outline"
+                      onClick={() => {
+                        setIsFlagDialogOpen(false)
+                        setFlagReason("")
+                      }}
+                      disabled={isLoading}
+                    >
+                      Cancel
+                    </Button>
+                    <Button onClick={handleSubmitFlag} loading={isLoading}>
+                      Submit flag
+                    </Button>
+                  </DialogFooter>
+                </DialogContent>
+              </Dialog>
+            )}
 
             <Tooltip>
               <TooltipTrigger asChild>
@@ -528,63 +530,65 @@ export default function FeedItemFooter({
               </Dialog>
             )}
 
-            <Dialog
-              open={isFlagDialogOpen}
-              onOpenChange={(open) => {
-                if (isLoading) return
-                setIsFlagDialogOpen(open)
-                if (!open) {
-                  setFlagReason("")
-                }
-              }}
-            >
-              <DialogTrigger asChild>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  loading={isLoading}
-                  onClick={() => setIsFlagDialogOpen(true)}
-                >
-                  <FlagIcon className="size-4 sm:mr-2" />
-                  <span className="hidden sm:inline">Flag for Admin</span>
-                </Button>
-              </DialogTrigger>
-              <DialogContent className="sm:max-w-lg">
-                <DialogHeader>
-                  <DialogTitle>Flag for admin review</DialogTitle>
-                  <DialogDescription>
-                    Let the admin team know why this action needs another look. Add context so they
-                    can approve or reject it confidently.
-                  </DialogDescription>
-                </DialogHeader>
-                <div className="space-y-2">
-                  <Label htmlFor="flag-reason">Reason (optional)</Label>
-                  <Textarea
-                    id="flag-reason"
-                    value={flagReason}
-                    onChange={(event) => setFlagReason(event.target.value)}
-                    placeholder="What should the admin double-check?"
-                    maxLength={1500}
-                    className="h-32 resize-none"
-                  />
-                </div>
-                <DialogFooter className="gap-2">
+            {agentData?.type === "agency" && (
+              <Dialog
+                open={isFlagDialogOpen}
+                onOpenChange={(open) => {
+                  if (isLoading) return
+                  setIsFlagDialogOpen(open)
+                  if (!open) {
+                    setFlagReason("")
+                  }
+                }}
+              >
+                <DialogTrigger asChild>
                   <Button
+                    size="sm"
                     variant="outline"
-                    onClick={() => {
-                      setIsFlagDialogOpen(false)
-                      setFlagReason("")
-                    }}
-                    disabled={isLoading}
+                    loading={isLoading}
+                    onClick={() => setIsFlagDialogOpen(true)}
                   >
-                    Cancel
+                    <FlagIcon className="size-4 sm:mr-2" />
+                    <span className="hidden sm:inline">Flag for Admin</span>
                   </Button>
-                  <Button onClick={handleSubmitFlag} loading={isLoading}>
-                    Submit flag
-                  </Button>
-                </DialogFooter>
-              </DialogContent>
-            </Dialog>
+                </DialogTrigger>
+                <DialogContent className="sm:max-w-lg">
+                  <DialogHeader>
+                    <DialogTitle>Flag for admin review</DialogTitle>
+                    <DialogDescription>
+                      Let the admin team know why this action needs another look. Add context so
+                      they can approve or reject it confidently.
+                    </DialogDescription>
+                  </DialogHeader>
+                  <div className="space-y-2">
+                    <Label htmlFor="flag-reason">Reason (optional)</Label>
+                    <Textarea
+                      id="flag-reason"
+                      value={flagReason}
+                      onChange={(event) => setFlagReason(event.target.value)}
+                      placeholder="What should the admin double-check?"
+                      maxLength={1500}
+                      className="h-32 resize-none"
+                    />
+                  </div>
+                  <DialogFooter className="gap-2">
+                    <Button
+                      variant="outline"
+                      onClick={() => {
+                        setIsFlagDialogOpen(false)
+                        setFlagReason("")
+                      }}
+                      disabled={isLoading}
+                    >
+                      Cancel
+                    </Button>
+                    <Button onClick={handleSubmitFlag} loading={isLoading}>
+                      Submit flag
+                    </Button>
+                  </DialogFooter>
+                </DialogContent>
+              </Dialog>
+            )}
 
             <Button
               onClick={() => setIsRejectingState(!isRejectingState)}
