@@ -2,6 +2,7 @@
 
 import { getBucketActions, getBucketScheduledActions } from "@/fetches/agency/getBucketActions"
 import { UserBuckets } from "@/fetches/user/getUserBuckets"
+import { UserInfo } from "@/types/user"
 import { transformActionToCalendarEvent } from "@/utils/transformActionToCalendarEvent"
 import { addWeeks, endOfWeek, startOfWeek } from "date-fns"
 import { useEffect, useState } from "react"
@@ -17,6 +18,7 @@ interface AgencyOverviewDataViewProps {
   onBucketChange?: (newIndex: number) => void
   currentBucketIndex?: number
   totalBuckets?: number
+  user?: UserInfo<{ withAgencyRole: true }>
 }
 
 export default function AgencyOverviewDataView({
@@ -24,6 +26,7 @@ export default function AgencyOverviewDataView({
   onBucketChange,
   currentBucketIndex = 0,
   totalBuckets = 1,
+  user,
 }: AgencyOverviewDataViewProps) {
   const [recentActions, setRecentActions] = useState<{
     thisPeriod: any[]
@@ -108,6 +111,7 @@ export default function AgencyOverviewDataView({
       currentBucketIndex={currentBucketIndex}
       totalBuckets={totalBuckets}
       isLoading={isLoading}
+      user={user}
     />
   )
 }

@@ -4,6 +4,7 @@ import { CalendarViewCard } from "@/features/overview/components/calendar-view-c
 import { RecentActionsCard } from "@/features/overview/components/recent-actions-card"
 import { UserBuckets } from "@/fetches/user/getUserBuckets"
 import { ActionInfo } from "@/types/agent"
+import { UserInfo } from "@/types/user"
 import { useMemo } from "react"
 import { BucketProfileCard } from "../components/bucket-profile-card"
 
@@ -34,6 +35,7 @@ interface AgencyOverviewDataViewClientProps {
   currentBucketIndex?: number
   totalBuckets?: number
   isLoading?: boolean
+  user?: UserInfo<{ withAgencyRole: true }>
 }
 
 export function AgencyOverviewDataViewClient({
@@ -44,6 +46,7 @@ export function AgencyOverviewDataViewClient({
   currentBucketIndex = 0,
   totalBuckets = 1,
   isLoading = false,
+  user,
 }: AgencyOverviewDataViewClientProps) {
   const opacityClass = isLoading
     ? "opacity-50 transition-opacity duration-200"
@@ -72,6 +75,7 @@ export function AgencyOverviewDataViewClient({
         onNext={handleNext}
         hasPrevious={currentBucketIndex > 0}
         hasNext={currentBucketIndex < totalBuckets - 1}
+        user={user}
       />
       <div className="md:col-span-2">
         <CalendarViewCard events={calendarEvents} />

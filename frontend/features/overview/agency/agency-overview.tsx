@@ -7,7 +7,12 @@ import AddBucketButton from "./add-bucket-button"
 import AgencyOverviewClientWrapper from "./agency-overview-client-wrapper"
 
 interface AgencyOverviewProps {
-  user: UserInfo<{ withAgents: true; withCredentials: true; withOrganization: true }>
+  user: UserInfo<{
+    withAgents: true
+    withCredentials: true
+    withOrganization: true
+    withAgencyRole: true
+  }>
 }
 
 export default async function AgencyOverview({ user }: AgencyOverviewProps) {

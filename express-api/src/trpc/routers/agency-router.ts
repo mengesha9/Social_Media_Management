@@ -1,3 +1,4 @@
+import { agencyBucketsTable, db, eq } from "@squib/db"
 import logger from "@squib/logger"
 import { protectedProcedure, router } from "@squib/trpc"
 import { TRPCError } from "@trpc/server"
@@ -11,6 +12,7 @@ import {
   type AgencyInviteType,
 } from "../../agency/agency-invite-utils"
 import { sendAgencyInviteEmail } from "../../agency/send-invite-email"
+import { validateTeamAccess } from "../../team/team-utils"
 
 const inviteTypeEnum = z.enum([
   "onboarding_oauth_dashboard",
@@ -199,6 +201,68 @@ export const agencyRouter = router({
         throw new TRPCError({
           code: "INTERNAL_SERVER_ERROR",
           message: "Failed to send invite email",
+        })
+      }
+    }),
+
+  updateBucketName: protectedProcedure
+    .input(
+      z.object({
+        bucketId: z.string().uuid(),
+        name: z
+          .string()
+          .min(1, "Bucket name is required")
+          .max(100, "Bucket name must be 100 characters or less"),
+      }),
+    )
+    .mutation(async ({ ctx, input }) => {
+      if (!ctx.userId) {
+        throw new TRPCError({
+          code: "UNAUTHORIZED",
+          message: "You must be logged in",
+        })
+      }
+
+      try {
+        const { agencyId } = await validateTeamAccess(ctx.userId)
+
+        const bucket = await db.query.agencyBucketsTable.findFirst({
+          where: eq(agencyBucketsTable.id, input.bucketId),
+        })
+
+        if (!bucket) {
+          throw new TRPCError({
+            code: "NOT_FOUND",
+            message: "Bucket not found",
+          })
+        }
+
+        if (bucket.agencyId !== agencyId) {
+          throw new TRPCError({
+            code: "FORBIDDEN",
+            message: "You do not have permission to modify this bucket",
+          })
+        }
+
+        await db
+          .update(agencyBucketsTable)
+          .set({
+            name: input.name.trim(),
+            updatedAt: new Date(),
+          })
+          .where(eq(agencyBucketsTable.id, input.bucketId))
+
+        return {
+          success: true,
+        }
+      } catch (error) {
+        if (error instanceof TRPCError) {
+          throw error
+        }
+        logger.error("Error updating bucket name:", error)
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: "Failed to update bucket name",
         })
       }
     }),

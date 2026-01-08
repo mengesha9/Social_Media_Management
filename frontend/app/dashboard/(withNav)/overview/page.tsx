@@ -20,6 +20,7 @@ async function OverviewContent() {
     withAgents: true,
     withCredentials: true,
     withOrganization: true,
+    withAgencyRole: true,
   })
 
   const slackInvitation = data

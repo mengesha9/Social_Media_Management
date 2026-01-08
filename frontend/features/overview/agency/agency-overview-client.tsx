@@ -10,7 +10,7 @@ import AgencyOverviewDataView from "./agency-overview-data-view"
 
 interface AgencyOverviewClientProps {
   buckets: UserBuckets
-  user: UserInfo<{ withAgents: true; withCredentials: true }>
+  user: UserInfo<{ withAgents: true; withCredentials: true; withAgencyRole: true }>
   initialBucketIndex?: number
   onBucketSelect?: (index: number) => void
 }
@@ -77,6 +77,7 @@ export default function AgencyOverviewClient({
         onBucketChange={handleBucketChange}
         currentBucketIndex={selectedBucketIndex}
         totalBuckets={buckets.length}
+        user={user}
       />
       <div className="bg-card flex flex-col rounded-lg border">
         <div className="flex flex-col gap-2 p-3 md:gap-4 md:p-4">

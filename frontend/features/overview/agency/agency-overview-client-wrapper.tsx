@@ -11,7 +11,12 @@ import AgencyOverviewClient from "./agency-overview-client"
 
 interface AgencyOverviewClientWrapperProps {
   buckets: UserBuckets
-  user: UserInfo<{ withAgents: true; withCredentials: true; withOrganization: true }>
+  user: UserInfo<{
+    withAgents: true
+    withCredentials: true
+    withOrganization: true
+    withAgencyRole: true
+  }>
   initialBucketIndex?: number
   isOrgAdmin?: boolean
   unusedBuckets?: number
