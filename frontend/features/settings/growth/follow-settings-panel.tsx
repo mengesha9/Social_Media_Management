@@ -1,6 +1,15 @@
 "use client"
 
 import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
+import { Input } from "@/components/ui/input"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import { toast } from "@/utils/toast"
 import * as React from "react"
 
@@ -92,10 +101,9 @@ export default function FollowSettingsPanel({ agentId, initial, onSave }: Props)
           </div>
         </div>
         <label className="inline-flex items-center gap-2">
-          <input
-            type="checkbox"
+          <Checkbox
             checked={form.enabled}
-            onChange={(e) => set("enabled", e.target.checked)}
+            onCheckedChange={(checked) => set("enabled", checked === true)}
           />
           <span className="text-sm">Enabled</span>
         </label>
@@ -104,37 +112,43 @@ export default function FollowSettingsPanel({ agentId, initial, onSave }: Props)
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         <div>
           <label className="text-sm">Policy</label>
-          <select
-            className="border-input h-9 w-full rounded-md border px-2"
+          <Select
             value={form.unfollowPolicy}
-            onChange={(e) => set("unfollowPolicy", e.target.value)}
+            onValueChange={(value) => set("unfollowPolicy", value)}
           >
-            <option value="unfollow_all_after_grace">Unfollow all after grace (default)</option>
-            <option value="non_reciprocators_only">Only non-reciprocators</option>
-            <option value="keep_mutual_engagers">Keep mutual engagers</option>
-            <option value="retain_whitelist_only">Retain whitelist only</option>
-          </select>
+            <SelectTrigger className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="unfollow_all_after_grace">
+                Unfollow all after grace (default)
+              </SelectItem>
+              <SelectItem value="non_reciprocators_only">Only non-reciprocators</SelectItem>
+              <SelectItem value="keep_mutual_engagers">Keep mutual engagers</SelectItem>
+              <SelectItem value="retain_whitelist_only">Retain whitelist only</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
         <div>
           <label className="text-sm">Mode</label>
-          <select
-            className="border-input h-9 w-full rounded-md border px-2"
-            value={form.mode}
-            onChange={(e) => set("mode", e.target.value as any)}
-          >
-            <option value="disabled">Disabled</option>
-            <option value="manual_approval">Manual approval</option>
-            <option value="auto">Auto</option>
-          </select>
+          <Select value={form.mode} onValueChange={(value) => set("mode", value as any)}>
+            <SelectTrigger className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="disabled">Disabled</SelectItem>
+              <SelectItem value="manual_approval">Manual approval</SelectItem>
+              <SelectItem value="auto">Auto</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
       </div>
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <div>
           <label className="text-sm">Daily follow limit</label>
-          <input
+          <Input
             type="number"
-            className="border-input h-9 w-full rounded-md border px-2"
             value={form.dailyFollowLimit}
             onChange={(e) => set("dailyFollowLimit", Number(e.target.value || 0))}
             min={0}
@@ -142,9 +156,8 @@ export default function FollowSettingsPanel({ agentId, initial, onSave }: Props)
         </div>
         <div>
           <label className="text-sm">Daily unfollow limit</label>
-          <input
+          <Input
             type="number"
-            className="border-input h-9 w-full rounded-md border px-2"
             value={form.dailyUnfollowLimit}
             onChange={(e) => set("dailyUnfollowLimit", Number(e.target.value || 0))}
             min={0}
@@ -152,9 +165,8 @@ export default function FollowSettingsPanel({ agentId, initial, onSave }: Props)
         </div>
         <div>
           <label className="text-sm">Min delay (s)</label>
-          <input
+          <Input
             type="number"
-            className="border-input h-9 w-full rounded-md border px-2"
             value={form.minDelaySeconds}
             onChange={(e) => set("minDelaySeconds", Number(e.target.value || 0))}
             min={0}
@@ -162,9 +174,8 @@ export default function FollowSettingsPanel({ agentId, initial, onSave }: Props)
         </div>
         <div>
           <label className="text-sm">Max delay (s)</label>
-          <input
+          <Input
             type="number"
-            className="border-input h-9 w-full rounded-md border px-2"
             value={form.maxDelaySeconds}
             onChange={(e) => set("maxDelaySeconds", Number(e.target.value || 0))}
             min={0}
@@ -175,9 +186,8 @@ export default function FollowSettingsPanel({ agentId, initial, onSave }: Props)
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
         <div>
           <label className="text-sm">Grace period (days)</label>
-          <input
+          <Input
             type="number"
-            className="border-input h-9 w-full rounded-md border px-2"
             value={form.gracePeriodDays}
             onChange={(e) => set("gracePeriodDays", Number(e.target.value || 0))}
             min={0}
