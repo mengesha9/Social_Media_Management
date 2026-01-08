@@ -1760,7 +1760,7 @@ function EventItem({ event, layout, totalColumns, onCancel }: EventItemProps) {
                     onClick={handleEditOpen}
                     disabled={isGenerating || isApproving || isRejecting}
                   >
-                    <PencilIcon className="mr-1 h-3 w-3" />
+                    <PencilIcon className="mr-0.5 h-3 w-3" />
                     Edit
                   </Button>
                 )}
@@ -1774,10 +1774,10 @@ function EventItem({ event, layout, totalColumns, onCancel }: EventItemProps) {
                   }}
                   disabled={isGenerating || isApproving || isRejecting}
                 >
-                  <XIcon className="mr-1 h-3 w-3" />
+                  <XIcon className="mr-1.5 h-3 w-3" />
                   {isPending
                     ? `Cancel ${event.type === "post" ? "Post" : event.type === "reply" ? "Reply" : event.type === "comment" ? "Comment" : "Action"}`
-                    : `Cancel Scheduled ${event.type === "post" ? "Post" : event.type === "reply" ? "Reply" : event.type === "comment" ? "Comment" : "Action"}`}
+                    : `Cancel ${event.type === "post" ? "Post" : event.type === "reply" ? "Reply" : event.type === "comment" ? "Comment" : "Action"}`}
                 </Button>
               </div>
             </div>
@@ -2522,7 +2522,7 @@ function MonthEventItem({ event, onCancel }: MonthEventItemProps) {
                     onClick={handleEditOpen}
                     disabled={isGenerating || isApproving || isRejecting}
                   >
-                    <PencilIcon className="mr-1 h-3 w-3" />
+                    <PencilIcon className="mr-0.5 h-3 w-3" />
                     Edit
                   </Button>
                 )}
@@ -2536,10 +2536,10 @@ function MonthEventItem({ event, onCancel }: MonthEventItemProps) {
                   }}
                   disabled={isGenerating || isApproving || isRejecting}
                 >
-                  <XIcon className="mr-1 h-3 w-3" />
+                  <XIcon className="mr-1.5 h-3 w-3" />
                   {isPending
                     ? `Cancel ${event.type === "post" ? "Post" : event.type === "reply" ? "Reply" : event.type === "comment" ? "Comment" : "Action"}`
-                    : `Cancel Scheduled ${event.type === "post" ? "Post" : event.type === "reply" ? "Reply" : event.type === "comment" ? "Comment" : "Action"}`}
+                    : `Cancel ${event.type === "post" ? "Post" : event.type === "reply" ? "Reply" : event.type === "comment" ? "Comment" : "Action"}`}
                 </Button>
               </div>
             </div>
