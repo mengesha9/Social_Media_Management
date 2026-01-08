@@ -3,6 +3,7 @@
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { flowgladServer } from "@/lib/flowglad"
 import { agencyBucketsTable, db, eq } from "@squib/db"
+import { revalidatePath } from "next/cache"
 
 export async function activateAgentBucket() {
   try {
@@ -40,6 +41,7 @@ export async function activateAgentBucket() {
     if (!newBucket) {
       return { data: null, error: "Error activating bucket" }
     }
+    revalidatePath("/dashboard/overview")
     return { data: newBucket?.id, error: null }
   } catch (error) {
     console.error(error)

@@ -27,7 +27,7 @@ export default function ActivateBucket() {
       description: "Bucket activated",
       variant: "success",
     })
-    router.push(`/dashboard/organization/clients/${data}`)
+    router.push("/dashboard/overview")
   }
   return (
     <button
