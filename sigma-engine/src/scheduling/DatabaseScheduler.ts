@@ -161,6 +161,16 @@ export class DatabaseScheduler {
       // Mark as executing
       await this.updatePostStatus(scheduledPost.id, "executing")
 
+      const agentData = await db.query.agentsTable.findFirst({
+        where: eq(agentsTable.id, scheduledPost.agentId),
+      })
+
+      if (agentData?.type === "engagement_only" && scheduledPost.actionType === "post") {
+        logger.info(`Skipping scheduled post for engagement-only agent ${scheduledPost.agentId}`)
+        await this.cancelAgentSchedules(scheduledPost.agentId)
+        return
+      }
+
       // Get the agent runtime
       const agent = this.agentManager.getAgent(scheduledPost.agentId)
       if (!agent) {

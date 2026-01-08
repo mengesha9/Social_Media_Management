@@ -249,6 +249,13 @@ export class TwitterPostClient {
   async createPost(): Promise<TwitterSuccessData | null> {
     this.ensureAuthenticated()
 
+    if (this.agentData.type === "engagement_only") {
+      logger.info("Skipping Twitter post - agent is engagement-only", {
+        agentId: this.agentData.id,
+      })
+      return null
+    }
+
     // Check if posting is disabled
     if (this.agentSettings.postBehavior === "disabled") {
       logger.info("Skipping Twitter post - posting is disabled", {
