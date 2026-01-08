@@ -111,10 +111,21 @@ export class RedditOAuthClient {
 
       if (!response.ok) {
         const errorText = await response.text()
+
+        // Detect HTML responses (Reddit returns HTML pages for 404s, rate limits, etc.)
+        const isHtmlResponse =
+          errorText.trim().startsWith("<!doctype") || errorText.trim().startsWith("<html")
+        const cleanErrorText = isHtmlResponse
+          ? `HTML error page (likely subreddit not found or access denied)`
+          : errorText.length > 500
+            ? errorText.substring(0, 500) + "..."
+            : errorText
+
         logger.error("Reddit API request failed", {
           endpoint,
           status: response.status,
-          error: errorText,
+          error: cleanErrorText,
+          isHtmlResponse,
         })
 
         // Authentication handling
@@ -130,22 +141,32 @@ export class RedditOAuthClient {
         if (response.status === 403) {
           // If the payload suggests token/scope problems, surface a clearer message without onAuthFailure
           if (/insufficient_scope|invalid_token/i.test(errorText)) {
-            throw new Error(`Reddit API forbidden: ${errorText}`)
+            throw new Error(`Reddit API forbidden: ${cleanErrorText}`)
           }
           // Otherwise treat as permission/feature restriction; let callers handle gracefully
-          throw new Error(`Reddit API forbidden: ${errorText}`)
+          throw new Error(`Reddit API forbidden: ${cleanErrorText}`)
         }
 
-        throw new Error(`Reddit API error: ${response.status} ${errorText}`)
+        // 404 with HTML page means resource doesn't exist
+        if (response.status === 404 && isHtmlResponse) {
+          throw new Error(`Reddit resource not found: ${endpoint}`)
+        }
+
+        throw new Error(`Reddit API error: ${response.status} - ${cleanErrorText}`)
       }
 
       const data = await response.json()
       return data
     } catch (error) {
-      logger.error("Reddit API request error", {
-        endpoint,
-        error,
-      })
+      // Only log if it's not already logged (new errors we're throwing)
+      const errorMessage = error instanceof Error ? error.message : String(error)
+      const isAlreadyLogged = errorMessage.startsWith("Reddit ")
+      if (!isAlreadyLogged) {
+        logger.error("Reddit API request error", {
+          endpoint,
+          error: errorMessage,
+        })
+      }
       throw error
     }
   }
