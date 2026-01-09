@@ -392,8 +392,8 @@ OUTPUT FORMAT:
 A single paragraph of reply guidance that feels natural for Twitter conversations.`
 
     const styleInstructions = await callLLM(stylePrompt, {
-      apiKey: ANTHROPIC_KEY,
-      provider: "anthropic",
+      apiKey: process.env.GROQ_API_KEY || ANTHROPIC_KEY,
+      provider: "groq",
       modelSize: "small",
       maxTokens: 180, // Shorter than post generation
       temperature: 0.7, // Higher temperature for variety

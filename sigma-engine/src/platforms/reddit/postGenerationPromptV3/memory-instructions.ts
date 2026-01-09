@@ -131,8 +131,8 @@ MEMORY CONTEXT:
 ${memorySections.join("\n\n")}`
 
       const consolidatedMemory = await callLLM(memoryPrompt, {
-        apiKey: ANTHROPIC_KEY,
-        provider: "anthropic",
+        apiKey: process.env.GROQ_API_KEY || ANTHROPIC_KEY,
+        provider: "groq",
         modelSize: "small",
         maxTokens: 200,
         temperature: 0.3,

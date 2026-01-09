@@ -27,6 +27,7 @@ export type OptionsParams = {
     | "openai-vision"
     | "anthropic-vision"
     | "gemini-video"
+    | "groq"
   modelSize?: "small" | "medium" | "large"
   maxTokens?: number
   temperature?: number

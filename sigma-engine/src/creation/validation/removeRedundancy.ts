@@ -114,7 +114,9 @@ IMPORTANT: Return only valid XML. Do not include any other text or explanation.`
 
   try {
     const response = await callLLM<RedundancyAnalysis>(prompt, {
-      apiKey: process.env.ANTHROPIC_API_KEY!,
+      apiKey: process.env.GROQ_API_KEY || process.env.ANTHROPIC_API_KEY!,
+      provider: "groq",
+      modelSize: "small",
       maxTokens: 4000,
       zodSchema: z.object({
         redundantItems: z.array(
