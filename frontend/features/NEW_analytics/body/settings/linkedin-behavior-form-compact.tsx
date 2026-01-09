@@ -569,7 +569,7 @@ export const LinkedInAgentBehaviorFormCompact = () => {
         <Button
           type="submit"
           size="sm"
-          disabled={!form.formState.isDirty || isDisabledByAgency}
+          disabled={!form.formState.isDirty || isDisabledByAgency || form.formState.isSubmitting}
           loading={form.formState.isSubmitting}
           className="w-full flex-shrink-0"
         >
