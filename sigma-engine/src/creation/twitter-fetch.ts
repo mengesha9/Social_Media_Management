@@ -2,7 +2,6 @@ import { db, desc, eq, InferSelectModel, sql, tweetDumpTable, twitterUserTable }
 import logger from "@squib/logger"
 import { CursoredData, Rettiwt, Tweet, User } from "rettiwt-api"
 import { COOKIE_LIST } from "./cookies"
-import { PROXY_LIST } from "./proxies"
 
 type DatabaseTweet = InferSelectModel<typeof tweetDumpTable>
 
@@ -25,7 +24,6 @@ export interface ScrapeResult {
 export class TwitterScrapingFetchClient {
   private rettiwt: Rettiwt | null = null
   private currentCookieIndex: number = 0
-  private currentProxyIndex: number = 0
   private config: TwitterScrapingConfig = {
     maxTimeout: 120000, // 120 seconds
     maxRetries: 3,
@@ -43,15 +41,31 @@ export class TwitterScrapingFetchClient {
 
   private rotateCredentials() {
     this.currentCookieIndex = Math.floor(Math.random() * COOKIE_LIST.length)
-    this.currentProxyIndex = Math.floor(Math.random() * PROXY_LIST.length)
+  }
+
+  private getOxylabsProxyUrl(): string {
+    const username = process.env.OXYLABS_CUSTOMER_USERNAME
+    const password = process.env.OXYLABS_PASSWORD
+
+    if (!username || !password) {
+      throw new Error(
+        "Oxylabs credentials not configured. Set OXYLABS_CUSTOMER_USERNAME and OXYLABS_PASSWORD environment variables.",
+      )
+    }
+
+    // Use US location for Twitter scraping
+    const proxyUrl = `http://${username}-cc-US:${password}@pr.oxylabs.io:7777`
+    return proxyUrl
   }
 
   private initializeRettiwt() {
     try {
+      const proxyUrl = this.getOxylabsProxyUrl()
       this.rettiwt = new Rettiwt({
         apiKey: COOKIE_LIST[this.currentCookieIndex],
-        proxyUrl: new URL(PROXY_LIST[this.currentProxyIndex]),
+        proxyUrl: new URL(proxyUrl),
       })
+      logger.info("[TwitterScrapingFetchClient] Initialized with Oxylabs proxy")
     } catch (error) {
       logger.error("[TwitterScrapingFetchClient] Failed to initialize Rettiwt:", error)
       throw new Error("Failed to initialize Twitter client")
@@ -122,13 +136,20 @@ export class TwitterScrapingFetchClient {
     // Ensure we have minimum required tweets
     if (tweets.length < 25) {
       if (!hasRetried) {
-        logger.info(`[TwitterScrapingFetchClient] Not enough posts for @${username}, retrying...`)
+        logger.info(
+          `[TwitterScrapingFetchClient] Not enough posts for @${username} (found ${tweets.length}), retrying...`,
+        )
+        // Re-initialize with fresh credentials before retry
+        this.rotateCredentials()
+        this.initializeRettiwt()
         return this.scrapeTwitterAccount(username, maxTweets, isMainAccount, progressCallback, true)
       }
       if (progressCallback) {
         await progressCallback(1) // Mark as complete but with error
       }
-      throw new Error(`Not enough posts for @${username}.`)
+      throw new Error(
+        `Not enough posts for @${username}. Found ${tweets.length} tweets, minimum required is 25.`,
+      )
     }
 
     return {
@@ -234,6 +255,11 @@ export class TwitterScrapingFetchClient {
           consecutiveFailures = 0
         }
 
+        // Log raw tweet count before filtering
+        logger.info(
+          `[TwitterScrapingFetchClient] Fetched ${timeline.list.length} raw tweets for [${userId}] (iteration ${iterationCount})`,
+        )
+
         if (timeline.list.length === 0 || timeline.list.length === 1) {
           logger.info(`[TwitterScrapingFetchClient] No tweets left for [${userId}], ending scrape`)
           break // End of timeline
@@ -241,6 +267,9 @@ export class TwitterScrapingFetchClient {
 
         // Filter timeline
         let filteredTimeline = this.filterTweets(timeline.list, pinnedTweetId)
+        logger.info(
+          `[TwitterScrapingFetchClient] After filtering: ${filteredTimeline.length} tweets (filtered out ${timeline.list.length - filteredTimeline.length})`,
+        )
 
         // Handle re-scraped tweets
         if (existingTweets.length > 0) {
