@@ -35,7 +35,9 @@ export default function AgentTimeline() {
             </Button>
             <div
               className={`border-t transition-all duration-200 ${
-                isOpen ? "max-h-[1000px] opacity-100" : "max-h-0 overflow-hidden opacity-0"
+                isOpen
+                  ? "max-h-[1000px] overflow-y-auto opacity-100"
+                  : "max-h-0 overflow-hidden opacity-0"
               }`}
             >
               <div className="p-3 sm:p-4">
@@ -61,7 +63,7 @@ export default function AgentTimeline() {
       {(agentData.client === "twitter" ||
         agentData.client === "linkedin" ||
         agentData.client === "reddit") && (
-        <div className="sticky top-20 hidden h-fit w-80 flex-shrink-0 lg:block xl:w-100 2xl:w-125">
+        <div className="sticky top-20 hidden max-h-[calc(100vh-5rem)] w-80 shrink-0 flex-col overflow-y-auto lg:flex xl:w-100 2xl:w-125">
           <div className="bg-background-elevated rounded-lg border">
             <div className="border-b p-4">
               <h3 className="text-base font-semibold">Agent Behavior</h3>

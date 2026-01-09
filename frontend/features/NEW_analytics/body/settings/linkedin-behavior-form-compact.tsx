@@ -217,10 +217,7 @@ export const LinkedInAgentBehaviorFormCompact = () => {
 
   return (
     <Form {...form}>
-      <form
-        className="flex max-h-[calc(100vh-12rem)] flex-col gap-3 overflow-y-auto pr-2"
-        onSubmit={form.handleSubmit(onSubmit)}
-      >
+      <form className="flex flex-col gap-3 pr-2" onSubmit={form.handleSubmit(onSubmit)}>
         {isDisabledByAgency && (
           <div className="bg-muted/50 text-muted-foreground rounded-md border p-2 text-xs">
             You do not have permission to modify this agent's settings.
