@@ -425,12 +425,12 @@ function getRetentionEmailHtml(data: RetentionEmailData): string {
     
     <div style="background-color: #ede9fe; border-radius: 8px; padding: 20px; margin: 25px 0; text-align: center;">
       <h3 style="color: #1a1a1a; margin-top: 0; margin-bottom: 10px;">
-        🎁 Special Offer: Start Your Free Trial Today!
+        🎁 Special Offer: Start Your 3 Day Free Trial Today!
       </h3>
       <p style="color: #1a1a1a; font-size: 16px; margin-bottom: 20px;">
         Get access to create up to <strong>10 AI agents</strong> completely free for 7 days.
       </p>
-      <a href="${appUrl}/dashboard/agents/new" 
+      <a href="${appUrl}/dashboard/agents/checkout-new" 
          style="background-color: #8b5cf6; color: white; padding: 16px 32px; text-decoration: none; border-radius: 6px; display: inline-block; font-weight: bold; font-size: 16px;">
         Create My First Agent →
       </a>
@@ -455,7 +455,7 @@ function getRetentionEmailHtml(data: RetentionEmailData): string {
       guide you through creating your first agent.
     </p>
     
-    ${ctaButton("Start My Free Trial", `${appUrl}/dashboard/agents/new`, "secondary")}
+    ${ctaButton("Start My Free Trial", `${appUrl}/dashboard/agents/checkout-new`, "secondary")}
     
     <p style="color: #6b7280; font-size: 14px; text-align: center; margin-top: 30px;">
       Don't let another day pass without AI on your side!<br>
