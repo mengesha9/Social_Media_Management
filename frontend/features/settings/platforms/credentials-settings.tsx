@@ -122,19 +122,7 @@ export default function CredentialsSettings({
   }
 
   const handleTwitterOAuth = () => {
-    // Check if user already has ANY Twitter credentials (OAuth or regular)
-    const hasExistingTwitterCredentials = credentials.some((cred) => {
-      return cred.data.client === "twitter"
-    })
-
-    // If they have existing Twitter credentials, show the account switch modal
-    if (hasExistingTwitterCredentials) {
-      setShowTwitterAccountSwitchModal(true)
-      return
-    }
-
-    // Otherwise open the regular add dialog
-    setIsAddTwitterAccountDialogOpen(true)
+    setShowTwitterAccountSwitchModal(true)
   }
 
   const handleRedditOAuth = async () => {

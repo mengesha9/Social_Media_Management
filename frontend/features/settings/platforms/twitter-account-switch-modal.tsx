@@ -28,11 +28,11 @@ export function TwitterAccountSwitchModal({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <TwitterIcon className="h-5 w-5" />
-            Connect Different Twitter Account
+            Connect Twitter Account
           </DialogTitle>
           <DialogDescription>
-            We've detected you already have a Twitter account connected. To add a different account,
-            we'll prompt you to sign in with the new account.
+            To connect a Twitter account, follow the steps below. If you want to connect a different
+            account than the one currently logged in, you'll need to log out first.
           </DialogDescription>
         </DialogHeader>
 

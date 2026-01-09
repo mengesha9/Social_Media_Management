@@ -86,14 +86,17 @@ export default function OrgCredentialsSettings({
     return `https://www.linkedin.com/oauth/v2/authorization?response_type=code&client_id=${clientId}&redirect_uri=${encodeURIComponent(redirectUri)}&scope=${encodeURIComponent(scope)}&state=${encodeURIComponent(state)}`
   }
 
-  const proceedWithTwitterOAuth = async () => {
+  const proceedWithTwitterOAuth = async (forceNewAccount = false) => {
     try {
       const response = await fetch("/api/auth/twitter/oauth", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ context: "organization" }),
+        body: JSON.stringify({
+          forceLogin: forceNewAccount,
+          context: "organization",
+        }),
       })
 
       if (!response.ok) {
@@ -108,16 +111,7 @@ export default function OrgCredentialsSettings({
   }
 
   const handleTwitterOAuth = () => {
-    const hasExistingTwitterCredentials = credentials.some((cred) => {
-      return cred.data.client === "twitter"
-    })
-
-    if (hasExistingTwitterCredentials) {
-      setShowTwitterAccountSwitchModal(true)
-      return
-    }
-
-    setIsAddTwitterAccountDialogOpen(true)
+    setShowTwitterAccountSwitchModal(true)
   }
 
   const handleRedditOAuth = async () => {

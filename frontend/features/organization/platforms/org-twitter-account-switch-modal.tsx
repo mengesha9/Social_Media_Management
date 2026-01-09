@@ -28,11 +28,12 @@ export function OrgTwitterAccountSwitchModal({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <TwitterIcon className="h-5 w-5" />
-            Connect Different Twitter Account for Organization
+            Connect Twitter Account for Organization
           </DialogTitle>
           <DialogDescription>
-            Your organization already has a Twitter account connected. To add a different account,
-            you'll need to sign in with the new account.
+            To connect a Twitter account to your organization, follow the steps below. If you want
+            to connect a different account than the one currently logged in, you'll need to log out
+            first.
           </DialogDescription>
         </DialogHeader>
 

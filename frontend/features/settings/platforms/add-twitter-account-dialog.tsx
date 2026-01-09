@@ -79,20 +79,8 @@ export default function AddTwitterAccountDialog({
   } = useSquibExtension(EXTENSION_ID)
 
   const handleConnectOAuth = async () => {
-    // Check if user already has ANY Twitter credentials (OAuth or regular)
-    const hasExistingTwitterCredentials = existingCredentials.some((cred) => {
-      return cred.data.client === "twitter"
-    })
-
-    // If they have existing Twitter credentials, show the account switch modal
-    if (hasExistingTwitterCredentials) {
-      setShowAccountSwitchModal(true)
-      return
-    }
-
-    // Otherwise proceed with OAuth flow and close the main dialog
     setIsOpen(false)
-    await proceedWithOAuth()
+    setShowAccountSwitchModal(true)
   }
 
   const proceedWithOAuth = async (forceNewAccount = false) => {

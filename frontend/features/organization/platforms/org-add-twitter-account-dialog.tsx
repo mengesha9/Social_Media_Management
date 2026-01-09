@@ -32,17 +32,8 @@ export default function OrgAddTwitterAccountDialog({
   const [showAccountSwitchModal, setShowAccountSwitchModal] = useState(false)
 
   const handleConnectOAuth = async () => {
-    const hasExistingTwitterCredentials = existingCredentials.some((cred) => {
-      return cred.data.client === "twitter"
-    })
-
-    if (hasExistingTwitterCredentials) {
-      setShowAccountSwitchModal(true)
-      return
-    }
-
     setIsOpen(false)
-    await proceedWithOAuth()
+    setShowAccountSwitchModal(true)
   }
 
   const proceedWithOAuth = async () => {
