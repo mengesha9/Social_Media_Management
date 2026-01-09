@@ -6,7 +6,7 @@ import { zodToXML } from "./XMLUtils"
 // for retrying incase it added the fence
 
 const defaultOptions = {
-  provider: "anthropic" as "anthropic" | "openai" | "together" | "vision" | "gemini-video",
+  provider: "anthropic" as "anthropic" | "openai" | "together" | "vision" | "gemini-video" | "groq",
   modelSize: "small" as "small" | "medium" | "large",
   maxTokens: 2000,
   temperature: 0.7,
@@ -37,6 +37,11 @@ const modelMap = {
     medium: "gemini-2.5-flash",
     large: "gemini-2.5-pro",
     video: "gemini-2.5-flash", // Best for video understanding with good rate limits
+  },
+  groq: {
+    small: "moonshotai/kimi-k2-instruct-0905", // Kimi K2 - fast & cheap ($1/M in, $3/M out)
+    medium: "moonshotai/kimi-k2-instruct-0905",
+    large: "moonshotai/kimi-k2-instruct-0905",
   },
 }
 
@@ -83,6 +88,7 @@ const providerFallbackOrder: Record<string, string[]> = {
   anthropic: ["openai", "together"],
   openai: ["anthropic", "together"],
   together: ["anthropic", "openai"],
+  groq: ["openai", "anthropic"], // Groq falls back to OpenAI then Anthropic
   "anthropic-vision": ["openai-vision"],
   "openai-vision": ["anthropic-vision"],
   "gemini-video": [], // No fallback for video - Gemini is the primary video processor
@@ -271,6 +277,27 @@ export async function callModel(prompt: string, optionsParams: OptionsParams) {
             temperature: options.temperature,
           })
           return response.choices[0].text ? response.choices[0].text : null
+
+        case "groq": {
+          // Groq API - OpenAI-compatible, hosts Kimi K2 and other fast models
+          const OpenAIGroq = (await import("openai")).default
+          model = new OpenAIGroq({
+            apiKey: process.env.GROQ_API_KEY,
+            baseURL: "https://api.groq.com/openai/v1",
+          })
+          response = await model.chat.completions.create({
+            model: modelMap.groq[options.modelSize],
+            messages: systemPrompt
+              ? [
+                  { role: "system", content: systemPrompt },
+                  { role: "user", content: prompt },
+                ]
+              : [{ role: "user", content: prompt }],
+            max_tokens: options.maxTokens,
+            temperature: options.temperature,
+          })
+          return response.choices[0].message.content ? response.choices[0].message.content : null
+        }
 
         case "openai-vision":
           const OpenAIVision = (await import("openai")).default

@@ -64,8 +64,8 @@ EXAMPLE OUTPUT STYLE:
 Generate instructions that feel authentic to this character's established style while emphasizing meaningful engagement with others' content.`
 
     const styleInstructions = await callLLM(stylePrompt, {
-      apiKey: ANTHROPIC_KEY,
-      provider: "anthropic",
+      apiKey: process.env.GROQ_API_KEY || ANTHROPIC_KEY,
+      provider: "groq",
       modelSize: "small",
       maxTokens: 300,
       temperature: 0.7, // Higher temperature for more variety
