@@ -16,9 +16,11 @@ import OrganizationSettings from "./members/organization-settings"
 export default function OrgSettingsClient({
   initialSettings,
   user,
+  currentUserRole,
 }: {
   initialSettings: OrganizationSettingsResult
   user: UserInfo
+  currentUserRole: "owner" | "admin" | "member" | "viewer"
 }) {
   const [organizationSettings, setOrganizationSettings] =
     useState<OrganizationSettingsResult>(initialSettings)
@@ -131,7 +133,12 @@ export default function OrgSettingsClient({
       </div>
       <Separator className="my-4" />
 
-      <OrganizationSettings organization={organizationSettings.organization} />
+      <OrganizationSettings
+        organization={organizationSettings.organization}
+        members={organizationSettings.members}
+        currentUserRole={currentUserRole}
+        currentUserId={user.id}
+      />
     </div>
   )
 }

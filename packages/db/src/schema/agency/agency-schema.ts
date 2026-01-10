@@ -31,6 +31,7 @@ export const agencyTable = pgTable("agency", {
   joinCode: text("join_code").notNull(),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  deletedAt: timestamp("deleted_at"),
 })
 
 export const agencyRelations = relations(agencyTable, ({ many, one }) => ({

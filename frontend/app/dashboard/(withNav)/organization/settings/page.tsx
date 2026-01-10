@@ -4,7 +4,7 @@ import { getUserInfo } from "@/fetches/user/getUserInfo"
 
 export default async function page() {
   const [{ data: userInfo, error: userInfoError }, { data, error }] = await Promise.all([
-    getUserInfo(),
+    getUserInfo({ withAgencyRole: true }),
     getOrganizationMembers(),
   ])
   if (error || !data) {
@@ -13,5 +13,10 @@ export default async function page() {
   if (userInfoError || !userInfo) {
     return <div>Error fetching user info</div>
   }
-  return <OrgSettingsClient initialSettings={data} user={userInfo} />
+
+  const currentUserRole = userInfo.agencyRole?.role ?? "member"
+
+  return (
+    <OrgSettingsClient initialSettings={data} user={userInfo} currentUserRole={currentUserRole} />
+  )
 }
