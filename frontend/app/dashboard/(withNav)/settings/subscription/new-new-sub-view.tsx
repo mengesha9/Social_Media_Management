@@ -14,8 +14,9 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { uncancelSubscription } from "@/mutations/flowglad/uncancelSubscription"
 import { toast } from "@/utils/toast"
+import { cn } from "@/utils/ui/utils"
 import { useBilling } from "@flowglad/react"
-import { AlertCircle, Check, Sparkles } from "lucide-react"
+import { AlertCircle, Check, Sparkles, X } from "lucide-react"
 import Link from "next/link"
 import { useState } from "react"
 
@@ -27,18 +28,71 @@ const AGENCY_PLAN = {
 
 const INDIVIDUAL_PLANS = [
   {
-    slug: "full_access_monthly",
-    productId: "prod_0UDzCBGe4OxT80jaqTRkh",
-    description: "Full access subscription",
-  },
-  {
     slug: "engagement_only_monthly",
     productId: "prod_8koolHjS2xPjyWKUPBFpi",
     description: "Engagement only subscription",
   },
+  {
+    slug: "full_access_monthly",
+    productId: "prod_0UDzCBGe4OxT80jaqTRkh",
+    description: "Full access subscription",
+  },
 ]
 
-const plans = [AGENCY_PLAN, ...INDIVIDUAL_PLANS]
+// Plan order to match landing page: Starter Agent → Full Access Agent → Agency
+const plans = [...INDIVIDUAL_PLANS, AGENCY_PLAN]
+
+// Get plan display information to match landing page
+const getPlanDisplayInfo = (slug: string) => {
+  switch (slug) {
+    case "engagement_only_monthly":
+      return {
+        name: "Starter Agent",
+        description: "For individuals focused on engagement only",
+        features: [
+          { text: "Engagement only agent", included: true },
+          { text: "Replies and interactions only", included: true },
+          { text: "One platform", included: true },
+          { text: "No content creation", included: false },
+          { text: "No scheduling", included: false },
+        ],
+        priceSuffix: "per agent per month",
+      }
+    case "full_access_monthly":
+      return {
+        name: "Full Access Agent",
+        description: "Best for individuals managing one brand",
+        features: [
+          { text: "One full access agent", included: true },
+          { text: "Content creation and scheduling", included: true },
+          { text: "Engagement and replies", included: true },
+          { text: "Persona training and customization", included: true },
+          { text: "LinkedIn or X per agent", included: true },
+          { text: "Standard support", included: true },
+        ],
+        priceSuffix: "per agent per month",
+      }
+    case "agency_monthly":
+      return {
+        name: "Agency",
+        description: "For agencies managing multiple clients and platforms",
+        features: [
+          { text: "Platform access plus per client agents", included: true },
+          { text: "Access to all supported platforms", included: true },
+          { text: "Multi client dashboards", included: true },
+          { text: "Approval and oversight workflows", included: true },
+          { text: "Admin panel", included: true },
+          { text: "White labeling", included: true },
+          { text: "Slack priority support", included: true },
+          { text: "Dedicated account manager", included: true },
+          { text: "Enterprise security and permissions", included: true },
+        ],
+        priceSuffix: "per month",
+      }
+    default:
+      return null
+  }
+}
 
 interface NewNewSubViewProps {
   hasAgency?: boolean
@@ -185,8 +239,8 @@ export default function NewNewSubView({ hasAgency = false }: NewNewSubViewProps)
           <AlertDialogHeader>
             <AlertDialogTitle>Upgrade to Agency Subscription</AlertDialogTitle>
             <AlertDialogDescription>
-              Upgrading to an Agency subscription will cancel your existing Full Access and/or
-              Engagement Only subscriptions. Your current agents will be deleted as part of this
+              Upgrading to an Agency subscription will cancel your existing Full Access Agent and/or
+              Starter Agent subscriptions. Your current agents will be deleted as part of this
               upgrade. Are you sure you want to continue?
             </AlertDialogDescription>
           </AlertDialogHeader>
@@ -204,6 +258,9 @@ export default function NewNewSubView({ hasAgency = false }: NewNewSubViewProps)
         {plans.map((plan) => {
           const product = catalog?.products?.find((product) => product.id === plan.productId)
           if (!product) return null
+          const displayInfo = getPlanDisplayInfo(plan.slug)
+          if (!displayInfo) return null
+
           const isAgencyPlan = plan.productId === AGENCY_PLAN.productId
           const trialDays = product.defaultPrice.trialPeriodDays
           const hasTrialPeriod = Boolean(trialDays && trialDays > 0 && shouldUseTrial)
@@ -229,21 +286,45 @@ export default function NewNewSubView({ hasAgency = false }: NewNewSubViewProps)
               <div className="flex flex-1 flex-col p-6">
                 {/* Plan Header */}
                 <div className="mb-4">
-                  <h2 className="mb-2 text-xl font-bold">{product.name}</h2>
+                  <h2 className="mb-2 text-xl font-bold">{displayInfo.name}</h2>
+                  <p className="text-muted-foreground mb-3 text-sm">{displayInfo.description}</p>
 
                   {/* Pricing */}
                   <div className="flex items-baseline gap-1.5">
                     <span className="text-4xl font-bold tracking-tight">${price}</span>
-                    <span className="text-muted-foreground text-sm">/month</span>
+                    <span className="text-muted-foreground text-sm">
+                      /{displayInfo.priceSuffix}
+                    </span>
                   </div>
 
                   {hasTrialPeriod && trialDays ? (
                     <div className="bg-muted/50 mt-2 inline-flex items-center gap-2 rounded-md px-2.5 py-1">
                       <span className="text-muted-foreground text-xs font-medium">
-                        {trialDays} days free, then ${price}/mo
+                        {trialDays} days free, then ${price}/{displayInfo.priceSuffix}
                       </span>
                     </div>
                   ) : null}
+                </div>
+
+                {/* Features List */}
+                <div className="mb-4 space-y-2">
+                  {displayInfo.features.map((feature, idx) => (
+                    <div key={idx} className="flex items-start gap-2">
+                      {feature.included ? (
+                        <Check className="mt-0.5 h-4 w-4 shrink-0 text-green-500" />
+                      ) : (
+                        <X className="text-muted-foreground mt-0.5 h-4 w-4 shrink-0" />
+                      )}
+                      <span
+                        className={cn(
+                          "text-sm leading-relaxed",
+                          !feature.included && "text-muted-foreground",
+                        )}
+                      >
+                        {feature.text}
+                      </span>
+                    </div>
+                  ))}
                 </div>
 
                 {/* Agency Warning - Single clean message */}
@@ -258,7 +339,7 @@ export default function NewNewSubView({ hasAgency = false }: NewNewSubViewProps)
                         </p>
                       ) : hasIndividualSubscriptions ? (
                         <p className="text-xs leading-relaxed text-amber-900 dark:text-amber-200">
-                          Subscribing will cancel your Full Access and Engagement Only
+                          Subscribing will cancel your Full Access Agent and Starter Agent
                           subscriptions.
                         </p>
                       ) : null}
@@ -314,11 +395,13 @@ export default function NewNewSubView({ hasAgency = false }: NewNewSubViewProps)
             {plans.map((plan) => {
               const product = catalog?.products?.find((p) => p.id === plan.productId)
               if (!product) return null
+              const displayInfo = getPlanDisplayInfo(plan.slug)
+              const planName = displayInfo?.name || product.name
 
               return (
                 <ActiveSubscriptionCard
                   key={plan.slug}
-                  planName={product.name}
+                  planName={planName}
                   priceIds={product.prices.map((price) => price.id)}
                   reload={reload}
                 />

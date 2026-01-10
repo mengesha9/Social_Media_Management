@@ -2,9 +2,12 @@
 
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { createClient } from "@/lib/supabase/client"
 import { cn } from "@/utils/ui/utils"
+import { User } from "@supabase/supabase-js"
 import { Brain, CheckCircle, Shield, Sparkles, X } from "lucide-react"
 import { useRouter } from "next/navigation"
+import { useEffect, useState } from "react"
 
 type Feature = {
   text: string
@@ -22,9 +25,38 @@ type Plan = {
 
 export default function SectionPricing() {
   const router = useRouter()
+  const [user, setUser] = useState<User | null>(null)
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    const supabase = createClient()
+
+    // Get initial user
+    supabase.auth.getUser().then(({ data }) => {
+      setUser(data.user)
+      setLoading(false)
+    })
+
+    // Listen for auth changes
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user ?? null)
+    })
+
+    return () => subscription.unsubscribe()
+  }, [])
 
   const handleSignup = (planType: "starter" | "fullaccess") => {
-    router.push(`/accounts/sign-up?plan=${planType}&billing=monthly`)
+    // If user is logged in, redirect to checkout page
+    if (user) {
+      // Map plan types: starter -> standard, fullaccess -> premium
+      const checkoutPlanType = planType === "starter" ? "standard" : "premium"
+      router.push(`/dashboard/agents/checkout-new?plan=${checkoutPlanType}`)
+    } else {
+      // Not logged in, go to signup
+      router.push(`/accounts/sign-up?plan=${planType}&billing=monthly`)
+    }
   }
 
   const plans: Plan[] = [

@@ -26,7 +26,7 @@ import { toast } from "@/utils/toast"
 import { cn } from "@/utils/ui/utils"
 import { PricingModelDetailsRecord } from "@flowglad/node/resources/shared"
 import { useBilling } from "@flowglad/react"
-import { Check, InfoIcon } from "lucide-react"
+import { Check, InfoIcon, X } from "lucide-react"
 import { useEffect, useState } from "react"
 
 interface SubscriptionViewProps {
@@ -98,12 +98,29 @@ export default function SubscriptionViewNew({ user }: SubscriptionViewProps) {
         plan.defaultPrice.unitPrice > 0 && plan.name.includes("(no trial)"),
     ) || []
 
+  // Product IDs for reliable plan detection
+  const PLAN_PRODUCT_IDS = {
+    engagement_only: "prod_8koolHjS2xPjyWKUPBFpi",
+    full_access: "prod_0UDzCBGe4OxT80jaqTRkh",
+    agency: "prod_ZHxRWNHCkFLhMJfQT1sxA",
+  } as const
+
   const getPlanId = (plan: PricingModelDetailsRecord.Product) => {
-    if (plan.name.toLowerCase().includes("engagement only")) {
+    // Use product IDs for reliable detection (works regardless of product name changes)
+    if (plan.id === PLAN_PRODUCT_IDS.engagement_only) {
       return "engagement_only_monthly"
-    } else if (plan.name.toLowerCase().includes("full access")) {
+    } else if (plan.id === PLAN_PRODUCT_IDS.full_access) {
       return "full_access_montly"
-    } else if (plan.name.toLowerCase().includes("agency")) {
+    } else if (plan.id === PLAN_PRODUCT_IDS.agency) {
+      return "agency_monthly"
+    }
+    // Fallback to name matching for backward compatibility
+    const nameLower = plan.name.toLowerCase()
+    if (nameLower.includes("engagement only") || nameLower.includes("starter agent")) {
+      return "engagement_only_monthly"
+    } else if (nameLower.includes("full access")) {
+      return "full_access_montly"
+    } else if (nameLower.includes("agency")) {
       return "agency_monthly"
     }
     return null
@@ -117,37 +134,117 @@ export default function SubscriptionViewNew({ user }: SubscriptionViewProps) {
       (txt) => txt.charAt(0).toUpperCase() + txt.substring(1).toLowerCase(),
     )
   }
-  const plans: Plan[] = filteredPlans.map(
-    (plan: PricingModelDetailsRecord.Product): Plan => ({
-      id: getPlanId(plan) || "",
-      priceId: plan.defaultPrice.id,
-      name: capitalize(plan.name),
-      price: stringifyPrice(plan.defaultPrice.unitPrice),
-      trialPeriodDays: plan.defaultPrice.trialPeriodDays ?? undefined,
-      description: plan.description || "",
-      features: plan.features.map((feature: any) => ({
-        text: feature.name,
-        included: true,
-        icon: Check,
-      })),
-    }),
-  )
+
+  // Get plan display information to match landing page
+  const getPlanDisplayInfo = (planId: string) => {
+    switch (planId) {
+      case "engagement_only_monthly":
+        return {
+          name: "Starter Agent",
+          description: "For individuals focused on engagement only",
+          features: [
+            { text: "Engagement only agent", included: true },
+            { text: "Replies and interactions only", included: true },
+            { text: "One platform", included: true },
+            { text: "No content creation", included: false },
+            { text: "No scheduling", included: false },
+          ],
+        }
+      case "full_access_montly":
+        return {
+          name: "Full Access Agent",
+          description: "Best for individuals managing one brand",
+          features: [
+            { text: "One full access agent", included: true },
+            { text: "Content creation and scheduling", included: true },
+            { text: "Engagement and replies", included: true },
+            { text: "Persona training and customization", included: true },
+            { text: "LinkedIn or X per agent", included: true },
+            { text: "Standard support", included: true },
+          ],
+        }
+      case "agency_monthly":
+        return {
+          name: "Agency",
+          description: "For agencies managing multiple clients and platforms",
+          features: [
+            { text: "Platform access plus per client agents", included: true },
+            { text: "Access to all supported platforms", included: true },
+            { text: "Multi client dashboards", included: true },
+            { text: "Approval and oversight workflows", included: true },
+            { text: "Admin panel", included: true },
+            { text: "White labeling", included: true },
+            { text: "Slack priority support", included: true },
+            { text: "Dedicated account manager", included: true },
+            { text: "Enterprise security and permissions", included: true },
+          ],
+        }
+      default:
+        return null
+    }
+  }
+
+  // Plan order to match landing page: Starter Agent → Full Access Agent → Agency
+  const planOrder = ["engagement_only_monthly", "full_access_montly", "agency_monthly"]
+
+  const plans: Plan[] = filteredPlans
+    .map((plan: PricingModelDetailsRecord.Product): Plan | null => {
+      const planId = getPlanId(plan)
+      if (!planId) return null
+
+      const displayInfo = getPlanDisplayInfo(planId)
+      if (!displayInfo) return null
+
+      return {
+        id: planId,
+        priceId: plan.defaultPrice.id,
+        name: displayInfo.name,
+        price: stringifyPrice(plan.defaultPrice.unitPrice),
+        trialPeriodDays: plan.defaultPrice.trialPeriodDays ?? undefined,
+        description: displayInfo.description,
+        features: displayInfo.features.map((feature) => ({
+          text: feature.text,
+          included: feature.included,
+          icon: Check,
+        })),
+      }
+    })
+    .filter((plan): plan is Plan => plan !== null)
+    .sort((a, b) => {
+      const indexA = planOrder.indexOf(a.id)
+      const indexB = planOrder.indexOf(b.id)
+      // If plan not in order list, put it at the end
+      if (indexA === -1) return 1
+      if (indexB === -1) return -1
+      return indexA - indexB
+    })
+
+  // Map plan ID to checkout plan type
+  const getCheckoutPlanType = (planId: string): "standard" | "premium" | "agency" => {
+    if (planId === "engagement_only_monthly") return "standard"
+    if (planId === "full_access_montly") return "premium"
+    if (planId === "agency_monthly") return "agency"
+    return "standard" // fallback
+  }
+
   // Check if user has trial availability
   const shouldUseTrial = !subscriptions?.some((subscription) => !subscription.isFreePlan)
   // Get no trial price id's if user has already used trial
   const noTrialPriceIds: Record<"standard" | "premium" | "agency", string> = noTrialPlans.reduce(
     (acc, plan) => {
       const planId = getPlanId(plan)
+      const checkoutPlanType = planId ? getCheckoutPlanType(planId) : null
       if (
-        planId === "engagement_only_monthly" ||
-        planId === "full_access_montly" ||
-        planId === "agency_monthly"
+        checkoutPlanType &&
+        (planId === "engagement_only_monthly" ||
+          planId === "full_access_montly" ||
+          planId === "agency_monthly")
       ) {
-        acc[planId] = plan.defaultPrice.id
+        acc[checkoutPlanType] = plan.defaultPrice.id
       }
       return acc
     },
-    {} as Record<string, string>,
+    {} as Record<"standard" | "premium" | "agency", string>,
   )
   console.log("subscriptions", subscriptions)
   console.log("shouldUseTrial", shouldUseTrial)
@@ -529,7 +626,7 @@ export default function SubscriptionViewNew({ user }: SubscriptionViewProps) {
             Upgrade to unlock additional features and agents.
           </div>
 
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
             {plans.map((plan) => (
               <div key={plan.priceId} className="space-y-3 rounded-lg border p-4">
                 <div className="flex items-start justify-between">
@@ -548,7 +645,16 @@ export default function SubscriptionViewNew({ user }: SubscriptionViewProps) {
                         <p className="font-semibold">{plan.name} includes:</p>
                         <ul className="space-y-1 text-xs">
                           {plan.features.map((f) => (
-                            <li key={f.text}>• {f.text}</li>
+                            <li key={f.text} className="flex items-start gap-2">
+                              {f.included ? (
+                                <Check className="mt-0.5 h-3 w-3 shrink-0 text-green-500" />
+                              ) : (
+                                <X className="text-muted-foreground mt-0.5 h-3 w-3 shrink-0" />
+                              )}
+                              <span className={cn(!f.included && "text-muted-foreground")}>
+                                {f.text}
+                              </span>
+                            </li>
                           ))}
                         </ul>
                       </div>
@@ -558,7 +664,7 @@ export default function SubscriptionViewNew({ user }: SubscriptionViewProps) {
                 <p className="text-2xl font-bold">
                   {plan.price}
                   <span className="text-muted-foreground text-sm font-normal">
-                    /month{" "}
+                    {plan.id === "agency_monthly" ? " /per month" : " /per agent per month"}{" "}
                     {shouldUseTrial && plan.trialPeriodDays
                       ? ` try ${plan.trialPeriodDays} days free`
                       : ""}
@@ -566,9 +672,7 @@ export default function SubscriptionViewNew({ user }: SubscriptionViewProps) {
                 </p>
                 <Button
                   loading={isLoading === plan.id}
-                  onClick={() =>
-                    handleCheckout(plan.id as "standard" | "premium" | "agency", plan.priceId)
-                  }
+                  onClick={() => handleCheckout(getCheckoutPlanType(plan.id), plan.priceId)}
                   className="w-full"
                   variant="outline"
                 >

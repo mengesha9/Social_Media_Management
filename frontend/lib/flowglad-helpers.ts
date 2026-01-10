@@ -116,11 +116,11 @@ export async function getCurrentPlan(): Promise<string> {
 
   let planString = ""
   if (limitedAgents > 0 && fullAccessAgents > 0) {
-    planString = `${limitedAgents} engagement only, ${fullAccessAgents} full access agent${fullAccessAgents !== 1 ? "s" : ""}`
+    planString = `${limitedAgents} Starter Agent${limitedAgents !== 1 ? "s" : ""}, ${fullAccessAgents} Full Access Agent${fullAccessAgents !== 1 ? "s" : ""}`
   } else if (limitedAgents > 0) {
-    planString = `${limitedAgents} engagement only agent${limitedAgents !== 1 ? "s" : ""}`
+    planString = `${limitedAgents} Starter Agent${limitedAgents !== 1 ? "s" : ""}`
   } else if (fullAccessAgents > 0) {
-    planString = `${fullAccessAgents} full access agent${fullAccessAgents !== 1 ? "s" : ""}`
+    planString = `${fullAccessAgents} Full Access Agent${fullAccessAgents !== 1 ? "s" : ""}`
   }
   return filteredSubscriptions.length > 0 ? planString : "free"
 }

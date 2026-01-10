@@ -5,9 +5,11 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import LandingFooter from "@/features/landing/landing-footer"
 import LandingNav from "@/features/landing/navigation/landing-navigation"
+import { createClient } from "@/lib/supabase/client"
 import { toast } from "@/utils/toast"
 import { cn } from "@/utils/ui/utils"
 import { PricingModelDetailsRecord } from "@flowglad/node/resources/shared"
+import { User } from "@supabase/supabase-js"
 import {
   Brain,
   Calendar,
@@ -68,12 +70,46 @@ export default function PricingPageNew() {
 
   const billingInterval = "monthly"
 
+  const [user, setUser] = useState<User | null>(null)
+  const [loadingAuth, setLoadingAuth] = useState(true)
+
+  useEffect(() => {
+    const checkAuth = async () => {
+      const supabase = createClient()
+      const {
+        data: { user },
+      } = await supabase.auth.getUser()
+      setUser(user)
+      setLoadingAuth(false)
+    }
+
+    checkAuth()
+
+    // Subscribe to auth changes
+    const supabase = createClient()
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user ?? null)
+    })
+
+    return () => subscription.unsubscribe()
+  }, [])
+
   const handleSignup = async (planType: "starter" | "fullaccess" | "agency") => {
     try {
       setIsLoading(planType)
 
-      // Redirect to signup with plan info
-      window.location.href = `/accounts/sign-up?plan=${planType}&billing=${billingInterval}`
+      // If user is logged in, redirect to checkout page
+      if (user) {
+        // Map plan types: starter -> standard, fullaccess -> premium
+        const checkoutPlanType =
+          planType === "starter" ? "standard" : planType === "fullaccess" ? "premium" : "agency"
+        window.location.href = `/dashboard/agents/checkout-new?plan=${checkoutPlanType}`
+      } else {
+        // Not logged in, go to signup
+        window.location.href = `/accounts/sign-up?plan=${planType}&billing=${billingInterval}`
+      }
     } catch (error) {
       toast({
         title: "Failed to redirect",
@@ -124,12 +160,29 @@ export default function PricingPageNew() {
     return "$" + (price / 100).toFixed(2).toString()
   }
 
+  // Product IDs for reliable plan detection
+  const PLAN_PRODUCT_IDS = {
+    engagement_only: "prod_8koolHjS2xPjyWKUPBFpi",
+    full_access: "prod_0UDzCBGe4OxT80jaqTRkh",
+    agency: "prod_ZHxRWNHCkFLhMJfQT1sxA",
+  } as const
+
   const getPlanId = (plan: PricingModelDetailsRecord.Product) => {
-    if (plan.name.toLowerCase().includes("engagement only")) {
+    // Use product IDs for reliable detection (works regardless of product name changes)
+    if (plan.id === PLAN_PRODUCT_IDS.engagement_only) {
       return "starter"
-    } else if (plan.name.toLowerCase().includes("full access")) {
+    } else if (plan.id === PLAN_PRODUCT_IDS.full_access) {
       return "fullaccess"
-    } else if (plan.name.toLowerCase().includes("agency")) {
+    } else if (plan.id === PLAN_PRODUCT_IDS.agency) {
+      return "agency"
+    }
+    // Fallback to name matching for backward compatibility
+    const nameLower = plan.name.toLowerCase()
+    if (nameLower.includes("engagement only") || nameLower.includes("starter agent")) {
+      return "starter"
+    } else if (nameLower.includes("full access")) {
+      return "fullaccess"
+    } else if (nameLower.includes("agency")) {
       return "agency"
     }
     return null

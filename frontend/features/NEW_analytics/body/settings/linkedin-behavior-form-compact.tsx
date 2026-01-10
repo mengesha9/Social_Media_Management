@@ -808,7 +808,7 @@ const CompactCommunityEngagementItem = ({
             variant={isFullAccess ? "default" : "secondary"}
             className="mr-2 ml-auto h-4 px-1.5 text-[10px]"
           >
-            Full Access
+            Full Access Agent
           </Badge>
         </div>
       </AccordionTrigger>
@@ -817,7 +817,7 @@ const CompactCommunityEngagementItem = ({
           {!isFullAccess && (
             <div className="bg-muted/50 text-muted-foreground rounded-md p-2 text-xs">
               <a href="/dashboard/settings/subscription" className="text-primary hover:underline">
-                Upgrade to Full Access
+                Upgrade to Full Access Agent
               </a>{" "}
               to enable community engagement
             </div>
