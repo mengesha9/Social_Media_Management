@@ -11,11 +11,14 @@ import {
   inArray,
   LinkedInAction,
   LinkedinAgentSettings,
+  LinkedInCredentials,
   LinkedInLikeData,
   lt,
   not,
+  onboardingTable,
   sql,
   TwitterAgentSettings,
+  TwitterCredentialsOAuth,
   usersTable,
 } from "@squib/db"
 import logger from "@squib/logger"
@@ -461,6 +464,37 @@ export class CommunityEngagementService {
           // This follows the same pattern as the interaction client but with immediate approval
 
           if (platform === "twitter") {
+            const postAuthorAgent = await getAgentById(post.agentId)
+            if (!postAuthorAgent) {
+              logger.warn(
+                `Could not find agent ${post.agentId} for community engagement like - skipping`,
+              )
+              continue
+            }
+
+            const postAuthorCredentials = postAuthorAgent.credentials?.data as
+              | TwitterCredentialsOAuth
+              | undefined
+
+            if (!postAuthorCredentials) {
+              logger.warn(
+                `Agent ${post.agentId} has no credentials data - skipping community engagement like`,
+              )
+              continue
+            }
+
+            const postAuthorUsername = postAuthorCredentials.username || "unknown"
+
+            if (postAuthorUsername === "unknown") {
+              logger.warn(
+                `Agent ${post.agentId} credentials missing username field - using fallback`,
+                {
+                  credentialsKeys: Object.keys(postAuthorCredentials),
+                  hasOauthData: "oauthData" in postAuthorCredentials,
+                },
+              )
+            }
+
             // Create the Twitter action data structure
             const actionData = {
               client: "twitter" as const,
@@ -468,10 +502,8 @@ export class CommunityEngagementService {
               likedTweet: {
                 id: post.platformPostId,
                 text: post.postContent || "",
-                author: {
-                  username: `community_post_${post.agentId}`,
-                  id: post.agentId,
-                },
+                username: postAuthorUsername,
+                userId: post.agentId,
                 hashtags: [],
                 mentions: [],
                 photos: [],
@@ -508,6 +540,51 @@ export class CommunityEngagementService {
               `🎯 Community engagement: Agent ${agent.id} liked tweet ${post.platformPostId}`,
             )
           } else if (platform === "linkedin") {
+            const postAuthorAgent = await getAgentById(post.agentId)
+            if (!postAuthorAgent) {
+              logger.warn(
+                `Could not find agent ${post.agentId} for community engagement like - skipping`,
+              )
+              continue
+            }
+
+            const postAuthorCredentials = postAuthorAgent.credentials?.data as
+              | LinkedInCredentials
+              | undefined
+
+            if (!postAuthorCredentials) {
+              logger.warn(
+                `Agent ${post.agentId} has no credentials data - skipping community engagement like`,
+              )
+              continue
+            }
+
+            const postAuthorName = postAuthorCredentials.name || "Community User"
+
+            let postAuthorTitle = ""
+            try {
+              const onboarding = await db.query.onboardingTable.findFirst({
+                where: eq(onboardingTable.agentId, post.agentId),
+                orderBy: desc(onboardingTable.createdAt),
+              })
+
+              if (onboarding?.professionalTitle) {
+                postAuthorTitle = onboarding.professionalTitle
+              }
+            } catch (error) {
+              logger.warn(
+                `Could not fetch onboarding data for agent ${post.agentId} to get professional title`,
+                { error },
+              )
+            }
+
+            if (!postAuthorName || postAuthorName === "Community User") {
+              logger.warn(`Agent ${post.agentId} credentials missing name field - using fallback`, {
+                credentialsKeys: Object.keys(postAuthorCredentials),
+                hasLinkedinId: !!postAuthorCredentials.linkedinId,
+              })
+            }
+
             // Create the LinkedIn action data structure with proper typing
             const likeData: LinkedInLikeData = {
               type: "like" as const,
@@ -516,8 +593,8 @@ export class CommunityEngagementService {
                 id: post.platformPostId,
                 content: post.postContent || "",
                 authorId: post.agentId,
-                authorName: "Community User",
-                authorTitle: "Unknown Title",
+                authorName: postAuthorName,
+                authorTitle: postAuthorTitle,
                 postedAt: post.createdAt,
               },
               reasoning: "Community engagement like",
