@@ -19,6 +19,7 @@ import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
+import DialogUpgradeAccount from "@/features/dialogs/dialog-upgrade-account"
 import { useAgentAnalytics } from "@/features/NEW_analytics/analytics-provider"
 import { fetchWithAuthClient } from "@/lib/fetches/fetchWithAuthClient"
 import { trackError } from "@/lib/posthog-events"
@@ -90,6 +91,7 @@ export default function FeedItemFooter({
   const [localIsOpen, setLocalIsOpen] = useState(false)
   const [localIsRejecting, setLocalIsRejecting] = useState(false)
   const [isRegenerateOpen, setIsRegenerateOpen] = useState(false)
+  const [showUpgradeDialog, setShowUpgradeDialog] = useState(false)
 
   const isOpen = isApproveModalOpen ?? localIsOpen
   const setIsOpen = setIsApproveModalOpen
@@ -508,10 +510,22 @@ export default function FeedItemFooter({
                     actionData={actionData}
                     setIsLoading={setIsLoading}
                     setIsOpen={setIsOpen}
+                    setShowUpgradeDialog={setShowUpgradeDialog}
                   />
                 </DialogContent>
               </Dialog>
             )}
+            <DialogUpgradeAccount
+              open={showUpgradeDialog}
+              onOpenChange={setShowUpgradeDialog}
+              featureName={
+                action.type === "quote"
+                  ? "Quoting"
+                  : action.type === "repost"
+                    ? "Reposting"
+                    : "This feature"
+              }
+            />
 
             {/* Regenerate Button - Only for posts, replies, and quotes */}
             {(actionData.type === "post" ||
@@ -666,6 +680,7 @@ const ApproveDialog = ({
   actionData,
   setIsLoading,
   setIsOpen,
+  setShowUpgradeDialog,
 }: {
   isLoading: boolean
   action: InferSelectModel<typeof actionsTable>
@@ -679,6 +694,7 @@ const ApproveDialog = ({
     | LinkedInRepostData
   setIsLoading: (isLoading: boolean) => void
   setIsOpen: (isOpen: boolean) => void
+  setShowUpgradeDialog?: (show: boolean) => void
 }) => {
   const [scheduleMode, setScheduleMode] = useState<"instant" | "auto" | "schedule">("auto")
   const { setActions, agentData } = useAgentAnalytics()
@@ -740,6 +756,15 @@ const ApproveDialog = ({
   const approveMutation = trpc.actions.approve.useMutation()
 
   const handleApprove = async () => {
+    // Check if agent is engagement_only - quoting is restricted
+    if (agentData?.type === "engagement_only" && actionData.type === "quote") {
+      if (setShowUpgradeDialog) {
+        setShowUpgradeDialog(true)
+      }
+      setIsOpen(false)
+      return
+    }
+
     // Check if agent needs OAuth re-authentication
     const agentStatusData = agentStatus?.find((a) => a.id === action.agentId)
     if (agentStatusData?.statusReason?.includes("OAuth re-authentication required")) {

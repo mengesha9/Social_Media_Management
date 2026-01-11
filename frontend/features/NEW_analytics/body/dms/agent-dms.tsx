@@ -15,6 +15,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
+import DialogUpgradeAccount from "@/features/dialogs/dialog-upgrade-account"
 import { trpc } from "@/lib/trpc/react"
 import createDMList from "@/mutations/dm/createDMList"
 import deleteDMList from "@/mutations/dm/deleteDMList"
@@ -31,6 +32,7 @@ export default function AgentDMs() {
   const [listName, setListName] = useState("")
   const [messagingFocus, setMessagingFocus] = useState("")
   const [autoDiscover, setAutoDiscover] = useState(false)
+  const [showUpgradeDialog, setShowUpgradeDialog] = useState(false)
 
   const {
     data: lists,
@@ -42,6 +44,13 @@ export default function AgentDMs() {
   type DMTarget = NonNullable<DMList["targets"]>[number]
 
   const handleCreateList = async () => {
+    // Check if agent is engagement_only - DMs are restricted
+    if (agentData?.type === "engagement_only") {
+      setShowUpgradeDialog(true)
+      setIsCreateDialogOpen(false)
+      return
+    }
+
     if (!listName.trim()) {
       toast({
         title: "Error",
@@ -249,6 +258,11 @@ export default function AgentDMs() {
           onUpdate={refetch}
         />
       )}
+      <DialogUpgradeAccount
+        open={showUpgradeDialog}
+        onOpenChange={setShowUpgradeDialog}
+        featureName="Direct messaging (DMs)"
+      />
     </div>
   )
 }

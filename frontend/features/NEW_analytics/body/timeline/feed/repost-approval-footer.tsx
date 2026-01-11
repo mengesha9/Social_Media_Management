@@ -11,6 +11,7 @@ import {
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import DialogUpgradeAccount from "@/features/dialogs/dialog-upgrade-account"
 import { useAgentAnalytics } from "@/features/NEW_analytics/analytics-provider"
 import { trackError } from "@/lib/posthog-events"
 import { trackContentInteraction } from "@/lib/posthog-product-events"
@@ -34,6 +35,7 @@ export default function RepostApprovalFooter({ action, onSuccess }: RepostApprov
   const [rejectReason, setRejectReason] = useState("")
   const [isFlagDialogOpen, setIsFlagDialogOpen] = useState(false)
   const [flagReason, setFlagReason] = useState("")
+  const [showUpgradeDialog, setShowUpgradeDialog] = useState(false)
 
   const flagMutation = trpc.actions.flag.useMutation()
   const approveMutation = trpc.actions.approve.useMutation()
@@ -85,6 +87,12 @@ export default function RepostApprovalFooter({ action, onSuccess }: RepostApprov
   }
 
   const handleApprove = async () => {
+    // Check if agent is engagement_only - reposting is restricted
+    if (agentData?.type === "engagement_only") {
+      setShowUpgradeDialog(true)
+      return
+    }
+
     // Optimistically update the UI
     setActions((prev) =>
       prev.map((a) => (a.id === action.id ? { ...a, status: "approved" as const } : a)),
@@ -412,6 +420,11 @@ export default function RepostApprovalFooter({ action, onSuccess }: RepostApprov
           </Button>
         </div>
       )}
+      <DialogUpgradeAccount
+        open={showUpgradeDialog}
+        onOpenChange={setShowUpgradeDialog}
+        featureName="Reposting"
+      />
     </div>
   )
 }

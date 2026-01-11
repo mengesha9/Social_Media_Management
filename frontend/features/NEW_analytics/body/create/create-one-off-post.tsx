@@ -31,6 +31,7 @@ import { Textarea } from "@/components/ui/textarea"
 import TextareaWithLimit from "@/components/ui/textarea-with-limit"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
+import DialogUpgradeAccount from "@/features/dialogs/dialog-upgrade-account"
 import { trackFeatureUsed } from "@/lib/posthog-events"
 import { trackFeatureDiscovery } from "@/lib/posthog-product-events"
 import { addMediaLibraryToAgent } from "@/mutations/agent/create/addMediaLibraryToAgent"
@@ -140,6 +141,7 @@ export default function CreateOneOffPost() {
   })
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [showUpgradeDialog, setShowUpgradeDialog] = useState(false)
   const [openValue, setOpenValue] = useState<string[]>([])
   const [generateVariations, setGenerateVariations] = useState(true) // Default to ON per PRD
   const [mediaUsage, setMediaUsage] = useState<"attach" | "analyze" | "both">("both")
@@ -467,6 +469,12 @@ export default function CreateOneOffPost() {
   }
 
   const handleSubmit = () => {
+    // Check if agent is engagement_only - posting is restricted
+    if (agentData?.type === "engagement_only") {
+      setShowUpgradeDialog(true)
+      return
+    }
+
     // Only proceed if text is not empty
     const text = form.getValues("text").trim()
     if (!text) {
@@ -1371,6 +1379,11 @@ export default function CreateOneOffPost() {
                     onOpenChange={setIsDialogOpen}
                     onSubmit={handleUpload}
                     isLoading={isSubmitting}
+                  />
+                  <DialogUpgradeAccount
+                    open={showUpgradeDialog}
+                    onOpenChange={setShowUpgradeDialog}
+                    featureName="Creating posts"
                   />
                   {canSubmit ? (
                     <Button

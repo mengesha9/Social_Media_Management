@@ -18,6 +18,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
+import DialogUpgradeAccount from "@/features/dialogs/dialog-upgrade-account"
 import { useAgentAnalytics } from "@/features/NEW_analytics/analytics-provider"
 import {
   getCadenceSnapshot,
@@ -49,14 +50,10 @@ export default function CalendarAutoScheduler() {
   const [mode, setMode] = useState<SchedulingMode>("authentic")
   const [isClearDialogOpen, setIsClearDialogOpen] = useState(false)
   const [isClearing, setIsClearing] = useState(false)
+  const [showUpgradeDialog, setShowUpgradeDialog] = useState(false)
 
   // Engagement-only agents cannot use auto-scheduling (they can't create posts)
   const isEngagementOnly = agentData?.type === "engagement_only"
-
-  // Don't render the component for engagement-only agents
-  if (isEngagementOnly) {
-    return null
-  }
 
   useEffect(() => {
     const loadSnapshot = async () => {
@@ -105,6 +102,12 @@ export default function CalendarAutoScheduler() {
   }
 
   const handleAutoSchedule = async () => {
+    // Check if agent is engagement_only - AutoCalendar is restricted
+    if (isEngagementOnly) {
+      setShowUpgradeDialog(true)
+      return
+    }
+
     if (!agentData?.id || !agentData?.client) return
     setIsAutoScheduling(true)
 
@@ -310,6 +313,11 @@ export default function CalendarAutoScheduler() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+      <DialogUpgradeAccount
+        open={showUpgradeDialog}
+        onOpenChange={setShowUpgradeDialog}
+        featureName="AutoCalendar"
+      />
     </div>
   )
 }
