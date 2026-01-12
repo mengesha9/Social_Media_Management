@@ -76,7 +76,8 @@ Examples of good lore:
 IMPORTANT: Return only valid XML. Do not include any other text or explanation.`
 
   const response = await callLLM<string[]>(prompt, {
-    apiKey: process.env.ANTHROPIC_API_KEY!,
+    apiKey: process.env.CEREBRAS_API_KEY!,
+    provider: "cerebras",
     maxTokens: 3000,
     zodSchema: loreResponseSchema,
   })

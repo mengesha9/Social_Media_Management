@@ -14,7 +14,7 @@ import callLLM from "@squib/llm"
 import logger from "@squib/logger"
 import { randomUUID } from "crypto"
 import z from "zod"
-import { agentManager, ANTHROPIC_KEY } from "../index"
+import { agentManager } from "../index"
 import { MemoryAdapter } from "../memory/MemoryAdapter"
 import { getMediaContentContext } from "../utils/mediaContext"
 import { CharacterFile } from "./client"
@@ -204,8 +204,8 @@ export class CreationPostGenerationService {
 
         // Generate post
         const response = await callLLM<z.infer<typeof postSchema>>(prompt, {
-          apiKey: ANTHROPIC_KEY,
-          provider: "anthropic",
+          apiKey: process.env.CEREBRAS_API_KEY!,
+          provider: "cerebras",
           modelSize: "large",
           maxTokens: 6000,
           maxTimeout: 30000,

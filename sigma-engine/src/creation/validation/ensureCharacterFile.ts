@@ -254,7 +254,8 @@ IMPORTANT: Return only valid XML. Do not include any other text or explanation.`
     })
     const analysis = await callLLM<z.infer<typeof styleZodSchema>>(prompt, {
       maxTokens: 3000,
-      apiKey: process.env.ANTHROPIC_API_KEY!,
+      apiKey: process.env.CEREBRAS_API_KEY!,
+      provider: "cerebras",
       zodSchema: styleZodSchema,
     })
 
@@ -341,7 +342,8 @@ IMPORTANT: Return only valid XML. Do not include any other text or explanation.`
     })
     const analysis = await callLLM<z.infer<typeof twitterZodSchema>>(prompt, {
       maxTokens: 4000,
-      apiKey: process.env.ANTHROPIC_API_KEY!,
+      apiKey: process.env.CEREBRAS_API_KEY!,
+      provider: "cerebras",
       zodSchema: twitterZodSchema,
     })
 
@@ -427,7 +429,8 @@ async function generateMissingContent(
 
   const response = await callLLM<string[]>(prompt, {
     maxTokens: 3000,
-    apiKey: process.env.ANTHROPIC_API_KEY!,
+    apiKey: process.env.CEREBRAS_API_KEY!,
+    provider: "cerebras",
     zodSchema: z.array(z.string()),
   })
 

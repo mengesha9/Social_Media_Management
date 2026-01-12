@@ -115,7 +115,8 @@ Example structure:
 IMPORTANT: Return only valid XML. Do not include any other text or explanation.`
 
   const response = await callLLM<MessageExample[][]>(prompt, {
-    apiKey: process.env.ANTHROPIC_API_KEY!,
+    apiKey: process.env.CEREBRAS_API_KEY!,
+    provider: "cerebras",
     maxTokens: 5000,
     maxTimeout: 60000,
     zodSchema: messageExamplesResponseSchema,

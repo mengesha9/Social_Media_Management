@@ -117,10 +117,10 @@ ${tweetTexts}
 Please respond with ONLY the numbers (1-25) of the 5 selected tweets, separated by commas. For example: 3,7,12,18,23`
 
       const response = await callLLM<string>(prompt, {
-        apiKey: process.env.ANTHROPIC_API_KEY!,
+        apiKey: process.env.CEREBRAS_API_KEY!,
         maxTokens: 100,
         temperature: 0.1,
-        provider: "anthropic",
+        provider: "cerebras",
         modelSize: "medium",
         tracking: {
           tags: ["sigma-engine"],

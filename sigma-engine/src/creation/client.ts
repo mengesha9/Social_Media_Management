@@ -1248,8 +1248,8 @@ Return ONLY the subreddit names as a JSON array.`
       })
 
       const response = await callLLM<z.infer<typeof subredditSchema>>(prompt, {
-        apiKey: process.env.ANTHROPIC_API_KEY!,
-        provider: "anthropic",
+        apiKey: process.env.CEREBRAS_API_KEY!,
+        provider: "cerebras",
         modelSize: "medium",
         maxTokens: 500,
         temperature: 0.7,
@@ -1546,8 +1546,8 @@ Make each chunk useful for informing responses about these topics.`
       logger.info(`[CreationClient] Sending chunking request to LLM for "${documentName}"`)
 
       const response = await callLLM<z.infer<typeof this.documentChunkingSchema>>(prompt, {
-        apiKey: process.env.ANTHROPIC_API_KEY!,
-        provider: "anthropic",
+        apiKey: process.env.CEREBRAS_API_KEY!,
+        provider: "cerebras",
         maxTokens: 2500,
         maxTimeout: 30000,
         zodSchema: this.documentChunkingSchema,

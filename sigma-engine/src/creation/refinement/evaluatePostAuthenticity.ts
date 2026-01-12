@@ -30,8 +30,8 @@ export default async function evaluatePostAuthenticity(
     const prompt = buildEvaluationPrompt(posts, targetUserName)
 
     const response = await callLLM<z.infer<typeof evaluationSchema>>(prompt, {
-      apiKey: process.env.GROQ_API_KEY || process.env.ANTHROPIC_API_KEY!,
-      provider: "groq",
+      apiKey: process.env.CEREBRAS_API_KEY!,
+      provider: "cerebras",
       modelSize: "small",
       maxTokens: 4000,
       temperature: 0.3, // Lower temperature for more consistent analysis

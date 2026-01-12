@@ -103,7 +103,8 @@ Focus on:
 Format each knowledge statement as a complete sentence that can stand alone.`
 
     const llmResponse = await callLLM<z.infer<typeof urlSummarySchema>>(prompt, {
-      apiKey: process.env.ANTHROPIC_API_KEY!,
+      apiKey: process.env.CEREBRAS_API_KEY!,
+      provider: "cerebras",
       maxTokens: 1000,
       maxTimeout: 30000,
       zodSchema: urlSummarySchema,

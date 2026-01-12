@@ -32,8 +32,8 @@ export default async function generateTwitterPost(
 
     // Generate post using LLM
     const response = await callLLM<z.infer<typeof postSchema>>(prompt, {
-      apiKey: process.env.GROQ_API_KEY || process.env.ANTHROPIC_API_KEY!,
-      provider: "groq",
+      apiKey: process.env.CEREBRAS_API_KEY!,
+      provider: "cerebras",
       modelSize: "small",
       maxTokens: 1000,
       temperature: 0.8,
@@ -52,8 +52,8 @@ export default async function generateTwitterPost(
       const retryResponse = await callLLM<z.infer<typeof postSchema>>(
         prompt + "\n\nIMPORTANT: The post MUST be under 280 characters.",
         {
-          apiKey: process.env.GROQ_API_KEY || process.env.ANTHROPIC_API_KEY!,
-          provider: "groq",
+          apiKey: process.env.CEREBRAS_API_KEY!,
+          provider: "cerebras",
           modelSize: "small",
           maxTokens: 1000,
           temperature: 0.8,

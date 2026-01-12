@@ -28,6 +28,7 @@ export type OptionsParams = {
     | "anthropic-vision"
     | "gemini-video"
     | "groq"
+    | "cerebras"
   modelSize?: "small" | "medium" | "large"
   maxTokens?: number
   temperature?: number
