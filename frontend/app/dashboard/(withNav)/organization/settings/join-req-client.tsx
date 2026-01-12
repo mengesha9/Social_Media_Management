@@ -1,6 +1,7 @@
 "use client"
 
 import { Button } from "@/components/ui/button"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { OrganizationSettingsResult } from "@/fetches/organization/getOrganizationSettings"
 import approveJoinRequest from "@/mutations/agency/approveJoinRequest"
 import rejectJoinRequest from "@/mutations/agency/rejectJoinRequest"
@@ -38,10 +39,36 @@ export default function JoinReqClient({
     }
     removeRequest()
   }
+
+  const user = request.user
+  const displayName = user?.fullName || "Unknown User"
+  const displayEmail = user?.email || "No email"
+  const userId = request.userId
+
   return (
     <div key={request.id} className="flex items-center justify-between">
-      {/* TODO: fix drizzle relations here so we can use the fullName and email */}
-      <div>{request.userId}</div>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <div className="flex items-center gap-2">
+            <div className="bg-muted flex h-10 w-10 items-center justify-center rounded-full">
+              <span className="text-muted-foreground text-sm font-medium">
+                {displayName
+                  .split(" ")
+                  .map((n) => n.charAt(0).toUpperCase())
+                  .slice(0, 2)
+                  .join("")}
+              </span>
+            </div>
+            <div className="flex flex-col items-start">
+              <span className="text-sm font-medium">{displayName}</span>
+              <span className="text-muted-foreground text-xs">{displayEmail}</span>
+            </div>
+          </div>
+        </TooltipTrigger>
+        <TooltipContent>
+          <p className="font-mono text-xs">User ID: {userId}</p>
+        </TooltipContent>
+      </Tooltip>
       <div className="flex gap-2">
         <Button
           variant="outline"

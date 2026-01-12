@@ -11,8 +11,8 @@ export default async function rejectJoinRequest(requestId: string) {
       return { error: "User not found" }
     }
     if (!user.agencyId) {
-      console.error("User is already a member of an organization")
-      return { error: "User is already a member of an organization" }
+      console.error("User is not a member of an organization")
+      return { error: "You must be a member of an organization to reject join requests" }
     }
     const request = await db.query.agencyJoinRequestsTable.findFirst({
       where: eq(agencyJoinRequestsTable.id, requestId),

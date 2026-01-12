@@ -5,11 +5,11 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import JoinReqClient from "@/app/dashboard/(withNav)/organization/settings/join-req-client"
 import MemberClient from "@/app/dashboard/(withNav)/organization/settings/member-client"
 import { Separator } from "@/components/ui/separator"
+import InviteTeamMemberDialog from "@/features/organization/settings/members/invite-team-member-dialog"
 import { OrganizationSettingsResult } from "@/fetches/organization/getOrganizationSettings"
 import { UserInfo } from "@/types/user"
 import { MailIcon } from "lucide-react"
 import { useState } from "react"
-import InviteByEmailForm from "./members/invite-by-email-form"
 import InviteWithCodeForm from "./members/invite-with-code-form"
 import OrganizationSettings from "./members/organization-settings"
 
@@ -84,17 +84,12 @@ export default function OrgSettingsClient({
           <span className="inline-flex items-center justify-between gap-2">
             <h2 className="font-display text-lg font-medium">Join Requests</h2>
             <div className="flex items-center gap-2">
-              <Popover>
-                <PopoverTrigger asChild>
-                  <Button variant="outline">
-                    Invite by Email
-                    <MailIcon />
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent collisionPadding={16}>
-                  <InviteByEmailForm />
-                </PopoverContent>
-              </Popover>
+              <InviteTeamMemberDialog
+                buckets={organizationSettings.buckets.map((bucket) => ({
+                  id: bucket.id,
+                  name: bucket.name,
+                }))}
+              />
               <Popover>
                 <PopoverTrigger asChild>
                   <Button variant="outline">

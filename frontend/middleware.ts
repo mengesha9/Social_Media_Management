@@ -151,6 +151,7 @@ export async function middleware(request: NextRequest) {
     if (
       request.nextUrl.pathname.startsWith("/dashboard") &&
       !request.nextUrl.pathname.startsWith("/dashboard/create-organization") &&
+      !request.nextUrl.pathname.startsWith("/dashboard/settings/subscription/agency-upgrade") &&
       user.data.user?.user_metadata?.is_agency &&
       !user.data.user?.user_metadata?.agency_id
     ) {
