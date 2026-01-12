@@ -1,6 +1,7 @@
 "use server"
 
 import { getUserInfo } from "@/fetches/user/getUserInfo"
+import { createServerTRPCClient } from "@/lib/trpc/server"
 import { redditAgentBehaviorSchema } from "@/schemas/analytics/agent-settings-schema"
 import { checkAgentAccess } from "@/utils/checkAgentAccess"
 import {
@@ -130,12 +131,13 @@ export default async function updateRedditAgentBehavior(
       articleDiscoveryRatio: input.articleDiscoveryRatio ?? currentSettings.articleDiscoveryRatio,
     }
 
-    await db
-      .update(agentSettingsTable)
-      .set({
-        settings: updatedSettings,
-      })
-      .where(eq(agentSettingsTable.agentId, agentId))
+    const trpc = await createServerTRPCClient()
+    await trpc.agentSettings.updateSettings.mutate({
+      agentId,
+      settingsType: "reddit",
+      settings: updatedSettings,
+      restartPreference: "later",
+    })
 
     return { success: true }
   } catch (error: any) {

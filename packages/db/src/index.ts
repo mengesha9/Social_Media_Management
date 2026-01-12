@@ -156,6 +156,7 @@ export const {
   agentCoordinationTable,
   agentUserLogsTable,
   agentQuietHoursStateTable,
+  agentPendingSettingsTable,
   webhookEventsTable,
   imageUploadsTable,
   documentUploadsTable,
@@ -208,6 +209,8 @@ export const {
   // Scheduling
   scheduledPostsTable,
   scheduledPostStatusEnum,
+  pendingSettingsStatusEnum,
+  settingsTypeEnum,
 
   // Timeline Pooling
   timelinePoolTable,

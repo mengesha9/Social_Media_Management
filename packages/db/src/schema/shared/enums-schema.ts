@@ -66,3 +66,16 @@ export const reviewLinkStatusEnum = pgEnum("review_link_status", [
   "expired",
   "completed",
 ])
+
+export const pendingSettingsStatusEnum = pgEnum("pending_settings_status", [
+  "pending",
+  "applied",
+  "cancelled",
+])
+
+export const settingsTypeEnum = pgEnum("settings_type", [
+  "twitter",
+  "linkedin",
+  "reddit",
+  "character",
+])

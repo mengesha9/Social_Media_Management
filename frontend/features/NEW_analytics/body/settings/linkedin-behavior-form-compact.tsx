@@ -1,9 +1,20 @@
+import { AgentPendingSettingsBanner } from "@/components/agent-pending-settings-banner"
 import {
   Accordion,
   AccordionContent,
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -30,7 +41,6 @@ import { Slider } from "@/components/ui/slider"
 import { Switch } from "@/components/ui/switch"
 import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
 import { trpc } from "@/lib/trpc/react"
-import updateLinkedinAgentBehavior from "@/mutations/agent/settings/updateLinkedInAgentBehavior"
 import { linkedinAgentBehaviorSchema } from "@/schemas/analytics/agent-settings-schema"
 import { toast } from "@/utils/toast"
 import { LinkedinAgentSettings } from "@squib/db"
@@ -169,21 +179,34 @@ export const LinkedInAgentBehaviorFormCompact = () => {
 
   const autoGroundingEnabled = form.watch("knowledgeGroundingAutoEnabled")
 
-  const onSubmit = async (values: z.infer<typeof linkedinAgentBehaviorSchema>) => {
+  const [showRestartDialog, setShowRestartDialog] = useState(false)
+  const [pendingValues, setPendingValues] = useState<z.infer<
+    typeof linkedinAgentBehaviorSchema
+  > | null>(null)
+  const utils = trpc.useUtils()
+
+  const handleSubmit = async (
+    values: z.infer<typeof linkedinAgentBehaviorSchema>,
+    restartPreference: "now" | "later",
+  ) => {
     const { knowledgeGroundingAutoEnabled, knowledgeGroundingAutoMode, ...restValues } = values
 
-    const { error } = await updateLinkedinAgentBehavior(agentData.id, values)
-    if (error) {
-      toast({
-        title: "Error",
-        description: error,
-        variant: "destructive",
+    try {
+      const result = await utils.client.agentSettings.updateSettings.mutate({
+        agentId: agentData.id,
+        settingsType: "linkedin",
+        settings: values,
+        restartPreference,
       })
-    } else {
+
+      // Use the message from the backend response
       toast({
         title: "Success",
-        description: "Behavior updated",
+        description: result.message,
       })
+
+      // Invalidate pending settings query to update the banner
+      utils.agentSettings.getPendingSettings.invalidate({ agentId: agentData.id })
       setAgentData((prev) => ({
         ...prev,
         settings: {
@@ -212,7 +235,25 @@ export const LinkedInAgentBehaviorFormCompact = () => {
           : prev.character,
       }))
       form.reset(values)
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to update behavior",
+        variant: "destructive",
+      })
     }
+  }
+
+  const onSubmit = async (values: z.infer<typeof linkedinAgentBehaviorSchema>) => {
+    // If agent is running, show confirmation dialog
+    if (agentData.status === "running") {
+      setPendingValues(values)
+      setShowRestartDialog(true)
+      return
+    }
+
+    // For stopped/starting agents, apply settings directly
+    await handleSubmit(values, "later")
   }
 
   return (
@@ -223,6 +264,7 @@ export const LinkedInAgentBehaviorFormCompact = () => {
             You do not have permission to modify this agent's settings.
           </div>
         )}
+        <AgentPendingSettingsBanner agentId={agentData.id} agentStatus={agentData.status} />
 
         {isAgentLimited && !isDisabledByAgency && (
           <div className="bg-muted/50 text-muted-foreground rounded-md border p-2 text-xs">
@@ -576,6 +618,51 @@ export const LinkedInAgentBehaviorFormCompact = () => {
           Update behavior
         </Button>
       </form>
+
+      <AlertDialog open={showRestartDialog} onOpenChange={setShowRestartDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Agent is Running</AlertDialogTitle>
+            <AlertDialogDescription>
+              Your agent is currently running. You can either restart it now to apply the changes
+              immediately, or queue the changes to apply on the next agent start.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel
+              onClick={() => {
+                setShowRestartDialog(false)
+                setPendingValues(null)
+              }}
+            >
+              Cancel
+            </AlertDialogCancel>
+            <Button
+              variant="outline"
+              onClick={async () => {
+                if (pendingValues) {
+                  setShowRestartDialog(false)
+                  await handleSubmit(pendingValues, "later")
+                  setPendingValues(null)
+                }
+              }}
+            >
+              Apply Later
+            </Button>
+            <AlertDialogAction
+              onClick={async () => {
+                if (pendingValues) {
+                  setShowRestartDialog(false)
+                  await handleSubmit(pendingValues, "now")
+                  setPendingValues(null)
+                }
+              }}
+            >
+              Restart Now
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Form>
   )
 }

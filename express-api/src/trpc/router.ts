@@ -3,6 +3,7 @@ import { actionsRouter } from "./routers/actions-router"
 import { adminRouter } from "./routers/admin-router"
 import { agencyRouter } from "./routers/agency-router"
 import { agentRouter } from "./routers/agent-router"
+import { agentSettingsRouter } from "./routers/agent-settings-router"
 import { analyticsRouter } from "./routers/analytics-router"
 import { calendarRouter } from "./routers/calendar-router"
 import { deltaRouter } from "./routers/delta-router"
@@ -48,6 +49,7 @@ export const appRouter = router({
   sigma: sigmaRouter,
   delta: deltaRouter,
   agent: agentRouter,
+  agentSettings: agentSettingsRouter,
   review: reviewRouter,
   growth: growthRouter,
   referral: referralRouter,

@@ -140,12 +140,13 @@ export default async function updateTwitterAgentBehavior(
           },
         }
 
-        await db
-          .update(agentSettingsTable)
-          .set({
-            settings: updatedSettings,
-          })
-          .where(eq(agentSettingsTable.agentId, agentId))
+        const trpc = await createServerTRPCClient()
+        await trpc.agentSettings.updateSettings.mutate({
+          agentId,
+          settingsType: "twitter",
+          settings: updatedSettings,
+          restartPreference: "later",
+        })
 
         // Update character length constraints if provided
         // Convert word counts to character counts (1 word ≈ 5 characters)
@@ -175,9 +176,6 @@ export default async function updateTwitterAgentBehavior(
             .where(eq(charactersTable.id, agent.characterId))
         }
 
-        const trpc = await createServerTRPCClient()
-
-        await trpc.sigma.restartAgent.mutate({ id: agentId })
         return { error: null }
       } catch (error) {
         console.error(error)

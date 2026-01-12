@@ -6,6 +6,7 @@ import { TemporalLearningService } from "../memory/TemporalLearningService"
 import { DatabaseScheduler } from "../scheduling/DatabaseScheduler"
 import { AutoReplyOrchestrator } from "../services/AutoReplyOrchestrator"
 import { FullAgent } from "../types/agent"
+import { applyPendingSettings } from "../utils/applyPendingSettings"
 import getAgentById from "../utils/getAgentById"
 import { TimelinePoolManager } from "../utils/TimelinePoolManager"
 import { QuietHoursService } from "./QuietHoursService"
@@ -165,6 +166,8 @@ export class AgentManager {
           error: "Agent is not found",
         }
       }
+
+      await applyPendingSettings(agentId)
 
       if (agentData.status === "running" && !force) {
         logger.info("Agent is already running", {

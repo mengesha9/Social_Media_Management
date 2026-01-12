@@ -18,7 +18,13 @@ import { agencyBucketsTable, agencyTable, clientAgentAccessTable } from "../agen
 import { charactersTable } from "../character/character-schema"
 import { documentUploadsTable } from "../documents/documents-schema"
 import { imageUploadsTable } from "../images/images-schema"
-import { agentClientEnum, agentStatusEnum, agentUserLogsLevelEnum } from "../shared/enums-schema"
+import {
+  agentClientEnum,
+  agentStatusEnum,
+  agentUserLogsLevelEnum,
+  pendingSettingsStatusEnum,
+  settingsTypeEnum,
+} from "../shared/enums-schema"
 import { usersTable } from "../user/user-schema"
 import { videoUploadsTable } from "../videos/videos-schema"
 import { AgentUserLog, CredentialsError } from "./sigma-types"
@@ -713,6 +719,34 @@ export const agentQuietHoursStateTable = agentSchema.table("agent_quiet_hours_st
 export const agentQuietHoursStateRelations = relations(agentQuietHoursStateTable, ({ one }) => ({
   agent: one(agentsTable, {
     fields: [agentQuietHoursStateTable.agentId],
+    references: [agentsTable.id],
+  }),
+}))
+
+export const agentPendingSettingsTable = agentSchema.table(
+  "agent_pending_settings",
+  {
+    id: uuid("id").primaryKey().defaultRandom().notNull(),
+    agentId: uuid("agent_id")
+      .references(() => agentsTable.id, {
+        onDelete: "cascade",
+      })
+      .notNull(),
+    settingsType: settingsTypeEnum("settings_type").notNull(),
+    settings: jsonb("settings").notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    appliedAt: timestamp("applied_at"),
+    status: pendingSettingsStatusEnum("status").default("pending").notNull(),
+  },
+  (table) => [
+    index("agent_pending_settings_agent_id_idx").on(table.agentId),
+    index("agent_pending_settings_status_idx").on(table.status),
+  ],
+)
+
+export const agentPendingSettingsRelations = relations(agentPendingSettingsTable, ({ one }) => ({
+  agent: one(agentsTable, {
+    fields: [agentPendingSettingsTable.agentId],
     references: [agentsTable.id],
   }),
 }))

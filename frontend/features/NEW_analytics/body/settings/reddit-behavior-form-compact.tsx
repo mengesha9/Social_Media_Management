@@ -1,9 +1,20 @@
+import { AgentPendingSettingsBanner } from "@/components/agent-pending-settings-banner"
 import {
   Accordion,
   AccordionContent,
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -20,7 +31,7 @@ import { Label } from "@/components/ui/label"
 import { Slider } from "@/components/ui/slider"
 import { Switch } from "@/components/ui/switch"
 import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
-import updateRedditAgentBehavior from "@/mutations/agent/settings/updateRedditAgentBehavior"
+import { trpc } from "@/lib/trpc/react"
 import { redditAgentBehaviorSchema } from "@/schemas/analytics/agent-settings-schema"
 import { toast } from "@/utils/toast"
 import { type RedditAgentSettings } from "@squib/db"
@@ -36,7 +47,7 @@ import {
   XIcon,
   XSquareIcon,
 } from "lucide-react"
-import React from "react"
+import React, { useState } from "react"
 import { useForm, UseFormReturn } from "react-hook-form"
 import z from "zod"
 import { useAgentAnalytics } from "../../analytics-provider"
@@ -92,19 +103,32 @@ export const RedditAgentBehaviorFormCompact = () => {
     },
   })
 
-  const onSubmit = async (values: z.infer<typeof redditAgentBehaviorSchema>) => {
-    const { error } = await updateRedditAgentBehavior(agentData.id, values)
-    if (error) {
-      toast({
-        title: "Error",
-        description: error,
-        variant: "destructive",
+  const [showRestartDialog, setShowRestartDialog] = useState(false)
+  const [pendingValues, setPendingValues] = useState<z.infer<
+    typeof redditAgentBehaviorSchema
+  > | null>(null)
+  const utils = trpc.useUtils()
+
+  const handleSubmit = async (
+    values: z.infer<typeof redditAgentBehaviorSchema>,
+    restartPreference: "now" | "later",
+  ) => {
+    try {
+      const result = await utils.client.agentSettings.updateSettings.mutate({
+        agentId: agentData.id,
+        settingsType: "reddit",
+        settings: values,
+        restartPreference,
       })
-    } else {
+
+      // Use the message from the backend response
       toast({
         title: "Success",
-        description: "Behavior updated",
+        description: result.message,
       })
+
+      // Invalidate pending settings query to update the banner
+      utils.agentSettings.getPendingSettings.invalidate({ agentId: agentData.id })
       setAgentData((prev) => ({
         ...prev,
         settings: {
@@ -116,11 +140,31 @@ export const RedditAgentBehaviorFormCompact = () => {
         },
       }))
       form.reset(values)
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to update behavior",
+        variant: "destructive",
+      })
     }
+  }
+
+  const onSubmit = async (values: z.infer<typeof redditAgentBehaviorSchema>) => {
+    // If agent is running, show confirmation dialog
+    if (agentData.status === "running") {
+      setPendingValues(values)
+      setShowRestartDialog(true)
+      return
+    }
+
+    // For stopped/starting agents, apply settings directly
+    await handleSubmit(values, "later")
   }
 
   return (
     <Form {...form}>
+      <AgentPendingSettingsBanner agentId={agentData.id} agentStatus={agentData.status} />
+
       <form className="flex flex-col gap-3 pr-2" onSubmit={form.handleSubmit(onSubmit)}>
         {isDisabledByAgency && (
           <div className="bg-muted/50 text-muted-foreground rounded-md border p-2 text-xs">
@@ -386,6 +430,51 @@ export const RedditAgentBehaviorFormCompact = () => {
           Update behavior
         </Button>
       </form>
+
+      <AlertDialog open={showRestartDialog} onOpenChange={setShowRestartDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Agent is Running</AlertDialogTitle>
+            <AlertDialogDescription>
+              Your agent is currently running. You can either restart it now to apply the changes
+              immediately, or queue the changes to apply on the next agent start.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel
+              onClick={() => {
+                setShowRestartDialog(false)
+                setPendingValues(null)
+              }}
+            >
+              Cancel
+            </AlertDialogCancel>
+            <Button
+              variant="outline"
+              onClick={async () => {
+                if (pendingValues) {
+                  setShowRestartDialog(false)
+                  await handleSubmit(pendingValues, "later")
+                  setPendingValues(null)
+                }
+              }}
+            >
+              Apply Later
+            </Button>
+            <AlertDialogAction
+              onClick={async () => {
+                if (pendingValues) {
+                  setShowRestartDialog(false)
+                  await handleSubmit(pendingValues, "now")
+                  setPendingValues(null)
+                }
+              }}
+            >
+              Restart Now
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Form>
   )
 }
