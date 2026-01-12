@@ -251,12 +251,10 @@ app.post("/create-post", async (req, res) => {
     if (!userId) {
       return res.status(400).json({ error: "User ID is required" })
     }
-
     if (agentData.type === "engagement_only") {
       logger.info("[create-post] Agent is limited, blocked request")
       return res.status(403).json({ error: "Agent is limited" })
     }
-
     const result = await agent.createPost(
       effectiveContext,
       imageIds,

@@ -3,7 +3,16 @@
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { createClient } from "@/lib/supabase/server"
 import { createOrganizationSchema } from "@/schemas/accounts/organization-schemas"
-import { agencyTable, agencyUserRolesTable, db, eq, usersTable } from "@squib/db"
+import {
+  agencyTable,
+  agencyUserRolesTable,
+  and,
+  credentialsTable,
+  db,
+  eq,
+  isNull,
+  usersTable,
+} from "@squib/db"
 import { z } from "zod"
 
 export async function createOrganization(values: z.infer<typeof createOrganizationSchema>) {
@@ -59,4 +68,14 @@ export async function createOrganization(values: z.infer<typeof createOrganizati
       agencyId: newOrganization.id,
     })
     .where(eq(usersTable.id, user.id))
+
+  // Migrate user-level credentials to agency-level
+  // This allows users to access their existing platform accounts after upgrading to agency
+  await db
+    .update(credentialsTable)
+    .set({
+      agencyId: newOrganization.id,
+      userId: null,
+    })
+    .where(and(eq(credentialsTable.userId, user.id), isNull(credentialsTable.agencyId)))
 }
