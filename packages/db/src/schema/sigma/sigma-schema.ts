@@ -62,6 +62,7 @@ export type LinkedInCredentials = {
   picture: string
   email: string
   linkedinId: string
+  vanityName?: string // Profile URL slug (e.g., "john-doe" for linkedin.com/in/john-doe)
   idToken: string
   refreshToken: string
   refreshTokenExpiresAt: Date

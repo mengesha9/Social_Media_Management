@@ -134,10 +134,13 @@ export async function GET(req: NextRequest) {
       )
     }
 
-    // Get user profile from LinkedIn
-    const userProfileResponse = await fetch("https://api.linkedin.com/v2/me", {
-      headers: { Authorization: `Bearer ${access_token}` },
-    })
+    // Get user profile from LinkedIn (including vanityName for profile URL)
+    const userProfileResponse = await fetch(
+      "https://api.linkedin.com/v2/me?projection=(id,localizedFirstName,localizedLastName,vanityName,profilePicture(displayImage~digitalmediaAsset:playableStreams))",
+      {
+        headers: { Authorization: `Bearer ${access_token}` },
+      },
+    )
 
     if (!userProfileResponse.ok) {
       const { data: userData } = await getUserInfo().catch(() => ({ data: null }))
@@ -218,6 +221,7 @@ export async function GET(req: NextRequest) {
             picture: profile.profilePicture?.displayImage || null,
             email: profile.email,
             linkedinId: profile.id,
+            vanityName: profile.vanityName || undefined,
             idToken: refresh_token,
             refreshToken: refresh_token,
             refreshTokenExpiresAt: refreshTokenExpiresAt,
@@ -256,6 +260,7 @@ export async function GET(req: NextRequest) {
                 picture: profile.profilePicture?.displayImage || null,
                 email: profile.email,
                 linkedinId: profile.id,
+                vanityName: profile.vanityName || undefined,
                 idToken: refresh_token,
                 refreshToken: refresh_token,
                 refreshTokenExpiresAt: refreshTokenExpiresAt,
@@ -307,6 +312,7 @@ export async function GET(req: NextRequest) {
               picture: profile.profilePicture?.displayImage || null,
               email: profile.email,
               linkedinId: profile.id,
+              vanityName: profile.vanityName || undefined,
               idToken: refresh_token,
               refreshToken: refresh_token,
               refreshTokenExpiresAt: refreshTokenExpiresAt,

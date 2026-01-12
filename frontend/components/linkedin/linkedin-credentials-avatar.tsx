@@ -31,8 +31,10 @@ function getLinkedInProfileUrl(
     return profileUrl
   }
 
-  if (credentials.linkedinId) {
-    return `https://www.linkedin.com/in/${credentials.linkedinId}/`
+  // Use vanityName for profile URL (the actual profile slug like "john-doe")
+  // Do NOT use linkedinId as it's an internal ID that doesn't work in URLs
+  if (credentials.vanityName) {
+    return `https://www.linkedin.com/in/${credentials.vanityName}/`
   }
 
   return null
