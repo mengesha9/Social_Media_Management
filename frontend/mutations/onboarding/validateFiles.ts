@@ -1,7 +1,7 @@
 "use server"
 
 import { getUserInfo } from "@/fetches/user/getUserInfo"
-import { createClient } from "@/lib/supabase/server"
+import { createAdminClient } from "@/lib/supabase/admin"
 import { ACCEPTED_IMAGE_TYPES, MAX_SINGLE_FILE_SIZE } from "@/schemas/create/upload-schema"
 import {
   ACCEPTED_FILE_TYPES,
@@ -220,7 +220,14 @@ export default async function validateFiles(
       }
     }
 
-    const supabase = await createClient()
+    const { supabase: adminSupabase, error: adminError } = await createAdminClient()
+    if (adminError || !adminSupabase) {
+      return {
+        data: [],
+        error: ["Failed to create admin client"],
+      }
+    }
+
     const signedUrls = []
     const signedUrlsErrors = []
 
@@ -236,7 +243,7 @@ export default async function validateFiles(
       const extension = file.name.substring(lastDotIndex + 1)
       const baseName = file.name.substring(0, lastDotIndex)
       const fileName = `${user.id}/${baseName}-${Date.now()}.${extension}`
-      const { data: signedUrlData, error: signedUrlError } = await supabase.storage
+      const { data: signedUrlData, error: signedUrlError } = await adminSupabase.storage
         .from(bucket)
         .createSignedUploadUrl(fileName, {
           upsert: false,

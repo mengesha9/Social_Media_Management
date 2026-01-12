@@ -21,40 +21,40 @@ export async function addUserMediaRows(
       }
     }
 
-    const { supabase, error: adminError } = await createAdminClient()
-    if (adminError || !supabase) {
+    const { supabase: adminSupabase, error: adminError } = await createAdminClient()
+    if (adminError || !adminSupabase) {
       return {
         data: null,
         error: adminError || "Failed to create admin client",
       }
     }
 
-    const uploadedFiles = []
-
-    for (const file of files) {
-      // Save file metadata to database
-      const [insertedFile] = await db
-        .insert(userMediaTable)
-        .values({
+    const insertedRows = await db
+      .insert(userMediaTable)
+      .values(
+        files.map((file) => ({
           userId: user.id,
           name: file.name,
           path: file.path,
           size: file.size,
           mimeType: file.mimeType,
           bucketId: "user-media",
-        })
-        .returning()
+        })),
+      )
+      .returning()
 
-      // Get signed URL for the uploaded file
-      const { data: signedUrlData } = await supabase.storage
-        .from("user-media")
-        .createSignedUrl(file.path, 126144000) // 4 years expiry
+    const uploadedFiles = await Promise.all(
+      insertedRows.map(async (insertedFile) => {
+        const { data: signedUrlData } = await adminSupabase.storage
+          .from("user-media")
+          .createSignedUrl(insertedFile.path, 126144000)
 
-      uploadedFiles.push({
-        ...insertedFile,
-        signedUrl: signedUrlData?.signedUrl,
-      })
-    }
+        return {
+          ...insertedFile,
+          signedUrl: signedUrlData?.signedUrl,
+        }
+      }),
+    )
 
     return {
       data: uploadedFiles,
@@ -63,7 +63,7 @@ export async function addUserMediaRows(
   } catch (error) {
     return {
       data: null,
-      error: "Error adding media rows",
+      error: error instanceof Error ? error.message : "Error adding media rows",
     }
   }
 }
