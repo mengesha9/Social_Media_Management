@@ -101,10 +101,39 @@ export default function AgentDMs() {
     }
   }
 
+  const isEngagementOnly = agentData?.type === "engagement_only"
+
   if (isLoading) {
     return (
       <div className="flex items-center justify-center p-8">
         <div className="text-muted-foreground">Loading DM lists...</div>
+      </div>
+    )
+  }
+
+  // Show upgrade message for engagement-only agents
+  if (isEngagementOnly) {
+    return (
+      <div className="space-y-6 p-6">
+        <div>
+          <h2 className="text-2xl font-semibold">Direct Messages</h2>
+          <p className="text-muted-foreground mt-1 text-sm">
+            Manage DM lists and target prospects for outreach
+          </p>
+        </div>
+        <Card>
+          <CardContent className="flex flex-col items-center justify-center py-12">
+            <MailIcon className="text-muted-foreground mb-4 size-12" />
+            <h3 className="mb-2 text-lg font-semibold">Direct Messages is a Full Access feature</h3>
+            <p className="text-muted-foreground mb-4 max-w-md text-center text-sm">
+              Send automated DMs to engage with your audience and build relationships. Upgrade to a
+              Full Access to unlock this feature.
+            </p>
+            <Button asChild>
+              <a href="/dashboard/settings/subscription">Upgrade Now</a>
+            </Button>
+          </CardContent>
+        </Card>
       </div>
     )
   }
