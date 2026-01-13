@@ -1,3 +1,4 @@
+import { AgentStartOnboardingModal } from "@/components/agent/agent-start-onboarding-modal"
 import { ProxyLocationModal } from "@/components/agent/proxy-location-modal"
 import { Button } from "@/components/ui/button"
 import {
@@ -54,12 +55,15 @@ export default function StartStopButton({
   const [isLinking, setIsLinking] = useState(false)
 
   const [proxyModalOpen, setProxyModalOpen] = useState(false)
+  const [onboardingModalOpen, setOnboardingModalOpen] = useState(false)
 
   const agentStatusData = agentStatus?.find((a) => a.id === agent.id)
   const status = agentStatusData?.status || "stopped"
   const statusReason = agentStatusData?.statusReason
 
   const needsOAuthReauth = statusReason?.includes("OAuth re-authentication required")
+
+  const firstStartOnboardingCompleted = (agent as any).firstStartOnboardingCompleted ?? false
 
   // Check agency permissions for agency bucket agents
   const userRole = user.agencyRole?.role
@@ -102,6 +106,8 @@ export default function StartStopButton({
   const proxyLocationSelected = (agent as any).proxyLocationSelected ?? false
   const needsProxySelection =
     status === "stopped" && (SHOW_PROXY_MODAL_ON_EVERY_START || !proxyLocationSelected)
+
+  const needsOnboarding = status === "stopped" && !firstStartOnboardingCompleted
 
   const handleOAuthReauth = async () => {
     try {
@@ -388,6 +394,11 @@ export default function StartStopButton({
       return
     }
 
+    if (needsOnboarding) {
+      setOnboardingModalOpen(true)
+      return
+    }
+
     if (needsProxySelection) {
       setProxyModalOpen(true)
       return
@@ -427,16 +438,7 @@ export default function StartStopButton({
     handleStartAgent(agent.id)
   }
 
-  const handleProxyLocationConfirm = async (location: ProxyLocation | null) => {
-    if (!location) {
-      toast({
-        title: "Error",
-        description: "Please select a proxy location",
-        variant: "destructive",
-      })
-      return
-    }
-
+  const checkConcurrencyLimits = () => {
     if (agent.type === "engagement_only") {
       const currentRunningOfType =
         agentStatus?.filter((a) => a.type === "engagement_only" && status !== "stopped").length ?? 0
@@ -446,7 +448,7 @@ export default function StartStopButton({
         ).length ?? 0
       if (currentRunningOfType >= limit) {
         setConcurrencyLimitDialogOpen(true)
-        return
+        return true
       }
     }
     if (agent.type === "full_access") {
@@ -462,8 +464,48 @@ export default function StartStopButton({
         ).length ?? 0
       if (currentRunningOfType >= limit) {
         setConcurrencyLimitDialogOpen(true)
-        return
+        return true
       }
+    }
+    return false
+  }
+
+  const handleOnboardingComplete = async (location: ProxyLocation | null) => {
+    if (!location) {
+      toast({
+        title: "Error",
+        description: "Please select a proxy location",
+        variant: "destructive",
+      })
+      return
+    }
+
+    if (checkConcurrencyLimits()) {
+      return
+    }
+
+    trackAgentStarted(agent.id, agent.name)
+    handleStartAgent(agent.id, {
+      country: location.country,
+      state: location.state,
+      city: location.city,
+      zip: location.zip,
+    })
+    setOnboardingModalOpen(false)
+  }
+
+  const handleProxyLocationConfirm = async (location: ProxyLocation | null) => {
+    if (!location) {
+      toast({
+        title: "Error",
+        description: "Please select a proxy location",
+        variant: "destructive",
+      })
+      return
+    }
+
+    if (checkConcurrencyLimits()) {
+      return
     }
 
     trackAgentStarted(agent.id, agent.name)
@@ -566,6 +608,14 @@ export default function StartStopButton({
         )}
       </Button>
 
+      <AgentStartOnboardingModal
+        open={onboardingModalOpen}
+        onOpenChange={setOnboardingModalOpen}
+        onComplete={handleOnboardingComplete}
+        agentId={agent.id}
+        agentName={agent.name}
+        agentClient={agent.client}
+      />
       <ProxyLocationModal
         open={proxyModalOpen}
         onOpenChange={setProxyModalOpen}

@@ -369,6 +369,9 @@ export const agentsTable = agentSchema.table("agents", {
   proxyCity: text("proxy_city"),
   proxyZip: text("proxy_zip"),
   proxyLocationSelected: boolean("proxy_location_selected").notNull().default(false),
+  firstStartOnboardingCompleted: boolean("first_start_onboarding_completed")
+    .notNull()
+    .default(false),
 })
 
 export const agentRelations = relations(agentsTable, ({ many, one }) => ({

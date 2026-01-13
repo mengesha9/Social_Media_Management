@@ -133,6 +133,14 @@ export async function startAgent(input: z.infer<typeof startAgentSchema>, ctx: T
         proxyCity: proxyLocation.city || null,
         proxyZip: proxyLocation.zip || null,
         proxyLocationSelected: true,
+        firstStartOnboardingCompleted: true,
+      })
+      .where(eq(agentsTable.id, id))
+  } else {
+    await db
+      .update(agentsTable)
+      .set({
+        firstStartOnboardingCompleted: true,
       })
       .where(eq(agentsTable.id, id))
   }

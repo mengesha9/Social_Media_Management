@@ -1,4 +1,13 @@
-import { agentSmsSettingsTable, agentsTable, and, db, desc, eq, smsLogsTable } from "@squib/db"
+import {
+  agentSmsSettingsTable,
+  agentsTable,
+  and,
+  db,
+  desc,
+  eq,
+  inArray,
+  smsLogsTable,
+} from "@squib/db"
 import { logger } from "@squib/logger"
 import { getSmsSettingsSchema, updateSmsSettingsSchema } from "@squib/schemas"
 import { protectedProcedure, router } from "@squib/trpc"
@@ -132,4 +141,29 @@ export const smsRouter = router({
 
       return logs
     }),
+
+  getUserPhoneNumbers: protectedProcedure.query(async ({ ctx }) => {
+    const userAgents = await db.query.agentsTable.findMany({
+      where: eq(agentsTable.userId, ctx.userId),
+    })
+
+    const agentIds = userAgents.map((agent) => agent.id)
+
+    if (agentIds.length === 0) {
+      return []
+    }
+
+    const allSmsSettings = await db.query.agentSmsSettingsTable.findMany({
+      where: inArray(agentSmsSettingsTable.agentId, agentIds),
+    })
+
+    const phoneNumberSet = new Set<string>()
+    for (const settings of allSmsSettings) {
+      for (const phoneNumber of settings.phoneNumbers) {
+        phoneNumberSet.add(phoneNumber)
+      }
+    }
+
+    return Array.from(phoneNumberSet).sort()
+  }),
 })
