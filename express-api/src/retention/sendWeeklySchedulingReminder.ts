@@ -20,7 +20,6 @@ interface WeeklyReminderData {
   fullName: string
   agentCount: number
   hasScheduledPosts: boolean
-  firstAgentId?: string
 }
 
 export async function sendWeeklySchedulingReminder(userId: string, forceResend: boolean = false) {
@@ -71,31 +70,44 @@ export async function sendWeeklySchedulingReminder(userId: string, forceResend: 
     }
 
     // Get user's agent count
-    const userAgents = await db.query.agentsTable.findMany({
-      where: eq(agentsTable.userId, userId),
-    })
+    let userAgents: any[] = []
+    try {
+      userAgents = await db.query.agentsTable.findMany({
+        where: eq(agentsTable.userId, userId),
+      })
+    } catch (error) {
+      logger.error(`Error fetching agents for user ${userId}:`, error)
+      userAgents = []
+    }
 
     // Check if user has any scheduled posts for the upcoming week
     const oneWeekFromNow = new Date()
     oneWeekFromNow.setDate(oneWeekFromNow.getDate() + 7)
 
     // Get scheduled posts through agents relationship
-    const scheduledPosts = (await db.query.agentsTable.findMany({
-      where: eq(agentsTable.userId, userId),
-      with: {
-        actions: {
-          where: and(eq(actionsTable.status, "scheduled"), gte(actionsTable.postAt, new Date())),
-          limit: 1,
+    let scheduledPosts: any[] = []
+    try {
+      scheduledPosts = (await db.query.agentsTable.findMany({
+        where: eq(agentsTable.userId, userId),
+        with: {
+          actions: {
+            where: and(eq(actionsTable.status, "scheduled"), gte(actionsTable.postAt, new Date())),
+            limit: 1,
+          },
         },
-      },
-    })) as any[]
+      })) as any[]
+    } catch (error) {
+      logger.error(`Error fetching scheduled posts for user ${userId}:`, error)
+      scheduledPosts = []
+    }
 
     const emailData: WeeklyReminderData = {
-      email: user.email,
-      fullName: formatFirstName(user.fullName),
-      agentCount: userAgents.length,
-      hasScheduledPosts: scheduledPosts.some((agent) => agent.actions && agent.actions.length > 0),
-      firstAgentId: userAgents[0]?.id,
+      email: user.email || "",
+      fullName: formatFirstName(user.fullName || ""),
+      agentCount: Array.isArray(userAgents) ? userAgents.length : 0,
+      hasScheduledPosts:
+        Array.isArray(scheduledPosts) &&
+        scheduledPosts.some((agent) => agent.actions && agent.actions.length > 0),
     }
 
     // Get week number to determine which variation to use (1-12)
@@ -517,7 +529,7 @@ function getWeeklyReminderEmailHtml(
       </div>
       
       <div style="text-align: center; margin: 35px 0;">
-        <a href="${appUrl}/dashboard/agents/${data.firstAgentId || "overview"}/analytics" 
+        <a href="${appUrl}/dashboard/overview" 
            style="background-color: #8b5cf6; color: white; padding: 16px 40px; text-decoration: none; border-radius: 6px; display: inline-block; font-weight: bold; font-size: 16px;">
           Schedule My Week's Posts →
         </a>
@@ -537,7 +549,7 @@ function getWeeklyReminderEmailHtml(
           ? `
       <p style="color: #1a1a1a; font-size: 16px; line-height: 1.6; margin-top: 30px;">
         <strong>Need help getting started?</strong> Check out our 
-        <a href="${appUrl}/dashboard/agents/${data.firstAgentId || "overview"}/analytics" style="color: #8b5cf6; text-decoration: none;">scheduling guide</a> 
+        <a href="${appUrl}/dashboard/overview" style="color: #8b5cf6; text-decoration: none;">scheduling guide</a> 
         or reply to this email - I'm always happy to help!
       </p>
       `
