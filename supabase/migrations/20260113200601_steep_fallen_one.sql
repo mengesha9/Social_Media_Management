@@ -1,0 +1,1 @@
+ALTER TABLE "agents"."agents" ADD COLUMN "first_start_onboarding_completed" boolean DEFAULT false NOT NULL;
