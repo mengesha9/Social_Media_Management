@@ -321,7 +321,16 @@ export async function callModel(prompt: string, optionsParams: OptionsParams) {
           })
           // Add explicit XML formatting instructions for Cerebras models
           const cerebrasSystemPrompt = systemPrompt
-            ? `${systemPrompt}\n\nCRITICAL: You MUST respond with ONLY valid XML. Do not include any text before or after the XML. Do not use markdown code fences. Start your response directly with the opening XML tag.`
+            ? `${systemPrompt}
+
+CRITICAL XML FORMATTING RULES:
+1. Respond with ONLY valid XML - no text before or after
+2. Do NOT use markdown code fences (\`\`\`xml or \`\`\`)
+3. Start your response DIRECTLY with the opening XML tag
+4. For arrays, use repeated tags: <item>value1</item><item>value2</item>
+5. For nested objects, use nested tags properly
+6. Escape special characters: &amp; &lt; &gt; &quot; &apos;
+7. Never use JSON syntax inside XML - use XML structure only`
             : undefined
           response = await model.chat.completions.create({
             model: modelMap.cerebras[options.modelSize],
