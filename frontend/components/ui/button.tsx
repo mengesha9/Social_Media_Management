@@ -71,17 +71,11 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         disabled={loading || props.disabled}
         {...props}
       >
-        {loading ? (
-          <>
-            <Loader2 className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 animate-spin" />
-            <div className="opacity-0">{props.children}</div>
-          </>
-        ) : (
-          <>
-            {props.children}
-            {hoverArrow && <HoverArrow overrideGroupName />}
-          </>
+        {loading && (
+          <Loader2 className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 animate-spin" />
         )}
+        {loading ? <span className="opacity-0">{props.children}</span> : props.children}
+        {!loading && hoverArrow && <HoverArrow overrideGroupName />}
       </Comp>
     )
   },

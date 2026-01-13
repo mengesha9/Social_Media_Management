@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/alert-dialog"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { Card, CardContent } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import {
   Select,
@@ -409,10 +410,39 @@ export default function AgentMedia() {
     }
   }
 
+  const isEngagementOnly = agentData?.type === "engagement_only"
+
   if (isLoading) {
     return (
       <div className="flex w-full flex-col items-center justify-center gap-4 py-12">
         <AnimatedLogoOutline className="h-20 w-20" strokeWidth="8px" />
+      </div>
+    )
+  }
+
+  // Show upgrade message for engagement-only agents
+  if (isEngagementOnly) {
+    return (
+      <div className="space-y-6 p-6">
+        <div>
+          <h2 className="text-2xl font-semibold">Media Library</h2>
+          <p className="text-muted-foreground mt-1 text-sm">
+            Upload and manage media for your posts
+          </p>
+        </div>
+        <Card>
+          <CardContent className="flex flex-col items-center justify-center py-12">
+            <ImageIcon className="text-muted-foreground mb-4 size-12" />
+            <h3 className="mb-2 text-lg font-semibold">Media Library is a Full Access feature</h3>
+            <p className="text-muted-foreground mb-4 max-w-md text-center text-sm">
+              Upload images and videos to use in your posts. Upgrade to a Full Access to unlock this
+              feature.
+            </p>
+            <Button asChild>
+              <a href="/dashboard/settings/subscription">Upgrade Now</a>
+            </Button>
+          </CardContent>
+        </Card>
       </div>
     )
   }
