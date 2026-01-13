@@ -96,7 +96,10 @@ export function getLLMObserver() {
   return llmObserver
 }
 
-export default async function callLLM<T>(prompt: string, optionsParams: OptionsParams) {
+export default async function callLLM<T>(
+  prompt: string,
+  optionsParams: OptionsParams,
+): Promise<T | null> {
   if (!optionsParams.apiKey) {
     logger.error("API key is not set", optionsParams)
     throw new Error("API key is not set")
