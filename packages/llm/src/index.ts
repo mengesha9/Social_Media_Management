@@ -202,6 +202,10 @@ export default async function callLLM<T>(prompt: string, optionsParams: OptionsP
           const xmlTagRemoved = stripXMLHeaderTag(fencesRemoved)
           const xml = XMLTextToJSON(xmlTagRemoved, optionsParams.zodSchema)
           if (!xml) {
+            // Log XML parsing failures for debugging
+            logger.warn(
+              `[@squib/llm] XML parsing failed for ${optionsParams.provider || "unknown"} provider. Response preview: ${response?.substring(0, 200)}...`,
+            )
             if (showAllErrors) {
               errors.push({
                 iteration: retryCount,
@@ -212,11 +216,14 @@ export default async function callLLM<T>(prompt: string, optionsParams: OptionsP
                 maxTokens: optionsParams.maxTokens,
                 message: "XML parsing failed",
               })
-              continue
             }
+            continue // Always continue on XML parsing failure
           }
           const zodParsed = optionsParams.zodSchema?.safeParse(xml)
           if (!zodParsed?.success) {
+            logger.warn(
+              `[@squib/llm] Zod validation failed for ${optionsParams.provider || "unknown"} provider. Parsed data: ${JSON.stringify(xml)?.substring(0, 200)}...`,
+            )
             if (showAllErrors) {
               errors.push({
                 iteration: retryCount,

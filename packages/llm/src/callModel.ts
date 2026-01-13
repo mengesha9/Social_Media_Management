@@ -101,7 +101,7 @@ const providerFallbackOrder: Record<string, string[]> = {
   openai: ["anthropic", "together"],
   together: ["anthropic", "openai"],
   groq: ["openai", "anthropic"], // Groq falls back to OpenAI then Anthropic
-  cerebras: ["groq", "anthropic"], // Cerebras falls back to Groq then Anthropic
+  cerebras: ["anthropic", "groq"], // Cerebras falls back to Anthropic then Groq
   "anthropic-vision": ["openai-vision"],
   "openai-vision": ["anthropic-vision"],
   "gemini-video": [], // No fallback for video - Gemini is the primary video processor
@@ -319,11 +319,15 @@ export async function callModel(prompt: string, optionsParams: OptionsParams) {
             apiKey: process.env.CEREBRAS_API_KEY,
             baseURL: "https://api.cerebras.ai/v1",
           })
+          // Add explicit XML formatting instructions for Cerebras models
+          const cerebrasSystemPrompt = systemPrompt
+            ? `${systemPrompt}\n\nCRITICAL: You MUST respond with ONLY valid XML. Do not include any text before or after the XML. Do not use markdown code fences. Start your response directly with the opening XML tag.`
+            : undefined
           response = await model.chat.completions.create({
             model: modelMap.cerebras[options.modelSize],
-            messages: systemPrompt
+            messages: cerebrasSystemPrompt
               ? [
-                  { role: "system", content: systemPrompt },
+                  { role: "system", content: cerebrasSystemPrompt },
                   { role: "user", content: prompt },
                 ]
               : [{ role: "user", content: prompt }],
