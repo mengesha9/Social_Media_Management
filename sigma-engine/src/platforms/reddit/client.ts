@@ -16,6 +16,7 @@ import {
 } from "@squib/db"
 import logger from "@squib/logger"
 import { RedditOAuthClient, RedditTokens } from "@squib/reddit-oauth"
+import { NotificationService } from "../../services/notification-service"
 import { FullRedditAgent } from "../../types/agent"
 import { AgentProxyConfig } from "../../utils/getAgentProxy"
 import { PlatformClient } from "../PlatformClient"
@@ -34,6 +35,7 @@ export class RedditClient extends PlatformClient {
   private postClient!: RedditPostClient
   private proxyConfig: AgentProxyConfig
   private runtime?: any
+  private notificationService: NotificationService
 
   constructor(
     agentData: FullRedditAgent,
@@ -47,6 +49,7 @@ export class RedditClient extends PlatformClient {
     this.settings = agentData.settings.settings
     this.proxyConfig = proxyConfig || { enabled: false }
     this.runtime = runtime
+    this.notificationService = new NotificationService()
 
     // OAuth client will be initialized in start() method
     this.fetchClient = new RedditFetchClient(agentData, runtime, this.proxyConfig)
@@ -647,6 +650,10 @@ export class RedditClient extends PlatformClient {
           updatedAt: new Date(),
         })
         .returning()
+
+      if (this.notificationService.isEnabled()) {
+        await this.notificationService.notifyActionCreated(action, this.agentData.id)
+      }
 
       logger.info("Manual Reddit post created", {
         agentId: this.agentData.id,

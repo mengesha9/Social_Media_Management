@@ -17,6 +17,7 @@ import { RedditOAuthClient } from "@squib/reddit-oauth"
 import { z } from "zod"
 import { actionClassificationService } from "../../services/ActionClassificationService"
 import { discoverArticles } from "../../services/article-discovery"
+import { NotificationService } from "../../services/notification-service"
 import { FullRedditAgent } from "../../types/agent"
 import { getActiveDailyTopics } from "../../utils/dailyTopics"
 import { AgentProxyConfig } from "../../utils/getAgentProxy"
@@ -35,6 +36,7 @@ export class RedditPostClient {
   private postInterval?: NodeJS.Timeout
   private credentials: RedditCredentialsOAuth
   private requirementsService: SubredditRequirementsService
+  private notificationService: NotificationService
 
   // Rate limiting for posts
   private postRateLimit: {
@@ -59,6 +61,7 @@ export class RedditPostClient {
     this.proxyConfig = proxyConfig || { enabled: false }
     this.credentials = agentData.credentials.data as RedditCredentialsOAuth
     this.requirementsService = new SubredditRequirementsService(oauthClient)
+    this.notificationService = new NotificationService()
   }
 
   async start(): Promise<void> {
@@ -2186,6 +2189,10 @@ Respond with JSON only.`
             new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
           )
         }
+      }
+
+      if (this.notificationService.isEnabled()) {
+        await this.notificationService.notifyActionCreated(inserted[0], this.agentData.id)
       }
     } catch (error) {
       logger.error("Failed to store post for approval", {

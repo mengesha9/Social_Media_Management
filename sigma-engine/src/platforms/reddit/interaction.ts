@@ -13,6 +13,7 @@ import logger from "@squib/logger"
 import { RedditOAuthClient } from "@squib/reddit-oauth"
 import { actionClassificationService } from "sigma-engine/src/services/ActionClassificationService"
 import { z } from "zod"
+import { NotificationService } from "../../services/notification-service"
 import { FullRedditAgent } from "../../types/agent"
 import { getActiveDailyTopics } from "../../utils/dailyTopics"
 import { AgentProxyConfig } from "../../utils/getAgentProxy"
@@ -46,6 +47,7 @@ export class RedditInteractionClient {
   private oauthClient?: RedditOAuthClient
   private isRunning: boolean = false
   private engagementInterval?: NodeJS.Timeout
+  private notificationService: NotificationService
   private credentials: RedditCredentialsOAuth
 
   // Rate limiting tracking (both daily and weekly)
@@ -97,6 +99,7 @@ export class RedditInteractionClient {
     this.fetchClient = fetchClient
     this.proxyConfig = proxyConfig || { enabled: false }
     this.credentials = agentData.credentials.data as RedditCredentialsOAuth
+    this.notificationService = new NotificationService()
   }
 
   setOAuthClient(oauthClient: RedditOAuthClient) {
@@ -1149,6 +1152,10 @@ Decide quickly:
             new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
           )
         }
+      }
+
+      if (this.notificationService.isEnabled()) {
+        await this.notificationService.notifyActionCreated(inserted[0], this.agentData.id)
       }
 
       logger.info("Stored action for approval", {

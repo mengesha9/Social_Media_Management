@@ -25,13 +25,16 @@ import linkedinRouter from "./linkedin/linkedin-router"
 import notificationsRouter from "./notifications/notifications-router"
 // DEPRECATED: Old Express router - migrated to tRPC
 // import referralRouter from "./referrals/referral-router"
+import { startSMSTimeoutJob } from "./jobs/sms-timeout-job"
 import retentionRouter from "./retention/retention-router-improved"
 import reviewRouter from "./review/review-router"
+import { internalRouter } from "./routes/internal"
 import welcomeRouter from "./routes/welcome"
 import slackConnectRouter from "./slack-connect/slack-connect-router"
 import stripeRouter from "./stripe/stripe-router"
 import { createContext } from "./trpc/context"
 import { appRouter } from "./trpc/router"
+import { twilioWebhookRouter } from "./webhooks/twilio-webhook"
 
 config({
   path: `../.env`,
@@ -120,6 +123,9 @@ app.get("/health", (req, res) => {
   })
 })
 
+app.use("/webhooks", twilioWebhookRouter)
+app.use("/internal", internalRouter)
+
 app.use((req, res, next) => {
   // DEPRECATED: /referrals/validate was migrated to tRPC (trpc.referral.validateReferralCode)
   // const publicEndpoints = ["/referrals/validate"]
@@ -201,6 +207,7 @@ app.listen(port, "0.0.0.0", () => {
 
   startCadenceRefreshJob()
   startClassificationBackfillJob()
+  startSMSTimeoutJob()
 
   try {
     if (process.env.PROMPTLAYER_API_KEY) {

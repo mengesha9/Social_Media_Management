@@ -64,6 +64,7 @@ const SCHEMA_ROUTES = [
   "./src/schema/sigma/daily-topics-schema.ts",
   "./src/schema/sigma/dm-lists-schema.ts",
   "./src/schema/sigma/dm-targets-schema.ts",
+  "./src/schema/sms/sms-schema.ts",
   "./src/schema/shared/enums-schema.ts",
   "./src/schema/tracking/slack-invitation-schema.ts",
   "./src/schema/retention/retention-schema.ts",

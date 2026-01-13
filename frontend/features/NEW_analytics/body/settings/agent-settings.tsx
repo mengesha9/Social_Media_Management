@@ -27,6 +27,7 @@ import z from "zod"
 import { useAgentAnalytics } from "../../analytics-provider"
 import { useSettingsAccess } from "../../hooks/useSettingsAccess"
 import { BasicInformationSettings } from "./basic-information-settings"
+import { SMSSettingsSection } from "./components/sms-settings-section"
 import AgentDangerZoneForm from "./danger-zone"
 import { GoalsSettings } from "./goals-settings"
 import { ReferencesSettings } from "./references-settings"
@@ -152,6 +153,8 @@ export default function AgentSettings() {
           </AccordionContent>
         </AccordionItem>
       </Accordion>
+      <Separator />
+      <SMSSettingsSection agentId={agentData.id} agentClient={agentData.client} />
       <Separator />
       {/* Twitter and LinkedIn behavior forms moved to Actions tab */}
       <AgentDangerZoneForm />

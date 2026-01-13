@@ -259,6 +259,11 @@ export const {
   // Tone
   tonePresetsTable,
   toneAnalyticsTable,
+
+  // SMS
+  agentSmsSettingsTable,
+  smsConversationsTable,
+  smsLogsTable,
 } = schema
 
 export type { BusinessFile, ProgressData } from "./schema/onboarding/onboarding-schema"
@@ -341,6 +346,15 @@ export type {
   NewFollowSettings,
   NewFollowSimilarAccount,
 } from "./schema/growth/follow-schema"
+
+export type {
+  AgentSmsSettings,
+  InsertAgentSmsSettings,
+  InsertSmsConversation,
+  InsertSmsLog,
+  SmsConversation,
+  SmsLog,
+} from "./schema/sms/sms-schema"
 
 // Export utility functions
 export type { ActionClassification } from "./schema/actions/action-classification-schema"

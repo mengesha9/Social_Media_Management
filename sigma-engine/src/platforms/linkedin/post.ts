@@ -38,6 +38,7 @@ import { MemoryAdapter } from "../../memory/MemoryAdapter"
 import { ContextManager } from "../../memory/context"
 import { actionClassificationService } from "../../services/ActionClassificationService"
 import { discoverArticles } from "../../services/article-discovery"
+import { NotificationService } from "../../services/notification-service"
 import { FullLinkedinAgent } from "../../types/agent"
 import { getActiveDailyTopics } from "../../utils/dailyTopics"
 import { getSupabase } from "../../utils/getSupabase"
@@ -80,6 +81,7 @@ export class LinkedInPostClient {
   private memoryAdapter: MemoryAdapter | null = null
   private contextManager: ContextManager | null = null
   private runtime: SigmaRuntime
+  private notificationService: NotificationService
 
   // Rate limiting for posts
   private postRateLimit: {
@@ -143,6 +145,7 @@ export class LinkedInPostClient {
     this.agentSettings = agentData.settings.settings
     this.credentials = agentData.credentials.data
     this.runtime = runtime
+    this.notificationService = new NotificationService()
   }
 
   /**
@@ -662,6 +665,13 @@ export class LinkedInPostClient {
             `action_memory_${pendingActionResult[0].id}`,
             memoryId,
             new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 7 days
+          )
+        }
+
+        if (this.notificationService.isEnabled()) {
+          await this.notificationService.notifyActionCreated(
+            pendingActionResult[0],
+            this.agentData.id,
           )
         }
 
@@ -1320,6 +1330,15 @@ export class LinkedInPostClient {
             memoryId,
             new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 7 days
           )
+        }
+
+        if (this.notificationService.isEnabled()) {
+          const fullAction = await db.query.actionsTable.findFirst({
+            where: eq(actionsTable.id, pendingActionResult[0].id),
+          })
+          if (fullAction) {
+            await this.notificationService.notifyActionCreated(fullAction, this.agentData.id)
+          }
         }
 
         // Generate AI images if requested - for EACH variation if variations exist

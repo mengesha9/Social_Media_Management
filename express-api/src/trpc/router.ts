@@ -17,6 +17,7 @@ import { referralRouter } from "./routers/referral-router"
 import { reviewRouter } from "./routers/review-router"
 import { settingsRouter } from "./routers/settings-router"
 import { sigmaRouter } from "./routers/sigma-router"
+import { smsRouter } from "./routers/sms-router"
 import { teamRouter } from "./routers/team-router"
 
 /**
@@ -60,6 +61,7 @@ export const appRouter = router({
   settings: settingsRouter,
   linkedin: linkedinRouter,
   team: teamRouter,
+  sms: smsRouter,
 })
 
 export type AppRouter = typeof appRouter

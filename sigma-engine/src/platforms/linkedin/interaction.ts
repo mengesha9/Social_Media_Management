@@ -32,6 +32,7 @@ import { ANTHROPIC_KEY } from "../../index"
 import { MemoryAdapter } from "../../memory/MemoryAdapter"
 import { Memory } from "../../memory/types"
 import { actionClassificationService } from "../../services/ActionClassificationService"
+import { NotificationService } from "../../services/notification-service"
 import { FullLinkedinAgent } from "../../types/agent"
 import { getActiveDailyTopics } from "../../utils/dailyTopics"
 import { buildEnhancedReplyGenerationPromptV3 } from "./replyGenerationPromptV3"
@@ -137,6 +138,7 @@ export class LinkedInInteractionClient {
   private executionInterval: NodeJS.Timeout | null = null
   private personSub: string = ""
   private togetherClient: Together
+  private notificationService: NotificationService
 
   // Priority queue for actions
   private actionQueue: ScoredAction[] = []
@@ -169,6 +171,9 @@ export class LinkedInInteractionClient {
     this.togetherClient = new Together({
       apiKey: process.env.TOGETHER_API_KEY,
     })
+
+    // Initialize notification service
+    this.notificationService = new NotificationService()
   }
 
   async initialize(personSub?: string): Promise<void> {
@@ -1680,6 +1685,13 @@ ${relevantMemories.memories.map((m) => `- ${m.content}`).join("\n")}
           `action_memory_${pendingActionResult[0].id}`,
           action.memoryId,
           new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 7 days
+        )
+      }
+
+      if (this.notificationService.isEnabled()) {
+        await this.notificationService.notifyActionCreated(
+          pendingActionResult[0],
+          this.agentData.id,
         )
       }
 
