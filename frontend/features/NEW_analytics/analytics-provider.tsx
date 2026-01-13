@@ -897,7 +897,7 @@ export default function AnalyticsProvider({
             agentInfo.client === "twitter"
               ? ["post", "reply", "like", "repost", "quote"]
               : agentInfo.client === "linkedin"
-                ? ["post", "reply", "comment", "like", "repost", "quote"]
+                ? ["post", "reply", "comment", "like", "repost"]
                 : agentInfo.client === "reddit"
                   ? ["post", "comment", "upvote", "downvote"]
                   : ["post", "reply", "like", "repost", "quote", "comment", "upvote", "downvote"]

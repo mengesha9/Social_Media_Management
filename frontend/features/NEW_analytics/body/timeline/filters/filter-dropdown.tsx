@@ -35,7 +35,7 @@ const getPlatformActionTypes = (client: string) => {
       )
     case "linkedin":
       return ALL_ACTION_TYPES.filter((type) =>
-        ["post", "reply", "comment", "like", "repost", "quote"].includes(type.value),
+        ["post", "reply", "comment", "like", "repost"].includes(type.value),
       )
     case "reddit":
       return ALL_ACTION_TYPES.filter((type) =>
