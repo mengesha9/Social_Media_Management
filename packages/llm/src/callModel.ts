@@ -6,7 +6,14 @@ import { zodToXML } from "./XMLUtils"
 // for retrying incase it added the fence
 
 const defaultOptions = {
-  provider: "anthropic" as "anthropic" | "openai" | "together" | "vision" | "gemini-video" | "groq",
+  provider: "anthropic" as
+    | "anthropic"
+    | "openai"
+    | "together"
+    | "vision"
+    | "gemini-video"
+    | "groq"
+    | "cerebras",
   modelSize: "small" as "small" | "medium" | "large",
   maxTokens: 2000,
   temperature: 0.7,
@@ -42,6 +49,11 @@ const modelMap = {
     small: "moonshotai/kimi-k2-instruct-0905", // Kimi K2 - fast & cheap ($1/M in, $3/M out)
     medium: "moonshotai/kimi-k2-instruct-0905",
     large: "moonshotai/kimi-k2-instruct-0905",
+  },
+  cerebras: {
+    small: "zai-glm-4.7",
+    medium: "zai-glm-4.7",
+    large: "zai-glm-4.7",
   },
 }
 
@@ -89,6 +101,7 @@ const providerFallbackOrder: Record<string, string[]> = {
   openai: ["anthropic", "together"],
   together: ["anthropic", "openai"],
   groq: ["openai", "anthropic"], // Groq falls back to OpenAI then Anthropic
+  cerebras: ["anthropic", "groq"], // Cerebras falls back to Anthropic then Groq
   "anthropic-vision": ["openai-vision"],
   "openai-vision": ["anthropic-vision"],
   "gemini-video": [], // No fallback for video - Gemini is the primary video processor
@@ -290,6 +303,40 @@ export async function callModel(prompt: string, optionsParams: OptionsParams) {
             messages: systemPrompt
               ? [
                   { role: "system", content: systemPrompt },
+                  { role: "user", content: prompt },
+                ]
+              : [{ role: "user", content: prompt }],
+            max_tokens: options.maxTokens,
+            temperature: options.temperature,
+          })
+          return response.choices[0].message.content ? response.choices[0].message.content : null
+        }
+
+        case "cerebras": {
+          // Cerebras API - OpenAI-compatible, ultra-fast inference
+          const OpenAICerebras = (await import("openai")).default
+          model = new OpenAICerebras({
+            apiKey: process.env.CEREBRAS_API_KEY,
+            baseURL: "https://api.cerebras.ai/v1",
+          })
+          // Add explicit XML formatting instructions for Cerebras models
+          const cerebrasSystemPrompt = systemPrompt
+            ? `${systemPrompt}
+
+CRITICAL XML FORMATTING RULES:
+1. Respond with ONLY valid XML - no text before or after
+2. Do NOT use markdown code fences (\`\`\`xml or \`\`\`)
+3. Start your response DIRECTLY with the opening XML tag
+4. For arrays, use repeated tags: <item>value1</item><item>value2</item>
+5. For nested objects, use nested tags properly
+6. Escape special characters: &amp; &lt; &gt; &quot; &apos;
+7. Never use JSON syntax inside XML - use XML structure only`
+            : undefined
+          response = await model.chat.completions.create({
+            model: modelMap.cerebras[options.modelSize],
+            messages: cerebrasSystemPrompt
+              ? [
+                  { role: "system", content: cerebrasSystemPrompt },
                   { role: "user", content: prompt },
                 ]
               : [{ role: "user", content: prompt }],

@@ -108,7 +108,8 @@ Make it detailed but clear, focusing on actionable guidance that matches the pla
 IMPORTANT: Return only the system prompt text. Do not include any XML tags, explanations, or additional text.`
 
   const response = await callLLM<string>(prompt, {
-    apiKey: process.env.ANTHROPIC_API_KEY!,
+    apiKey: process.env.CEREBRAS_API_KEY!,
+    provider: "cerebras",
     maxTokens: 2000,
     zodSchema: systemResponseSchema,
   })

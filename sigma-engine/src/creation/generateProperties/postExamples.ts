@@ -86,7 +86,8 @@ Each post should be complete and ready to publish.
 IMPORTANT: Return only valid XML. Do not include any other text or explanation.`
 
   const response = await callLLM<string[]>(prompt, {
-    apiKey: process.env.ANTHROPIC_API_KEY!,
+    apiKey: process.env.CEREBRAS_API_KEY!,
+    provider: "cerebras",
     maxTokens: 4000,
     zodSchema: postExamplesResponseSchema,
   })

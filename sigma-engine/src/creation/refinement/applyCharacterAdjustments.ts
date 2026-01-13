@@ -108,8 +108,8 @@ async function getAdjustmentRecommendations(
   const prompt = buildAdjustmentPrompt(characterFile, aiPatterns, characterData)
 
   const response = await callLLM<z.infer<typeof adjustmentSchema>>(prompt, {
-    apiKey: process.env.ANTHROPIC_API_KEY!,
-    provider: "anthropic",
+    apiKey: process.env.CEREBRAS_API_KEY!,
+    provider: "cerebras",
     modelSize: "large",
     maxTokens: 4000,
     temperature: 0.4,

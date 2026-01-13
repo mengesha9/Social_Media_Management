@@ -9,7 +9,7 @@ import { XMLTextToJSON, zodToXML } from "./XMLUtils"
 
 config({ path: "../.env" })
 
-const showAllErrors = false
+const showAllErrors = true
 const saveAllResponses = false
 
 export type GeminiVideoInput = {
@@ -28,6 +28,7 @@ export type OptionsParams = {
     | "anthropic-vision"
     | "gemini-video"
     | "groq"
+    | "cerebras"
   modelSize?: "small" | "medium" | "large"
   maxTokens?: number
   temperature?: number
@@ -95,7 +96,10 @@ export function getLLMObserver() {
   return llmObserver
 }
 
-export default async function callLLM<T>(prompt: string, optionsParams: OptionsParams) {
+export default async function callLLM<T>(
+  prompt: string,
+  optionsParams: OptionsParams,
+): Promise<T | null> {
   if (!optionsParams.apiKey) {
     logger.error("API key is not set", optionsParams)
     throw new Error("API key is not set")
@@ -201,6 +205,14 @@ export default async function callLLM<T>(prompt: string, optionsParams: OptionsP
           const xmlTagRemoved = stripXMLHeaderTag(fencesRemoved)
           const xml = XMLTextToJSON(xmlTagRemoved, optionsParams.zodSchema)
           if (!xml) {
+            // Log XML parsing failures for debugging
+            logger.warn(
+              `[@squib/llm] XML parsing failed for ${optionsParams.provider || "unknown"} provider`,
+              {
+                responsePreview: response?.substring(0, 500),
+                cleanedXmlPreview: xmlTagRemoved?.substring(0, 500),
+              },
+            )
             if (showAllErrors) {
               errors.push({
                 iteration: retryCount,
@@ -211,11 +223,18 @@ export default async function callLLM<T>(prompt: string, optionsParams: OptionsP
                 maxTokens: optionsParams.maxTokens,
                 message: "XML parsing failed",
               })
-              continue
             }
+            continue // Always continue on XML parsing failure
           }
           const zodParsed = optionsParams.zodSchema?.safeParse(xml)
           if (!zodParsed?.success) {
+            logger.warn(
+              `[@squib/llm] Zod validation failed for ${optionsParams.provider || "unknown"} provider`,
+              {
+                zodErrors: zodParsed.error?.errors?.slice(0, 5),
+                parsedDataPreview: JSON.stringify(xml)?.substring(0, 300),
+              },
+            )
             if (showAllErrors) {
               errors.push({
                 iteration: retryCount,
@@ -253,8 +272,51 @@ export default async function callLLM<T>(prompt: string, optionsParams: OptionsP
     }
   }
 
+  // Validation-error fallback: if cerebras/groq failed validation, try anthropic
+  const validationFallbackProviders: Record<string, string> = {
+    cerebras: "anthropic",
+    groq: "anthropic",
+  }
+
+  if (
+    !finalResponse &&
+    optionsParams.zodSchema &&
+    optionsParams.provider &&
+    validationFallbackProviders[optionsParams.provider]
+  ) {
+    const fallbackProvider = validationFallbackProviders[optionsParams.provider]
+    logger.info(
+      `[@squib/llm] ${optionsParams.provider} failed validation after ${retryCount} attempts, falling back to ${fallbackProvider}`,
+    )
+
+    // Recursively call with fallback provider
+    const fallbackOptions = {
+      ...optionsParams,
+      provider: fallbackProvider as OptionsParams["provider"],
+      apiKey: process.env.ANTHROPIC_API_KEY || optionsParams.apiKey,
+    }
+
+    try {
+      finalResponse = await callLLM<T>(prompt, fallbackOptions)
+      if (finalResponse) {
+        logger.info(`[@squib/llm] Fallback to ${fallbackProvider} succeeded`)
+      }
+    } catch (fallbackError) {
+      logger.error(`[@squib/llm] Fallback to ${fallbackProvider} also failed`, fallbackError)
+    }
+  }
+
   if (!finalResponse) {
-    logger.error("[@squib/llm] Failed to get a valid response from the model")
+    const lastError = errors[errors.length - 1]
+    logger.error(
+      `[@squib/llm] Failed to get a valid response from the model after ${retryCount} attempts`,
+      {
+        provider: optionsParams.provider || "anthropic",
+        attempts: retryCount,
+        lastErrorMessage: lastError?.message,
+        lastErrorResponse: lastError?.response?.substring?.(0, 500),
+      },
+    )
     const latency = Date.now() - startTs
     try {
       if (llmObserver?.onError) {

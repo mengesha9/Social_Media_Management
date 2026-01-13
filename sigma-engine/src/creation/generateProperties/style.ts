@@ -123,7 +123,8 @@ Examples of good style guidelines:
 IMPORTANT: Return only valid XML. Do not include any other text or explanation.`
 
   const response = await callLLM<z.infer<typeof styleResponseSchema>>(prompt, {
-    apiKey: process.env.ANTHROPIC_API_KEY!,
+    apiKey: process.env.CEREBRAS_API_KEY!,
+    provider: "cerebras",
     maxTokens: 3000,
     zodSchema: styleResponseSchema,
   })
