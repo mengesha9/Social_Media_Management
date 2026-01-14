@@ -19,24 +19,30 @@ export default async function generateKnowledge(data: CharacterFileData) {
   // Extract skills from LinkedIn
   if (data.linkedinProfile) {
     const profile = data.linkedinProfile
-    // Extract skills from various places in the profile
-    const skillsFromEducation =
-      profile.educations_details
-        ?.match(/Skills:.*$/)?.[0]
-        ?.replace("Skills:", "")
-        .split("|") || []
-    const skillsFromExperience =
-      profile.experience
-        ?.flatMap(
-          (exp) =>
-            exp.description
-              ?.match(/Skills:.*$/)?.[0]
-              ?.replace("Skills:", "")
-              .split(" · ") || [],
-        )
-        .filter(Boolean) || []
 
-    promptData.skills = [...new Set([...skillsFromEducation, ...skillsFromExperience])]
+    // Use skills directly from profile if available
+    if (profile.skills && profile.skills.length > 0) {
+      promptData.skills = profile.skills
+    } else {
+      // Fallback: Extract skills from various places in the profile
+      const skillsFromEducation =
+        profile.educations_details
+          ?.match(/Skills:.*$/)?.[0]
+          ?.replace("Skills:", "")
+          .split("|") || []
+      const skillsFromExperience =
+        profile.experience
+          ?.flatMap(
+            (exp) =>
+              exp.description
+                ?.match(/Skills:.*$/)?.[0]
+                ?.replace("Skills:", "")
+                .split(" · ") || [],
+          )
+          .filter(Boolean) || []
+
+      promptData.skills = [...new Set([...skillsFromEducation, ...skillsFromExperience])]
+    }
 
     // Extract areas of expertise from experience titles and descriptions
     promptData.expertise =

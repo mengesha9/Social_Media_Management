@@ -125,6 +125,7 @@ export interface ScrapedLinkedInProfile {
   last_name: string
   timestamp: string
   input: ProfileInput
+  skills: string[]
 }
 
 // =================================================================

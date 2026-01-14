@@ -17,8 +17,8 @@ import callLLM from "@squib/llm"
 import logger from "@squib/logger"
 import { z } from "zod"
 import { ScrapedLinkedInProfile, ScrapedLinkedInTimeline } from "../platforms/linkedin/types"
-import { startGettingLinkedinProfile } from "../platforms/linkedin/utils"
 import { getSupabase } from "../utils/getSupabase"
+import { ApifyLinkedInProfileScraper } from "./apify-profile-scraper"
 import { CreationPostGenerationService } from "./CreationPostGenerationService"
 import generateAdjectives from "./generateProperties/adjectives"
 import generateBio from "./generateProperties/bio"
@@ -374,42 +374,29 @@ export class CreationClient {
 
   async startLinkedinProfileJob() {
     this.linkedinScrapeStatus = "running"
-    // Start with some progress to show it's working
     await this.updateProgress("linkedinScrape", this.onboarding.linkedinUrl!, 0.1)
-    await startGettingLinkedinProfile(this.onboarding.linkedinUrl!, this.onboarding.id)
 
-    // Set up smooth progress updates every 15 seconds
-    // Progress goes from 0.1 to 0.45 over 5 minutes (0.45 - 0.1 = 0.35 over 300 seconds)
-    // Each 15-second interval adds ~0.0175 progress
-    const linkedinTimeoutMs = 5 * 60 * 1000 // 5 minutes
-    const progressIntervalMs = 15 * 1000 // 15 seconds
-    const startProgress = 0.1
-    const maxAutoProgress = 0.45 // Leave room for actual data arrival (0.5) and completion (1.0)
-    const progressIncrement =
-      (maxAutoProgress - startProgress) / (linkedinTimeoutMs / progressIntervalMs)
-    let currentProgress = startProgress
+    try {
+      logger.info(
+        `[CreationClient] Starting Apify LinkedIn profile scrape for: ${this.onboarding.linkedinUrl}`,
+      )
 
-    this.linkedinProgressInterval = setInterval(async () => {
-      if (this.linkedinProfileFinalized || this.didTimeout || this.isCleanedUp) {
-        if (this.linkedinProgressInterval) {
-          clearInterval(this.linkedinProgressInterval)
-          this.linkedinProgressInterval = null
-        }
-        return
-      }
-      currentProgress = Math.min(currentProgress + progressIncrement, maxAutoProgress)
-      await this.updateProgress("linkedinScrape", this.onboarding.linkedinUrl!, currentProgress)
-    }, progressIntervalMs)
+      const scraper = new ApifyLinkedInProfileScraper()
 
-    // 5 minute timeout
-    this.linkedinProfileTimeout = setTimeout(() => {
-      if (this.linkedinProgressInterval) {
-        clearInterval(this.linkedinProgressInterval)
-        this.linkedinProgressInterval = null
-      }
+      await this.updateProgress("linkedinScrape", this.onboarding.linkedinUrl!, 0.3)
+
+      const profileData = await scraper.scrapeProfile(this.onboarding.linkedinUrl!)
+
+      await this.updateProgress("linkedinScrape", this.onboarding.linkedinUrl!, 0.8)
+
+      this.linkedinProfileData = profileData
       this.linkedinScrapeStatus = "complete"
       this.linkedinProfileFinalized = true
-      this.updateProgress("linkedinScrape", this.onboarding.linkedinUrl!, 1, "Timeout")
+
+      await this.updateProgress("linkedinScrape", this.onboarding.linkedinUrl!, 1)
+
+      logger.info(`[CreationClient] LinkedIn profile scrape completed for: ${profileData.name}`)
+
       if (
         this.linkedinTimelineScrapeStatus === "complete" &&
         this.twitterScrapeStatus === "complete" &&
@@ -417,7 +404,25 @@ export class CreationClient {
       ) {
         this.maybeStartGeneration()
       }
-    }, linkedinTimeoutMs)
+    } catch (error) {
+      logger.error(`[CreationClient] LinkedIn profile scrape failed:`, error)
+      await this.updateProgress(
+        "linkedinScrape",
+        this.onboarding.linkedinUrl!,
+        1,
+        `Failed: ${error instanceof Error ? error.message : String(error)}`,
+      )
+      this.linkedinScrapeStatus = "complete"
+      this.linkedinProfileFinalized = true
+
+      if (
+        this.linkedinTimelineScrapeStatus === "complete" &&
+        this.twitterScrapeStatus === "complete" &&
+        this.websiteScrapeStatus === "complete"
+      ) {
+        this.maybeStartGeneration()
+      }
+    }
   }
 
   // async startLinkedinTimelineJob() {
