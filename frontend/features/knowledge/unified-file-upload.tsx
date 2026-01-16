@@ -20,7 +20,6 @@ import { triggerDocumentSummary } from "@/mutations/agent/create/triggerDocument
 import { triggerImageDescription } from "@/mutations/agent/create/triggerImageDescription"
 import { triggerVideoProcessing } from "@/mutations/agent/create/triggerVideoProcessing"
 import { toast } from "@/utils/toast"
-import { formatDistanceToNow } from "date-fns"
 import {
   AlertCircleIcon,
   CheckCircleIcon,
@@ -29,12 +28,13 @@ import {
   ImageIcon,
   InfoIcon,
   Loader2Icon,
+  RefreshCwIcon,
   UploadIcon,
   VideoIcon,
   XIcon,
 } from "lucide-react"
 import Link from "next/link"
-import { useMemo, useState } from "react"
+import { useState } from "react"
 import { FileRejection, useDropzone } from "react-dropzone"
 import { uploadImagesToSupabase } from "../NEW_analytics/body/create/create-one-off-utils"
 import { uploadDocumentsToSupabase } from "../NEW_analytics/body/create/document-upload-utils"
@@ -630,25 +630,6 @@ export default function UnifiedFileUpload({
     }
   }
 
-  const documentStats = useMemo(() => {
-    return documents.reduce(
-      (acc, doc) => {
-        const isReprocessing = !!reprocessingDocs[doc.id]
-
-        if (doc?.parseError) {
-          acc.error += 1
-        } else if (isReprocessing || !doc?.isParsed) {
-          acc.processing += 1
-        } else if (doc?.isParsed) {
-          acc.ready += 1
-        }
-
-        return acc
-      },
-      { ready: 0, processing: 0, error: 0 },
-    )
-  }, [documents, reprocessingDocs])
-
   const removeFromQueue = (index: number) => {
     setFilesQueue((prev) => prev.filter((_, i) => i !== index))
   }
@@ -951,26 +932,6 @@ export default function UnifiedFileUpload({
             </div>
           </CardHeader>
           <CardContent className="min-h-0 flex-1 overflow-y-auto">
-            <div className="mb-3 flex flex-wrap items-center gap-2 text-[10px] sm:text-xs">
-              <Badge variant="secondary" className="flex items-center gap-1">
-                <CheckCircleIcon className="h-3 w-3" />
-                {documentStats.ready} ready
-              </Badge>
-              {(documentStats.processing > 0 || documents.length === 0) && (
-                <Badge variant="outline" className="flex items-center gap-1">
-                  <Loader2Icon
-                    className={`h-3 w-3 ${documentStats.processing > 0 ? "animate-spin" : ""}`}
-                  />
-                  {documentStats.processing} processing
-                </Badge>
-              )}
-              {documentStats.error > 0 && (
-                <Badge variant="destructive" className="flex items-center gap-1">
-                  <AlertCircleIcon className="h-3 w-3" />
-                  {documentStats.error} needs attention
-                </Badge>
-              )}
-            </div>
             {documents.length === 0 ? (
               <div className="flex h-full min-h-[200px] flex-col items-center justify-center text-center">
                 <FileTextIcon className="text-muted-foreground mb-3 h-10 w-10" />
@@ -1265,140 +1226,60 @@ function DocumentCard({
   canModifyKnowledge?: boolean
   modificationReason?: string
 }) {
-  const [fileName, fileExt] = formatFileName(document.name, 25)
+  const isProcessing = isReprocessing || (!document.isParsed && !document.parseError)
+  const isReady = document.isParsed && !document.parseError
+  const hasError = !!document.parseError
 
-  const getDocumentIcon = () => {
-    switch (document.mimeType) {
-      case "application/pdf":
-        return "📄"
-      case "application/vnd.openxmlformats-officedocument.wordprocessingml.document":
-        return "📝"
-      case "text/plain":
-        return "📃"
-      default:
-        return "📄"
-    }
-  }
+  const StatusIcon = isProcessing ? Loader2Icon : hasError ? AlertCircleIcon : CheckCircleIcon
 
-  const getStatus = () => {
-    if (isReprocessing) {
-      return {
-        label: "Re-indexing",
-        variant: "secondary" as const,
-        icon: <Loader2Icon className="h-3 w-3 animate-spin" />,
-      }
-    }
-    if (document.parseError) {
-      return {
-        label: "Needs attention",
-        variant: "destructive" as const,
-        icon: <AlertCircleIcon className="h-3 w-3" />,
-      }
-    }
-    if (document.isParsed && document.ai_summary) {
-      return {
-        label: "AI ready",
-        variant: "secondary" as const,
-        icon: <CheckCircleIcon className="h-3 w-3" />,
-      }
-    }
-    if (document.isParsed) {
-      return {
-        label: "Parsed",
-        variant: "outline" as const,
-      }
-    }
-    return {
-      label: "Processing",
-      variant: "outline" as const,
-      icon: <Loader2Icon className="h-3 w-3 animate-spin" />,
-    }
-  }
+  const statusColor = isProcessing
+    ? "text-amber-500"
+    : hasError
+      ? "text-red-500"
+      : "text-emerald-500"
 
-  const status = getStatus()
-  const lastUpdated = document.updated_at
-    ? formatDistanceToNow(new Date(document.updated_at), { addSuffix: true }).replace("about ", "")
-    : null
-  const summaryTitle = document.ai_summary?.title || document.ai_summary?.summary
+  const statusText = isProcessing ? "Processing..." : hasError ? "Error" : "Ready"
 
   return (
-    <div className="group hover:bg-accent/5 flex items-start justify-between rounded-lg border p-2 sm:p-3">
-      <div className="flex min-w-0 flex-1 items-start gap-2 sm:gap-3">
-        <span className="shrink-0 text-lg sm:text-2xl">{getDocumentIcon()}</span>
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-xs font-medium sm:text-sm" title={document.name}>
-            {fileName}.{fileExt}
-          </p>
-          <div className="mt-0.5 flex flex-wrap items-center gap-2 sm:mt-1">
-            <span className="text-muted-foreground text-[10px] sm:text-xs">
-              {formatFileSize(document.size)}
-            </span>
-            <Badge
-              variant={status.variant}
-              className="flex h-4 items-center gap-1 px-1 text-[10px] sm:h-5 sm:px-2 sm:text-xs"
-            >
-              {status.icon}
-              {status.label}
-            </Badge>
-            {lastUpdated && (
-              <span className="text-muted-foreground text-[10px] sm:text-xs">
-                Updated {lastUpdated}
-              </span>
-            )}
-          </div>
-          {document.parseError ? (
-            <p className="text-destructive mt-1 text-[10px] sm:text-xs">{document.parseError}</p>
-          ) : summaryTitle ? (
-            <p className="text-muted-foreground mt-1 line-clamp-1 text-[10px] sm:text-xs">
-              {summaryTitle}
-            </p>
-          ) : null}
-        </div>
+    <div className="hover:bg-accent/5 rounded-xl border p-4">
+      {/* Actions row */}
+      <div className="mb-3 flex items-center justify-end gap-1">
+        {(hasError || isReady) && (
+          <Button
+            variant="outline"
+            size="sm"
+            loading={isReprocessing}
+            onClick={onReprocess}
+            disabled={!canModifyKnowledge || isProcessing}
+            className="h-8 px-3 text-xs"
+          >
+            <RefreshCwIcon className="mr-1.5 h-3.5 w-3.5" />
+            Re-index
+          </Button>
+        )}
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={onDelete}
+          disabled={!canModifyKnowledge}
+          className="h-8 w-8 p-0"
+        >
+          <XIcon className="h-4 w-4" />
+        </Button>
       </div>
-      <div className="flex items-center gap-2">
-        <TooltipProvider>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                variant="outline"
-                size="sm"
-                loading={isReprocessing}
-                onClick={onReprocess}
-                disabled={!canModifyKnowledge}
-                className="h-7 px-2 text-[10px] sm:text-xs"
-              >
-                Re-index
-              </Button>
-            </TooltipTrigger>
-            {!canModifyKnowledge && (
-              <TooltipContent>
-                <p>{modificationReason}</p>
-              </TooltipContent>
-            )}
-          </Tooltip>
-        </TooltipProvider>
-        <TooltipProvider>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <span className={!canModifyKnowledge ? "cursor-not-allowed" : ""}>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={onDelete}
-                  disabled={!canModifyKnowledge}
-                  className="h-6 w-6 p-0 sm:h-8 sm:w-8"
-                >
-                  <XIcon className="h-3 w-3 sm:h-4 sm:w-4" />
-                </Button>
-              </span>
-            </TooltipTrigger>
-            {!canModifyKnowledge && (
-              <TooltipContent>
-                <p>{modificationReason}</p>
-              </TooltipContent>
-            )}
-          </Tooltip>
-        </TooltipProvider>
+
+      {/* File info */}
+      <div className="space-y-2">
+        <p className="text-sm leading-tight font-medium" title={document.name}>
+          {document.name}
+        </p>
+        <div className="flex items-center gap-3 text-xs">
+          <span className="text-muted-foreground">{formatFileSize(document.size)}</span>
+          <span className={`flex items-center gap-1.5 ${statusColor}`}>
+            <StatusIcon className={`h-3.5 w-3.5 ${isProcessing ? "animate-spin" : ""}`} />
+            {statusText}
+          </span>
+        </div>
       </div>
     </div>
   )
