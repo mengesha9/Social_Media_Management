@@ -583,14 +583,15 @@ export default function ReviewResearch() {
                     LinkedIn Profile
                   </span>
                   <Separator />
-                  <span className="text-muted-foreground text-sm">
+                  <span className="text-muted-foreground flex items-center gap-2 text-sm">
+                    <span className="text-muted-foreground flex-shrink-0">-</span>
                     <a
                       href={fullFormData.linkedinUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-blue-600 hover:underline"
+                      className="line-clamp-1 leading-tight text-blue-500 hover:underline"
                     >
-                      {fullFormData.linkedinUrl}
+                      {fullFormData.linkedinUrl.replace(/^https?:\/\/(www\.)?/, "")}
                     </a>
                   </span>
                 </div>

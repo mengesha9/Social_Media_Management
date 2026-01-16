@@ -216,14 +216,13 @@ export const ReferencesSettings = () => {
           render={({ field }) => (
             <FormItem>
               <FormLabel className="flex items-start sm:min-h-[2rem] md:min-h-[2rem]">
-                What websites do you want your persona to take inspiration from? (Enter full website
-                URL)
+                What websites do you want your persona to take inspiration from? (Enter website URL)
               </FormLabel>
               <FormControl>
                 <ArrayInput
                   value={field.value || []}
                   onValueChange={field.onChange}
-                  placeholder="https://www.squiblabs.ai"
+                  placeholder="squiblabs.ai"
                   maxItems={10}
                   maxLength={255}
                   itemValidationSchema={websiteSchema}

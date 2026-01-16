@@ -321,17 +321,23 @@ export async function callModel(prompt: string, optionsParams: OptionsParams) {
           })
           // Add explicit XML formatting instructions for Cerebras models
           const cerebrasSystemPrompt = systemPrompt
-            ? `${systemPrompt}
+            ? `YOU MUST OUTPUT VALID XML ONLY. NO PROSE, NO EXPLANATIONS.
 
-CRITICAL XML FORMATTING RULES:
-1. Respond with ONLY valid XML - no text before or after
-2. Do NOT use markdown code fences (\`\`\`xml or \`\`\`)
-3. Start your response DIRECTLY with the opening XML tag
-4. For arrays, use repeated tags: <item>value1</item><item>value2</item>
-5. For nested objects, use nested tags properly
-6. Escape special characters: &amp; &lt; &gt; &quot; &apos;
-7. Never use JSON syntax inside XML - use XML structure only`
+${systemPrompt}
+
+STRICT XML OUTPUT REQUIREMENTS:
+- Your ENTIRE response must be valid, parseable XML
+- Start with <root> and end with </root>
+- Every opening tag MUST have a closing tag
+- Put actual values inside the XML elements, NOT descriptions
+- Example correct: <name>John Smith</name>
+- Example WRONG: <name>example string</name>
+- DO NOT output any text outside the XML structure
+- DO NOT use markdown code fences
+- DO NOT explain what you're doing`
             : undefined
+          // Use lower temperature for structured output
+          const cerebrasTemp = Math.min(options.temperature, 0.3)
           response = await model.chat.completions.create({
             model: modelMap.cerebras[options.modelSize],
             messages: cerebrasSystemPrompt
@@ -341,7 +347,7 @@ CRITICAL XML FORMATTING RULES:
                 ]
               : [{ role: "user", content: prompt }],
             max_tokens: options.maxTokens,
-            temperature: options.temperature,
+            temperature: cerebrasTemp,
           })
           return response.choices[0].message.content ? response.choices[0].message.content : null
         }

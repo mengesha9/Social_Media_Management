@@ -1,6 +1,16 @@
 import researchGoalsCheckboxItems from "@/types/onboarding-goal-object"
 import { z } from "zod"
 
+// Normalize URLs by adding https:// if missing
+export const normalizeUrl = (url: string): string => {
+  if (!url || url.trim() === "") return url
+  const trimmed = url.trim()
+  // If already has a protocol, return as-is
+  if (/^https?:\/\//i.test(trimmed)) return trimmed
+  // Add https:// prefix
+  return `https://${trimmed}`
+}
+
 // for file uploads
 export const MAX_FILE_SIZE = 250 * 1024 * 1024 // 250MB
 export const MAX_FILE_COUNT = 10
@@ -39,10 +49,13 @@ export const twitterUsernameSchema = z
 
 export const websiteSchema = z
   .string()
-  .url({
-    message: "is an invalid URL. Make sure to include the entire URL (http://www.example.com)",
-  })
   .min(1, "Website is required")
+  .transform(normalizeUrl)
+  .pipe(
+    z.string().url({
+      message: "is an invalid URL. Please enter a valid website address.",
+    }),
+  )
 
 export const phraseSchema = z
   .string()
@@ -164,11 +177,16 @@ export const researchLocalStorageSchema = z.object({
         "X usernames can only contain letters, numbers, and underscores",
       ),
   ),
-  linkedinUrl: z.string().refine((val) => {
-    if (val === "") return true
-    const urlPattern = /^(https?:\/\/)?(www\.)?linkedin\.com\/.+/i
-    return urlPattern.test(val)
-  }, "Please enter a valid LinkedIn URL"),
+  linkedinUrl: z
+    .string()
+    .transform((val) => (val === "" ? val : normalizeUrl(val)))
+    .pipe(
+      z.string().refine((val) => {
+        if (val === "") return true
+        const urlPattern = /^https?:\/\/(www\.)?linkedin\.com\/.+/i
+        return urlPattern.test(val)
+      }, "Please enter a valid LinkedIn URL (e.g. linkedin.com/in/yourprofile)"),
+    ),
   websites: z.array(websiteSchema),
   referenceFiles: z
     .array(
@@ -344,12 +362,16 @@ export const researchReferencesSchema = z.object({
       ]),
     )
     .max(MAX_FILE_COUNT, `Maximum ${MAX_FILE_COUNT} files allowed`),
-  linkedinUrl: z.string().refine((val) => {
-    if (val === "") return true
-    // Accept URLs with or without protocol
-    const urlPattern = /^(https?:\/\/)?(www\.)?linkedin\.com\/.+/i
-    return urlPattern.test(val)
-  }, "Please enter a valid LinkedIn URL"),
+  linkedinUrl: z
+    .string()
+    .transform((val) => (val === "" ? val : normalizeUrl(val)))
+    .pipe(
+      z.string().refine((val) => {
+        if (val === "") return true
+        const urlPattern = /^https?:\/\/(www\.)?linkedin\.com\/.+/i
+        return urlPattern.test(val)
+      }, "Please enter a valid LinkedIn URL (e.g. linkedin.com/in/yourprofile)"),
+    ),
   additionalReferencesInfo: z
     .string()
     .max(2000, "Additional references info must be less than 2000 characters"),

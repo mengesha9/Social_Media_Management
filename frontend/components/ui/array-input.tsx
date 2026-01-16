@@ -5,6 +5,14 @@ import { z } from "zod"
 import { Button } from "./button"
 import { Input } from "./input"
 
+// Normalize URLs by adding https:// if missing
+const normalizeUrl = (url: string): string => {
+  if (!url || url.trim() === "") return url
+  const trimmed = url.trim()
+  if (/^https?:\/\//i.test(trimmed)) return trimmed
+  return `https://${trimmed}`
+}
+
 // make this turn any url into the base and 1 path, if more paths, add ...
 // example: https://www.google.com/search?q=hello -> google.com/search
 // example: https://www.google.com/search/images?q=hello&p=2 -> google.com/search/...
@@ -78,9 +86,12 @@ export default function ArrayInput({
   const handleAddItem = () => {
     if (disabled || currentInput.length === 0) return
 
+    // Normalize URLs before validation when displayLikeURLs is enabled
+    const normalizedInput = displayLikeURLs ? normalizeUrl(currentInput) : currentInput
+
     if (itemValidationSchema) {
       try {
-        itemValidationSchema.parse(currentInput)
+        itemValidationSchema.parse(normalizedInput)
         setValidationError("")
       } catch (error) {
         if (error instanceof z.ZodError) {
@@ -93,7 +104,7 @@ export default function ArrayInput({
     }
 
     if (value.length < maxItems) {
-      onValueChange([...value, currentInput])
+      onValueChange([...value, normalizedInput])
       setCurrentInput("")
       setValidationError("") // Clear validation error on successful add
     }
