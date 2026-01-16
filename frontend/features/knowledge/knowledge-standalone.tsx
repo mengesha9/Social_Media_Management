@@ -34,6 +34,12 @@ export default function KnowledgeStandalone({
     {
       enabled: !!agentId,
       retry: false,
+      refetchInterval: (query: any) => {
+        // Poll every 5s if any documents are still processing
+        const docs = query.state.data?.agentData?.documents || []
+        const hasProcessing = docs.some((d: any) => !d.isParsed && !d.parseError)
+        return hasProcessing ? 5000 : false
+      },
     },
   )
 
