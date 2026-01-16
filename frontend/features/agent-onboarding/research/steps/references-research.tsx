@@ -7,6 +7,7 @@ import { Separator } from "@/components/ui/separator"
 import TextareaWithLimit from "@/components/ui/textarea-with-limit"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import {
+  normalizeUrl,
   researchReferencesSchema,
   twitterUsernameSchema,
   websiteSchema,
@@ -170,12 +171,13 @@ export default function ReferencesResearch({
                       </FormLabel>
                       <Input
                         {...field}
-                        placeholder={
-                          fieldConfig?.placeholder || "https://www.linkedin.com/company/squiblabs"
-                        }
+                        placeholder={fieldConfig?.placeholder || "linkedin.com/in/yourprofile"}
                         maxLength={255}
                         onBlur={(e) => {
-                          handleInputChange(e.target.value, "linkedinUrl")
+                          const normalizedValue =
+                            e.target.value.trim() === "" ? "" : normalizeUrl(e.target.value)
+                          field.onChange(normalizedValue)
+                          handleInputChange(normalizedValue, "linkedinUrl")
                         }}
                       />
                       <FormMessage />
@@ -191,11 +193,11 @@ export default function ReferencesResearch({
               render={({ field }) => (
                 <FormItem>
                   <FormLabel className="flex items-start sm:min-h-[2rem] md:min-h-[2rem]">
-                    What websites do you want your persona to take inspiration from? (Enter full
-                    website URL)
+                    What websites do you want your persona to take inspiration from? (Enter website
+                    URL)
                   </FormLabel>
                   <ArrayInput
-                    placeholder="https://www.squiblabs.ai"
+                    placeholder="squiblabs.ai"
                     maxItems={10}
                     displayLikeURLs
                     maxLength={255}

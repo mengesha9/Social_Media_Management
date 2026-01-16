@@ -59,9 +59,25 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     { className, variant, size, asChild = false, loading = false, hoverArrow = false, ...props },
     ref,
   ) => {
-    const Comp = asChild ? Slot : "button"
+    // When asChild is true, Slot expects exactly one child element
+    // We can't add loading/hoverArrow elements, so pass children directly
+    if (asChild) {
+      return (
+        <Slot
+          className={cn(
+            "[&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
+            buttonVariants({ variant, size, className }),
+          )}
+          ref={ref}
+          {...props}
+        >
+          {props.children}
+        </Slot>
+      )
+    }
+
     return (
-      <Comp
+      <button
         className={cn(
           !hoverArrow && "[&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
           buttonVariants({ variant, size, className }),
@@ -76,7 +92,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         )}
         {loading ? <span className="opacity-0">{props.children}</span> : props.children}
         {!loading && hoverArrow && <HoverArrow overrideGroupName />}
-      </Comp>
+      </button>
     )
   },
 )

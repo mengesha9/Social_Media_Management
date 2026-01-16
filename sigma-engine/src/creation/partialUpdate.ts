@@ -134,21 +134,22 @@ export async function partiallyRegenerateCharacter(
       onboarding.websites &&
       onboarding.websites.length > 0
     ) {
-      logger.info(
-        `[PartialRegen] Scraping ${onboarding.websites.length} website URLs for knowledge regeneration...`,
-      )
-      try {
-        const urls = [...onboarding.websites]
-        if (onboarding.linkedinUrl && !urls.includes(onboarding.linkedinUrl)) {
-          urls.push(onboarding.linkedinUrl)
-        }
-        websiteSummaries = await scrapeMultipleUrls(urls, 3)
+      // Filter out LinkedIn URLs - they're handled by the dedicated LinkedIn scraper
+      const urls = onboarding.websites.filter((url) => !url.toLowerCase().includes("linkedin.com"))
+
+      if (urls.length > 0) {
         logger.info(
-          `[PartialRegen] ✅ Successfully scraped ${websiteSummaries.length}/${urls.length} URLs`,
+          `[PartialRegen] Scraping ${urls.length} website URLs for knowledge regeneration...`,
         )
-      } catch (error) {
-        logger.error(`[PartialRegen] Failed to scrape websites:`, error)
-        // Continue without website data
+        try {
+          websiteSummaries = await scrapeMultipleUrls(urls, 3)
+          logger.info(
+            `[PartialRegen] ✅ Successfully scraped ${websiteSummaries.length}/${urls.length} URLs`,
+          )
+        } catch (error) {
+          logger.error(`[PartialRegen] Failed to scrape websites:`, error)
+          // Continue without website data
+        }
       }
     }
 

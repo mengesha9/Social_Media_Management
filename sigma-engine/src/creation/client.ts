@@ -516,24 +516,21 @@ export class CreationClient {
   async startWebsiteScrapingJob() {
     this.websiteScrapeStatus = "running"
     try {
-      const urls = this.onboarding.websites || []
+      // Filter out LinkedIn URLs - they're handled by the dedicated LinkedIn scraper
+      const urls = (this.onboarding.websites || []).filter(
+        (url) => !url.toLowerCase().includes("linkedin.com"),
+      )
 
-      // Also include LinkedIn URL if provided (for company pages)
-      const allUrls = [...urls]
-      if (this.onboarding.linkedinUrl && !allUrls.includes(this.onboarding.linkedinUrl)) {
-        allUrls.push(this.onboarding.linkedinUrl)
-      }
-
-      logger.info(`[CreationClient] Starting to scrape ${allUrls.length} website URLs`)
+      logger.info(`[CreationClient] Starting to scrape ${urls.length} website URLs`)
 
       // Update progress to show scraping has started
       await this.updateProgress("websiteScrape", "websites", 0.1)
 
       // Scrape all URLs (with concurrency limit of 3)
-      const results = await scrapeMultipleUrls(allUrls, 3)
+      const results = await scrapeMultipleUrls(urls, 3)
 
       logger.info(
-        `[CreationClient] Website scraping complete. Successfully scraped ${results.length}/${allUrls.length} URLs`,
+        `[CreationClient] Website scraping complete. Successfully scraped ${results.length}/${urls.length} URLs`,
       )
 
       this.websiteSummaries = results
