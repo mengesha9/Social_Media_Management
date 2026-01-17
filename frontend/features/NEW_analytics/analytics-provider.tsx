@@ -160,6 +160,7 @@ const agentAnalyticsContext = createContext({
   chartData: [] as AnalyticsChartData,
   hasNextPage: false,
   loadNextPage: async () => {},
+  refreshActions: async () => {},
   reviewLinks: [] as AgentReviewLinkSummary[],
   setReviewLinks: (
     updater:
@@ -306,6 +307,7 @@ export default function AnalyticsProvider({
       : "actions"
 
   const [actions, setActions] = useState<ActionInfo[]>([])
+  const [actionsRefreshToken, setActionsRefreshToken] = useState(0)
   const [agentData, setAgentData] = useState<AnalyticsAgentInfo>(agentInfo)
   const [activeTab, setActiveTab] = useState<AgentTab>(initialTab)
   const [errors, setErrors] = useState<AgentErrorInfo[]>([])
@@ -680,7 +682,30 @@ export default function AnalyticsProvider({
           for (const key in normalizedPayload) {
             const value = (normalizedPayload as any)[key]
             if (value !== undefined) {
-              ;(mergedAction as any)[key] = value
+              // Deep merge for data field to preserve existing fields while updating new ones
+              if (key === "data" && existingAction.data && typeof value === "object") {
+                const newImageData =
+                  (value as any).imageData !== undefined
+                    ? (value as any).imageData
+                    : (existingAction.data as any).imageData
+                const hasImages =
+                  newImageData && Array.isArray(newImageData) && newImageData.length > 0
+
+                ;(mergedAction as any)[key] = {
+                  ...(existingAction.data as any),
+                  ...value,
+                  // Ensure imageData is properly merged (replace if new, keep if not present)
+                  imageData: newImageData,
+                  // Remove imageGeneratingCount if imageData is present (images have arrived)
+                  imageGeneratingCount: hasImages
+                    ? undefined
+                    : (value as any).imageGeneratingCount !== undefined
+                      ? (value as any).imageGeneratingCount
+                      : (existingAction.data as any).imageGeneratingCount,
+                }
+              } else {
+                ;(mergedAction as any)[key] = value
+              }
             }
           }
 
@@ -757,6 +782,29 @@ export default function AnalyticsProvider({
     }
 
     setActions((prev) => {
+      // Check if action already exists (might have been added by refreshActions)
+      const existingIndex = prev.findIndex((a) => a.id === normalizedPayload.id)
+      if (existingIndex !== -1) {
+        // Update existing action with any new data (like imageGeneratingCount)
+        const updated = [...prev]
+        const existingAction = updated[existingIndex]
+        const mergedAction = {
+          ...existingAction,
+          ...normalizedPayload,
+          // Preserve imageGeneratingCount if it exists in the new payload
+          data: {
+            ...(existingAction.data as any),
+            ...(normalizedPayload.data as any),
+            imageGeneratingCount:
+              (normalizedPayload.data as any).imageGeneratingCount !== undefined
+                ? (normalizedPayload.data as any).imageGeneratingCount
+                : (existingAction.data as any).imageGeneratingCount,
+          },
+        }
+        updated[existingIndex] = mergedAction as any
+        return updated
+      }
+      // Add new action
       const newActions = [{ ...normalizedPayload, isNew: true }, ...prev]
       if (newActions.length > 100) {
         return newActions.slice(0, 100)
@@ -990,7 +1038,15 @@ export default function AnalyticsProvider({
     }
     fetchActions()
     filterChangeRef.current = false
-  }, [filters, user.preferences.analyticsCardView, page])
+  }, [filters, user.preferences.analyticsCardView, page, actionsRefreshToken])
+
+  const refreshActions = useCallback(async () => {
+    // Force a refetch of the actions list (useful when realtime inserts are delayed/missed).
+    setPrefetchedActions({})
+    setPage(0)
+    filterChangeRef.current = true
+    setActionsRefreshToken(Date.now())
+  }, [])
 
   useEffect(() => {
     const prefetchPages = async () => {
@@ -1520,6 +1576,7 @@ export default function AnalyticsProvider({
             setPage((prev) => prev + 1)
           }
         },
+        refreshActions,
         // Calendar-specific data and functions
         calendarData,
         setCalendarData,

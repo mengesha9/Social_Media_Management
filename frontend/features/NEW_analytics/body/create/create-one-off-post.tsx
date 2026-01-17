@@ -100,7 +100,7 @@ type ManualGroundingConfig = {
 }
 
 export default function CreateOneOffPost() {
-  const { agentData } = useAgentAnalytics()
+  const { agentData, refreshActions } = useAgentAnalytics()
   const { agentStatus, user } = useAgentStatus()
 
   // Check agency permissions
@@ -589,6 +589,11 @@ export default function CreateOneOffPost() {
         description:
           "Your AI persona is now crafting your post. This typically takes 2-3 minutes, after which it will appear in your feed.",
       })
+      // Wait a bit for the action to be created in the database, then refresh
+      // This ensures we catch the action even if realtime insert is delayed
+      setTimeout(async () => {
+        await refreshActions()
+      }, 2000) // 2 second delay to allow action creation
       form.reset()
       setVideos([]) // Reset videos
       if (supportsKnowledgeGrounding) {

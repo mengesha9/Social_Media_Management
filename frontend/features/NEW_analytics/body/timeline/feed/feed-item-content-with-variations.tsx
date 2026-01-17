@@ -115,8 +115,8 @@ export default function FeedItemContentWithVariations({
     return credentialsData?.username || null
   }
 
-  // Get the current variations from action data
-  const actionData = action.data as any
+  // Get the current variations from action data (reactive to action.data changes)
+  const actionData = React.useMemo(() => action.data as any, [action.data])
   let currentVariations = actionData.variations || []
 
   if (action.type === "dm" && currentVariations.length === 0 && actionData.message) {
@@ -1233,6 +1233,7 @@ export default function FeedItemContentWithVariations({
               }
             }}
             editable={action.status !== "approved"}
+            imageGeneratingCount={actionData.imageGeneratingCount}
           />
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
@@ -1517,6 +1518,7 @@ export default function FeedItemContentWithVariations({
               }
             }}
             editable={action.status !== "approved"}
+            imageGeneratingCount={actionData.imageGeneratingCount}
           />
           {/* Media library and posted info for quotes */}
           <div className="flex items-center justify-between">
@@ -1831,6 +1833,7 @@ export default function FeedItemContentWithVariations({
                   }
                 }}
                 editable={action.status !== "approved"}
+                imageGeneratingCount={actionData.imageGeneratingCount}
               />
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">

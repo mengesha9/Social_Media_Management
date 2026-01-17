@@ -330,6 +330,7 @@ export default function FeedItemContent({
             setUploadedImages((prev) => prev.filter((_, i) => i !== index))
           }}
           editable={action.status !== "approved"}
+          imageGeneratingCount={(action.data as any).imageGeneratingCount}
         />
         <div className="flex items-center justify-between">
           <EnhancedMediaUploadButton
@@ -450,6 +451,7 @@ export default function FeedItemContent({
             setUploadedImages((prev) => prev.filter((_, i) => i !== index))
           }}
           editable={action.status !== "approved"}
+          imageGeneratingCount={(action.data as any).imageGeneratingCount}
         />
         <div className="flex items-center justify-between">
           <EnhancedMediaUploadButton

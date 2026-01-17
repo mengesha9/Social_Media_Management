@@ -106,8 +106,8 @@ export default function FeedItemContentWithVariationsLinkedIn({
       : new Date(),
   )
 
-  // Get the current variations from action data
-  const actionData = action.data as any
+  // Get the current variations from action data (reactive to action.data changes)
+  const actionData = React.useMemo(() => action.data as any, [action.data])
   const currentVariations = actionData.variations || []
   const currentSelectedIndex = actionData.selectedIndex ?? 0
 
@@ -1088,6 +1088,7 @@ export default function FeedItemContentWithVariationsLinkedIn({
               }
             }}
             editable={action.status !== "approved"}
+            imageGeneratingCount={actionData.imageGeneratingCount}
           />
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">

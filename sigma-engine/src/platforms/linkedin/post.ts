@@ -1303,6 +1303,10 @@ export class LinkedInPostClient {
               selectedIndex: 0,
               imageData: imageData && imageData.length > 0 ? imageData : [],
               videoData: videoData && videoData.length > 0 ? videoData : [],
+              // Set flag to indicate images are being generated
+              ...(generateAIImages && aiImageCount > 0 && (!imageData || imageData.length === 0)
+                ? { imageGeneratingCount: aiImageCount }
+                : {}),
             },
           })
           .returning({ id: actionsTable.id })
@@ -1396,11 +1400,14 @@ export class LinkedInPostClient {
               }),
             )
 
-            // Update action with original images and variations with their own images
+            // Update action with original images and variations with their own images, remove imageGeneratingCount flag
+            const existingData = (pendingActionResult[0] as any).data || {}
+            const { imageGeneratingCount, ...dataWithoutFlag } = existingData
             const updateResult = await db
               .update(actionsTable)
               .set({
                 data: {
+                  ...dataWithoutFlag,
                   client: "linkedin",
                   type: "post",
                   memoryId,
@@ -1429,6 +1436,21 @@ export class LinkedInPostClient {
           } catch (error) {
             logger.error("❌ Failed to generate AI images:", error)
             logger.error("❌ Error stack:", error instanceof Error ? error.stack : "No stack trace")
+            // Remove imageGeneratingCount flag on error
+            try {
+              const existingData = (pendingActionResult[0] as any).data || {}
+              const { imageGeneratingCount, ...dataWithoutFlag } = existingData
+              if (imageGeneratingCount) {
+                await db
+                  .update(actionsTable)
+                  .set({
+                    data: dataWithoutFlag as any,
+                  })
+                  .where(eq(actionsTable.id, pendingActionResult[0].id))
+              }
+            } catch (updateError) {
+              logger.error("Failed to remove imageGeneratingCount flag:", updateError)
+            }
             // Don't fail the entire post creation if image generation fails
           }
         } else if (generateAIImages && aiImageCount > 0) {
@@ -1450,16 +1472,19 @@ export class LinkedInPostClient {
                 `🎨 Updating pending action ${pendingActionResult[0].id} with ${generatedImages.length} images`,
               )
 
-              // Update the action with generated images
+              // Update the action with generated images and remove imageGeneratingCount flag
+              const existingData = (pendingActionResult[0] as any).data || {}
+              const { imageGeneratingCount, ...dataWithoutFlag } = existingData
               const updateResult = await db
                 .update(actionsTable)
                 .set({
                   data: {
+                    ...dataWithoutFlag,
                     client: "linkedin",
                     type: "post",
                     memoryId,
                     content: postContent,
-                    variations: (pendingActionResult[0] as any).data?.variations || [],
+                    variations: existingData.variations || [],
                     selectedIndex: 0,
                     imageData: generatedImages,
                   } as any,
@@ -1473,10 +1498,36 @@ export class LinkedInPostClient {
               logger.info(`✅ Updated action data:`, JSON.stringify(updateResult[0]?.data, null, 2))
             } else {
               logger.warn(`⚠️ No images were generated (empty result)`)
+              // Remove imageGeneratingCount flag if no images were generated
+              const existingData = (pendingActionResult[0] as any).data || {}
+              const { imageGeneratingCount, ...dataWithoutFlag } = existingData
+              if (imageGeneratingCount) {
+                await db
+                  .update(actionsTable)
+                  .set({
+                    data: dataWithoutFlag as any,
+                  })
+                  .where(eq(actionsTable.id, pendingActionResult[0].id))
+              }
             }
           } catch (error) {
             logger.error("❌ Failed to generate AI images:", error)
             logger.error("❌ Error stack:", error instanceof Error ? error.stack : "No stack trace")
+            // Remove imageGeneratingCount flag on error
+            try {
+              const existingData = (pendingActionResult[0] as any).data || {}
+              const { imageGeneratingCount, ...dataWithoutFlag } = existingData
+              if (imageGeneratingCount) {
+                await db
+                  .update(actionsTable)
+                  .set({
+                    data: dataWithoutFlag as any,
+                  })
+                  .where(eq(actionsTable.id, pendingActionResult[0].id))
+              }
+            } catch (updateError) {
+              logger.error("Failed to remove imageGeneratingCount flag:", updateError)
+            }
             // Don't fail the entire post creation if image generation fails
           }
         } else {

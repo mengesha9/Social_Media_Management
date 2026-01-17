@@ -2336,6 +2336,13 @@ ${docKnowledge}
               selectedIndex: 0,
               imageData: combinedMediaData.length > 0 ? combinedMediaData : imageData || [],
               videoData: videoData.length > 0 ? videoData : [],
+              // Set flag to indicate images are being generated
+              ...(generateAIImages &&
+              aiImageCount > 0 &&
+              combinedMediaData.length === 0 &&
+              (!imageData || imageData.length === 0)
+                ? { imageGeneratingCount: aiImageCount }
+                : {}),
             },
           })
           .returning()
@@ -2419,11 +2426,14 @@ ${docKnowledge}
               }),
             )
 
-            // Update action with original images and variations with their own images
+            // Update action with original images and variations with their own images, remove imageGeneratingCount flag
+            const existingData = (actionResult[0] as any).data || {}
+            const { imageGeneratingCount, ...dataWithoutFlag } = existingData
             const updateResult = await db
               .update(actionsTable)
               .set({
                 data: {
+                  ...dataWithoutFlag,
                   client: "twitter",
                   type: "post",
                   content: postContent,
@@ -2451,6 +2461,21 @@ ${docKnowledge}
           } catch (error) {
             logger.error("❌ Failed to generate AI images:", error)
             logger.error("❌ Error stack:", error instanceof Error ? error.stack : "No stack trace")
+            // Remove imageGeneratingCount flag on error
+            try {
+              const existingData = (actionResult[0] as any).data || {}
+              const { imageGeneratingCount, ...dataWithoutFlag } = existingData
+              if (imageGeneratingCount) {
+                await db
+                  .update(actionsTable)
+                  .set({
+                    data: dataWithoutFlag as any,
+                  })
+                  .where(eq(actionsTable.id, actionResult[0].id))
+              }
+            } catch (updateError) {
+              logger.error("Failed to remove imageGeneratingCount flag:", updateError)
+            }
             // Don't fail the entire post creation if image generation fails
           }
         } else if (generateAIImages && aiImageCount > 0) {
@@ -2472,15 +2497,18 @@ ${docKnowledge}
                 `🎨 Updating pending action ${actionResult[0].id} with ${generatedImages.length} images`,
               )
 
-              // Update the action with generated images
+              // Update the action with generated images and remove imageGeneratingCount flag
+              const existingData = (actionResult[0] as any).data || {}
+              const { imageGeneratingCount, ...dataWithoutFlag } = existingData
               const updateResult = await db
                 .update(actionsTable)
                 .set({
                   data: {
+                    ...dataWithoutFlag,
                     client: "twitter",
                     type: "post",
                     content: postContent,
-                    variations: (actionResult[0] as any).data?.variations || [],
+                    variations: existingData.variations || [],
                     selectedIndex: 0,
                     imageData: generatedImages,
                   } as any,
@@ -2494,10 +2522,36 @@ ${docKnowledge}
               logger.info(`✅ Updated action data:`, JSON.stringify(updateResult[0]?.data, null, 2))
             } else {
               logger.warn(`⚠️ No images were generated (empty result)`)
+              // Remove imageGeneratingCount flag if no images were generated
+              const existingData = (actionResult[0] as any).data || {}
+              const { imageGeneratingCount, ...dataWithoutFlag } = existingData
+              if (imageGeneratingCount) {
+                await db
+                  .update(actionsTable)
+                  .set({
+                    data: dataWithoutFlag as any,
+                  })
+                  .where(eq(actionsTable.id, actionResult[0].id))
+              }
             }
           } catch (error) {
             logger.error("❌ Failed to generate AI images:", error)
             logger.error("❌ Error stack:", error instanceof Error ? error.stack : "No stack trace")
+            // Remove imageGeneratingCount flag on error
+            try {
+              const existingData = (actionResult[0] as any).data || {}
+              const { imageGeneratingCount, ...dataWithoutFlag } = existingData
+              if (imageGeneratingCount) {
+                await db
+                  .update(actionsTable)
+                  .set({
+                    data: dataWithoutFlag as any,
+                  })
+                  .where(eq(actionsTable.id, actionResult[0].id))
+              }
+            } catch (updateError) {
+              logger.error("Failed to remove imageGeneratingCount flag:", updateError)
+            }
             // Don't fail the entire post creation if image generation fails
           }
         } else {
