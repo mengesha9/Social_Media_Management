@@ -1,7 +1,9 @@
 "use client"
 
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Switch } from "@/components/ui/switch"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import LandingFooter from "@/features/landing/landing-footer"
 import LandingNav from "@/features/landing/navigation/landing-navigation"
@@ -68,7 +70,7 @@ export default function PricingPageNew() {
     fetchPricing()
   }, [])
 
-  const billingInterval = "monthly"
+  const [billingInterval, setBillingInterval] = useState<"monthly" | "yearly">("monthly")
 
   const [user, setUser] = useState<User | null>(null)
   const [loadingAuth, setLoadingAuth] = useState(true)
@@ -105,7 +107,8 @@ export default function PricingPageNew() {
         // Map plan types: starter -> standard, fullaccess -> premium
         const checkoutPlanType =
           planType === "starter" ? "standard" : planType === "fullaccess" ? "premium" : "agency"
-        window.location.href = `/dashboard/agents/checkout-new?plan=${checkoutPlanType}`
+        // Pass billing interval to checkout page
+        window.location.href = `/dashboard/agents/checkout-new?plan=${checkoutPlanType}&billing=${billingInterval}`
       } else {
         // Not logged in, go to signup
         window.location.href = `/accounts/sign-up?plan=${planType}&billing=${billingInterval}`
@@ -147,12 +150,17 @@ export default function PricingPageNew() {
 
   const allProducts = (pricing as any).pricingModel?.products || []
 
+  // Filter products by billing interval - only show products whose defaultPrice matches selected interval
+  const targetIntervalUnit = billingInterval === "monthly" ? "month" : "year"
   const filteredPlans: PricingModelDetailsRecord.Product[] =
     allProducts.filter((plan: PricingModelDetailsRecord.Product) => {
+      const defaultPriceInterval =
+        "intervalUnit" in plan.defaultPrice ? plan.defaultPrice.intervalUnit : null
       return (
         plan.defaultPrice.unitPrice > 0 &&
         !plan.name.includes("(no trial)") &&
-        plan.name.toLowerCase() !== "agency plan" // Exclude duplicate agency plan
+        plan.name.toLowerCase() !== "agency plan" && // Exclude duplicate agency plan
+        defaultPriceInterval === targetIntervalUnit
       )
     }) || []
 
@@ -254,22 +262,17 @@ export default function PricingPageNew() {
 
   const getPriceDisplay = (planId: string, price: string) => {
     if (planId === "agency") {
-      return "Starting at $399"
+      // Show actual price for agency - "Starting at $X" format
+      return `Starting at ${price}`
     }
     return price
   }
 
   const getPriceSuffix = (planId: string) => {
-    switch (planId) {
-      case "starter":
-        return "per agent per month"
-      case "fullaccess":
-        return "per agent per month"
-      case "agency":
-        return "per month"
-      default:
-        return "per month"
+    if (planId === "agency") {
+      return billingInterval === "yearly" ? "per year" : "per month"
     }
+    return billingInterval === "yearly" ? "per agent per year" : "per agent per month"
   }
 
   const planOrder = ["starter", "fullaccess", "agency"]
@@ -277,12 +280,16 @@ export default function PricingPageNew() {
   const plans: Plan[] = filteredPlans
     .map((plan: PricingModelDetailsRecord.Product): Plan => {
       const planId = getPlanId(plan) || ""
+      // Use defaultPrice directly since we already filtered by billing interval
       const price = stringifyPrice(plan.defaultPrice.unitPrice)
       return {
         id: planId,
         name: getPlanDisplayName(planId),
         price: getPriceDisplay(planId, price),
-        trialPeriodDays: plan.defaultPrice.trialPeriodDays ?? undefined,
+        trialPeriodDays:
+          "trialPeriodDays" in plan.defaultPrice
+            ? (plan.defaultPrice.trialPeriodDays ?? undefined)
+            : undefined,
         badge: undefined, // Remove "Most Popular" badge
         description: getEnhancedDescription(planId),
         features: getPlanFeatures(planId),
@@ -302,6 +309,34 @@ export default function PricingPageNew() {
             <p className="text-muted-foreground mx-auto max-w-2xl text-lg sm:text-xl">
               Pay per agent as an individual, or unlock the full platform for your agency.
             </p>
+          </div>
+
+          {/* Billing interval toggle */}
+          <div className="flex items-center justify-center gap-3">
+            <span
+              className={cn(
+                "text-sm font-medium",
+                billingInterval === "monthly" ? "text-foreground" : "text-muted-foreground",
+              )}
+            >
+              Pay Monthly
+            </span>
+            <Switch
+              checked={billingInterval === "yearly"}
+              onCheckedChange={(checked) => setBillingInterval(checked ? "yearly" : "monthly")}
+              size="large"
+            />
+            <span
+              className={cn(
+                "inline-flex items-center gap-2 text-sm font-medium",
+                billingInterval === "yearly" ? "text-foreground" : "text-muted-foreground",
+              )}
+            >
+              Pay Yearly
+              <Badge className="bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300">
+                Save 30%
+              </Badge>
+            </span>
           </div>
 
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-3 lg:gap-8">

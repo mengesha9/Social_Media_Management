@@ -3,6 +3,7 @@
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Switch } from "@/components/ui/switch"
 import { UserInfo } from "@/types/user"
 import { toast } from "@/utils/toast"
 import { cn } from "@/utils/ui/utils"
@@ -42,6 +43,7 @@ const PLAN_PRODUCT_IDS = {
 export default function AgentTrialCheckoutNew({ user }: AgentTrialCheckoutNewProps) {
   const searchParams = useSearchParams()
   const planFromUrl = searchParams?.get("plan") as "standard" | "premium" | "agency" | null
+  const billingFromUrl = searchParams?.get("billing") as "monthly" | "yearly" | null
 
   const { catalog, subscriptions, createCheckoutSession, loaded, reload } = useBilling()
   const [isLoading, setIsLoading] = useState<"standard" | "premium" | "agency" | null>(null)
@@ -49,14 +51,23 @@ export default function AgentTrialCheckoutNew({ user }: AgentTrialCheckoutNewPro
     planFromUrl || "premium",
   )
   const [pendingAgentType, setPendingAgentType] = useState<"twitter" | "linkedin" | "reddit">()
-  const billingInterval = "monthly"
+  const [billingInterval, setBillingInterval] = useState<"monthly" | "yearly">(
+    billingFromUrl || "monthly",
+  )
 
   // Use catalog from useBilling() instead of separate pricing fetch (matches working subscription flow)
+  // Filter products by billing interval - only show products whose defaultPrice matches selected interval
+  const targetIntervalUnit = billingInterval === "monthly" ? "month" : "year"
   const filteredPlans: PricingModelDetailsRecord.Product[] =
-    catalog?.products?.filter(
-      (plan: PricingModelDetailsRecord.Product) =>
-        plan.defaultPrice.unitPrice > 0 && !plan.name.includes("(no trial)"),
-    ) || []
+    catalog?.products?.filter((plan: PricingModelDetailsRecord.Product) => {
+      const defaultPriceInterval =
+        "intervalUnit" in plan.defaultPrice ? plan.defaultPrice.intervalUnit : null
+      return (
+        plan.defaultPrice.unitPrice > 0 &&
+        !plan.name.includes("(no trial)") &&
+        defaultPriceInterval === targetIntervalUnit
+      )
+    }) || []
 
   const noTrialPlans: PricingModelDetailsRecord.Product[] =
     catalog?.products?.filter(
@@ -86,6 +97,14 @@ export default function AgentTrialCheckoutNew({ user }: AgentTrialCheckoutNewPro
   }
   const stringifyPrice = (price: number) => {
     return "$" + (price / 100).toFixed(2).toString()
+  }
+
+  // Get price suffix based on plan and billing interval
+  const getPriceSuffix = (planId: string) => {
+    if (planId === "agency") {
+      return billingInterval === "yearly" ? "per year" : "per month"
+    }
+    return billingInterval === "yearly" ? "per agent per year" : "per agent per month"
   }
 
   // Get plan display information to match landing page
@@ -151,12 +170,16 @@ export default function AgentTrialCheckoutNew({ user }: AgentTrialCheckoutNewPro
       const displayInfo = getPlanDisplayInfo(planId)
       if (!displayInfo) return null
 
+      // Use defaultPrice directly since we already filtered by billing interval
       return {
         id: planId,
         priceId: plan.defaultPrice.id,
         name: displayInfo.name,
         price: stringifyPrice(plan.defaultPrice.unitPrice),
-        trialPeriodDays: plan.defaultPrice.trialPeriodDays ?? undefined,
+        trialPeriodDays:
+          "trialPeriodDays" in plan.defaultPrice
+            ? (plan.defaultPrice.trialPeriodDays ?? undefined)
+            : undefined,
         description: displayInfo.description,
         features: displayInfo.features.map((feature) => ({
           text: feature.text,
@@ -247,16 +270,14 @@ export default function AgentTrialCheckoutNew({ user }: AgentTrialCheckoutNewPro
 
       if (!createCheckoutSession) throw new Error("createCheckoutSession is not available")
 
-      // Find the product from catalog using exact productId (matching working subscription flow)
-      const productId = PLAN_PRODUCT_IDS[planType]
-      const product = catalog?.products?.find((p) => p.id === productId)
-      if (!product) {
-        throw new Error(`Product not found for plan type: ${planType} (productId: ${productId})`)
+      // Find the product from filtered plans (already filtered by billing interval)
+      const plan = plans.find((p) => p.id === planType)
+      if (!plan) {
+        throw new Error(`Plan not found for plan type: ${planType}`)
       }
 
-      // Use the same product regardless of trial eligibility (Flowglad handles trial logic)
-      // This matches the working subscription flow exactly
-      const hasTrialPeriod = product.defaultPrice.trialPeriodDays && shouldUseTrial
+      // Check trial eligibility based on plan's trial period
+      const hasTrialPeriod = plan.trialPeriodDays && shouldUseTrial
 
       const successUrl = hasTrialPeriod
         ? pendingAgentType
@@ -269,13 +290,13 @@ export default function AgentTrialCheckoutNew({ user }: AgentTrialCheckoutNewPro
 
       // Use autoRedirect: true to match subscription flow behavior
       createCheckoutSession({
-        priceId: product.defaultPrice.id,
+        priceId: plan.priceId,
         quantity: 1,
         successUrl,
         cancelUrl,
         autoRedirect: true,
         type: "product",
-        outputMetadata: { plan: planType },
+        outputMetadata: { plan: planType, billingInterval },
       })
     } catch (error) {
       console.log("error in handleTrialCheckout", error)
@@ -293,6 +314,34 @@ export default function AgentTrialCheckoutNew({ user }: AgentTrialCheckoutNewPro
     <div className="w-full space-y-6 px-4">
       <div className="text-center">
         <h2 className="text-xl font-bold sm:text-2xl md:text-3xl">Choose Your Plan</h2>
+      </div>
+
+      {/* Billing interval toggle */}
+      <div className="flex items-center justify-center gap-3">
+        <span
+          className={cn(
+            "text-sm font-medium",
+            billingInterval === "monthly" ? "text-foreground" : "text-muted-foreground",
+          )}
+        >
+          Pay Monthly
+        </span>
+        <Switch
+          checked={billingInterval === "yearly"}
+          onCheckedChange={(checked) => setBillingInterval(checked ? "yearly" : "monthly")}
+          size="large"
+        />
+        <span
+          className={cn(
+            "inline-flex items-center gap-2 text-sm font-medium",
+            billingInterval === "yearly" ? "text-foreground" : "text-muted-foreground",
+          )}
+        >
+          Pay Yearly
+          <Badge className="bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300">
+            Save 30%
+          </Badge>
+        </span>
       </div>
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
@@ -321,9 +370,7 @@ export default function AgentTrialCheckoutNew({ user }: AgentTrialCheckoutNewPro
               <div className="pt-2">
                 <div className="text-2xl font-bold sm:text-3xl lg:text-4xl">{plan.price}</div>
                 <div className="text-muted-foreground text-xs sm:text-sm lg:text-base">
-                  /
-                  {getPlanDisplayInfo(plan.id)?.priceSuffix ||
-                    (billingInterval === "monthly" ? "month" : "year")}
+                  /{getPriceSuffix(plan.id)}
                 </div>
               </div>
             </CardHeader>
